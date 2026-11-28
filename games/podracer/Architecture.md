@@ -78,4 +78,4 @@ Run `node --test games/podracer/tests/` from the repository root. The suite cove
 
 - 2026-11-27 · `main` · `bcd6deb` · 0.1.1 fixed high-speed collision checks, underglow placement, mute and input focus.
 - 2026-11-27 · `main` · `231d7c3` · 0.1.2 moved Three.js to the local vendor tree and added CSP and referrer protection.
-- 2026-11-28 · `codex/podracer-v0.2.0` · SHA: (folgt) · 0.2.0 introduces the sector race, rivals, checkpoint timing and ghost, grain-shaded canyon and cave, six rock bridges, a marked terraced chasm, day/dusk lighting and adjustable rendering.
+- 2026-11-28 · `codex/podracer-v0.2.0` · `f6948a1` · 0.2.0 introduces the sector race, rivals, checkpoint timing and ghost, grain-shaded canyon and cave, six rock bridges, a marked terraced chasm, day/dusk lighting and adjustable rendering.
