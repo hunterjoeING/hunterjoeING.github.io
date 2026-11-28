@@ -179,5 +179,30 @@ export const TDAudio = {
     playTone(659.25, 659.25, 0.12, 'triangle', 0.085, 0.11);
     playTone(783.99, 783.99, 0.14, 'triangle', 0.085, 0.22);
     playTone(1046.5, 1046.5, 0.36, 'sine', 0.095, 0.34);
+  },
+  emp() {
+    playTone(980, 110, 0.34, 'sawtooth', 0.075);
+    playNoise(0.28, 'bandpass', 1400, 260, 0.085);
+  },
+  minePlant() {
+    playTone(260, 460, 0.08, 'triangle', 0.07);
+    playTone(620, 620, 0.05, 'sine', 0.05, 0.05);
+  },
+  mineBlast() {
+    playNoise(0.26, 'lowpass', 580, 75, 0.11);
+    playTone(140, 38, 0.26, 'sawtooth', 0.085);
+  },
+  bastionBeam() {
+    playTone(880, 180, 0.34, 'sawtooth', 0.075);
+    playTone(440, 220, 0.32, 'triangle', 0.07, 0.02);
+    playNoise(0.26, 'highpass', 1800, 400, 0.06);
+  },
+  synergy() {
+    if (!canPlay('synergy', 220)) return;
+    playTone(880, 1320, 0.08, 'sine', 0.045);
+  },
+  cardPick() {
+    playTone(523.25, 659.25, 0.08, 'triangle', 0.075);
+    playTone(783.99, 1046.5, 0.14, 'sine', 0.075, 0.07);
   }
 };

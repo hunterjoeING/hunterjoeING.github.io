@@ -1,8 +1,8 @@
-// Bastion 3D Tower Defense v0.2.0 – DOM, HUD, Wave Preview, Branching Inspector & Loop Controller
+// Bastion 3D Tower Defense v0.3.0 – DOM, HUD, Abilities Bar, Synergies, Bonus Cards & Loop Controller
 // Delegates pure rules/simulation to TowerSim (td-sim.js) and 3D rendering to TDScene (td-scene.js).
 
 import {
-  CAMPAIGN_WAVES, MAX_TOWER_LVL, TOWER_TYPES, TARGET_MODES,
+  CAMPAIGN_WAVES, MAX_TOWER_LVL, MAX_ACTIVE_MINES, TOWER_TYPES, TARGET_MODES, BONUS_CARDS,
   getUpgradeCost, getNextLevel2Stats, getBranchList, getSellValue, getEarlyWaveBonus
 } from './td-data.js';
 import { TowerSim } from './td-sim.js';
@@ -19,11 +19,14 @@ let selectedType = 'pulse';
 let selectedTower = null;
 let hoverTile = null;
 let pendingBuildTile = null;
+let mineMode = false;
 let feedbackTimer = null;
 let lastShopKey = '';
 let lastInspectorKey = '';
 let lastHudCtrlKey = '';
 let lastPreviewKey = '';
+let lastPerksKey = '';
+let lastCardOfferRef = null;
 let previewCollapsed = (window.innerWidth || 1000) <= 600;
 let currentRunId = ArcadeScores.newRunId('tower');
 
@@ -106,6 +109,12 @@ function playSimSound({ type, isBoss }) {
     case 'chainLightning': TDAudio.chainLightning(); break;
     case 'gateClose': TDAudio.gateClose(); break;
     case 'gateOpen': TDAudio.gateOpen(); break;
+    case 'emp': TDAudio.emp(); break;
+    case 'minePlant': TDAudio.minePlant(); break;
+    case 'mineBlast': TDAudio.mineBlast(); break;
+    case 'bastionBeam': TDAudio.bastionBeam(); break;
+    case 'synergy': TDAudio.synergy(); break;
+    case 'cardPick': TDAudio.cardPick(); break;
     case 'victory': TDAudio.victory(); break;
     case 'build': TDAudio.build(); break;
     case 'upgrade': TDAudio.upgrade(); break;
@@ -169,6 +178,7 @@ const sim = new TowerSim({
     sound: playSimSound,
     feedback: ({ text, color }) => showFeedback(text, color),
     waveStarted: () => {
+      renderCardModal();
       updateWaveBannerDOM();
       renderWavePreview(true);
       updateHUD(true);
@@ -179,6 +189,23 @@ const sim = new TowerSim({
     bossPhase: () => {
       updateWaveBannerDOM();
       updateBossOverlaysDOM();
+    },
+    synergy: () => {
+      updateComboPillDOM();
+    },
+    interestPaid: () => {
+      updateHUD(true);
+    },
+    cardOffer: () => {
+      renderCardModal(true);
+      updateHUD(true);
+    },
+    cardPicked: () => {
+      renderCardModal(true);
+      renderPerksStrip(true);
+      renderShop(true);
+      renderInspector(true);
+      updateHUD(true);
     },
     waveCleared: ({ wave, score, mode }) => {
       const modeLabel = mode === 'endless' ? 'Endlos' : 'Kampagne';
@@ -192,11 +219,13 @@ const sim = new TowerSim({
       updateHUD(true);
     },
     victory: (data) => {
+      renderCardModal(true);
       showEndOverlay('victory', { ...data, mode: 'campaign' });
       renderWavePreview(true);
       updateHUD(true);
     },
     gameOver: (data) => {
+      renderCardModal(true);
       showEndOverlay('gameover', data);
       updateHUD(true);
     }
@@ -331,6 +360,70 @@ function toggleWavePreview() {
   renderWavePreview(true);
 }
 
+function updateComboPillDOM() {
+  const pill = document.getElementById('tdComboPill');
+  if (!pill) return;
+  const c = sim.lastCombo;
+  if (!c || c.timer <= 0) {
+    pill.classList.add('hidden');
+    return;
+  }
+  pill.classList.remove('hidden');
+  const fade = Math.min(1, c.timer / 0.75);
+  pill.style.opacity = fade.toFixed(3);
+  pill.textContent = `${c.icons} ${c.name} +${c.bonusPct}% · ${c.count}×`;
+}
+
+function renderCardModal(force = false) {
+  const modal = document.getElementById('tdCardModal');
+  if (!modal) return;
+  const offer = sim.pendingCardOffer;
+  if (!force && offer === lastCardOfferRef) return;
+  lastCardOfferRef = offer;
+
+  if (!offer || !offer.cards || offer.cards.length === 0) {
+    modal.classList.add('hidden');
+    return;
+  }
+  const titleEl = document.getElementById('cm-title');
+  const subEl = document.getElementById('cm-sub');
+  const gridEl = document.getElementById('cm-grid');
+  if (titleEl) titleEl.textContent = `🃏 Taktik-Bonus · Welle ${offer.wave} gemeistert!`;
+  if (subEl) subEl.textContent = 'Wähle 1 dauerhafte Verstärkung für diese Partie (einmalig):';
+  if (gridEl) {
+    gridEl.innerHTML = offer.cards.map(card => `
+      <button type="button" class="cm-card" onclick="pickBonusCard('${card.id}')">
+        <span class="cm-icon">${card.icon}</span>
+        <span class="cm-name">${card.name}</span>
+        <span class="cm-short">${card.short}</span>
+        <span class="cm-desc">${card.desc}</span>
+        <span class="cm-cta">Auswählen</span>
+      </button>
+    `).join('');
+  }
+  modal.classList.remove('hidden');
+}
+
+function renderPerksStrip(force = false) {
+  const strip = document.getElementById('tdPerksStrip');
+  if (!strip) return;
+  const key = sim.activePerks.join(',');
+  if (!force && key === lastPerksKey) return;
+  lastPerksKey = key;
+
+  if (sim.activePerks.length === 0) {
+    strip.classList.add('hidden');
+    strip.innerHTML = '';
+    return;
+  }
+  strip.classList.remove('hidden');
+  strip.innerHTML = `<span class="perks-label">🃏 Aktiv:</span>` + sim.activePerks.map(id => {
+    const card = BONUS_CARDS.find(c => c.id === id);
+    if (!card) return '';
+    return `<span class="perk-chip" title="${card.desc}">${card.icon} <strong>${card.name}</strong> · ${card.short}</span>`;
+  }).join('');
+}
+
 function resetTD(newMapIdx, newMode) {
   const targetMap = newMapIdx !== undefined ? parseInt(newMapIdx, 10) : sim.mapIdx;
   const targetMode = newMode !== undefined ? newMode : sim.mode;
@@ -352,16 +445,22 @@ function resetTD(newMapIdx, newMode) {
 
   selectedTower = null;
   pendingBuildTile = null;
+  mineMode = false;
   lastShopKey = '';
   lastInspectorKey = '';
   lastHudCtrlKey = '';
   lastPreviewKey = '';
+  lastPerksKey = '';
+  lastCardOfferRef = null;
 
   tdScene.clearDynamic();
   tdScene.rebuildMap(sim.mapConfig, sim.pathCells, sim.lanes);
   tdScene.resetCamera();
   updateWaveBannerDOM();
   updateBossOverlaysDOM();
+  updateComboPillDOM();
+  renderCardModal(true);
+  renderPerksStrip(true);
 
   showFeedback(
     sim.hasGate()
@@ -417,6 +516,69 @@ function triggerOverdrive() {
   }
 }
 
+function triggerEmp() {
+  const res = sim.triggerEmp();
+  if (res.ok) {
+    updateHUD(true);
+  }
+}
+
+function toggleMineMode() {
+  if (sim.gameOver || sim.victory) return;
+  if (mineMode) {
+    mineMode = false;
+    showFeedback('');
+    updateHUD(true);
+    renderInspector(true);
+    ArcadeAudio.click();
+    return;
+  }
+  if (sim.mineCooldown > 0) {
+    showFeedback(`⏳ Plasma-Mine lädt noch (${Math.ceil(sim.mineCooldown)}s)!`, '#fb923c');
+    ArcadeAudio.perkBad();
+    return;
+  }
+  if (sim.mines.length >= MAX_ACTIVE_MINES) {
+    showFeedback(`💣 Maximal ${MAX_ACTIVE_MINES} Plasma-Minen gleichzeitig aktiv!`, '#fb923c');
+    ArcadeAudio.perkBad();
+    return;
+  }
+  mineMode = true;
+  selectedTower = null;
+  pendingBuildTile = null;
+  showFeedback('💣 Minen-Modus aktiv: Klicke/tippe auf ein Pfadfeld zum Platzieren!', '#fb923c');
+  renderShop(true);
+  renderInspector(true);
+  updateHUD(true);
+  ArcadeAudio.click();
+}
+
+function triggerBastionBeam() {
+  const res = sim.triggerBastionBeam();
+  if (res.ok) {
+    updateHUD(true);
+  }
+}
+
+function pickBonusCard(cardId) {
+  const res = sim.pickBonusCard(cardId);
+  if (res.ok) {
+    renderCardModal(true);
+    renderPerksStrip(true);
+    renderShop(true);
+    renderInspector(true);
+    updateHUD(true);
+  }
+}
+
+function skipBonusCard() {
+  if (sim.skipBonusCard()) {
+    renderCardModal(true);
+    updateHUD(true);
+    ArcadeAudio.click();
+  }
+}
+
 function toggleEnergyGate() {
   if (!sim.hasGate()) return;
   const res = sim.toggleGate();
@@ -428,7 +590,9 @@ function toggleEnergyGate() {
 }
 
 function sendNextWave() {
+  mineMode = false;
   if (sim.sendNextWave()) {
+    renderCardModal(true);
     updateWaveBannerDOM();
     renderWavePreview(true);
     updateHUD(true);
@@ -437,18 +601,18 @@ function sendNextWave() {
 
 function renderShop(force = false) {
   const affordSig = TOWER_TYPES.map(t => (sim.gold >= t.cost ? '1' : '0')).join('');
-  const shopKey = `${selectedTower ? 'inspect' : selectedType}|${affordSig}`;
+  const shopKey = `${selectedTower ? 'inspect' : (mineMode ? 'mine' : selectedType)}|${affordSig}`;
   if (!force && shopKey === lastShopKey) return;
   lastShopKey = shopKey;
   const wrap = document.getElementById('tower-shop');
   const head = document.getElementById('shop-head');
   if (head) {
-    head.textContent = selectedTower
-      ? '🛠️ Neuen Turm zum Bauen wählen'
-      : '🛠️ Türme bauen (Feld anklicken)';
+    head.textContent = mineMode
+      ? '💣 Plasma-Mine: Pfadfeld anklicken'
+      : (selectedTower ? '🛠️ Neuen Turm zum Bauen wählen' : '🛠️ Türme bauen (Feld anklicken)');
   }
   wrap.innerHTML = TOWER_TYPES.map(t => `
-    <button type="button" class="tower-btn ${!selectedTower && selectedType === t.id ? 'selected' : ''} ${sim.gold < t.cost ? 'cant-afford' : ''}"
+    <button type="button" class="tower-btn ${!selectedTower && !mineMode && selectedType === t.id ? 'selected' : ''} ${sim.gold < t.cost ? 'cant-afford' : ''}"
       onclick="selectShopTower('${t.id}')">
       <span class="tower-name">${t.icon} ${t.name}</span>
       <span class="tower-cost">💰 ${t.cost}</span>
@@ -461,17 +625,21 @@ function selectShopTower(id) {
   selectedType = id;
   selectedTower = null;
   pendingBuildTile = null;
+  mineMode = false;
   showFeedback('');
   renderShop(true);
   renderInspector(true);
+  updateHUD(true);
   ArcadeAudio.click();
 }
 
 function deselectTower() {
   selectedTower = null;
   pendingBuildTile = null;
+  mineMode = false;
   renderShop(true);
   renderInspector(true);
+  updateHUD(true);
   ArcadeAudio.click();
 }
 
@@ -485,6 +653,19 @@ function setTowerTargetMode(mode) {
 function renderInspector(force = false) {
   const box = document.getElementById('inspector');
   if (selectedTower && !sim.towers.includes(selectedTower)) selectedTower = null;
+  if (mineMode) {
+    box.classList.remove('is-maxed');
+    const key = `mine|${sim.mines.length}|${Math.ceil(sim.mineCooldown)}`;
+    if (!force && key === lastInspectorKey) return;
+    lastInspectorKey = key;
+    box.innerHTML = `
+      <div class="insp-title">💣 Plasma-Mine platzieren (${sim.mines.length}/${MAX_ACTIVE_MINES})</div>
+      <div class="insp-stats">Klicke oder tippe auf ein freies <b>Pfadfeld</b>. Die Mine detoniert bei Bodengegnern und durchschlägt Rüstung!</div>
+      <div style="margin-top:7px;">
+        <button type="button" class="secondary-btn" style="padding:5px 10px;font-size:12px;" onclick="toggleMineMode()">✕ Minen-Modus beenden</button>
+      </div>`;
+    return;
+  }
   if (!selectedTower) {
     box.classList.remove('is-maxed');
     const def = TOWER_TYPES.find(t => t.id === selectedType);
@@ -616,6 +797,18 @@ function confirmPendingBuild() {
 function handleTileClick(col, row, pointerType) {
   if (sim.gameOver || sim.victory) return;
 
+  // Mine placement mode: clicking any path tile plants a plasma mine
+  if (mineMode) {
+    const res = sim.placeMine(col, row);
+    if (res.ok) {
+      mineMode = false;
+      renderShop(true);
+      renderInspector(true);
+      updateHUD(true);
+    }
+    return;
+  }
+
   // Interactive Energy Gate tile on forked map!
   if (sim.isGateTile(col, row)) {
     toggleEnergyGate();
@@ -681,6 +874,14 @@ function updateHUD(force = false) {
   document.getElementById('hud-wave').textContent = waveText;
   document.getElementById('hud-score').textContent = sim.score;
 
+  const interest = sim.getProjectedInterest();
+  const intEl = document.getElementById('hud-interest');
+  const intPill = document.getElementById('hud-interest-pill');
+  if (intEl) intEl.textContent = `+${interest.amount}💰`;
+  if (intPill) {
+    intPill.title = `Wellen-Zins: ${Math.round(interest.rate * 100)} % auf ungenutztes Gold nach Wellenende (Deckel: max. ${interest.cap}💰/Welle)`;
+  }
+
   const bGold = document.getElementById('board-gold');
   const bLives = document.getElementById('board-lives');
   const bWave = document.getElementById('board-wave');
@@ -692,13 +893,22 @@ function updateHUD(force = false) {
   const locked = ongoing && sim.earlyWaveLockTimer > 0;
   const campaignEnd = sim.mode === 'campaign' && sim.wave >= CAMPAIGN_WAVES;
   const odState = sim.overdriveTimer > 0
-    ? `active:${Math.ceil(sim.overdriveTimer)}`
+    ? `active:${sim.overdriveTimer.toFixed(1)}`
     : (sim.overdriveCooldown > 0 ? `cd:${Math.ceil(sim.overdriveCooldown)}` : 'ready');
+  const empState = sim.empCooldown > 0 ? `cd:${Math.ceil(sim.empCooldown)}` : 'ready';
+  const mineState = sim.mineCooldown > 0
+    ? `cd:${Math.ceil(sim.mineCooldown)}`
+    : (sim.mines.length >= MAX_ACTIVE_MINES ? 'full' : (mineMode ? 'armed' : 'ready'));
+  const beamState = sim.beamCooldown > 0
+    ? `cd:${Math.ceil(sim.beamCooldown)}`
+    : (sim.enemies.length > 0 ? 'ready' : 'idle');
   const gateSig = `${sim.hasGate()}|${sim.gateClosed}|${sim.gateWavesLeft}|${sim.gold >= (sim.mapConfig.gate?.cost || 45)}`;
-  const ctrlKey = `${sim.wave}|${sim.mode}|${ongoing}|${locked}|${campaignEnd}|${sim.victory}|${sim.gameOver}|${odState}|${gateSig}`;
+  const ctrlKey = `${sim.wave}|${sim.mode}|${ongoing}|${locked}|${campaignEnd}|${sim.victory}|${sim.gameOver}|${odState}|${empState}|${mineState}|${sim.mines.length}|${beamState}|${gateSig}`;
 
   if (force || ctrlKey !== lastHudCtrlKey) {
     lastHudCtrlKey = ctrlKey;
+    const ended = sim.gameOver || sim.victory;
+
     const waveBtn = document.getElementById('btn-wave');
     if (waveBtn) {
       if (campaignEnd && ongoing) {
@@ -710,13 +920,13 @@ function updateHUD(force = false) {
         waveBtn.classList.remove('is-early');
         waveBtn.textContent = '🏆 Kampagne geschafft';
       } else if (ongoing) {
-        waveBtn.disabled = locked || sim.gameOver || sim.victory;
+        waveBtn.disabled = locked || ended;
         waveBtn.classList.toggle('is-early', !locked);
         waveBtn.textContent = locked
           ? `🌊 Welle ${sim.wave} läuft...`
           : `⚡ W${sim.wave + 1} vorziehen (+${getEarlyWaveBonus(sim.wave)}💰)`;
       } else {
-        waveBtn.disabled = sim.gameOver || sim.victory;
+        waveBtn.disabled = ended;
         waveBtn.classList.remove('is-early');
         waveBtn.textContent = `▶ Welle ${sim.wave + 1} starten`;
       }
@@ -724,15 +934,53 @@ function updateHUD(force = false) {
 
     const odBtn = document.getElementById('btn-overdrive');
     if (odBtn) {
+      const sub = odBtn.querySelector('.ab-sub');
       odBtn.classList.toggle('is-active', sim.overdriveTimer > 0);
       odBtn.classList.toggle('is-cd', sim.overdriveTimer <= 0 && sim.overdriveCooldown > 0);
-      odBtn.disabled = sim.gameOver || sim.victory || sim.overdriveTimer > 0 || sim.overdriveCooldown > 0;
-      if (sim.overdriveTimer > 0) {
-        odBtn.textContent = `🔥 Overdrive ${sim.overdriveTimer.toFixed(1)}s`;
-      } else if (sim.overdriveCooldown > 0) {
-        odBtn.textContent = `⏳ Overdrive ${Math.ceil(sim.overdriveCooldown)}s`;
-      } else {
-        odBtn.textContent = '⚡ Overdrive BEREIT';
+      odBtn.disabled = ended || sim.overdriveTimer > 0 || sim.overdriveCooldown > 0;
+      if (sub) {
+        sub.textContent = sim.overdriveTimer > 0
+          ? `Aktiv · ${sim.overdriveTimer.toFixed(1)}s`
+          : (sim.overdriveCooldown > 0 ? `Lädt · ${Math.ceil(sim.overdriveCooldown)}s` : '+65% Tempo · Bereit');
+      }
+    }
+
+    const empBtn = document.getElementById('btn-emp');
+    if (empBtn) {
+      const sub = empBtn.querySelector('.ab-sub');
+      empBtn.classList.toggle('is-cd', sim.empCooldown > 0);
+      empBtn.disabled = ended || sim.empCooldown > 0;
+      if (sub) {
+        sub.textContent = sim.empCooldown > 0
+          ? `Lädt · ${Math.ceil(sim.empCooldown)}s`
+          : 'Stun + Enttarnen';
+      }
+    }
+
+    const mineBtn = document.getElementById('btn-mine');
+    if (mineBtn) {
+      const sub = mineBtn.querySelector('.ab-sub');
+      const isFull = sim.mines.length >= MAX_ACTIVE_MINES;
+      mineBtn.classList.toggle('is-armed', mineMode);
+      mineBtn.classList.toggle('is-cd', !mineMode && (sim.mineCooldown > 0 || isFull));
+      mineBtn.disabled = ended || (!mineMode && (sim.mineCooldown > 0 || isFull));
+      if (sub) {
+        if (mineMode) sub.textContent = 'Pfadfeld wählen (ESC)';
+        else if (sim.mineCooldown > 0) sub.textContent = `Lädt · ${Math.ceil(sim.mineCooldown)}s (${sim.mines.length}/${MAX_ACTIVE_MINES})`;
+        else if (isFull) sub.textContent = `Max aktiv (${sim.mines.length}/${MAX_ACTIVE_MINES})`;
+        else sub.textContent = `Auf Pfad (${sim.mines.length}/${MAX_ACTIVE_MINES})`;
+      }
+    }
+
+    const beamBtn = document.getElementById('btn-beam');
+    if (beamBtn) {
+      const sub = beamBtn.querySelector('.ab-sub');
+      beamBtn.classList.toggle('is-cd', sim.beamCooldown > 0 || sim.enemies.length === 0);
+      beamBtn.disabled = ended || sim.beamCooldown > 0 || sim.enemies.length === 0;
+      if (sub) {
+        if (sim.beamCooldown > 0) sub.textContent = `Lädt · ${Math.ceil(sim.beamCooldown)}s`;
+        else if (sim.enemies.length === 0) sub.textContent = 'Wartet auf Ziel';
+        else sub.textContent = 'Bricht Rüstung · Bereit';
       }
     }
 
@@ -743,7 +991,7 @@ function updateHUD(force = false) {
       if (hasG) {
         const gCost = sim.mapConfig.gate.cost;
         gateBtn.classList.toggle('is-closed', sim.gateClosed);
-        gateBtn.disabled = sim.gameOver || sim.victory || (!sim.gateClosed && sim.gold < gCost);
+        gateBtn.disabled = ended || (!sim.gateClosed && sim.gold < gCost);
         gateBtn.textContent = sim.gateClosed
           ? `🔒 Nord-Tor zu (${sim.gateWavesLeft}W) · Öffnen`
           : `🚧 Nord-Tor zu (${gCost}💰)`;
@@ -764,15 +1012,19 @@ function loop(now) {
     if (changedStats) {
       renderInspector();
       renderWavePreview();
+      renderPerksStrip();
     }
   }
   updateWaveBannerDOM();
   updateBossOverlaysDOM();
+  updateComboPillDOM();
+  renderCardModal();
   settingsMenu.frame(now);
 
   tdScene.syncAndRender(dt, {
     towers: sim.towers,
     enemies: sim.enemies,
+    mines: sim.mines,
     projectiles: sim.projectiles,
     beams: sim.beams,
     lightningArcs: sim.lightningArcs,
@@ -796,12 +1048,18 @@ function loop(now) {
     shakeDirX: sim.shakeDirX,
     shakeDirY: sim.shakeDirY,
     gateClosed: sim.gateClosed,
-    bossIntro: sim.bossIntro
+    bossIntro: sim.bossIntro,
+    mineMode
   });
   requestAnimationFrame(loop);
 }
 
 window.addEventListener('resize', () => tdScene.resize());
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && (mineMode || selectedTower || pendingBuildTile)) {
+    deselectTower();
+  }
+});
 window.addEventListener('arcade:theme-changed', (e) => {
   tdScene.applyTheme(e.detail === 'light');
   updateWaveBannerDOM();
@@ -814,6 +1072,11 @@ Object.assign(window, {
   toggleSpeed,
   toggleAutoWave,
   triggerOverdrive,
+  triggerEmp,
+  toggleMineMode,
+  triggerBastionBeam,
+  pickBonusCard,
+  skipBonusCard,
   toggleEnergyGate,
   toggleWavePreview,
   sendNextWave,

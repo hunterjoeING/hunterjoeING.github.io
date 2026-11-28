@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Bastion TD – 3D Tower Defense</title>
-  <meta name="description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus." />
+  <meta name="description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze, 3 Turm-Synergien, Luft-, Tarn- &amp; Panzer-Gegner, 4 aktive Fähigkeiten, Wellen-Zins, Taktik-Karten und 20-Wellen-Kampagne." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#F6F8FC" />
   <link rel="canonical" href="https://hunterjoeing.github.io/games/tower/" />
@@ -20,14 +20,14 @@
   <meta property="og:site_name" content="HunterJoe Arcade" />
   <meta property="og:locale" content="de_DE" />
   <meta property="og:title" content="Bastion TD – 3D Tower Defense" />
-  <meta property="og:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus." />
+  <meta property="og:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze, 3 Turm-Synergien, Luft-, Tarn- &amp; Panzer-Gegner, 4 aktive Fähigkeiten, Wellen-Zins, Taktik-Karten und 20-Wellen-Kampagne." />
   <meta property="og:url" content="https://hunterjoeing.github.io/games/tower/" />
   <meta property="og:image" content="https://hunterjoeing.github.io/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Bastion TD – 3D Tower Defense" />
-  <meta name="twitter:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus." />
+  <meta name="twitter:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze, 3 Turm-Synergien, Luft-, Tarn- &amp; Panzer-Gegner, 4 aktive Fähigkeiten, Wellen-Zins, Taktik-Karten und 20-Wellen-Kampagne." />
   <meta name="twitter:image" content="https://hunterjoeing.github.io/og-cover.png" />
   <script type="application/ld+json">
   {
@@ -36,7 +36,7 @@
       {
         "@type": "VideoGame",
         "name": "Bastion Tower Defense",
-        "description": "Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus.",
+        "description": "Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze, 3 Turm-Synergien, Luft-, Tarn- & Panzer-Gegner, 4 aktive Fähigkeiten, Wellen-Zins, Taktik-Karten und 20-Wellen-Kampagne.",
         "url": "https://hunterjoeing.github.io/games/tower/",
         "inLanguage": "de",
         "isAccessibleForFree": true,
@@ -137,8 +137,10 @@
     }
     .td-stat-gold strong { color: #b45309; }
     .td-stat-lives strong { color: #b91c1c; }
+    .td-stat-interest strong { color: #047857; }
     html[data-theme="dark"] .td-stat-gold strong { color: #fbbf24; }
     html[data-theme="dark"] .td-stat-lives strong { color: #fb7185; }
+    html[data-theme="dark"] .td-stat-interest strong { color: #4ade80; }
 
     .td-actions {
       display: flex;
@@ -151,6 +153,12 @@
       grid-template-columns: 1fr 312px;
       gap: 14px;
       align-items: start;
+    }
+    .td-board-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
     }
     .td-board-wrap {
       position: relative;
@@ -750,34 +758,136 @@
       text-align: center;
       transition: opacity 0.2s var(--ease-boutique);
     }
-    .btn-overdrive {
-      background: var(--accent-gold);
-      border: 1px solid var(--accent-gold);
-      color: #FFFFFF;
-      font-weight: 600;
-      border-radius: 10px;
-      padding: 6px 11px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.25s var(--ease-boutique);
+    /* Live Synergy Combo Pill (non-blocking inside board) */
+    .td-combo-pill {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 13;
+      pointer-events: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid #38bdf8;
+      color: #f8fafc;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      box-shadow: 0 8px 22px -6px rgba(14, 165, 233, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.16s ease;
     }
-    .btn-overdrive:hover:not(:disabled) {
-      filter: brightness(0.95);
+
+    /* 4 Active Abilities Bar (Desktop 4-col, Mobile 2x2 big thumb targets) */
+    .td-abilities-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ability-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-height: 50px;
+      padding: 8px 11px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      color: #ffffff;
+      font-family: var(--font-ui);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      transition: all 0.2s var(--ease-boutique);
+    }
+    .ability-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
       transform: translateY(-1px);
     }
-    .btn-overdrive.is-active {
-      background: var(--accent-red);
-      border-color: var(--accent-red);
-      color: #FFFFFF;
+    .ability-btn .ab-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .ability-btn .ab-sub {
+      font-size: 10.5px;
+      font-weight: 500;
+      opacity: 0.92;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+    .ab-od {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: #f59e0b;
+    }
+    .ab-emp {
+      background: linear-gradient(135deg, #0284c7, #0e7490);
+      border-color: #38bdf8;
+    }
+    .ab-mine {
+      background: linear-gradient(135deg, #ea580c, #c2410c);
+      border-color: #fb923c;
+    }
+    .ab-beam {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border-color: #a78bfa;
+    }
+    .ability-btn.is-active {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border-color: #fda4af;
       animation: pulseOverdrive 0.7s infinite alternate;
     }
-    .btn-overdrive.is-cd {
-      background: var(--bg-sand);
-      border-color: var(--border-hairline);
+    .ability-btn.is-armed {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      border-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.55);
+      animation: pulseOverdrive 0.65s infinite alternate;
+    }
+    .ability-btn.is-cd {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
       color: var(--text-muted);
       box-shadow: none;
       cursor: not-allowed;
     }
+    .ability-btn.is-cd .ab-sub {
+      opacity: 0.85;
+    }
+
+    /* Active Tactical Bonus Perks Strip */
+    .td-perks-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 13px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .perks-label {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .perk-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 11px;
+    }
+
     .btn-gate {
       background: #0f766e;
       border: 1px solid #0f766e;
@@ -798,7 +908,7 @@
       cursor: not-allowed;
     }
     @keyframes pulseOverdrive {
-      from { opacity: 0.92; }
+      from { opacity: 0.90; }
       to { opacity: 1; }
     }
     .secondary-btn.is-on {
@@ -839,6 +949,46 @@
       background: var(--accent-primary);
       color: #FFFFFF;
     }
+
+    /* Compact Synergy Reference Strip */
+    .synergy-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .syn-head {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      letter-spacing: 0.01em;
+    }
+    .syn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .syn-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .syn-pill b { color: var(--text-main); }
+    .syn-bonus {
+      font-weight: 700;
+      color: #047857;
+      white-space: nowrap;
+    }
+    html[data-theme="dark"] .syn-bonus { color: #4ade80; }
+
     .threat-strip {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -852,10 +1002,106 @@
       background: var(--bg-sand);
       border: 1px solid var(--border-hairline);
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 5px 7px;
       line-height: 1.3;
     }
     .threat-pill b { color: var(--text-main); }
+
+    /* Tactical Bonus Card Modal (Centered Fixed Overlay) */
+    .td-card-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+    .cm-inner {
+      width: 100%;
+      max-width: 680px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      padding: 20px 18px 16px;
+      border-radius: 20px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--accent-primary);
+      box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.45);
+      color: var(--text-main);
+      text-align: center;
+    }
+    .cm-inner h2 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .cm-sub {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .cm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cm-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 11px 12px;
+      border-radius: 14px;
+      background: var(--bg-sand);
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-boutique);
+    }
+    .cm-card:hover {
+      border-color: var(--accent-primary);
+      background: var(--bg-surface);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(30, 58, 138, 0.25);
+    }
+    .cm-icon { font-size: 28px; line-height: 1; }
+    .cm-name { font-size: 13.5px; font-weight: 700; }
+    .cm-short {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+    .cm-desc {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .cm-cta {
+      margin-top: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-primary);
+      color: #ffffff;
+    }
+    .cm-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
 
     /* Editorial Victory & Game Over Overlay Card */
     .overlay-card {
@@ -936,6 +1182,13 @@
       .inspector-box { order: -1; }
       .td-wave-preview { order: -2; }
     }
+    @media (max-width: 700px) {
+      .cm-grid { grid-template-columns: 1fr; }
+      .cm-card { flex-direction: row; flex-wrap: wrap; text-align: left; padding: 11px 12px; gap: 6px 10px; align-items: center; }
+      .cm-icon { font-size: 24px; }
+      .cm-desc { flex-basis: 100%; }
+      .cm-cta { margin-left: auto; }
+    }
     @media (max-width: 600px) {
       .td-shell { padding: 8px 10px 20px; gap: 8px; }
       .td-hud { padding: 8px 10px; gap: 7px; border-radius: 14px; }
@@ -951,25 +1204,29 @@
       .td-actions {
         width: 100%;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 5px;
       }
-      .td-actions #map-sel { grid-column: span 1; order: 1; width: 100%; min-width: 0; padding: 6px 5px; font-size: 11px; }
-      .td-actions #mode-sel { grid-column: span 1; order: 2; width: 100%; min-width: 0; padding: 6px 5px; font-size: 11px; }
-      .td-actions #btn-speed { order: 3; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
-      .td-actions #btn-autowave { order: 4; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
-      .td-actions #btn-overdrive { order: 5; justify-content: center; padding: 6px 5px; font-size: 11px; }
-      .td-actions .btn-reset-td { order: 6; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
-      .td-actions #btn-wave { order: 7; grid-column: span 3; justify-content: center; padding: 8px 10px !important; font-size: 12px !important; }
-      .td-actions #btn-gate { order: 8; grid-column: span 3; justify-content: center; padding: 7px 10px; font-size: 11.5px; }
+      .td-actions #map-sel { grid-column: span 3; order: 1; width: 100%; min-width: 0; padding: 6px 6px; font-size: 11px; }
+      .td-actions #mode-sel { grid-column: span 3; order: 2; width: 100%; min-width: 0; padding: 6px 6px; font-size: 11px; }
+      .td-actions #btn-speed { grid-column: span 2; order: 3; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
+      .td-actions #btn-autowave { grid-column: span 2; order: 4; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
+      .td-actions .btn-reset-td { grid-column: span 2; order: 5; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
+      .td-actions #btn-wave { order: 6; grid-column: span 6; justify-content: center; padding: 8px 10px !important; font-size: 12px !important; }
+      .td-actions #btn-gate { order: 7; grid-column: span 6; justify-content: center; padding: 7px 10px; font-size: 11.5px; }
       .td-board-wrap { aspect-ratio: 4 / 3; min-height: 255px; }
       .td-board-hud { top: 8px; left: 8px; padding: 4px 9px; font-size: 11px; gap: 5px; }
+      .td-combo-pill { top: auto; bottom: 8px; left: 8px; transform: none; font-size: 10.5px; padding: 4px 9px; }
       .td-gfx-btn { width: 38px; height: 38px; }
       .td-boss-bar { top: 48px; left: 8px; right: 8px; width: auto; }
       .td-boss-card { padding: 9px 14px; }
       .bc-title { font-size: 13.5px; }
       .bc-sub { font-size: 11px; }
       .td-cam-hint { display: none; }
+      .td-abilities-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .ability-btn { min-height: 48px; padding: 7px 9px; }
+      .ability-btn .ab-title { font-size: 12px; }
+      .ability-btn .ab-sub { font-size: 10px; }
       .tower-shop { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .tower-btn { padding: 8px 9px; font-size: 12px; }
     }
@@ -991,6 +1248,7 @@
     <div class="td-hud">
       <div class="td-stats">
         <span class="td-stat-pill td-stat-gold">💰 Gold: <strong id="hud-gold">165</strong></span>
+        <span class="td-stat-pill td-stat-interest" id="hud-interest-pill" title="Wellen-Zins auf ungenutztes Gold (gedeckelt)">📈 Zins: <strong id="hud-interest">+9💰</strong></span>
         <span class="td-stat-pill td-stat-lives">❤️ Leben: <strong id="hud-lives">20</strong></span>
         <span class="td-stat-pill">🌊 Welle: <strong id="hud-wave">0/20</strong></span>
         <span class="td-stat-pill">⭐ Punkte: <strong id="hud-score">0</strong></span>
@@ -1008,7 +1266,6 @@
         </select>
         <button id="btn-speed" class="secondary-btn" style="padding:5px 10px;font-size:12px;" onclick="toggleSpeed()" title="Spielgeschwindigkeit umschalten (1x / 2x / 3x)">⏩ 1×</button>
         <button id="btn-autowave" class="secondary-btn" style="padding:5px 10px;font-size:12px;" onclick="toggleAutoWave()" title="Nächste Welle automatisch sofort nach Wellenende starten">🔁 Auto</button>
-        <button id="btn-overdrive" class="btn-overdrive" onclick="triggerOverdrive()" title="Alle Türme 4,5 Sek. lang auf +65% Feuerrate &amp; +20% Schaden überladen!">⚡ Overdrive</button>
         <button id="btn-wave" class="primary-btn" style="padding:6px 12px;font-size:12.5px;" onclick="sendNextWave()">▶ Welle 1 starten</button>
         <button id="btn-gate" class="btn-gate hidden" onclick="toggleEnergyGate()" title="Nord-Tor schließen, um alle Gegner in den längeren Süd-Canyon umzuleiten">🚧 Nord-Tor zu (45💰)</button>
         <button class="secondary-btn btn-reset-td" style="padding:5px 10px;font-size:12px;" onclick="resetTD()">🔄 Neu</button>
@@ -1016,85 +1273,110 @@
     </div>
 
     <div class="td-layout">
-      <div class="td-board-wrap" id="tdStage">
-        <canvas id="tdCanvas"></canvas>
+      <div class="td-board-col">
+        <div class="td-board-wrap" id="tdStage">
+          <canvas id="tdCanvas"></canvas>
 
-        <div id="tdBoardHud" class="td-board-hud" aria-label="Spielfeld-Status">
-          <span>💰 <strong class="bh-gold" id="board-gold">165</strong></span>
-          <span class="bh-sep">·</span>
-          <span>❤️ <strong class="bh-lives" id="board-lives">20</strong></span>
-          <span class="bh-sep">·</span>
-          <span>🌊 <strong id="board-wave">0/20</strong></span>
-        </div>
-
-        <div class="td-gfx-dock">
-          <button type="button" id="td-btn-settings" class="td-gfx-btn" aria-label="Grafik-Einstellungen" title="Grafik-Einstellungen" aria-expanded="false" aria-controls="td-settings-panel"><span aria-hidden="true">⚙︎</span></button>
-          <section id="td-settings-panel" class="td-settings-panel" aria-labelledby="td-settings-heading" hidden>
-            <h2 id="td-settings-heading">Grafik &amp; Leistung</h2>
-            <fieldset>
-              <legend>Qualitätsstufe</legend>
-              <div class="td-qual-seg">
-                <label><input type="radio" name="td-quality" value="low">Niedrig</label>
-                <label><input type="radio" name="td-quality" value="medium">Mittel</label>
-                <label><input type="radio" name="td-quality" value="high" checked>Hoch</label>
-              </div>
-            </fieldset>
-            <label class="td-set-row">
-              <span>Schatten</span>
-              <input type="checkbox" id="td-opt-shadows" checked>
-            </label>
-            <label class="td-set-row">
-              <span>Bloom / Nachbearbeitung</span>
-              <input type="checkbox" id="td-opt-bloom" checked>
-            </label>
-            <label class="td-set-row" id="td-opt-ao-row">
-              <span>Kontaktschatten (AO)</span>
-              <input type="checkbox" id="td-opt-ao" checked>
-            </label>
-            <div class="td-set-fps"><span>Bildrate</span><strong><span id="td-settings-fps">–</span> FPS</strong></div>
-          </section>
-        </div>
-
-        <div id="tdBossBar" class="td-boss-bar hidden" aria-live="polite">
-          <div class="bb-head">
-            <span id="bb-name">Boss</span>
-            <span id="bb-phase" class="bb-phase">Phase I</span>
+          <div id="tdBoardHud" class="td-board-hud" aria-label="Spielfeld-Status">
+            <span>💰 <strong class="bh-gold" id="board-gold">165</strong></span>
+            <span class="bh-sep">·</span>
+            <span>❤️ <strong class="bh-lives" id="board-lives">20</strong></span>
+            <span class="bh-sep">·</span>
+            <span>🌊 <strong id="board-wave">0/20</strong></span>
           </div>
-          <div class="bb-track"><div id="bb-hp-fill" class="bb-hp-fill"></div></div>
-          <div id="bb-sh-wrap" class="bb-sh-wrap hidden"><div id="bb-sh-fill" class="bb-sh-fill"></div></div>
-        </div>
 
-        <div id="tdWaveBanner" class="td-wave-banner hidden" aria-live="polite">
-          <div class="wb-title" id="wb-title"></div>
-          <div class="wb-sub" id="wb-sub"></div>
-        </div>
+          <div id="tdComboPill" class="td-combo-pill hidden" aria-live="polite"></div>
 
-        <div id="tdBossCard" class="td-boss-card hidden" aria-live="assertive">
-          <div class="bc-title" id="bc-title"></div>
-          <div class="bc-sub" id="bc-sub"></div>
-        </div>
+          <div class="td-gfx-dock">
+            <button type="button" id="td-btn-settings" class="td-gfx-btn" aria-label="Grafik-Einstellungen" title="Grafik-Einstellungen" aria-expanded="false" aria-controls="td-settings-panel"><span aria-hidden="true">⚙︎</span></button>
+            <section id="td-settings-panel" class="td-settings-panel" aria-labelledby="td-settings-heading" hidden>
+              <h2 id="td-settings-heading">Grafik &amp; Leistung</h2>
+              <fieldset>
+                <legend>Qualitätsstufe</legend>
+                <div class="td-qual-seg">
+                  <label><input type="radio" name="td-quality" value="low">Niedrig</label>
+                  <label><input type="radio" name="td-quality" value="medium">Mittel</label>
+                  <label><input type="radio" name="td-quality" value="high" checked>Hoch</label>
+                </div>
+              </fieldset>
+              <label class="td-set-row">
+                <span>Schatten</span>
+                <input type="checkbox" id="td-opt-shadows" checked>
+              </label>
+              <label class="td-set-row">
+                <span>Bloom / Nachbearbeitung</span>
+                <input type="checkbox" id="td-opt-bloom" checked>
+              </label>
+              <label class="td-set-row" id="td-opt-ao-row">
+                <span>Kontaktschatten (AO)</span>
+                <input type="checkbox" id="td-opt-ao" checked>
+              </label>
+              <div class="td-set-fps"><span>Bildrate</span><strong><span id="td-settings-fps">–</span> FPS</strong></div>
+            </section>
+          </div>
 
-        <div class="td-cam-hint">Klick/Tap: Bauen · Ziehen: Schwenken · Rechtsklick/Pinch: Drehen &amp; Zoom</div>
+          <div id="tdBossBar" class="td-boss-bar hidden" aria-live="polite">
+            <div class="bb-head">
+              <span id="bb-name">Boss</span>
+              <span id="bb-phase" class="bb-phase">Phase I</span>
+            </div>
+            <div class="bb-track"><div id="bb-hp-fill" class="bb-hp-fill"></div></div>
+            <div id="bb-sh-wrap" class="bb-sh-wrap hidden"><div id="bb-sh-fill" class="bb-sh-fill"></div></div>
+          </div>
 
-        <div class="td-cam-bar" role="group" aria-label="3D-Kamera-Steuerung">
-          <button type="button" class="cam-btn" onclick="tdCamZoom(-1.8)" title="Heranzoomen">＋</button>
-          <button type="button" class="cam-btn" onclick="tdCamZoom(1.8)" title="Herauszoomen">－</button>
-          <button type="button" class="cam-btn" onclick="tdCamTilt()" title="Kamerawinkel wechseln">📐</button>
-          <button type="button" class="cam-btn" onclick="tdCamReset()" title="Kamera zurücksetzen">⌖</button>
-        </div>
+          <div id="tdWaveBanner" class="td-wave-banner hidden" aria-live="polite">
+            <div class="wb-title" id="wb-title"></div>
+            <div class="wb-sub" id="wb-sub"></div>
+          </div>
 
-        <div id="tdOverlay" class="overlay-card hidden">
-          <div class="ov-inner">
-            <div style="font-size:40px;" id="ov-emoji">💥</div>
-            <h2 id="ov-title" style="margin:6px 0 4px;">Basis gefallen!</h2>
-            <p id="ov-desc" class="ov-desc"></p>
-            <div id="ov-stats" class="ov-stats"></div>
-            <div class="ov-actions">
-              <button type="button" id="btn-continue-endless" class="primary-btn hidden" onclick="continueEndless()">♾️ Endlos weiterspielen (Welle 21+)</button>
-              <button type="button" class="secondary-btn" onclick="resetTD()">🔄 Neue Verteidigung starten</button>
+          <div id="tdBossCard" class="td-boss-card hidden" aria-live="assertive">
+            <div class="bc-title" id="bc-title"></div>
+            <div class="bc-sub" id="bc-sub"></div>
+          </div>
+
+          <div class="td-cam-hint">Klick/Tap: Bauen · Ziehen: Schwenken · Rechtsklick/Pinch: Drehen &amp; Zoom</div>
+
+          <div class="td-cam-bar" role="group" aria-label="3D-Kamera-Steuerung">
+            <button type="button" class="cam-btn" onclick="tdCamZoom(-1.8)" title="Heranzoomen">＋</button>
+            <button type="button" class="cam-btn" onclick="tdCamZoom(1.8)" title="Herauszoomen">－</button>
+            <button type="button" class="cam-btn" onclick="tdCamTilt()" title="Kamerawinkel wechseln">📐</button>
+            <button type="button" class="cam-btn" onclick="tdCamReset()" title="Kamera zurücksetzen">⌖</button>
+          </div>
+
+          <div id="tdOverlay" class="overlay-card hidden">
+            <div class="ov-inner">
+              <div style="font-size:40px;" id="ov-emoji">💥</div>
+              <h2 id="ov-title" style="margin:6px 0 4px;">Basis gefallen!</h2>
+              <p id="ov-desc" class="ov-desc"></p>
+              <div id="ov-stats" class="ov-stats"></div>
+              <div class="ov-actions">
+                <button type="button" id="btn-continue-endless" class="primary-btn hidden" onclick="continueEndless()">♾️ Endlos weiterspielen (Welle 21+)</button>
+                <button type="button" class="secondary-btn" onclick="resetTD()">🔄 Neue Verteidigung starten</button>
+              </div>
             </div>
           </div>
         </div>
+
+        <div class="td-abilities-bar" role="group" aria-label="Aktive Taktik-Fähigkeiten">
+          <button type="button" id="btn-overdrive" class="ability-btn ab-od" onclick="triggerOverdrive()" title="Alle Türme 4,5 Sek. lang auf +65 % Feuerrate &amp; +20 % Schaden überladen!">
+            <span class="ab-title">⚡ Overdrive</span>
+            <span class="ab-sub">+65% Tempo · Bereit</span>
+          </button>
+          <button type="button" id="btn-emp" class="ability-btn ab-emp" onclick="triggerEmp()" title="Lähmt Gegner 1,6 Sek., reißt 35 % Energieschilde auf und enttarnt alle Phantome!">
+            <span class="ab-title">🌀 EMP-Stoß</span>
+            <span class="ab-sub">Stun + Enttarnen</span>
+          </button>
+          <button type="button" id="btn-mine" class="ability-btn ab-mine" onclick="toggleMineMode()" title="Platziere eine Plasma-Mine auf einem Pfadfeld (max. 3 aktiv, ignoriert Panzerung)">
+            <span class="ab-title">💣 Plasma-Mine</span>
+            <span class="ab-sub">Auf Pfad (0/3)</span>
+          </button>
+          <button type="button" id="btn-beam" class="ability-btn ab-beam" onclick="triggerBastionBeam()" title="Feuert einen schweren Bastion-Strahl auf Boss, Titan-Panzer oder vorderstes Ziel (ignoriert Panzerung)">
+            <span class="ab-title">☀️ Bastion-Strahl</span>
+            <span class="ab-sub">Wartet auf Ziel</span>
+          </button>
+        </div>
+
+        <div id="tdPerksStrip" class="td-perks-strip hidden" aria-label="Aktive Taktik-Karten"></div>
       </div>
 
       <aside class="glass-card td-panel">
@@ -1114,13 +1396,36 @@
           </div>
         </div>
         <div id="td-feedback" class="td-feedback" aria-live="polite"></div>
+
+        <div class="synergy-strip" aria-label="Turm-Synergien">
+          <div class="syn-head">⚡ Turm-Synergien (automatisch)</div>
+          <div class="syn-grid">
+            <div class="syn-pill"><span>❄️→💥 <b>Kältebruch:</b> Frost + Mörser</span><span class="syn-bonus">+45%</span></div>
+            <div class="syn-pill"><span>🔵→⚡ <b>Ziel-Lock:</b> Puls + Railgun</span><span class="syn-bonus">+40%</span></div>
+            <div class="syn-pill"><span>🔥→🔵 <b>Hitzeschock:</b> Mörser-Brand + Puls</span><span class="syn-bonus">+30%</span></div>
+          </div>
+        </div>
+
         <div class="threat-strip" aria-label="Gegner-Konter">
-          <div class="threat-pill"><b>⚡ Schwarm (W3+):</b> Mörser &amp; Kettenblitz</div>
+          <div class="threat-pill"><b>✈️ Luft (W7+):</b> Mörser trifft nicht → Puls &amp; Rail</div>
+          <div class="threat-pill"><b>👻 Phantom (W8+):</b> Getarnt → Frost, Puls L2+ &amp; EMP</div>
+          <div class="threat-pill"><b>🦾 Titan (W9+):</b> 68 % Panzer → Rail, Brecher &amp; Strahl</div>
+          <div class="threat-pill"><b>🛡️ Aegis (W6+):</b> Schild → Schildbrecher &amp; EMP</div>
           <div class="threat-pill"><b>🔥 Thermo (W4+):</b> Frost-immun (außer Aura!)</div>
-          <div class="threat-pill"><b>🧬 Spalter (W5+):</b> Platzt in schnelle Drohnen</div>
-          <div class="threat-pill"><b>🛡️ Aegis (W6+):</b> Schildbrecher-Puls kontert</div>
+          <div class="threat-pill"><b>⚡ Schwarm (W3+):</b> Kältebruch &amp; Kettenblitz</div>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <div id="tdCardModal" class="td-card-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+    <div class="cm-inner">
+      <h2 id="cm-title">🃏 Taktik-Bonus</h2>
+      <p id="cm-sub" class="cm-sub">Wähle 1 dauerhafte Verstärkung für diese Partie:</p>
+      <div id="cm-grid" class="cm-grid"></div>
+      <div class="cm-footer">
+        <button type="button" class="secondary-btn" style="padding:6px 14px;font-size:12px;" onclick="skipBonusCard()">Überspringen</button>
+      </div>
     </div>
   </div>
 

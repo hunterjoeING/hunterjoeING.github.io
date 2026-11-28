@@ -13,6 +13,7 @@ import {
   createTowerMesh,
   updateTowerVisualLevel,
   createEnemyMesh,
+  createMineMesh,
   getSharedModelAssets
 } from './td-models.js';
 import { TDEffectsPool } from './td-effects.js';
@@ -83,6 +84,7 @@ export class TDScene {
     this.effects = new TDEffectsPool(this.dynamicGroup);
     this.towerVisuals = new Map();
     this.enemyVisuals = new Map();
+    this.mineVisuals = new Map();
     this.laneDashes = [];
     this.lanes = [];
 
@@ -504,7 +506,7 @@ export class TDScene {
     this.cam.targetZ = -0.15;
     this.cam.yaw = 0;
     this.cam.pitch = 0.76;
-    this.cam.dist = aspect < 1.3 ? 16.8 : 14.6;
+    this.cam.dist = aspect < 1.4 ? 16.4 : 14.6;
   }
 
   resize() {
@@ -516,25 +518,28 @@ export class TDScene {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(dpr);
     this.composer.setSize(w, h);
-    this.bloomPass.resolution.set(w, h);
+    this.bloomPass.resolution.set(w * dpr, h * dpr);
     if (this.cam.dist === 13.8) this.resetCamera();
   }
 
   clearDynamic() {
     for (const vis of this.towerVisuals.values()) this.dynamicGroup.remove(vis.root);
     for (const vis of this.enemyVisuals.values()) this.dynamicGroup.remove(vis.root);
+    for (const vis of this.mineVisuals.values()) this.dynamicGroup.remove(vis.root);
     this.towerVisuals.clear();
     this.enemyVisuals.clear();
+    this.mineVisuals.clear();
     this.effects.clear();
   }
 
   syncAndRender(rawDt, state) {
     const nowSec = performance.now() * 0.001;
     const {
-      towers, enemies, selectedTower, pendingBuildTile, hoverTile, selectedType,
+      towers, enemies, mines = [], selectedTower, pendingBuildTile, hoverTile, selectedType,
       towerDefs, pathCells, gold, overdriveTimer, shakeTime, shakeMag,
-      shakeDirX = 0, shakeDirY = 0, gateClosed = false, bossIntro = null
+      shakeDirX = 0, shakeDirY = 0, gateClosed = false, bossIntro = null, mineMode = false
     } = state;
     const overdriveActive = overdriveTimer > 0;
 
@@ -608,7 +613,7 @@ export class TDScene {
       updateTowerVisualLevel(vis, tw, overdriveActive, this.gfx.ao);
     }
 
-    // 4. Sync Preview / Selection Range Ring
+    // 4. Sync Preview / Selection Range Ring / Mine Targeting
     for (const id of Object.keys(this.previewMeshes)) {
       this.previewMeshes[id].visible = false;
     }
@@ -617,7 +622,26 @@ export class TDScene {
       !pathCells.has(`${previewTile.col},${previewTile.row}`) &&
       !towers.find(t => t.col === previewTile.col && t.row === previewTile.row);
 
-    if (selectedTower) {
+    if (mineMode && previewTile) {
+      const validMineTile = pathCells.has(`${previewTile.col},${previewTile.row}`) &&
+        !mines.some(m => m.col === previewTile.col && m.row === previewTile.row);
+      const px = bx(previewTile.col + 0.5);
+      const pz = bz(previewTile.row + 0.5);
+      const colHex = validMineTile ? 0xf97316 : 0xf43f5e;
+      this.rangeRing.position.set(px, 0.105, pz);
+      this.rangeRing.scale.setScalar(1.75);
+      this.rangeMat.color.setHex(colHex);
+      this.rangeRing.visible = true;
+
+      this.rangeFill.position.set(px, 0.102, pz);
+      this.rangeFill.scale.setScalar(1.75);
+      this.rangeFillMat.color.setHex(colHex);
+      this.rangeFill.visible = true;
+
+      this.tileHighlight.position.set(px, 0.108, pz);
+      this.tileHighlightMat.color.setHex(colHex);
+      this.tileHighlight.visible = true;
+    } else if (selectedTower) {
       const isMax = selectedTower.lvl >= 3;
       const colHex = isMax ? 0x22c55e : 0x0284c7;
       this.rangeRing.position.set(bx(selectedTower.x), 0.105, bz(selectedTower.y));
@@ -633,7 +657,7 @@ export class TDScene {
       this.tileHighlight.position.set(bx(selectedTower.x), 0.108, bz(selectedTower.y));
       this.tileHighlightMat.color.setHex(colHex);
       this.tileHighlight.visible = true;
-    } else if (canPreview) {
+    } else if (!mineMode && canPreview) {
       const def = towerDefs.find(t => t.id === selectedType);
       const canAff = def && gold >= def.cost;
       const px = bx(previewTile.col + 0.5);
@@ -690,6 +714,15 @@ export class TDScene {
       vis.root.position.set(bx(en.x), 0.02, bz(en.y));
       vis.bodyGroup.rotation.y = -ang;
 
+      if (vis.stealthParts) {
+        const isRev = en.revealedTimer > 0;
+        if (isRev !== vis.wasRevealed) {
+          vis.wasRevealed = isRev;
+          const mat = isRev ? sharedM.enStealthRevealed : sharedM.enStealthCloaked;
+          for (const part of vis.stealthParts) part.material = mat;
+        }
+      }
+
       if (vis.spinPart) vis.spinPart.rotation.y = nowSec * (en.enraged ? 6.0 : 3.2);
       if (vis.bossCoreMesh) {
         vis.bossCoreMesh.material = en.enraged
@@ -698,8 +731,8 @@ export class TDScene {
       }
       if (vis.flamePart) {
         const flk = 0.85 + 0.35 * Math.sin(nowSec * 36 + en.progress * 4);
-        const r = en.kind === 'thermo' ? 0.11 : 0.08;
-        const h = en.kind === 'thermo' ? 0.30 : 0.24;
+        const r = en.kind === 'thermo' ? 0.11 : (en.kind === 'flying' ? 0.07 : 0.08);
+        const h = en.kind === 'thermo' ? 0.30 : (en.kind === 'flying' ? 0.22 : 0.24);
         vis.flamePart.scale.set(r, h * flk, r);
       }
 
@@ -709,6 +742,8 @@ export class TDScene {
       vis.thawRing.visible = en.thawTimer > 0;
       vis.frostRing.visible = en.thawTimer <= 0 && en.slowTimer > 0 && en.rootTimer <= 0;
       vis.rendRing.visible = en.rendTimer > 0;
+      vis.markRing.visible = en.markTimer > 0;
+      vis.stunRing.visible = en.stunTimer > 0;
 
       // Billboard HP & Shield Bar
       vis.hpGroup.quaternion.copy(this.camera.quaternion);
@@ -724,6 +759,27 @@ export class TDScene {
         vis.shFill.scale.x = Math.max(0.001, vis.barWidth * shFrac);
         vis.shFill.position.x = -vis.barWidth * (1 - shFrac) * 0.5;
       }
+    }
+
+    // 5b. Sync Plasma Mines
+    const activeMines = new Set(mines);
+    for (const [m, vis] of this.mineVisuals.entries()) {
+      if (!activeMines.has(m)) {
+        this.dynamicGroup.remove(vis.root);
+        this.mineVisuals.delete(m);
+      }
+    }
+    for (const m of mines) {
+      let vis = this.mineVisuals.get(m);
+      if (!vis) {
+        vis = createMineMesh();
+        vis.root.position.set(bx(m.x), 0.02, bz(m.y));
+        this.dynamicGroup.add(vis.root);
+        this.mineVisuals.set(m, vis);
+      }
+      const pulse = 1 + 0.16 * Math.sin(nowSec * 6.5 + m.id);
+      vis.core.scale.set(0.14 * pulse, 0.09 * pulse, 0.14 * pulse);
+      vis.ring.scale.set(1.35 * (0.94 + 0.09 * pulse), 1.35 * (0.94 + 0.09 * pulse), 1);
     }
 
     // 6. Sync Pooled Effects

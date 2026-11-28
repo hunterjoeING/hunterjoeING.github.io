@@ -545,6 +545,16 @@ const arcadeReleases = {
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
     },
     {
+      app: "tower", version: "0.3.0", date: "2026-11-28", type: "feature", title: "Turm-Synergien, Spezialgegner, 4 Fähigkeiten & Taktik-Karten",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Drei sichtbare Turm-Synergien belohnen clevere Kombinationen: Kältebruch (Frost + Mörser), Ziel-Lock (Puls + Railgun) und Hitzeschock (Napalm-Brand + Puls) mit Live-Kombo-Anzeige.",
+        "Drei neue Spezialgegner fordern gezielte Konter: fliegende Luft-Drohnen (ab W7), getarnte Phantom-Späher (ab W8) und schwer gepanzerte Titan-Panzer (ab W9), frühzeitig in der Wellen-Vorschau sichtbar.",
+        "Neue Taktik-Leiste mit vier aktiven Fähigkeiten neben dem Spielfeld: Overdrive, EMP-Stoß (Lähmung, Schildbruch & Enttarnen), platzierbare Plasma-Minen und panzerbrechender Bastion-Strahl.",
+        "Gedeckelter Wellen-Zins auf ungenutztes Gold sowie einmalige Taktik-Bonuskarten nach den Wellen 4, 8, 12 und 16 bringen echte Spar- und Ausbau-Entscheidungen.",
+      ],
+    },
+    {
       app: "tower", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Zitadellen-Diorama, verzweigte Upgrades & 20-Wellen-Kampagne",
       author: "Joe", model: "Neon",
       highlights: [

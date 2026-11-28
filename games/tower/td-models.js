@@ -116,6 +116,18 @@ export function getSharedModelAssets() {
     enThermo: stdMat(0xea580c, 0.55, 0.32, { emissive: 0x9a3412, emissiveIntensity: 0.45 }),
     enSplitter: stdMat(0xa21caf, 0.52, 0.28),
     enShield: stdMat(0x0284c7, 0.64, 0.30),
+    enFlying: stdMat(0x0284c7, 0.66, 0.24),
+    enArmored: stdMat(0x94a3b8, 0.84, 0.28),
+    enStealthCloaked: new THREE.MeshStandardMaterial({
+      color: 0xa78bfa,
+      emissive: 0x6d28d9,
+      emissiveIntensity: 0.6,
+      transparent: true,
+      opacity: 0.26,
+      roughness: 0.2,
+      metalness: 0.4
+    }),
+    enStealthRevealed: stdMat(0x8b5cf6, 0.55, 0.28, { emissive: 0x7c3aed, emissiveIntensity: 0.75 }),
     enBoss: stdMat(0x9f1239, 0.72, 0.30),
 
     visorCyan: emissiveMat(0x67e8f9, 0x22d3ee, 1.65),
@@ -157,6 +169,28 @@ export function getSharedModelAssets() {
       color: 0xfbbf24,
       transparent: true,
       opacity: 0.65,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    markAura: new THREE.MeshBasicMaterial({
+      color: 0xf472b6,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    stunAura: new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    mineGlow: emissiveMat(0xfde047, 0xf97316, 2.1),
+    mineRing: new THREE.MeshBasicMaterial({
+      color: 0xf97316,
+      transparent: true,
+      opacity: 0.45,
       side: THREE.DoubleSide,
       depthWrite: false
     }),
@@ -470,6 +504,35 @@ export function createEnemyMesh(kind, bossRole = null) {
     const wing = makePart(g.box1, m.chrome, 0.09, 0.035, 0.30, -0.04, 0.16, 0);
     const eye = makePart(g.sphere1, m.flameOrange, 0.055, 0.055, 0.055, 0.08, 0.18, 0, 0, 0, 0, false);
     bodyGroup.add(body, wing, eye);
+  } else if (kind === 'flying') {
+    barY = 1.24;
+    // Elevated sleek quad-wing interceptor + ground shadow disc so lane position & altitude are unmistakable
+    const fuselage = makePart(g.cone1, m.enFlying, 0.14, 0.44, 0.14, 0.04, 0.86, 0, 0, 0, -Math.PI * 0.5);
+    const wing = makePart(g.box1, m.chrome, 0.14, 0.03, 0.58, -0.04, 0.86, 0);
+    const rotorL = makePart(g.torusThin, m.visorCyan, 0.11, 0.11, 0.11, -0.04, 0.90, -0.26, Math.PI * 0.5, 0, 0, false);
+    const rotorR = makePart(g.torusThin, m.visorCyan, 0.11, 0.11, 0.11, -0.04, 0.90, 0.26, Math.PI * 0.5, 0, 0, false);
+    const flame = makePart(g.cone1, m.visorCyan, 0.07, 0.22, 0.07, -0.24, 0.86, 0, 0, 0, Math.PI * 0.5, false);
+    const groundShadow = makePart(g.aoPlane, m.contactAo, 0.65, 0.65, 1, 0, 0.015, 0, -Math.PI * 0.5, 0, 0, false);
+    bodyGroup.add(fuselage, wing, rotorL, rotorR, flame, groundShadow);
+    flamePart = flame;
+  } else if (kind === 'stealth') {
+    barY = 0.60;
+    const hull = makePart(g.cone1, m.enStealthCloaked, 0.15, 0.44, 0.15, 0.04, 0.20, 0, 0, 0, -Math.PI * 0.5, false);
+    const bladeL = makePart(g.box1, m.enStealthCloaked, 0.24, 0.03, 0.18, -0.06, 0.19, -0.14, 0, 0.35, 0, false);
+    const bladeR = makePart(g.box1, m.enStealthCloaked, 0.24, 0.03, 0.18, -0.06, 0.19, 0.14, 0, -0.35, 0, false);
+    const eye = makePart(g.octa1, m.flameViolet, 0.07, 0.07, 0.07, 0.08, 0.24, 0, 0, 0, 0, false);
+    bodyGroup.add(hull, bladeL, bladeR, eye);
+    bodyGroup.userData.stealthParts = [hull, bladeL, bladeR];
+  } else if (kind === 'armored') {
+    barY = 0.78;
+    const tL = makePart(g.box1, m.darkSteel, 0.58, 0.14, 0.14, 0, 0.08, -0.22);
+    const tR = makePart(g.box1, m.darkSteel, 0.58, 0.14, 0.14, 0, 0.08, 0.22);
+    const hull = makePart(g.box1, m.enArmored, 0.50, 0.22, 0.36, -0.02, 0.20, 0);
+    const plateL = makePart(g.box1, m.chrome, 0.44, 0.16, 0.06, 0, 0.21, -0.20, 0.25, 0, 0);
+    const plateR = makePart(g.box1, m.chrome, 0.44, 0.16, 0.06, 0, 0.21, 0.20, -0.25, 0, 0);
+    const ram = makePart(g.box1, m.goldTrim, 0.16, 0.18, 0.38, 0.26, 0.18, 0, 0, 0, -0.22);
+    const dome = makePart(g.hex1, m.slateArmor, 0.18, 0.14, 0.18, -0.04, 0.34, 0);
+    bodyGroup.add(tL, tR, hull, plateL, plateR, ram, dome);
   } else if (kind === 'fast') {
     barY = 0.58;
     const fuselage = makePart(g.cone1, m.enFast, 0.15, 0.46, 0.15, 0.04, 0.19, 0, 0, 0, -Math.PI * 0.5);
@@ -489,24 +552,29 @@ export function createEnemyMesh(kind, bossRole = null) {
 
   // Shield dome
   const shieldScale = kind === 'boss' ? 1.55 : (kind === 'shield' ? 0.96 : 0.80);
-  const shieldMesh = makePart(g.shieldSphere, m.shieldBubble, shieldScale, shieldScale, shieldScale, 0, 0.24, 0, 0, 0, 0, false);
+  const shieldMesh = makePart(g.shieldSphere, m.shieldBubble, shieldScale, shieldScale, shieldScale, 0, kind === 'flying' ? 0.86 : 0.24, 0, 0, 0, 0, false);
   shieldMesh.visible = false;
   root.add(shieldMesh);
 
-  // Ice Root cage (shown when frozen in place by Frost Tiefen-Wurzel)
-  const rootMesh = makePart(g.octa1, m.rootCrystal, 0.34, 0.42, 0.34, 0, 0.22, 0, 0, 0, 0, false);
+  // Ice Root cage
+  const rootMesh = makePart(g.octa1, m.rootCrystal, 0.34, 0.42, 0.34, 0, kind === 'flying' ? 0.86 : 0.22, 0, 0, 0, 0, false);
   rootMesh.visible = false;
   root.add(rootMesh);
 
-  // Slimmer Frost / Thaw / Armor-Rend rings
+  // Slimmer Frost / Thaw / Armor-Rend / Target-Mark / EMP-Stun rings
   const ringScale = kind === 'boss' ? 1.50 : (kind === 'swarm' ? 0.62 : 0.94);
-  const frostRing = makePart(g.auraRing, m.frostAura, ringScale, ringScale, 1, 0, 0.035, 0, -Math.PI * 0.5, 0, 0, false);
+  const ringY = kind === 'flying' ? 0.84 : 0.035;
+  const frostRing = makePart(g.auraRing, m.frostAura, ringScale, ringScale, 1, 0, ringY, 0, -Math.PI * 0.5, 0, 0, false);
   frostRing.visible = false;
-  const thawRing = makePart(g.auraRing, m.thawAura, ringScale, ringScale, 1, 0, 0.04, 0, -Math.PI * 0.5, 0, 0, false);
+  const thawRing = makePart(g.auraRing, m.thawAura, ringScale, ringScale, 1, 0, ringY + 0.005, 0, -Math.PI * 0.5, 0, 0, false);
   thawRing.visible = false;
-  const rendRing = makePart(g.auraRing, m.rendAura, ringScale * 1.12, ringScale * 1.12, 1, 0, 0.045, 0, -Math.PI * 0.5, 0, 0, false);
+  const rendRing = makePart(g.auraRing, m.rendAura, ringScale * 1.12, ringScale * 1.12, 1, 0, ringY + 0.01, 0, -Math.PI * 0.5, 0, 0, false);
   rendRing.visible = false;
-  root.add(frostRing, thawRing, rendRing);
+  const markRing = makePart(g.auraRing, m.markAura, ringScale * 1.24, ringScale * 1.24, 1, 0, ringY + 0.014, 0, -Math.PI * 0.5, 0, 0, false);
+  markRing.visible = false;
+  const stunRing = makePart(g.auraRing, m.stunAura, ringScale * 1.05, ringScale * 1.05, 1, 0, ringY + 0.018, 0, -Math.PI * 0.5, 0, 0, false);
+  stunRing.visible = false;
+  root.add(frostRing, thawRing, rendRing, markRing, stunRing);
 
   // Billboarded 3D Health + Shield Bar
   const barWidth = kind === 'boss' ? 0.98 : (kind === 'swarm' ? 0.42 : 0.58);
@@ -536,10 +604,24 @@ export function createEnemyMesh(kind, bossRole = null) {
     frostRing,
     thawRing,
     rendRing,
+    markRing,
+    stunRing,
     hpGroup,
     hpFill,
     shBg,
     shFill,
-    barWidth
+    barWidth,
+    stealthParts: bodyGroup.userData.stealthParts || null,
+    wasRevealed: false
   };
+}
+
+export function createMineMesh() {
+  const { g, m } = getSharedModelAssets();
+  const root = new THREE.Group();
+  const base = makePart(g.octBase, m.darkSteel, 0.72, 0.55, 0.72, 0, 0.04, 0, 0, 0, 0, true);
+  const core = makePart(g.sphere1, m.mineGlow, 0.14, 0.09, 0.14, 0, 0.09, 0, 0, 0, 0, false);
+  const ring = makePart(g.auraRing, m.mineRing, 1.35, 1.35, 1, 0, 0.02, 0, -Math.PI * 0.5, 0, 0, false);
+  root.add(base, core, ring);
+  return { root, core, ring };
 }

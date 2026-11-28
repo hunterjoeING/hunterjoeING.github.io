@@ -274,7 +274,7 @@ export class TDEffectsPool {
       }
       const wx = bx(pr.x);
       const wz = bz(pr.y);
-      let wy = 0.36;
+      let wy = pr.target?.flying ? 0.86 : 0.36;
 
       if (pr.splash > 0) {
         const totalD = Math.max(0.25, Math.hypot(pr.tx - pr._sx, pr.ty - pr._sy));
@@ -308,7 +308,7 @@ export class TDEffectsPool {
       slot.grp.visible = true;
     }
 
-    // 2. Beams
+    // 2. Beams (Railgun & Bastion-Strahl)
     const bCount = Math.min(beams.length, MAX_BEAMS);
     for (let i = 0; i < MAX_BEAMS; i++) {
       const slot = this.beamPool[i];
@@ -317,8 +317,8 @@ export class TDEffectsPool {
         continue;
       }
       const b = beams[i];
-      this.tmpVecA.set(bx(b.x0), 0.36, bz(b.y0));
-      this.tmpVecB.set(bx(b.x1), 0.25, bz(b.y1));
+      this.tmpVecA.set(bx(b.x0), b.fromBastion ? 0.96 : 0.36, bz(b.y0));
+      this.tmpVecB.set(bx(b.x1), 0.28, bz(b.y1));
       const len = this.tmpVecA.distanceTo(this.tmpVecB);
       const maxL = b.maxLife || 0.16;
       const alpha = Math.max(0, Math.min(1, b.life / maxL));
@@ -327,7 +327,7 @@ export class TDEffectsPool {
       this.tmpVecB.sub(this.tmpVecA).normalize();
       slot.grp.quaternion.setFromUnitVectors(this.upVec, this.tmpVecB);
 
-      const widthScale = (b.wide ? 1.45 : 1.0) * (0.4 + alpha * 0.9);
+      const widthScale = (b.fromBastion ? 2.4 : (b.wide ? 1.45 : 1.0)) * (0.4 + alpha * 0.9);
       slot.outer.scale.set(widthScale, len, widthScale);
       slot.inner.scale.set(widthScale, len, widthScale);
       slot.outerMat.color.set(b.color);
@@ -436,7 +436,7 @@ export class TDEffectsPool {
       slot.mesh.visible = true;
     }
 
-    // 7. Overdrive Field Surge Waves
+    // 7. Overdrive & EMP Field Surge Waves
     const odCount = Math.min(overdriveWaves.length, MAX_OD_WAVES);
     for (let i = 0; i < MAX_OD_WAVES; i++) {
       const slot = this.odWavePool[i];
@@ -449,6 +449,7 @@ export class TDEffectsPool {
       const rad = 0.5 + frac * w.maxR;
       slot.mesh.position.set(bx(w.x), 0.22, bz(w.y));
       slot.mesh.scale.set(rad, rad, 1);
+      slot.mat.color.set(w.color || '#fde047');
       slot.mat.opacity = (1 - frac) * 0.85;
       slot.mesh.visible = true;
     }

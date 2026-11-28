@@ -2,9 +2,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  COLS, ROWS, CAMPAIGN_WAVES, STARTING_GOLD, GATE_CLOSE_COST, GATE_CLOSE_WAVES,
-  MAPS, TOWER_TYPES, TOWER_BRANCHES,
-  buildMapPaths, buildWaveQueue, getWavePreview, getUpgradeCost, getSellValue, getEarlyWaveBonus
+  COLS, ROWS, CAMPAIGN_WAVES, STARTING_GOLD, MAX_LIVES, GATE_CLOSE_COST, GATE_CLOSE_WAVES,
+  EMP_CD, MINE_CD, MAX_ACTIVE_MINES, BEAM_CD, CARD_OFFER_WAVES,
+  INTEREST_BASE_RATE, INTEREST_BASE_CAP, INTEREST_UPGRADED_RATE, INTEREST_UPGRADED_CAP,
+  MAPS, TOWER_TYPES, TOWER_BRANCHES, SYNERGIES, BONUS_CARDS,
+  buildMapPaths, buildWaveQueue, getWavePreview, getUpgradeCost, getSellValue,
+  getEarlyWaveBonus, computeWaveInterest, getBonusCardChoices
 } from '../td-data.js';
 import { TowerSim } from '../td-sim.js';
 import {
@@ -343,5 +346,275 @@ describe('Bastion TD v0.2.0 – Graphics Settings & Quality Profiles', () => {
     assert.ok(store.has(SETTINGS_STORAGE_KEY));
     const reloaded = loadTDSettings(fakeWin);
     assert.deepEqual(reloaded, { quality: 'medium', shadows: true, bloom: false, ao: true });
+  });
+});
+
+describe('Bastion TD v0.3.0 – Visible Tower Synergies', () => {
+  it('triggers Kältebruch (+45%), Ziel-Lock (+40%) & Hitzeschock (+30%) and amplifies with synergy_amp card', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    const baseTpl = { kind: 'normal', hp: 1000, shield: 0, speed: 1.0, reward: 10 };
+
+    // 1. Kältebruch: Frost slowed -> Mortar deals +45%
+    const e1 = sim.spawnEnemyFromTemplate(baseTpl, { x: 4, y: 2, wp: 1, lane: 0, progress: 0.2 });
+    e1.slowTimer = 2.0;
+    const dealtShatter = sim.applyDamageToEnemy(e1, 100, 'mortar', null);
+    assert.ok(Math.abs(dealtShatter - 145) < 0.01, `Expected 145 shatter dmg, got ${dealtShatter}`);
+    assert.equal(sim.comboStats.shatter, 1);
+    assert.equal(sim.lastCombo.id, 'shatter');
+
+    // 2. Ziel-Lock: Pulse marks -> Railgun consumes mark for +40%
+    const e2 = sim.spawnEnemyFromTemplate(baseTpl, { x: 5, y: 2, wp: 1, lane: 0, progress: 0.25 });
+    sim.applyDamageToEnemy(e2, 20, 'pulse', null);
+    assert.ok(e2.markTimer > 0, 'Pulse must apply sensor mark');
+    const dealtLock = sim.applyDamageToEnemy(e2, 100, 'rail', null);
+    assert.ok(Math.abs(dealtLock - 140) < 0.01, `Expected 140 Ziel-Lock dmg, got ${dealtLock}`);
+    assert.equal(e2.markTimer, 0, 'Railgun must consume Ziel-Lock mark');
+    assert.equal(sim.comboStats.lock, 1);
+
+    // 3. Hitzeschock: Burning target (Napalm) -> Pulse deals +30%
+    const e3 = sim.spawnEnemyFromTemplate(baseTpl, { x: 6, y: 2, wp: 1, lane: 0, progress: 0.3 });
+    e3.burnTimer = 2.0;
+    const dealtThermal = sim.applyDamageToEnemy(e3, 100, 'pulse', null);
+    assert.ok(Math.abs(dealtThermal - 130) < 0.01, `Expected 130 Hitzeschock dmg, got ${dealtThermal}`);
+    assert.equal(sim.comboStats.thermal, 1);
+
+    // 4. Synergy Amp perk (+20% on top -> Kältebruch becomes +65%)
+    sim.activePerks.push('synergy_amp');
+    const e4 = sim.spawnEnemyFromTemplate(baseTpl, { x: 7, y: 2, wp: 1, lane: 0, progress: 0.35 });
+    e4.slowTimer = 2.0;
+    const dealtAmp = sim.applyDamageToEnemy(e4, 100, 'mortar', null);
+    assert.ok(Math.abs(dealtAmp - 165) < 0.01, `Expected 165 amplified shatter dmg, got ${dealtAmp}`);
+  });
+});
+
+describe('Bastion TD v0.3.0 – Flying, Stealth & Heavy Armored Enemies', () => {
+  it('announces flying (W7+), stealth (W8+) and armored (W9+) in wave queues & wave previews', () => {
+    const pv7 = getWavePreview(7);
+    assert.ok(pv7.groups.some(g => g.kind === 'flying'), 'Wave 7 preview must list flying drones');
+    const pv8 = getWavePreview(8);
+    assert.ok(pv8.groups.some(g => g.kind === 'stealth'), 'Wave 8 preview must list stealth phantoms');
+    const pv9 = getWavePreview(9);
+    assert.ok(pv9.groups.some(g => g.kind === 'armored'), 'Wave 9 preview must list armored titans');
+  });
+
+  it('prevents Mortar from hitting flying enemies while Pulse (+25% AA) and Railgun engage them', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    const mortar = sim.buildTower(1, 0, 'mortar').tower;
+    const pulse = sim.buildTower(2, 0, 'pulse').tower;
+    const rail = sim.buildTower(3, 0, 'rail').tower;
+    assert.ok(mortar && pulse && rail);
+
+    const flyTpl = buildWaveQueue(7).find(t => t.kind === 'flying');
+    const flier = sim.spawnEnemyFromTemplate(flyTpl, { x: 2.5, y: 1.5, wp: 1, lane: 0, progress: 0.2 });
+
+    assert.equal(sim.canTowerTarget(mortar, flier), false, 'Mortar must not target flying units');
+    assert.equal(sim.canTowerTarget(pulse, flier), true, 'Pulse must target flying units');
+    assert.equal(sim.canTowerTarget(rail, flier), true, 'Railgun must target flying units');
+
+    const dealtAA = sim.applyDamageToEnemy(flier, 100, 'pulse', pulse);
+    assert.ok(Math.abs(dealtAA - 125) < 0.01, `Pulse Anti-Air must deal +25% (125), got ${dealtAA}`);
+  });
+
+  it('cloaks stealth enemies from L1 Pulse/Mortar/Rail until revealed by Frost, L2 Pulse, or EMP', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    const pulseL1 = sim.buildTower(1, 0, 'pulse').tower;
+    const rail = sim.buildTower(2, 0, 'rail').tower;
+    const mortar = sim.buildTower(3, 0, 'mortar').tower;
+    const frost = sim.buildTower(4, 0, 'frost').tower;
+    assert.ok(pulseL1 && rail && mortar && frost);
+
+    const stealthTpl = buildWaveQueue(8).find(t => t.kind === 'stealth');
+    const phantom = sim.spawnEnemyFromTemplate(stealthTpl, { x: 2.5, y: 1.5, wp: 1, lane: 0, progress: 0.2 });
+
+    assert.equal(sim.canTowerTarget(pulseL1, phantom), false, 'L1 Pulse cannot see cloaked stealth');
+    assert.equal(sim.canTowerTarget(rail, phantom), false, 'Railgun cannot see cloaked stealth');
+    assert.equal(sim.canTowerTarget(mortar, phantom), false, 'Mortar cannot see cloaked stealth');
+    assert.equal(sim.canTowerTarget(frost, phantom), true, 'Frost-Prisma detects stealth');
+
+    // Upgrading Pulse to L2 grants stealth detection
+    sim.upgradeTower(pulseL1);
+    assert.equal(pulseL1.lvl, 2);
+    assert.equal(sim.canTowerTarget(pulseL1, phantom), true, 'L2 Pulse must detect stealth');
+
+    // Frost reveal makes phantom targetable by Railgun & Mortar
+    sim.revealEnemy(phantom, 4.0);
+    assert.ok(phantom.revealedTimer > 0);
+    assert.equal(sim.canTowerTarget(rail, phantom), true, 'Revealed stealth must be targetable by Railgun');
+  });
+
+  it('heavily reduces standard L1 Pulse damage on Titan-Panzer while Railgun, Shieldbreaker & Beam shred it', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    const pulse = sim.buildTower(1, 0, 'pulse').tower;
+    const rail = sim.buildTower(2, 0, 'rail').tower;
+    assert.ok(pulse && rail);
+
+    const armorTpl = buildWaveQueue(9).find(t => t.kind === 'armored');
+    assert.ok(armorTpl.armor >= 0.65);
+    const titan = sim.spawnEnemyFromTemplate(armorTpl, { x: 3, y: 2, wp: 1, lane: 0, progress: 0.2 });
+    titan.hp = 2000;
+    titan.maxHp = 2000;
+
+    const pulseDealt = sim.applyDamageToEnemy(titan, 100, 'pulse', pulse);
+    assert.ok(pulseDealt < 35, `Expected heavy armor reduction (<35), got ${pulseDealt}`);
+
+    // Railgun ignores 100% armor and gets +20% anti-heavy bonus (+40% Ziel-Lock since pulse marked it!)
+    const railDealt = sim.applyDamageToEnemy(titan, 100, 'rail', rail);
+    assert.ok(railDealt >= 120, `Railgun must ignore armor and hit hard (>=120), got ${railDealt}`);
+  });
+});
+
+describe('Bastion TD v0.3.0 – Active Tactical Abilities (EMP, Plasma-Mine, Bastion-Beam)', () => {
+  it('EMP stuns enemies, shreds 35% shields, reveals stealth and starts cooldown', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    const shTpl = buildWaveQueue(6).find(t => t.kind === 'shield');
+    const stTpl = buildWaveQueue(8).find(t => t.kind === 'stealth');
+    const shEn = sim.spawnEnemyFromTemplate(shTpl, { x: 4, y: 2, wp: 1, lane: 0, progress: 0.2 });
+    const stEn = sim.spawnEnemyFromTemplate(stTpl, { x: 5, y: 2, wp: 1, lane: 0, progress: 0.25 });
+    const shieldBefore = shEn.shield;
+
+    const res = sim.triggerEmp();
+    assert.equal(res.ok, true);
+    assert.equal(res.revealed, 1);
+    assert.ok(shEn.stunTimer >= 1.5);
+    assert.ok(shEn.shield < shieldBefore * 0.70, 'EMP must shred ~35% of shield');
+    assert.ok(stEn.revealedTimer >= 5.0, 'EMP must reveal stealth');
+    assert.equal(sim.empCooldown, EMP_CD);
+    assert.equal(sim.triggerEmp().ok, false, 'EMP must respect cooldown');
+  });
+
+  it('Plasma-Mine only places on path tiles, enforces cap of 3, ignores flying, and detonates on ground', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    const firstPathKey = Array.from(sim.pathCells)[2];
+    const [pc, pr] = firstPathKey.split(',').map(Number);
+
+    // Off-path placement must fail
+    assert.equal(sim.placeMine(0, 0).ok, false);
+
+    // Valid path placement succeeds & starts cooldown
+    const p1 = sim.placeMine(pc, pr);
+    assert.equal(p1.ok, true);
+    assert.equal(sim.mines.length, 1);
+    assert.equal(sim.mineCooldown, MINE_CD);
+
+    // Flying enemy flying directly over mine must NOT trigger it
+    const flyTpl = buildWaveQueue(7).find(t => t.kind === 'flying');
+    sim.spawnEnemyFromTemplate(flyTpl, { x: pc + 0.5, y: pr + 0.5, wp: 1, lane: 0, progress: 0.2 });
+    sim.step(0.05);
+    assert.equal(sim.mines.length, 1, 'Flying unit must not detonate ground mine');
+
+    // Armored ground enemy walking onto mine detonates it & takes full armor-ignoring damage
+    const armorTpl = buildWaveQueue(9).find(t => t.kind === 'armored');
+    const titan = sim.spawnEnemyFromTemplate(armorTpl, { x: pc + 0.5, y: pr + 0.5, wp: 1, lane: 0, progress: 0.2 });
+    titan.hp = 1000;
+    titan.maxHp = 1000;
+    sim.step(0.05);
+    assert.equal(sim.mines.length, 0, 'Ground enemy must detonate mine');
+    assert.ok(titan.hp <= 1000 - 140, 'Mine must deal full armor-ignoring damage');
+
+    // Max active mines cap (3)
+    const keys = Array.from(sim.pathCells);
+    for (let i = 0; i < MAX_ACTIVE_MINES; i++) {
+      sim.mineCooldown = 0;
+      const [c, r] = keys[i + 3].split(',').map(Number);
+      assert.equal(sim.placeMine(c, r).ok, true);
+    }
+    sim.mineCooldown = 0;
+    const [c4, r4] = keys[MAX_ACTIVE_MINES + 4].split(',').map(Number);
+    assert.equal(sim.placeMine(c4, r4).reason, 'max_mines');
+  });
+
+  it('Bastion-Beam prioritizes Boss > Armored > furthest progress and ignores armor', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    assert.equal(sim.triggerBastionBeam().reason, 'no_target');
+
+    const norm = sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 500, shield: 0, speed: 1, reward: 10 },
+      { x: 10, y: 5, wp: 1, lane: 0, progress: 0.8 }
+    );
+    const armorTpl = buildWaveQueue(9).find(t => t.kind === 'armored');
+    const titan = sim.spawnEnemyFromTemplate(armorTpl, { x: 4, y: 2, wp: 1, lane: 0, progress: 0.2 });
+    titan.hp = 1000;
+    titan.maxHp = 1000;
+
+    const res = sim.triggerBastionBeam();
+    assert.equal(res.ok, true);
+    assert.equal(res.target, titan, 'Bastion-Beam must prioritize armored Titan over normal unit');
+    assert.ok(titan.hp <= 1000 - 220, 'Bastion-Beam must ignore armor');
+    assert.equal(norm.hp, 500);
+    assert.equal(sim.beamCooldown, BEAM_CD);
+  });
+});
+
+describe('Bastion TD v0.3.0 – Capped Wave Interest & Tactical Bonus Cards', () => {
+  it('caps wave interest strictly so unspent gold never explodes exponentially', () => {
+    const low = computeWaveInterest(100, []);
+    assert.equal(low.rate, INTEREST_BASE_RATE);
+    assert.equal(low.cap, INTEREST_BASE_CAP);
+    assert.equal(low.amount, 6);
+
+    const huge = computeWaveInterest(10000, []);
+    assert.equal(huge.amount, INTEREST_BASE_CAP, 'Base interest must strictly respect cap even at 10,000 gold');
+
+    const vaultHuge = computeWaveInterest(10000, ['vault']);
+    assert.equal(vaultHuge.rate, INTEREST_UPGRADED_RATE);
+    assert.equal(vaultHuge.cap, INTEREST_UPGRADED_CAP);
+    assert.equal(vaultHuge.amount, INTEREST_UPGRADED_CAP, 'Upgraded vault interest must strictly respect 65 cap');
+  });
+
+  it('pays capped wave interest on wave clear, offers 3 unique bonus cards after milestone waves, and pauses auto-wave', () => {
+    let offered = null;
+    const sim = new TowerSim({
+      rng: () => 0.4,
+      hooks: {
+        cardOffer: (o) => { offered = o; }
+      }
+    });
+    sim.gold = 300;
+    sim.wave = CARD_OFFER_WAVES[0]; // Wave 4
+    sim.waveWasOngoing = true;
+    sim.autoWave = true;
+    sim.lives = 16;
+
+    sim.step(0.05);
+
+    // 6% of 300 = 18 gold interest
+    assert.equal(sim.lastInterestEarned, 18);
+    assert.equal(sim.totalInterestEarned, 18);
+    assert.equal(sim.gold, 318);
+
+    // Bonus card modal offered with 3 unique cards & pauses auto-wave
+    assert.ok(offered !== null, 'Milestone wave 4 must trigger tactical card offer');
+    assert.equal(offered.cards.length, 3);
+    assert.equal(new Set(offered.cards.map(c => c.id)).size, 3);
+    sim.step(1.2);
+    assert.equal(sim.wave, 4, 'Auto-wave must remain paused while bonus card choice is pending');
+
+    // Picking a card applies effect & unlocks auto-wave
+    const pickId = offered.cards[0].id;
+    const res = sim.pickBonusCard(pickId);
+    assert.equal(res.ok, true);
+    assert.ok(sim.hasPerk(pickId));
+    assert.equal(sim.pendingCardOffer, null);
+
+    // Verify optics + fortify directly as well
+    sim.pendingCardOffer = { wave: 8, cards: BONUS_CARDS };
+    const tw = sim.buildTower(1, 0, 'pulse').tower;
+    assert.ok(tw);
+    const rangeBefore = tw.range;
+    sim.pickBonusCard('optics');
+    assert.ok(Math.abs(tw.range - rangeBefore * 1.10) < 0.001, 'Optics card must boost existing tower range by +10%');
+
+    sim.pendingCardOffer = { wave: 12, cards: BONUS_CARDS };
+    const livesBefore = sim.lives;
+    sim.pickBonusCard('fortify');
+    assert.equal(sim.lives, Math.min(MAX_LIVES, livesBefore + 5), 'Fortify card must heal +5 lives');
+    sim.lives = MAX_LIVES - 2;
+    sim.pendingCardOffer = { wave: 16, cards: BONUS_CARDS };
+    sim.pickBonusCard('fortify');
+    assert.equal(sim.lives, MAX_LIVES, 'Fortify card must never exceed MAX_LIVES');
+    assert.equal(getBonusCardChoices(16, ['optics', 'fortify'], () => 0.5).every(c => c.id !== 'optics' && c.id !== 'fortify'), true);
   });
 });
