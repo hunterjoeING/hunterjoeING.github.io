@@ -1,8 +1,13 @@
 // Both landscape resolutions and debris sample the very same triangles.
-export const LAND_SIZE = 192, GRID = 4, BASE_Y = -11.56, SEA_Y = -15.6;
+import { BASE_Y } from './wt-tower.js?v=0.2.0';
+export { BASE_Y };
+export const LAND_SIZE = 192, GRID = 4, SEA_Y = BASE_Y - 4.04;
 const cells = LAND_SIZE / GRID, stride = cells + 1;
 const heights = new Float64Array(stride * stride);
 const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+
+// The sun-facing cove on the projecting shoulder is the single sandy shore.
+export function beachFraction(x,z) { return smooth((-.57*x+.82*z-8)/9); }
 
 for (let j = 0; j <= cells; j++) {
   for (let i = 0; i <= cells; i++) {
@@ -17,12 +22,15 @@ for (let j = 0; j <= cells; j++) {
     const crossShore = Math.hypot(Math.max(-inland * 1.22, inland * .44), lateral - cove);
     const shore = smooth((crossShore - 17) / 18);
     const meadow = 3.25 + .78 * Math.sin(lateral / 9 + .3) * Math.cos(inland / 14);
-    // A low spur curves out of the left flank. Its sandy, seaward edge can
-    // be seen beyond the crest even from the low exterior camera.
-    const ridge = 25 + 7 * Math.sin(inland / 13);
-    const spur = Math.hypot((inland + 25) / 40, (lateral - ridge) / 18);
-    const dune = SEA_Y + 1.95 - 5.8 * smooth(spur);
-    heights[j * stride + i] = Math.max(BASE_Y - hill * meadow - 6.2 * shore, dune);
+    // A sloping shoulder grows directly out of the headland. Its sandy tip
+    // stays connected at high water as well as in the coarse terrain mesh.
+    const along = Math.max(0, Math.min(1, (-18 * inland + 28 * lateral) / 1108));
+    const across = Math.hypot(inland + 18 * along, lateral - 28 * along);
+    const shoulder = BASE_Y - .85 - 2.2 * along - 5.5 * smooth(across / 17);
+    const h = Math.max(BASE_Y - hill * meadow - 6.2 * shore, shoulder);
+    const beach = beachFraction(x,z), depth = h - SEA_Y;
+    const cliff = depth * .90 * Math.exp(-.55*depth*depth);
+    heights[j * stride + i] = h + hill*(1-beach)*cliff;
   }
 }
 

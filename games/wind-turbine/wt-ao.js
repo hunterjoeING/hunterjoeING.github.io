@@ -1,3 +1,4 @@
+import { weakHardware, createFrameMeter } from './wt-quality.js?v=0.2.0';
 import { AdditiveBlending } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -129,9 +130,10 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
   const forcedLevel = force === '1' ? 2 : force === '0' ? 0 : null;
   const hardware = window.navigator;
   const capable = renderer.extensions.has('EXT_color_buffer_float');
-  const weak = hardware.hardwareConcurrency <= 4 || hardware.deviceMemory <= 4;
+  const weak = weakHardware(hardware);
   let composer = null, width = 1, height = 1, ratio = 0;
-  let elapsed = 0, frames = 0, slowWindows = 0, dropped = false;
+  const meter = createFrameMeter();
+  let dropped = false;
   let preference = null, aoPass = null;
 
   function release() {
@@ -140,11 +142,10 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
     composer.dispose();
     composer = null;
     aoPass = null;
-    elapsed = frames = slowWindows = 0;
   }
 
   function updateAO() {
-    const automatic = !weak && !dropped && Math.min(window.innerWidth, width) > 768;
+    const automatic = !weak && !dropped;
     const level = forcedLevel ?? preference ?? (automatic ? 2 : 0);
     if (!capable || !level) {
       release();
@@ -181,7 +182,6 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
   function setAoLevel(level) {
     if (preference === level) return;
     preference = level;
-    elapsed = frames = slowWindows = 0;
     if (ratio) updateAO();
   }
 
@@ -191,27 +191,13 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
     renderer.shadowMap.enabled = shadowLight.castShadow = enabled;
   }
 
-  let resumed = false;
-  function resetMeter() {
-    elapsed = frames = slowWindows = 0;
-    resumed = true;
-  }
-  document.addEventListener('visibilitychange', resetMeter);
+  document.addEventListener('visibilitychange', meter.reset);
   function render(dt) {
     if (ratio !== Math.min(window.devicePixelRatio || 1, 2)) resize(width, height);
-    if (composer && forcedLevel === null && preference === null && !document.hidden && !resumed) {
-      elapsed += dt;
-      frames++;
-      if (elapsed >= 1) {
-        slowWindows = frames / elapsed < 40 ? slowWindows + 1 : 0;
-        elapsed = frames = 0;
-        if (slowWindows >= 2) {
-          dropped = true;
-          release();
-        }
-      }
+    if (!dropped && !document.hidden && meter.sample(dt)) {
+      dropped = true;
+      updateAO();
     }
-    resumed = false;
     if (!composer) {
       renderer.render(scene, camera);
       return;
@@ -224,5 +210,5 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
     composer.render(dt);
     camera.layers.mask = mask;
   }
-  return { resize, render, setAoLevel, setShadows, forcedLevel, capable, get aoLevel() { return aoPass?.level ?? 0; } };
+  return { resize, render, setAoLevel, setShadows, forcedLevel, capable, get lowQuality() { return weak || dropped; }, get aoLevel() { return aoPass?.level ?? 0; } };
 }

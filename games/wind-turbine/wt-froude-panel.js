@@ -19,6 +19,7 @@ export const froudePanel = `
     <summary>Modellvergleich, Herleitung und Auslegung</summary>
     <div class="wt-froude-scroll" tabindex="0" aria-label="Modellvergleich und Herleitung">
       <div id="wt-fr-values"></div>
+      <p>Die Ringe stehen quer zum Wind. Bei Schräganströmung sinkt die modellierte Induktion mit cos(Δ), die elektrische Leistung mit cos³(Δ). Die Betz-Referenz gilt für einen ausgerichteten Rotor.</p>
       <ol class="wt-froude-equations">
         <li>Massenstrom durch die Rotorscheibe<br>ṁ = ρ · A · v<sub>R</sub></li>
         <li>Schub aus dem Impulsverlust<br>F = ṁ · (v₁ − v₃)</li>

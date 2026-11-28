@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createLandscape } from './wt-landscape.js?v=0.2.0';
 import { createMeasurements } from './wt-measurements.js?v=0.2.0';
+import { grassEnabled } from './wt-quality.js?v=0.2.0';
 import { windBudget, MAX_PARTICLES } from './wt-airflow.js?v=0.2.0';
 import { createWindRenderer } from './wt-ao.js?v=0.2.0';
 
@@ -25,7 +26,7 @@ export function createStudio(canvas, camera, turbine, wind) {
   key.target.position.set(0, -1.8, 1);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 14, bottom: -15, near: 8, far: 64 });
+  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 14, bottom: -20, near: 8, far: 64 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = -0.00035;
   key.shadow.normalBias = 0.015;
@@ -33,12 +34,10 @@ export function createStudio(canvas, camera, turbine, wind) {
   rim.position.set(-12, 6, -10);
   scene.add(fill, key, key.target, rim, turbine.root, wind.mesh);
 
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const reduced = () => windBudget(window.navigator, window.innerWidth, motion.matches) < MAX_PARTICLES;
-  const coast = createLandscape(scene, { key, fill }, reduced());
+  const weak = windBudget(window.navigator) < MAX_PARTICLES;
+  const coast = createLandscape(scene, { key, fill }, weak, window.innerWidth<=768);
   const measurements = createMeasurements(document);
   scene.add(measurements.group);
-  motion.addEventListener('change', () => coast.setReduced(reduced()));
   let lastTheme;
   function syncTheme() {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -55,7 +54,18 @@ export function createStudio(canvas, camera, turbine, wind) {
   new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const pipe = createWindRenderer(renderer, scene, camera, key);
   const resize = pipe.resize;
-  pipe.resize = (w, h) => { coast.setReduced(reduced()); resize(w, h); };
+  let preference = null, low = weak;
+  Object.defineProperty(pipe, 'grassEnabled', {get: () => grassEnabled(preference,pipe.lowQuality)});
+  pipe.setGrass = value => { preference=value; coast.setGrass(pipe.grassEnabled); };
+  pipe.resize = (w,h) => { resize(w,h); coast.setReduced(low,window.innerWidth<=768); wind.resize(low,h); };
+  const render = pipe.render;
+  pipe.render = dt => {
+    render(dt);
+    if (low !== pipe.lowQuality) {
+      low = pipe.lowQuality;
+      coast.setReduced(low,window.innerWidth<=768); wind.resize(low); coast.setGrass(pipe.grassEnabled);
+    }
+  };
   pipe.setMeasurements = measurements.set;
   pipe.resizeLabels = height => measurements.resizeLabels(height, camera);
   pipe.updateWeather = coast.update;

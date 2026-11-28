@@ -1,3 +1,4 @@
+import { TOWER_TOP, TOWER_FLANGES, towerRadius } from './wt-tower.js?v=0.2.0';
 import * as T from 'three';
 
 function mesh(parent, name, geometry, mat, x, y, z) {
@@ -9,11 +10,12 @@ function box(parent, name, w, h, d, mat, x, y, z) {
   return mesh(parent, name, new T.BoxGeometry(w, h, d), mat, x, y, z);
 }
 
-export const TOWER_FLANGES = [-2.6, 0.4, 3.2];
 
+export const LIFT_STOP = TOWER_FLANGES.at(-1) + .045;
+const CAB_FLOOR = .085, LOWER_STOP = -4.48;
 export function createAccess(group, mats, shell, covers) {
-  const deck = (y, name, entrance = false) => {
-    const r = 1.25 - y / 9.6 * 0.6 - 0.075;
+  const deck = (y, name, entrance = false, hatch = false) => {
+    const r = hatch ? .666 : towerRadius(y) - .075;
     const shape = new T.Shape();
     shape.absarc(0, 0, r, 0, 2 * Math.PI, false);
     function opening(x, z, w, d) {
@@ -22,8 +24,13 @@ export function createAccess(group, mats, shell, covers) {
       h.lineTo(x + w / 2, -z + d / 2); h.lineTo(x + w / 2, -z - d / 2); h.closePath();
       shape.holes.push(h);
     }
-    opening(0, 0.22, 0.63, 0.16); // Cable conduit
-    if (!entrance) {
+    if (hatch) {
+      const conduit=new T.Path();
+      conduit.absarc(0,0,.216,0,2*Math.PI,true);
+      shape.holes.push(conduit);
+    } else opening(0, .22, .63, .16);
+    if (hatch) opening(-.263, .410, .365, .15);
+    else if (!entrance) {
       opening(-0.265, 0.47, 0.42, 0.27);
       opening(0.23, -0.26, 0.53, 0.55);
     }
@@ -32,16 +39,30 @@ export function createAccess(group, mats, shell, covers) {
     mesh(group, name, geometry, mats.gearSteel, 0, y, 0);
   };
   deck(-4.54, 'Eingangspodest', true);
-  for (const y of TOWER_FLANGES) deck(y, 'Ruhepodest');
-  deck(4.62, 'Ausstiegspodest');
-  for (const x of [-0.42, -0.11]) box(group, 'Leiterholm', 0.035, 10.0, 0.045, mats.steelBright, x, 0.50, 0.45);
-  box(group, 'Steigschutzschiene', 0.032, 10.0, 0.035, mats.gearGold, -0.265, 0.50, 0.405);
-  const rungs = new T.InstancedMesh(new T.BoxGeometry(0.32, 0.027, 0.046), mats.steelBright, 45);
-  const matrix = new T.Matrix4();
-  for (let i = 0; i < rungs.count; i++) rungs.setMatrixAt(i, matrix.makeTranslation(-0.265, -4.38 + i * 0.221, 0.45));
-  rungs.name = 'Leitersprossen'; group.add(rungs);
-  for (const x of [0.008, 0.452]) {
-    mesh(group, 'Liftführungsseil', new T.CylinderGeometry(0.016, 0.016, 10.0, 8), mats.steelBright, x, 0.50, -0.26);
+  for (const y of TOWER_FLANGES) deck(y, y === TOWER_FLANGES.at(-1) ? 'Ausstiegspodest' : 'Ruhepodest');
+  const hatchY = TOWER_TOP + .72;
+  deck(hatchY - .045, 'Lukenboden', false, true);
+  function ladder(start, end, upper) {
+    const length = end - start, middle = (end + start) / 2;
+    for (const x of [-.42,-.11]) box(group, upper ? 'Ausstiegsleiter' : 'Leiterholm', .035, length, .045, mats.steelBright, x, middle, .45);
+    box(group, 'Steigschutzschiene', .032, length, .035, mats.gearGold, -.265, middle, .405);
+    const count = Math.floor(length / .221);
+    const rungs = new T.InstancedMesh(new T.BoxGeometry(.32,.027,.046), mats.steelBright, count);
+    const matrix = new T.Matrix4();
+    for (let i = 0; i < count; i++) rungs.setMatrixAt(i, matrix.makeTranslation(-.265,start+(i+.5)*length/count,.45));
+    rungs.name = 'Leitersprossen'; group.add(rungs);
+  }
+  ladder(-4.50, LIFT_STOP, false);
+  ladder(LIFT_STOP, hatchY + .16, true);
+  // Fixed access within the concentric service bore. The bedplate can turn around it.
+  for (const x of [-.445,-.08]) box(group,'Lukenrahmen',.018,.035,.15,mats.gearGold,x,hatchY,.41);
+  for (const z of [.335,.485]) box(group,'Lukenrahmen',.38,.035,.018,mats.gearGold,-.265,hatchY,z);
+  const flap = box(group,'Geöffnete Bodenluke',.39,.22,.022,mats.gearSteel,-.265,hatchY+.12,.333);
+  flap.rotation.x = -.06;
+  const support = LIFT_STOP + .86;
+  box(group,'Seilaufhängung',.52,.055,.12,mats.steelDark,.23,support,-.26);
+  for (const x of [.008,.452]) {
+    mesh(group,'Liftführungsseil',new T.CylinderGeometry(.016,.016,support-LOWER_STOP,8),mats.steelBright,x,(LOWER_STOP+support)/2,-.26);
   }
   const lift = new T.Group(); lift.name = 'Service-Lift';
   lift.position.set(0.23, -4.48, -0.26); group.add(lift);
@@ -62,22 +83,16 @@ export function createAccess(group, mats, shell, covers) {
   // Hide the handle with its leaf while preserving its own material.
   for (const x of [-0.285, 0.285]) box(group, 'Türzarge', 0.065, 1.07, 0.12, mats.steelBright, x, -4.0, 1.503);
   box(group, 'Türsturz', 0.635, 0.065, 0.12, mats.steelBright, 0, -3.49, 1.503);
-  let travel = Math.PI / 2, inTour = false, stationTime = 0;
+  let travel = Math.PI / 2, inTour = false;
   return {
     setTour(active) {
-      if (active && !inTour) stationTime = 0;
+      if (active) travel = Math.PI;
       inTour = active;
     },
     update(dt, open, cut) {
       handle.visible = cut < 0.92;
-      if (inTour) {
-        stationTime += dt;
-        // The short demonstration trip keeps the door and cabin in the same view.
-        lift.position.y = -4.48 + (1 - Math.cos(stationTime * .32)) * .91;
-      } else {
-        if (open) travel += dt * .17;
-        lift.position.y = -4.48 + (1 - Math.cos(travel)) * 4.55;
-      }
+      if (open && !inTour) travel += dt * .17;
+      lift.position.y = LOWER_STOP + (1 - Math.cos(travel)) * (LIFT_STOP - CAB_FLOOR - LOWER_STOP) / 2;
     }
   };
 }
@@ -107,8 +122,26 @@ export function createWindInstruments(group, mats) {
   const finGeo = new T.ExtrudeGeometry(fin, { depth: 0.018, bevelEnabled: false });
   finGeo.rotateY(-Math.PI / 2);
   mesh(vane, 'Leitblech', finGeo, mats.gearGold, 0, 0, 0);
-  return (dt, wind, time) => {
+  return (dt, wind, time, skew = 0) => {
     star.rotation.y -= dt * wind * 0.65;
-    vane.rotation.y = Math.sin(time * 0.72) * 0.065 * Math.min(1, wind / 4);
+    vane.rotation.y = skew + Math.sin(time * 0.72) * 0.065 * Math.min(1, wind / 4);
+  };
+}
+
+// Reveal the passage through the yaw bearing in the maintenance lesson.
+// Changing only these four materials keeps the gears intact for the yaw lesson.
+export function accessInspection(root, access) {
+  const fixtures = ['Maschinenträger','Azimutkranz','Azimutlager','Turmkopfflansch'].map(name => {
+    const mesh = root.getObjectByName(name);
+    const original = mesh.material, ghost = original.clone();
+    ghost.transparent = true; ghost.opacity = .14; ghost.depthWrite = false;
+    return { mesh, original, ghost, shadow: mesh.castShadow };
+  });
+  return active => {
+    access.setTour(active);
+    for (const part of fixtures) {
+      part.mesh.material = active ? part.ghost : part.original;
+      part.mesh.castShadow = !active && part.shadow;
+    }
   };
 }

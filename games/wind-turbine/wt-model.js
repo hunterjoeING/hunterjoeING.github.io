@@ -1,3 +1,8 @@
+import { addGridConduits } from './wt-grid-conduit.js?v=0.2.0';
+import { createBrake, createCoupling } from './wt-brake.js?v=0.2.0';
+import { createBrakeControl } from './wt-brake-control.js?v=0.2.0';
+import { createPowerCables } from './wt-power-cables.js?v=0.2.0';
+import { createNacelle } from './wt-nacelle.js?v=0.2.0';
 import * as THREE from 'three';
 import { BASE_Y, terrainHeight } from './wt-terrain.js?v=0.2.0';
 import { createTurbineAccident } from './wt-explosion.js?v=0.2.0';
@@ -5,7 +10,8 @@ import { TURBINE_PARTS } from './wt-data.js?v=0.2.0';
 import { ROTOR, bladeRings, spinnerRadius } from './wt-rotor.js?v=0.2.0';
 
 import { createGearbox, createBedplate, createYaw, sleeve } from './wt-gears.js?v=0.2.0';
-import { createAccess, createWindInstruments, TOWER_FLANGES } from './wt-service.js?v=0.2.0';
+import { TOWER_HEIGHT, TOWER_TOP, TOWER_Y, towerRadius, TOWER_FLANGES } from './wt-tower.js?v=0.2.0';
+import { accessInspection, createAccess, createWindInstruments } from './wt-service.js?v=0.2.0';
 
 /**
  * Erzeugt ein realistisch profiliertes, verwundenes Rotorblatt (NACA-ähnliches Profil)
@@ -197,13 +203,7 @@ export function createWindTurbineModel() {
       transparent: true,
       opacity: 1
     }),
-    cableCopper: new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      roughness: 0.3,
-      metalness: 0.85,
-      emissive: new THREE.Color(0x38bdf8),
-      emissiveIntensity: 0.15
-    }),
+
     substation: new THREE.MeshStandardMaterial({
       color: 0x475569,
       roughness: 0.48,
@@ -342,8 +342,8 @@ export function createWindTurbineModel() {
   bearingHousing.position.z = 0.35;
   mainShaftGroup.add(bearingHousing);
 
-  const bearingFoot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.38, 0.62), mats.steelDark);
-  bearingFoot.position.set(0, -0.75, 0.35);
+  const bearingFoot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.44, 0.62), mats.steelDark);
+  bearingFoot.position.set(0, -0.78, 0.35);
   mainShaftGroup.add(bearingFoot);
 
   // =========================================================================
@@ -360,22 +360,8 @@ export function createWindTurbineModel() {
   const brakeGroup = registerPartGroup('brake', new THREE.Group());
   brakeGroup.position.set(0, 0.25, -0.78);
 
-  const brakeDiscGeo = sleeve(0.46, 0.111, 0.08);
-  const brakeDisc = new THREE.Mesh(brakeDiscGeo, mats.steelBright);
-  brakeDisc.name = 'Bremsscheibe';
-  brakeGroup.add(brakeDisc);
-
-  const brakeCaliper = new THREE.Group();
-  for (const z of [-0.087, 0.087]) {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 0.086), mats.brakeRed);
-    pad.position.z = z;
-    brakeCaliper.add(pad);
-  }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.060, 0.20, 0.26), mats.brakeRed);
-  bridge.position.x = 0.17;
-  brakeCaliper.add(bridge);
-  brakeCaliper.position.set(0.38, 0.24, 0);
-  brakeGroup.add(brakeCaliper);
+  const brake = createBrake(brakeGroup,mats);
+  const drive = createBrakeControl();
 
   // =========================================================================
   // 6. SCHNELLE GENERATORWELLE (Geometrie vorgekippt -> rotation.z dreht exakt um Z-Achse!)
@@ -390,11 +376,7 @@ export function createWindTurbineModel() {
   hsShaft.position.z = 0.2075;
   highSpeedGroup.add(hsShaft);
 
-  const hsCouplingGeo = sleeve(0.22, 0.111, 0.28);
-  const hsCoupling = new THREE.Mesh(hsCouplingGeo, mats.gearGold);
-  hsCoupling.name = 'Kupplung';
-  hsCoupling.position.z = -0.07;
-  highSpeedGroup.add(hsCoupling);
+  const hsCoupling = createCoupling(highSpeedGroup,mats);
 
   // =========================================================================
   // 7. GENERATOR (Stator-Kupferwicklungen + rotierender Läufer)
@@ -459,84 +441,29 @@ export function createWindTurbineModel() {
   bedplate.position.set(0, -1.16, -0.2);
   nacelleGroup.add(bedplate);
 
-  // Rückseite + Dach + linke Seitenwand der Gondel (bleibt im Cutaway stehen!)
-  const nacelleBackWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.32, 6.85), mats.compositeWhite.clone());
-  nacelleBackWall.position.set(-1.26, 0.12, -0.2);
-  nacelleGroup.add(nacelleBackWall);
-  registerXrayShell(nacelleBackWall);
-
-  const nacelleRearCap = new THREE.Mesh(new THREE.BoxGeometry(2.68, 2.32, 0.22), mats.compositeWhite.clone());
-  nacelleRearCap.position.set(0, 0.12, -3.58);
-  nacelleGroup.add(nacelleRearCap);
-  registerXrayShell(nacelleRearCap);
-
-  const nacelleFrontRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.12, 12, 32), mats.compositeWhite.clone());
-  nacelleFrontRing.position.set(0, 0.0, 3.22);
-  nacelleGroup.add(nacelleFrontRing);
-  registerXrayShell(nacelleFrontRing);
-
-  // Dachhälfte links (bleibt) + Dachhälfte rechts & rechte Wand (klappen/blenden im Cutaway weg!)
-  const nacelleRoofBack = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.16, 6.85), mats.compositeWhite.clone());
-  nacelleRoofBack.position.set(-0.66, 1.32, -0.2);
-  nacelleGroup.add(nacelleRoofBack);
-  registerXrayShell(nacelleRoofBack);
-
-  const nacelleCutawayCover = new THREE.Group();
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.32, 6.85), mats.compositeCutaway.clone());
-  rightWall.position.set(1.26, 0.12, -0.2);
-  nacelleCutawayCover.add(rightWall);
-  shellCutawayMeshes.push(rightWall);
-  registerXrayShell(rightWall);
-
-  const rightRoof = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.16, 6.85), mats.compositeCutaway.clone());
-  rightRoof.position.set(0.66, 1.32, -0.2);
-  nacelleCutawayCover.add(rightRoof);
-  shellCutawayMeshes.push(rightRoof);
-  registerXrayShell(rightRoof);
-
-  // Dezenter blauer Design-Streifen außen auf der Gondel
-  const stripe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.03, 0.24, 5.9),
-    new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, transparent: true, opacity: 1 })
-  );
-  stripe.position.set(1.36, 0.18, -0.2);
-  nacelleCutawayCover.add(stripe);
-  shellCutawayMeshes.push(stripe);
-  registerXrayShell(stripe);
-  nacelleGroup.add(nacelleCutawayCover);
-
-  // Orangefarbene Schnittkante (sichtbar im Cutaway!)
-  const cutTrimMat = mats.cutEdge.clone();
-  cutTrimMat.transparent = true;
-  cutTrimMat.opacity = 0;
-  const cutTrimTop = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 6.85), cutTrimMat);
-  cutTrimTop.position.set(0.02, 1.32, -0.2);
-  nacelleGroup.add(cutTrimTop);
-  const cutTrimBottom = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 6.75), cutTrimMat);
-  cutTrimBottom.position.set(1.18, -1.04, -0.2);
-  nacelleGroup.add(cutTrimBottom);
+  const [cutTrimTop, cutTrimBottom] = createNacelle(nacelleGroup, mats, registerXrayShell, shellCutawayMeshes);
 
   // Kühler-Lamellen auf dem Heck + Warnfeuer
-  const cooler = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.12, 0.98), mats.steelDark);
-  cooler.position.set(0, 1.44, -2.55);
+  const cooler = new THREE.Mesh(new THREE.BoxGeometry(.95, 0.16, 0.85), mats.steelDark);
+  cooler.position.set(0, 1.16, -2.29);
   cooler.name = 'Dachkühler';
-  const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(1.22, .14, .036), mats.gearSteel, 11);
+  const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(.91, .14, .036), mats.gearSteel, 11);
   const finMatrix = new THREE.Matrix4();
   for (let i = 0; i < fins.count; i++) fins.setMatrixAt(i, finMatrix.makeTranslation(0, .12, (i - 5) * .084));
   cooler.add(fins); nacelleGroup.add(cooler);
 
   const beaconPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 10), mats.steelBright);
-  beaconPole.position.set(-0.6, 1.68, -2.8);
+  beaconPole.position.set(-0.54, 1.19, -2.7);
   nacelleGroup.add(beaconPole);
   const beaconLightMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), mats.beaconRed);
-  beaconLightMesh.position.set(-0.6, 1.98, -2.8);
+  beaconLightMesh.position.set(-0.54, 1.49, -2.7);
   nacelleGroup.add(beaconLightMesh);
 
   // =========================================================================
   // 9. ANEMOMETER & WINDFAHNE
   // =========================================================================
   const anemoGroup = registerPartGroup('anemometer', new THREE.Group());
-  anemoGroup.position.set(0.10, 1.65, -3.64);
+  anemoGroup.position.set(0.10, 1.32, -3.17);
   const updateInstruments = createWindInstruments(anemoGroup, mats);
 
   // =========================================================================
@@ -545,27 +472,29 @@ export function createWindTurbineModel() {
   const yawGroup = registerPartGroup('yawDrive', new THREE.Group());
   yawGroup.position.set(0, -1.32, 0);
 
-  createYaw(yawGroup, mats);
+  const updateYaw = createYaw(yawGroup, mats);
 
   // =========================================================================
   // 11. STAHLROHRTURM & 3-PHASEN-LEITUNGEN
   // =========================================================================
   const towerGroup = registerPartGroup('tower', new THREE.Group());
-  towerGroup.position.set(0, -6.25, 0);
+  towerGroup.position.set(0, TOWER_Y, 0);
 
   // Rückhälfte des Turms (bleibt sichtbar)
   const towerBack = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.95, 1.55, 9.6, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
+    new THREE.CylinderGeometry(0.95, 1.55, TOWER_HEIGHT, 32, 1, true, Math.PI * 0.65, Math.PI * 1.15),
     mats.towerMat.clone()
   );
+  towerBack.position.y = TOWER_TOP - TOWER_HEIGHT / 2;
   towerGroup.add(towerBack);
   registerXrayShell(towerBack);
 
   // Vorderes Turm-Segment (öffnet sich im Cutaway um Stromkabel zu zeigen!)
   const towerFront = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.95, 1.55, 9.6, 32, 1, true, -Math.PI * 0.2, Math.PI * 0.85),
+    new THREE.CylinderGeometry(0.95, 1.55, TOWER_HEIGHT, 32, 1, true, -Math.PI * 0.2, Math.PI * 0.85),
     mats.towerCutaway.clone()
   );
+  towerFront.position.y = TOWER_TOP - TOWER_HEIGHT / 2;
   towerGroup.add(towerFront);
   shellCutawayMeshes.push(towerFront);
   registerXrayShell(towerFront);
@@ -573,24 +502,17 @@ export function createWindTurbineModel() {
   const towerFlange = new THREE.Mesh(sleeve(0.99, 0.70, 0.02), mats.steelBright);
   towerFlange.name = 'Turmkopfflansch';
   towerFlange.rotation.x = -Math.PI / 2;
-  towerFlange.position.y = 4.81;
+  towerFlange.position.y = TOWER_TOP + .01;
   towerGroup.add(towerFlange);
 
   // Flanschringe am Turm
   TOWER_FLANGES.forEach(ry => {
-    const rad = 1.25 - (ry / 9.6) * 0.6;
+    const rad = towerRadius(ry);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.04, 0.055, 10, 32), mats.steelBright);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = ry;
     towerGroup.add(ring);
   });
-
-  // 3 interne Hochstrom-Kupferschienen im Turm
-  for (let i = -1; i <= 1; i++) {
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 9.4, 10), mats.cableCopper);
-    cable.position.set(i * 0.22, 0, 0.22);
-    towerGroup.add(cable);
-  }
 
   // Fundament-Sockel & Eingangstür
   const foundation = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.75, 0.72, 32), mats.steelDark);
@@ -602,23 +524,13 @@ export function createWindTurbineModel() {
   accessGroup.position.copy(towerGroup.position);
   const access = createAccess(accessGroup, mats, registerXrayShell, shellCutawayMeshes);
 
-  // Animierte Strom-Impulse (fließen im Turm nach unten & zum Transformator!)
-  const energyPulseGroup = new THREE.Group();
-  const pulseGeo = new THREE.SphereGeometry(0.11, 12, 12);
-  const pulseMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
-  const energyPulses = [];
-  for (let i = 0; i < 18; i++) {
-    const p = new THREE.Mesh(pulseGeo, pulseMat);
-    energyPulseGroup.add(p);
-    energyPulses.push({ mesh: p, phase: i / 18, lane: (i % 3) - 1 });
-  }
-  root.add(energyPulseGroup);
+  const cables = createPowerCables(root,generatorGroup,mats);
 
   // =========================================================================
   // 12. TRANSFORMATOR & NETZEINSPEISUNG
   // =========================================================================
   const trafoGroup = registerPartGroup('transformer', new THREE.Group());
-  trafoGroup.position.set(3.80, -10.3, 0.25);
+  trafoGroup.position.set(3.80, BASE_Y + 1.26, 0.25);
 
   const trafoBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.35, 1.45), mats.substation);
   trafoBox.name = 'Trafogehäuse';
@@ -641,16 +553,7 @@ export function createWindTurbineModel() {
     iso.position.set(i * 0.36, 0.88, 0);
     trafoGroup.add(iso);
   }
-  // Verbindungskanal zum Turm & Netzkabel nach außen
-  const linkPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 2.2, 12), mats.steelDark);
-  linkPipe.rotation.z = Math.PI / 2;
-  linkPipe.position.set(-1.60, -0.32, 0);
-  trafoGroup.add(linkPipe);
-
-  const gridOutPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 12), mats.cableCopper);
-  gridOutPipe.rotation.z = Math.PI / 2;
-  gridOutPipe.position.set(1.85, -0.45, 0);
-  trafoGroup.add(gridOutPipe);
+  addGridConduits(trafoGroup, mats, foundation);
 
   // =========================================================================
   // Zugang vom Grasniveau zum Fundament und zur Türschwelle.
@@ -693,13 +596,13 @@ export function createWindTurbineModel() {
     state.xrayTarget = mode === 'xray' ? 1 : 0;
   }
 
-  const animatedMats = new Set([mats.generatorRotor, mats.copper, mats.brakeRed, mats.beaconRed, mats.xrayShell]);
+  const animatedMats = new Set([mats.generatorRotor, mats.copper, mats.beaconRed, mats.xrayShell]);
 
   for (const [id, meshes] of allPartMeshes.entries()) {
     const clonedForPart = new Map();
     for (const m of meshes) {
       if (!m.material || !m.material.emissive || animatedMats.has(m.material)) continue;
-      if (m === beaconLightMesh || m === genRotorCore || m === brakeCaliper) continue;
+      if (m === beaconLightMesh || m === genRotorCore) continue;
       if (!m.material.userData?._isolatedPartId) {
         let clone = clonedForPart.get(m.material);
         if (!clone) {
@@ -727,14 +630,14 @@ export function createWindTurbineModel() {
     for (const [id, materials] of highlights) {
       for (const mat of materials) {
         mat.emissive.setHex(id === partId ? 0x2563eb : mat.userData._baseEmissiveHex);
-        mat.emissiveIntensity = id === partId ? 0.38 : mat.userData._baseEmissiveIntensity;
+        const strength = id === 'brake' ? 0.13 : 0.38;
+        mat.emissiveIntensity = id === partId ? strength : mat.userData._baseEmissiveIntensity;
       }
     }
   }
 
   function setFlowVisible(visible) {
     state.showFlow = visible;
-    energyPulseGroup.visible = visible && accident.state.phase === 'idle';
   }
 
   function applyTheme(theme) {
@@ -744,18 +647,26 @@ export function createWindTurbineModel() {
     edgeMat.color.setHex(isDark ? 0xbcbcbc : 0x727272);
   }
 
+  const axisY = new THREE.Vector3(0, 1, 0);
+  const upper = [...partGroups].filter(([id]) => !['tower','serviceAccess','transformer'].includes(id));
   const anchorOffsets = new Map(TURBINE_PARTS.map(part => [part.id, new THREE.Vector3(...part.anchor)]));
   function getPartWorldAnchor(partId, out = new THREE.Vector3()) {
     const group = partGroups.get(partId);
     if (!group) return out.set(0, 0, 0);
-    return out.copy(group.position).sub(basePositions.get(partId)).add(anchorOffsets.get(partId));
+    return out.copy(anchorOffsets.get(partId)).sub(basePositions.get(partId)).applyQuaternion(group.quaternion).add(group.position);
+  }
+  function setFastShafts(angle) {
+    const highSpeedAngle = updateGears(angle);
+    brake.disc.rotation.z = highSpeedAngle;
+    hsShaft.rotation.z = highSpeedAngle;
+    hsCoupling.rotation.z = highSpeedAngle;
+    genRotorGroup.rotation.z = highSpeedAngle;
   }
   const accident = createTurbineAccident({
     root, groups: partGroups, blades: bladePitchPivots, spinning: [rotorSpinGroup, bladesSpinGroup, mainShaftSpin],
-    brake: brakeCaliper, shells: shellXrayRecords, hidden: [energyPulseGroup, cutTrimTop, cutTrimBottom],
+    brake, setFastShafts, shells: shellXrayRecords, hidden: [cables.loom, cutTrimTop, cutTrimBottom],
     win: globalThis.window
   });
-  const trafoDelta = new THREE.Vector3();
   const flowPose = {};
 
   function update(dt, telemetry) {
@@ -763,9 +674,16 @@ export function createWindTurbineModel() {
       accident.update(dt);
       return flowPose;
     }
+    const heading = telemetry.heading ?? 0;
+    for (const [id, group] of upper) {
+      group.position.copy(basePositions.get(id)).applyAxisAngle(axisY, heading);
+      group.rotation.y = heading;
+    }
+    updateYaw(heading, telemetry.yawActive);
     const viewDt = Math.min(0.25, dt);
     const clampedDt = Math.min(0.05, dt);
     state.time += clampedDt;
+    flowPose.driveChanged = drive.update(clampedDt,telemetry);
 
     // Sanfte, zügige Übergänge für Cutaway und X-Ray
     const lerpSpeed = Math.min(1, viewDt * 8.5);
@@ -815,20 +733,15 @@ export function createWindTurbineModel() {
     bladesSpinGroup.rotation.z = state.rotorAngle;
     mainShaftSpin.rotation.z = state.rotorAngle;
 
-    const highSpeedAngle = updateGears(state.rotorAngle);
-    brakeDisc.rotation.z = highSpeedAngle;
-    hsShaft.rotation.z = highSpeedAngle;
-    hsCoupling.rotation.z = highSpeedAngle;
-    genRotorGroup.rotation.z = highSpeedAngle;
+    setFastShafts(state.rotorAngle);
 
     // 5) Aktive Pitch-Blattverstellung (sanft interpoliert!)
-    const targetPitchRad = THREE.MathUtils.degToRad(telemetry.pitchDeg);
-    state.currentPitchRad += (targetPitchRad - state.currentPitchRad) * Math.min(1, clampedDt * 4.0);
+    state.currentPitchRad = THREE.MathUtils.degToRad(telemetry.pitchDeg);
     for (const pivot of bladePitchPivots) {
       pivot.rotation.y = state.currentPitchRad;
     }
 
-    updateInstruments(clampedDt, telemetry.windSpeed, state.time);
+    updateInstruments(clampedDt, telemetry.windSpeed, state.time, (telemetry.windAngle ?? 0) - heading);
     access.update(clampedDt, useXray || state.cutawayCurrent > 0.1, state.cutawayCurrent);
 
     // 7) Generator-Induktionsglühen & Bremsen-Status
@@ -836,8 +749,8 @@ export function createWindTurbineModel() {
     mats.generatorRotor.emissiveIntensity = 0.12 + loadRatio * 1.35;
     mats.copper.emissive.setHex(0xb75a28);
     mats.copper.emissiveIntensity = loadRatio * 0.42;
-    mats.brakeRed.emissiveIntensity = telemetry.brakeActive ? 0.6 + 0.4 * Math.sin(state.time * 8) : 0.0;
-    brakeCaliper.position.x = telemetry.brakeActive ? 0.34 : 0.39;
+    brake.applyPressure(telemetry.releasePressure);
+    cables.update(clampedDt,telemetry.powerMW,heading,state.showFlow,useXray || state.cutawayCurrent > .1);
 
     // Warnfeuer blinkt rhythmisch
     const blink = Math.sin(state.time * 3.1) > 0.35 ? 2.2 : 0.15;
@@ -845,60 +758,25 @@ export function createWindTurbineModel() {
 
     flowPose.angle = state.rotorAngle;
     flowPose.pitch = state.currentPitchRad;
-    flowPose.bladeZ = bladesGroup.position.z;
-    flowPose.hubZ = hubGroup.position.z;
+    flowPose.skew = (telemetry.windAngle ?? 0) - heading;
+    flowPose.bladeZ = basePositions.get('blades').z;
+    flowPose.hubZ = basePositions.get('hub').z;
     flowPose.towerY = towerGroup.position.y;
     flowPose.nacelleY = nacelleGroup.position.y;
-    flowPose.nacelleZ = nacelleGroup.position.z;
+    flowPose.nacelleZ = basePositions.get('nacelle').z;
 
-    if (!state.showFlow) energyPulseGroup.visible = false;
-    if (state.showFlow) {
-      // 9) Elektrische Energie-Impulse (sichtbar in Cutaway und X-Ray)
-      const interiorOpen = state.cutawayCurrent > 0.1 || state.xrayCurrent > 0.1;
-      const flowActive = loadRatio > 0.01 && interiorOpen;
-      energyPulseGroup.visible = flowActive;
-      if (flowActive) {
-        pulseMat.opacity = 0.45 + loadRatio * 0.55;
-        const speed = 0.22 + loadRatio * 0.58;
-        const towerDeltaY = towerGroup.position.y - basePositions.get('tower').y;
-        trafoDelta.copy(trafoGroup.position).sub(basePositions.get('transformer'));
-
-        for (const p of energyPulses) {
-          p.phase = (p.phase + speed * clampedDt) % 1;
-          const t = p.phase;
-          if (t < 0.18) {
-            // Generator nach vorne zum Turmkopf
-            const k = t / 0.18;
-            p.mesh.position.set(p.lane * 0.16, 0.2 - k * 1.4, -2.2 + k * 2.4);
-          } else if (t < 0.78) {
-            // Durch den Turm nach unten
-            const k = (t - 0.18) / 0.60;
-            p.mesh.position.set(p.lane * 0.22, -1.2 - k * 9.3 + towerDeltaY * 0.5, 0.22);
-          } else {
-            // Vom Turmfuß durch den Transformator ins Netz
-            const k = (t - 0.78) / 0.22;
-            p.mesh.position.set(
-              0.2 + k * 4.9 + trafoDelta.x * k,
-              -10.65 + trafoDelta.y * k,
-              0.25 + trafoDelta.z * k
-            );
-          }
-          const scale = 0.7 + loadRatio * 0.65;
-          p.mesh.scale.setScalar(scale);
-        }
-      }
-    }
     return flowPose;
   }
 
   return {
     root,
     accident,
-    setAccessTour: access.setTour,
+    setAccessTour: accessInspection(root, access),
     setViewMode,
     setSelectedPart,
     setFlowVisible,
     applyTheme,
+    syncDrive(tel) { drive.update(0,tel); },
     getPartWorldAnchor,
     update
   };

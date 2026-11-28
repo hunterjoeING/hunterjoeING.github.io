@@ -91,7 +91,7 @@ test.describe('Ambient occlusion', () => {
   });
 
   test('AO defaults, forced modes, resize and DPR use the active viewport', () => {
-    for (const options of [{ width: 768 }, { cores: 4 }, { memory: 4 }, { search: '?ao=0' },
+    for (const options of [{ cores: 4 }, { memory: 4 }, { search: '?ao=0' },
       { capable: false, search: '?ao=1' }]) assert.equal(fixture(options).frame().length, 1);
     const { frame, pipe } = fixture({ width: 390, memory: 2, search: '?ao=1' });
     globalThis.window.devicePixelRatio = 3;
@@ -105,7 +105,7 @@ test.describe('Ambient occlusion', () => {
     for (let i = 0; i < 65; i++) assert.equal(frame(1/25).length, 3);
     const auto = fixture();
     auto.pipe.resize(700, 500);
-    assert.equal(auto.frame().length, 1);
+    assert.equal(auto.frame().length, 3);
     auto.pipe.resize(1200, 800);
     assert.equal(auto.frame().length, 3);
   });

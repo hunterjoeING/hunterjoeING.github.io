@@ -163,8 +163,13 @@ function yawMount(i) {
 export function createBedplate(mat) {
   // A pierced machine carrier: motor spindles and service access have real openings.
   const outline = new T.Shape();
-  outline.moveTo(-1.175, -3.375); outline.lineTo(1.175, -3.375);
-  outline.lineTo(1.175, 3.375); outline.lineTo(-1.175, 3.375); outline.closePath();
+  // Broad over the yaw drives, tapering to the bearing feet at either end.
+  const edge = [[.69, -3.38], [.73, -2.97], [.93, -1.68], [1.065, -1.40],
+  [1.065, .68], [.92, 1.0], [.71, 1.6], [.56, 2.32], [.38, 2.64]];
+  outline.moveTo(...edge[0]);
+  for (const [x, y] of edge.slice(1)) outline.lineTo(x, y);
+  for (const [x, y] of edge.reverse()) outline.lineTo(-x, y);
+  outline.closePath();
   function bore(x, y, r) { const h = new T.Path(); h.absarc(x, y, r, 0, TAU, true); outline.holes.push(h); }
   for (let i = 0; i < 4; i++) {
     const mount = yawMount(i);
@@ -178,6 +183,7 @@ export function createBedplate(mat) {
 
 export function createYaw(group, mats) {
   const { ring, pinion, module } = YAW;
+  const pins = [], brakes = [];
   const fixed = wheel(group, 'Azimutkranz', ring, module, 0.22, 0.70, mats.gearSteel, 0, 0, 0);
   fixed.rotation.x = -Math.PI / 2;
   const race = node(group, 'Azimutlager', sleeve(0.84, 0.70, 0.14), mats.steelDark, 0, 0.18, 0);
@@ -187,8 +193,20 @@ export function createYaw(group, mats) {
     const pin = wheel(group, 'Azimutritzel', pinion, module, 0.195, 0.077, mats.steelBright, x, 0, z);
     pin.rotation.order = 'XYZ'; pin.rotation.x = -Math.PI / 2;
     pin.rotation.z = -angle + Math.PI - Math.PI / pinion;
+    pins.push({ pin, phase: pin.rotation.z });
+    const brake = node(group, 'Azimutbremse', new T.BoxGeometry(.14,.09,.12), mats.brakeRed.clone(), .80*x, .155, .80*z);
+    brakes.push(brake);
     node(group, 'Ritzelwelle', new T.CylinderGeometry(0.076, 0.076, 0.68, 16), mats.steelBright, x, 0.24, z);
     node(group, 'Azimutgetriebe', new T.CylinderGeometry(0.167, 0.183, 0.16, 20), mats.steelDark, x, 0.65, z);
     node(group, 'Azimutmotor', new T.CylinderGeometry(0.12, 0.12, 0.26, 20), mats.generatorRotor, x, 0.86, z);
   }
+  return (heading, active) => {
+    fixed.rotation.z = -heading;
+    for (const { pin, phase } of pins) pin.rotation.z = phase + heading * ring / pinion;
+    for (const brake of brakes) {
+      brake.position.y = active ? .194 : .155;
+      brake.material.emissive.setHex(active ? 0xff9a22 : 0x280400);
+      brake.material.emissiveIntensity = active ? .65 : .08;
+    }
+  };
 }

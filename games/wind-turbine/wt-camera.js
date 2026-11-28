@@ -5,7 +5,7 @@ import { TURBINE_TOUR_STEPS } from './wt-data.js?v=0.2.0';
 import { BASE_Y } from './wt-terrain.js?v=0.2.0';
 
 // A slightly upward view from the land side keeps the sea horizon below the hub.
-export const COAST_VIEW = { pos: [23, -5.05, 21.3], target: [0, -1.2, 2] };
+export const COAST_VIEW = { pos: [23, -7.65, 21.3], target: [0, -3.8, 2] };
 export const SECTION_OFFSETS = [-1.70, 0, 1.85];
 
 export function frameTourContent(camera, width, height, top = 0, bottom = height) {
@@ -35,14 +35,18 @@ for (const xi of SECTION_OFFSETS) {
 const lesson = TURBINE_TOUR_STEPS.find(step => step.lesson === 'froude');
 const portraitEye = new T.Vector3(...(lesson.portraitPos ?? lesson.cameraPos));
 const portraitTarget = new T.Vector3(...(lesson.portraitTarget ?? lesson.cameraTarget));
+const verticalAxis = new T.Vector3(0,1,0);
 const back = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3(), delta = new T.Vector3();
-export function fitOverview(position, target, camera, preset) {
+export function fitOverview(position, target, camera, preset, wind = 0, heading = 0) {
   if (preset === 'rings') {
     // A three-quarter view uses more of a portrait screen for the rotor while
     // keeping the three labelled sections separated horizontally.
-    const portrait = 1 - T.MathUtils.smoothstep(camera.aspect / camera.zoom, 1.13, 1.85);
+    const portrait = 1 - T.MathUtils.smoothstep(camera.aspect / camera.zoom, 1.13, 1.61);
     position.fromArray(lesson.cameraPos).lerp(portraitEye, portrait);
     target.fromArray(lesson.cameraTarget).lerp(portraitTarget, portrait);
+    position.applyAxisAngle(verticalAxis, wind);
+    target.applyAxisAngle(verticalAxis, wind);
+
   }
   back.subVectors(position, target).normalize();
   right.set(back.z, 0, -back.x).normalize();
@@ -50,15 +54,35 @@ export function fitOverview(position, target, camera, preset) {
   const tangent = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
   const vertical = tangent * (preset === 'outside' ? .995 : .93);
   const horizontal = tangent * camera.aspect / camera.zoom * .93;
-  let distance = 0;
+  let left = Infinity, rightmost = -Infinity, low = Infinity, high = -Infinity;
   function include(points) {
     for (const p of points) {
-      delta.subVectors(p, target);
-      const span = Math.max(Math.abs(delta.dot(up)) / vertical, Math.abs(delta.dot(right)) / horizontal);
-      distance = Math.max(distance, delta.dot(back) + span);
+      delta.copy(p);
+      if (points === rings) {
+        delta.z -= ROTOR.z;
+        delta.applyAxisAngle(verticalAxis, wind);
+        delta.x += ROTOR.z*Math.sin(heading);
+        delta.z += ROTOR.z*Math.cos(heading);
+      } else if (p.y > BASE_Y) delta.applyAxisAngle(verticalAxis, heading);
+      delta.sub(target);
+      const depth = delta.dot(back), x = delta.dot(right), y = delta.dot(up);
+      left = Math.min(left, x - horizontal * depth);
+      rightmost = Math.max(rightmost, x + horizontal * depth);
+      low = Math.min(low, y - vertical * depth);
+      high = Math.max(high, y + vertical * depth);
     }
   }
   include(turbine);
-  if (preset === 'rings') include(rings);
+  let distance;
+  if (preset === 'rings') {
+    include(rings);
+    // Centre the enclosing perspective frustum, even with a taller mast and
+    // an expanded card. The limiting horizontal and vertical extrema can be
+    // on different rings at different depths.
+    target.addScaledVector(right, (rightmost + left) / 2).addScaledVector(up, (high + low) / 2);
+    distance = Math.max((rightmost - left) / (2 * horizontal), (high - low) / (2 * vertical));
+  } else {
+    distance = Math.max(rightmost / horizontal, -left / horizontal, high / vertical, -low / vertical);
+  }
   position.copy(target).addScaledVector(back, distance);
 }

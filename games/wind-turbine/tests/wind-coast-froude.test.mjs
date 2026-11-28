@@ -6,7 +6,7 @@ import { BETZ, betzCp, froudeValues } from '../wt-froude.js?v=0.2.0';
 import { sampleSection, setOperatingPoint, initialPose } from '../wt-airflow.js?v=0.2.0';
 import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.2.0';
 import { INLET_RADIUS } from '../wt-streams.js?v=0.2.0';
-import { terrainHeight, BASE_Y, SEA_Y } from '../wt-terrain.js?v=0.2.0';
+import { beachFraction, terrainHeight, BASE_Y, SEA_Y } from '../wt-terrain.js?v=0.2.0';
 import { weatherAt, settle } from '../wt-weather.js?v=0.2.0';
 
 const T = await import('three');
@@ -105,7 +105,7 @@ test('Both drawn hill resolutions support foundation, transformer and entrance a
   }
 });
 
-test('Weather builds continuously, responds at the same rate across frame times and softens during inspection', () => {
+test('Weather builds continuously, responds at the same rate across frame times and keeps open water visible during inspection', () => {
   let previous = weatherAt(0);
   for (let v = .1; v <= 28; v += .1) {
     const w = weatherAt(v);
@@ -119,21 +119,24 @@ test('Weather builds continuously, responds at the same rate across frame times 
   const coast = createLandscape(scene, lights, false), [land, water, sky] = coast.group.children;
   const u = water.material.uniforms;
   assert.ok(land.receiveShadow && water.userData.aoOverlay && !sky.material.depthWrite);
-  const beach = land.geometry, waves = water.geometry, haze = u.uHaze.value;
+  assert.equal(scene.fog, null);
+  assert.match(sky.material.fragmentShader, /seaColor\(cameraPosition\+distanceToSea/);
+  const beach = land.geometry, waves = water.geometry, cloud = u.uCloudColor.value;
   for (let i = 0; i < 180; i++) coast.update(1 / 30, 25, false);
   const stormWave = u.uWave.value, strength = lights.key.intensity, horizon = scene.background.clone();
   coast.setTheme(true);
   for (let i = 0; i < 150; i++) coast.update(1 / 30, 25, true);
-  assert.ok(u.uWave.value < stormWave * .4 && lights.key.intensity > strength && u.uDark.value === 1);
+  near(u.uWave.value, stormWave, 1e-5);
+  assert.ok(lights.key.intensity > strength && u.uDark.value === 1);
   assert.ok(u.uInspect.value > .99 && scene.background.r < horizon.r);
-  assert.equal(u.uHaze.value, haze); assert.equal(land.geometry, beach);
+  assert.equal(u.uCloudColor.value, cloud); assert.equal(land.geometry, beach);
   coast.setReduced(true);
   assert.ok(land.geometry.attributes.position.count < beach.attributes.position.count &&
     water.geometry.attributes.position.count < waves.attributes.position.count && water.material.defines.COARSE_SEA);
   const reduced = land.geometry; coast.setReduced(true); assert.equal(land.geometry, reduced);
 });
 
-test('Drawn bead volume has a bounded soft edge and a wider, bluer downstream section', () => {
+test('Drawn streak volume has a bounded soft edge and a wider, bluer downstream section', () => {
   const view = createWindParticles({ navigator: {}, innerWidth: 1280, matchMedia: () => ({ matches: false, addEventListener() { } }) });
   view.applyTheme(true);
   const pose = initialPose(), camera = new T.PerspectiveCamera(); camera.position.set(47, 10, 22);
@@ -142,24 +145,26 @@ test('Drawn bead volume has a bounded soft edge and a wider, bluer downstream se
   const sections = [[], []], shade = [[], []], sizes = [[], []];
   for (let i = 0; i < view.mesh.count; i++) {
     const k = i * 16, r = Math.hypot(m[k + 12], m[k + 13] - ROTOR.y), s = (pose.bladeZ - m[k + 14]) / RADIUS;
+    // Discrete tip filaments expand with the wake beyond the inlet streak envelope.
+    if (s > 0 && r > INLET_RADIUS-.02) { assert.ok(r < Math.SQRT2*RADIUS+.4); continue; }
     assert.ok(r + m[k] <= INLET_RADIUS + 1e-6);
     if (Math.abs(s) < .25 && m[k + 13] > 0) {
       if (r < .7 * RADIUS) sizes[0].push(m[k]);
-      if (r > 1.17 * RADIUS) sizes[1].push(m[k]);
+      if (r > 1.025 * RADIUS) sizes[1].push(m[k]);
     }
     if (Math.abs(s) < 1 || Math.abs(s) > 1.65 || m[k + 13] < 0) continue;
     const j = Number(s > 0);
-    if (m[k] > .033) sections[j].push(r);
+    if (m[k] > .023) sections[j].push(r);
     if (r < .65 * RADIUS) shade[j].push(c[3 * i + 1] / c[3 * i + 2]);
   }
   const mean = arr => arr.reduce((sum, v) => sum + v, 0) / arr.length;
-  assert.ok(sizes.every(arr => arr.length > 5) && mean(sizes[0]) > 4 * mean(sizes[1]));
+  assert.ok(sizes.every(arr => arr.length > 5) && mean(sizes[0]) > 1.5 * mean(sizes[1]));
   const outer = arr => arr.sort((a, b) => a - b)[Math.floor(arr.length * .9)];
   assert.ok(outer(sections[1]) > 1.25 * outer(sections[0]));
   assert.ok(mean(shade[0]) > 2 * mean(shade[1]));
 });
 
-test('The access tour frames the lower demonstration trip, door and ladder and reveals the yellow cage through the cut', () => {
+test('The access tour frames the upper landing, access hatch and short ladder and reveals the yellow cage through the cut', () => {
   const model = build(), tel = computeTurbineTelemetry(9), tour = TURBINE_TOUR_STEPS.find(s => s.focusPart === 'serviceAccess');
   const eye = new T.Vector3(...tour.cameraPos), camera = new T.PerspectiveCamera(42);
   camera.position.copy(eye); camera.lookAt(...tour.cameraTarget); camera.updateMatrixWorld();
@@ -167,14 +172,13 @@ test('The access tour frames the lower demonstration trip, door and ladder and r
   model.setViewMode('cutaway'); model.setAccessTour(true);
   const find = n => model.root.getObjectByName(n);
   const cabin = find('Service-Lift'), ray = new T.Raycaster();
-  const parts = [find('Türsturz'), find('Leiterholm'), find('Kabinentür')], p = new T.Vector3();
+  const parts = [find('Ausstiegspodest'),find('Lukenrahmen'), find('Ausstiegsleiter'), find('Kabinentür')], p = new T.Vector3();
   for (let i = 0; i < 200; i++) {
     model.update(.05, tel);
     if (i % 20 !== 19) continue;
     model.root.updateMatrixWorld(true);
     for (const obj of parts) {
       obj.getWorldPosition(p);
-      if (obj.name === 'Leiterholm') p.y = -9.8;
       p.project(camera);
       assert.ok(Math.abs(p.x) < .96 && (1 - p.y) * 389 > 92 && (1 - p.y) * 389 < 461, obj.name);
     }
@@ -245,7 +249,7 @@ test('A green crest and a sandy seaward slope are visible from the exterior came
     ray.setFromCamera(p, camera);
     const hit = ray.intersectObject(hill)[0]?.point;
     if (!hit || hit.y < SEA_Y) sea++;
-    else if (hit.y < SEA_Y + 1.05) beach++;
+    else if (hit.y < SEA_Y + 1.05 && beachFraction(hit.x,hit.z) > .6) beach++;
     else grass++;
   }
   assert.ok(beach >= 3 && grass >= 45 && sea >= 40, 'visible coast samples ' + [beach, grass, sea]);
@@ -255,7 +259,7 @@ test('A green crest and a sandy seaward slope are visible from the exterior came
   }
 });
 
-test('Calm and overcast use distinguishable sky and haze colours in both themes', () => {
+test('Calm and overcast use distinguishable sky and cloud colours in both themes', () => {
   const coast = createLandscape(new T.Scene(), { key: new T.DirectionalLight(), fill: new T.HemisphereLight() }, false);
   const [land, water] = coast.group.children, u = water.material.uniforms;
   for (const dark of [false, true]) {
@@ -263,14 +267,32 @@ test('Calm and overcast use distinguishable sky and haze colours in both themes'
     const colors = [];
     for (const speed of [4, 12, 25]) {
       for (let i = 0; i < 240; i++) coast.update(1 / 30, speed, false);
-      colors.push([u.uSky.value.clone().convertLinearToSRGB(), u.uHaze.value.clone().convertLinearToSRGB()]);
+      colors.push([u.uSky.value.clone().convertLinearToSRGB(), u.uCloudColor.value.clone().convertLinearToSRGB()]);
       const turf = land.material.color;
       assert.ok(turf.g > turf.r * 1.9 && turf.g > turf.b * 1.6);
     }
     for (let j = 0; j < 2; j++) {
       const [calm, overcast, storm] = colors.map(pair => pair[j]);
-      assert.ok(calm.b - calm.r > overcast.b - overcast.r + .12);
+      if (j === 0) assert.ok(calm.b - calm.r > overcast.b - overcast.r + .12);
       assert.ok(calm.b > overcast.b + .08 && overcast.b > storm.b + .065);
+    }
+  }
+});
+
+test('The beach remains joined to the hill up to storm crest level on both terrain grids', () => {
+  for (const reduced of [true, false]) {
+    const geometry = createTerrainGeometry(reduced), p = geometry.attributes.position;
+    const row = geometry.parameters.widthSegments + 1;
+    for (const waterline of [SEA_Y, SEA_Y + weatherAt(26).wave]) {
+      const dry = new Set();
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > waterline) dry.add(i);
+      const todo = [(p.count - 1) / 2];
+      while (todo.length) {
+        const i = todo.pop();
+        if (!dry.delete(i)) continue;
+        todo.push(i - 1, i + 1, i - row, i + row, i - row + 1, i + row - 1);
+      }
+      assert.equal(dry.size, 0, 'disconnected dry vertices');
     }
   }
 });

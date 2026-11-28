@@ -10,6 +10,7 @@ export function loadSettings(win) {
   const level = saved?.aoLevel;
   return {
     aoLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : null,
+    grass: typeof saved?.grass === 'boolean' ? saved.grass : null,
     shadows: typeof saved?.shadows === 'boolean' ? saved.shadows : true,
     density: densityPercent(saved?.density)
   };
@@ -49,6 +50,14 @@ export function createGraphicsSettings(doc, win, pipe, wind) {
     // Clicking the already active automatic level pins it, too.
     radio.addEventListener('click', select);
   }
+  const grass = byId('wt-grass');
+  pipe.setGrass(settings.grass);
+  grass.checked = pipe.grassEnabled;
+  grass.addEventListener('change', () => {
+    settings.grass = grass.checked;
+    pipe.setGrass(settings.grass);
+    save();
+  });
   shadows.checked = settings.shadows;
   pipe.setShadows(settings.shadows);
   shadows.addEventListener('change', () => {
@@ -86,6 +95,7 @@ export function createGraphicsSettings(doc, win, pipe, wind) {
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     showAO();
+    grass.checked = pipe.grassEnabled;
     resetFps();
     (group.disabled ? shadows : levels[displayedLevel]).focus();
   });
@@ -98,6 +108,7 @@ export function createGraphicsSettings(doc, win, pipe, wind) {
 
   function frame(now) {
     if (panel.hidden || doc.hidden) return;
+    grass.checked = pipe.grassEnabled;
     if (displayedLevel !== pipe.aoLevel) showAO();
     if (since === null) { since = now; return; }
     frames++;

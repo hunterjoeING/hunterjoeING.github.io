@@ -6,9 +6,9 @@ export function axialInduction(telemetry) {
   const v = telemetry.windSpeed;
   if (telemetry.status === 'partial') {
     const t = Math.max(0, Math.min(1, (v - TURBINE_SPECS.cutInSpeed) / 2));
-    return t * t * (3 - 2 * t) / 3;
+    return (telemetry.normalFraction ?? 1) * t * t * (3 - 2 * t) / 3;
   }
-  if (telemetry.status === 'rated') return (TURBINE_SPECS.ratedSpeed / v) ** 3 / 3;
+  if (telemetry.status === 'rated') return (telemetry.normalFraction ?? 1) * (TURBINE_SPECS.ratedSpeed / v) ** 3 / 3;
   return 0;
 }
 

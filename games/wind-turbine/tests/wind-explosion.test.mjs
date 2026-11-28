@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createPowerCurve } from '../wt-power-curve.js?v=0.2.0';
+import { brakeStatus } from '../wt-brake-control.js?v=0.2.0';
+import * as yawLogic from '../wt-yaw.js?v=0.2.0';
 import { runInNewContext } from 'node:vm';
 import { html } from './importmap.mjs';
 import { build } from './model-fixture.mjs';
@@ -38,6 +41,7 @@ test('Overrev and burst use the actual assemblies, land on the hill and repair e
     accident.start(tel.rotorRpm);
     for (let i = 0; i < 55; i++) model.update(1/30, tel);
     assert.equal(accident.state.phase, 'overrev');
+    assert.ok(Math.abs(model.root.getObjectByName('Bremsscheibe').rotation.z) > 92);
     assert.ok(accident.state.rpm > 45 && blades[0].parent.rotation.y < 0.001);
     if (mode === 'xray') {
       accident.repair();
@@ -88,11 +92,11 @@ test('Overrev and burst use the actual assemblies, land on the hill and repair e
   }
 });
 
-test('The eight tour stations end at the transformer in cutaway and never trigger the accident', () => {
+test('The nine tour stations end at the transformer in cutaway and never trigger the accident', () => {
   const steps = data.TURBINE_TOUR_STEPS;
-  assert.equal(steps.length, 8);
+  assert.equal(steps.length, 9);
   assert.equal(steps[1].lesson, 'froude');
-  assert.deepEqual(steps.map(s => s.step), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(steps.map(s => s.step), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.ok(steps.every(s => ['normal','cutaway','xray'].includes(s.viewMode)));
   assert.equal(data.TURBINE_PARTS.length, 13);
   assert.equal(steps.at(-2).focusPart, 'serviceAccess');
@@ -129,7 +133,7 @@ test('Banner, picking lock, repair button and automatic repair share one state a
   class Controls { constructor(camera) { eye = camera; } target = new T.Vector3(); update() { } addEventListener() { } }
   class Ray extends T.Raycaster { setFromCamera() { picks++; } }
   const source = readFileSync(new URL('../wt-main.js',import.meta.url),'utf8').replace(/^import [\s\S]*?;\n/gm,'');
-  runInNewContext(source, { document:doc, window:element('window'), THREE:{...T, Raycaster:Ray}, ...data,
+  runInNewContext(source, { document:doc, window:element('window'), THREE:{...T, Raycaster:Ray}, ...data, ...yawLogic, brakeStatus, createPowerCurve,
     froudePanel, updateFroudePanel, frameTourContent, fitOverview, COAST_VIEW, createAccidentControls, OrbitControls: Controls, ResizeObserver: class { observe() { } },
     createWindTurbineModel:() => model, createWindParticles:() => ({resize(){},update(){}}),
     createStudio: () => ({ resize() { }, resizeLabels() { }, render() { }, updateWeather() { }, setMeasurements(active) { measuring = active; } }), createGraphicsSettings: () => ({ frame() { }, close() { } }),
@@ -175,7 +179,17 @@ test('Banner, picking lock, repair button and automatic repair share one state a
   assert.match(froudePanel, /<details class="wt-froude-details">[\s\S]*wt-froude-scroll[\s\S]*id="wt-fr-values"/);
   click('wt-tour-next'); assert.equal(measuring, false);
   click('wt-tour-prev'); assert.equal(measuring, true);
+  by('wt-direction').value = '-24'; by('wt-direction').emit('input');
+  for (let i=0;i<5;i++) click('wt-tour-next');
+  assert.equal(Number(by('wt-direction').value),40);
+  for(let i=0;i<170;i++) frame(now+=20);
+  assert.match(by('wt-yaw-status').textContent,/Nachführung aktiv/);
+  click('wt-tour-next');
+  assert.equal(Number(by('wt-direction').value),-24);
+  click('wt-tour-prev');
   click('wt-tour-end'); assert.equal(measuring, false);
+  assert.equal(Number(by('wt-direction').value),-24);
+  click('wt-btn-reset'); assert.equal(Number(by('wt-direction').value),0);
 });
 
 test('Mute suppresses the whine and bang, including muting or repairing during overrev', () => {

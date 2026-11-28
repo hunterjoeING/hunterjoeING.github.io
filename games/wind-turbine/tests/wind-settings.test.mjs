@@ -5,14 +5,14 @@ import { html, imports } from './importmap.mjs';
 import { createGraphicsSettings, loadSettings } from '../wt-settings.js?v=0.2.0';
 
 test('Invalid or blocked storage restores defaults; numerical density snaps to its bounds and step', () => {
-  const defaults = { aoLevel: null, shadows: true, density: 100 };
+  const defaults = { aoLevel: null, shadows: true, grass: null, density: 100 };
   for (const win of [{}, { get localStorage() { throw Error('blocked'); } },
     ...['null', '5', '{', '{"aoLevel":"3","shadows":0,"density":null}'].map(s => ({ localStorage: { getItem: () => s } }))]) {
     assert.deepEqual(loadSettings(win), defaults);
   }
   for (const [value, expected] of [[1, 25], [113, 115], [900, 200]]) {
     const saved = { localStorage: { getItem: () => JSON.stringify({ aoLevel: 0, shadows: false, density: value }) } };
-    assert.deepEqual(loadSettings(saved), { aoLevel: 0, shadows: false, density: expected });
+    assert.deepEqual(loadSettings(saved), { aoLevel: 0, shadows: false, grass: null, density: expected });
   }
 });
 
@@ -34,7 +34,7 @@ test('The settings menu applies live choices, persists them and samples FPS whil
     querySelectorAll: () => levels, addEventListener() {}
   };
   const pipe = { aoLevel: 2, forcedLevel: null, capable: true,
-    setShadows(on) { this.shadows = on; }, setAoLevel(n) { this.aoLevel = n ?? 2; } };
+    setGrass(on) { this.grassEnabled = on ?? true; }, setShadows(on) { this.shadows = on; }, setAoLevel(n) { this.aoLevel = n ?? 2; } };
   let density;
   const graphics = createGraphicsSettings(doc, win, pipe, { setDensity(v) { density = v; } });
   const panel = controls.get('wt-settings'), toggle = controls.get('wt-btn-settings');
@@ -48,10 +48,13 @@ test('The settings menu applies live choices, persists them and samples FPS whil
   shadows.checked = false; shadows.emit('change');
   slider.value = '175'; slider.emit('input'); slider.emit('change');
   assert.equal(density, 175);
+  const grass = controls.get('wt-grass');
+  grass.checked = false; grass.emit('change');
+  assert.equal(pipe.grassEnabled,false);
   assert.equal(pipe.shadows, false);
   assert.equal(slider['aria-valuetext'], '175 %');
   assert.deepEqual([...data.keys()], ['wind_turbine_settings']);
-  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, density: 175 });
+  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, grass: false, density: 175 });
   for (let i = 0; i <= 25; i++) graphics.frame(1000 + i * 20);
   assert.equal(controls.get('wt-settings-fps').textContent, '50');
   graphics.close(true);

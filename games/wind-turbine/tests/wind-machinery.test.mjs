@@ -1,3 +1,4 @@
+import { BASE_Y, TOWER_FLANGES, TOWER_HEIGHT, TOWER_TOP } from '../wt-tower.js?v=0.2.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from './model-fixture.mjs';
@@ -60,7 +61,7 @@ test('Four coaxial azimuth drives flank the ring, tangent at pitch and clear of 
   const rc = world(ring), profile = contour(ring), ringRoot = radii(ring).min;
   const table = box(bed), rb = box(ring), inv = ring.matrixWorld.clone().invert();
   assert.equal(pins.length, 4); assert.equal(motors.length, 4);
-  const tower = root.getObjectsByProperty('isMesh', true).find(o => o.userData.partId === 'tower' && o.geometry.parameters?.height === 9.6);
+  const tower = root.getObjectsByProperty('isMesh', true).find(o => o.userData.partId === 'tower' && o.geometry.parameters?.height === TOWER_HEIGHT);
   assert.ok(rb.min.y >= box(tower).max.y - eps);
   near(rb.min.y, box(root.getObjectByName('Turmkopfflansch')).max.y);
   for (let i = 0; i < 4; i++) {
@@ -125,7 +126,14 @@ test('Carrier, four orbiting planets, sun, both counter-rotating meshes and outp
   }
   near(world(a).x, world(sun).x); near(world(a).y, world(sun).y);
   near(world(b).x, world(d).x); near(world(b).y, world(d).y);
-  const parked = e.rotation.z; m.update(dt, computeTurbineTelemetry(26)); near(e.rotation.z, parked);
+  const storm = computeTurbineTelemetry(26), beforeStorm = e.rotation.z;
+  m.update(dt, storm);
+  near(e.rotation.z - beforeStorm, -storm.generatorRpm * Math.PI / 30 * dt);
+  assert.ok(storm.rotorRpm > 0);
+  for (let i = 0; i < 600; i++) m.update(dt, storm);
+  const parked = e.rotation.z;
+  m.update(dt, storm);
+  near(storm.generatorRpm, 0); near(e.rotation.z, parked);
 });
 
 test('Rendered gear tips run through the opposing gaps over an entire mesh cycle', () => {
@@ -200,9 +208,9 @@ test('Lift and ladder clear the platform openings over the full tower height', (
   const m = build(), o = n => m.root.getObjectByName(n), tel = computeTurbineTelemetry(9);
   m.setViewMode('cutaway'); m.update(0.2, tel); m.root.updateMatrixWorld(true);
   assert.equal(o('Turmtür').visible, false);
-  const decks = all(m.root, 'Ruhepodest'), lift = o('Service-Lift'), rails = all(m.root, 'Leiterholm');
-  assert.equal(decks.length, 3); assert.equal(rails.length, 2); assert.equal(o('Leitersprossen').count, 45);
-  assert.ok(box(rails[0]).max.y > -1.47 && box(rails[0]).min.y < -10.7);
+  const decks = [...all(m.root, 'Ruhepodest'),o('Ausstiegspodest')], lift = o('Service-Lift'), rails = all(m.root, 'Leiterholm');
+  assert.equal(decks.length, TOWER_FLANGES.length); assert.equal(rails.length, 2); assert.ok(all(m.root,'Leitersprossen').reduce((n,o)=>n+o.count,0) >= 68);
+  assert.ok(box(o('Ausstiegsleiter')).max.y > -1.47 && box(rails[0]).min.y < BASE_Y + 1);
   const cab = box(lift), ladder = box(rails[0]).union(box(rails[1]));
   for (const deck of decks) {
     near(world(deck).y, world(o('Eingangspodest')).y + 4.54 + deck.position.y);
@@ -213,7 +221,7 @@ test('Lift and ladder clear the platform openings over the full tower height', (
   }
   let min = Infinity, max = -Infinity;
   for (let i = 0; i < 790; i++) { m.update(0.05, tel); min = Math.min(min, lift.position.y); max = Math.max(max, lift.position.y); }
-  assert.ok(min < -4.45 && max > 4.60);
+  assert.ok(min < -4.45 && Math.abs(max+.085-(TOWER_FLANGES.at(-1)+.045)) < .001);
   m.setViewMode('xray'); m.update(0.2, tel); assert.ok(o('Turmtür').material.transparent && lift.visible);
 });
 
@@ -229,4 +237,52 @@ test('Three tangential open cups turn with wind and the mast vane points upstrea
   m.update(0.05, computeTurbineTelemetry(10)); near(star.rotation.y - angle, 3 * delta);
   assert.ok(vane.rotation.y !== 0 && Math.abs(vane.rotation.y) < 0.07);
   assert.ok(world(m.root.getObjectByName('Pfeilspitze')).z > world(vane).z);
+});
+
+test('Rounded covers enclose drivetrain and yaw, open in cutaway, and seat the roof fittings', () => {
+  const model = build(), { root } = model, tel = computeTurbineTelemetry(9);
+  model.update(0, tel); root.updateMatrixWorld(true);
+  const right = root.getObjectByName('Gondelhaube rechts'), left = root.getObjectByName('Gondelhaube links');
+  const hulls = [left, right], ray = new T.Raycaster(), v = new T.Vector3();
+  ray.ray.direction.set(-1, 0, 0);
+  const parts = new Set(['gearbox', 'brake', 'mainShaft', 'highSpeedShaft', 'generator', 'yawDrive']);
+  const coords = new Set();
+  root.traverse(o => {
+    if (!o.isMesh || (!parts.has(o.userData.partId) && o.name !== 'Maschinenträger')) return;
+    const vertex = o.geometry.attributes.position;
+    // All tooth and pin vertices for yaw; sample the remaining machined surfaces.
+    const stride = o.userData.partId === 'yawDrive' ? 1 : Math.max(1, Math.floor(vertex.count / 128));
+    for (let i = 0; i < vertex.count; i += stride) {
+      v.fromBufferAttribute(vertex, i).applyMatrix4(o.matrixWorld);
+      if (o.userData.partId === 'mainShaft' && v.z >= 3.20) {
+        assert.ok(v.z <= 3.36 && Math.hypot(v.x, v.y - .25) < .5, 'shaft connection within spinner');
+        continue;
+      }
+      const key = [v.x, v.y, v.z].map(n => n.toFixed(5)).join(',');
+      if (coords.has(key)) continue;
+      coords.add(key);
+      ray.ray.origin.set(4, v.y, v.z);
+      const skin = ray.intersectObject(right, false)[0];
+      assert.ok(skin && skin.point.x > Math.abs(v.x) + .002, 'clearance at ' + (o.name || o.userData.partId) + ' ' + key);
+    }
+  });
+  const motor = root.getObjectByName('Azimutmotor');
+  const target = world(motor);
+  for (const x of [-6, 6]) {
+    ray.ray.origin.set(x, target.y - 1.0, target.z + .5);
+    ray.ray.direction.copy(target).sub(ray.ray.origin).normalize();
+    assert.ok(ray.intersectObjects(hulls, false)[0].distance < ray.ray.origin.distanceTo(target));
+  }
+  model.setViewMode('cutaway'); model.update(.2, tel);
+  assert.ok(left.visible && !right.visible && motor.visible);
+  model.setViewMode('xray'); model.update(.2, tel);
+  assert.ok(hulls.every(h => h.visible && h.material.transparent));
+  ray.ray.direction.set(0, -1, 0);
+  for (const name of ['Dachkühler', 'Mastfuß']) {
+    const mount = root.getObjectByName(name), b = box(mount);
+    v.setFromMatrixPosition(mount.matrixWorld);
+    ray.ray.origin.set(v.x, 5, v.z);
+    const roof = ray.intersectObjects(hulls, false)[0].point.y;
+    assert.ok(b.min.y <= roof + .003 && roof < b.max.y, name + ' on roof');
+  }
 });

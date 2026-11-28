@@ -6,3 +6,5 @@ import './wind-settings.test.mjs';
 import './wind-explosion.test.mjs';
 import './wind-machinery.test.mjs';
 import './wind-coast-froude.test.mjs';
+import './wind-yaw-wake.test.mjs';
+import './wind-brake-cables.test.mjs';

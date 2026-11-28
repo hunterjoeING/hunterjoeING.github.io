@@ -16,6 +16,7 @@ export function createAccidentControls(doc, accident, camera, controls, restore)
     labels.hidden = true; toggle.disabled = true; banner.hidden = false;
     for (const b of modes) b.classList.toggle('active', b.dataset.viewMode === 'exploded');
     byId('wt-tel-pitch').textContent = 'Regelung aus';
+    byId('wt-brake-status').textContent = 'Parkbremse außer Funktion';
     frame();
     return true;
   }

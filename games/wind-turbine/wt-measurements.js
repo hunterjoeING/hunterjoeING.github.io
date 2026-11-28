@@ -1,3 +1,4 @@
+import { orientWind } from './wt-yaw.js?v=0.2.0';
 import * as T from 'three';
 import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
 import { sampleSection } from './wt-airflow.js?v=0.2.0';
@@ -35,6 +36,7 @@ export function createMeasurements(doc) {
   function set(active, tel) {
     group.visible = active;
     if (!active) return;
+    orientWind(group, tel.windAngle ?? 0, tel.heading ?? 0, ROTOR.z);
     const a = axialInduction(tel);
     for (const { xi, ring, badge } of stations) {
       const r = sampleSection(section, xi * RADIUS, a).tube;

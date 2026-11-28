@@ -561,7 +561,7 @@ html[data-theme="dark"] .wt-tour-card {
   gap: 6px;
 }
 
-.wt-preset-btn {
+.wt-preset-btn, .wt-angle-btn {
   padding: 6px 4px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
@@ -574,7 +574,7 @@ html[data-theme="dark"] .wt-tour-card {
   transition: all 0.18s ease;
 }
 
-.wt-preset-btn:hover,
+.wt-preset-btn:hover, .wt-angle-btn:hover,
 .wt-preset-btn.active {
   border-color: var(--accent-primary);
   background: var(--accent-sage-soft);
@@ -1073,3 +1073,5 @@ html[data-theme="dark"] .wt-explosion-title {
 @media (max-height: 540px) {
   .wt-tour-card.wt-froude-open { max-height: 55dvh; overflow-y: auto; touch-action: pan-y; }
 }
+
+.wt-direction-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: .7rem; }

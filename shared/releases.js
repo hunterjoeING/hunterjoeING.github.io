@@ -128,11 +128,11 @@ const arcadeReleases = {
       app: "wind_turbine", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Wind am Rotor sichtbar machen",
       author: "Michi", model: "Astra 6.2",
       highlights: [
-        "Auf dem Grashügel über dem Meer kannst du beobachten, wie aus einer Brise Sturm mit Schaumkronen wird.",
-        "Der blaue Kugelstrom wird vor dem Rotor dichter. Im breiteren Nachlauf zeigt ein tieferes Blau die langsamere Luft.",
+        "Am Felsufer und Sandstrand biegt der Wind das Gras. Draußen auf See brechen bei Sturm die Wellenkämme.",
+        "Helle Striche zeigen die Anströmung, violette den langsameren Nachlauf. An den Blattspitzen siehst du, wie sich Wirbel lösen.",
         "Die Tour erklärt die Betz-Grenze an drei Messebenen. Am Windregler vergleichst du mögliche und tatsächlich erzeugte Leistung.",
-        "Im Schnitt kannst du dem dreistufigen Getriebe bis zum Generator folgen und hinter der Turmtür den Service-Lift entdecken.",
-        "Der rauchgraue Röntgenblick zeigt das Innenleben. Im Grafikmenü stellst du Schatten, Kontaktschatten und Partikeldichte ein.",
+        "Dreh den Wind und schau den Azimutritzeln bei der Arbeit zu. Die Tour zeigt den Weg vom Service-Lift durch die Luke ins Maschinenhaus.",
+        "Beim Sturmstopp siehst du, wie die Blätter bremsen und die Parkbremse greift. Im Betrieb folgst du dem blauen Schimmer der Leistungskabel bis zum Umrichter.",
       ],
     },
     {

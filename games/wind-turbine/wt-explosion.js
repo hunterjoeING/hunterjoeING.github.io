@@ -67,7 +67,7 @@ function bladeStrips(pivot) {
 
 // All rigid bodies keep their original parents. Ballistics uses their centres
 // in world space and converts the result back into each parent's local frame.
-export function createTurbineAccident({ root, groups, blades, spinning, brake, shells, hidden, win }) {
+export function createTurbineAccident({ root, groups, blades, spinning, brake, setFastShafts, shells, hidden, win }) {
   const state = { phase: 'idle', elapsed: 0, rpm: 0, quip: '' };
   const sound = createSound(win);
   const bodies = [...blades, ...Array.from(groups).filter(([id]) =>
@@ -77,7 +77,7 @@ export function createTurbineAccident({ root, groups, blades, spinning, brake, s
     inverseParent: new THREE.Matrix4(), inverseRotation: new THREE.Quaternion(), resting: false
   }));
   const tower = groups.get('tower'), nacelle = groups.get('nacelle');
-  const touched = new Set([...bodies.map(b => b.node), ...spinning, tower, brake]);
+  const touched = new Set([...bodies.map(b => b.node), ...spinning, tower]);
   const snapshots = Array.from(touched, node => ({ node, pos: new THREE.Vector3(), rot: new THREE.Euler() }));
   const covers = shells.map(({ mesh, normalMat, line }) => ({ mesh, normalMat, line }));
   const materials = Array.from(new Set(covers.map(c => c.normalMat)), mat => ({ mat }));
@@ -92,7 +92,7 @@ export function createTurbineAccident({ root, groups, blades, spinning, brake, s
   root.add(smoke);
   const matrix = new THREE.Matrix4(), orientation = new THREE.Quaternion(), delta = new THREE.Euler();
   const point = new THREE.Vector3(), dust = new THREE.Vector3(), bounds = new THREE.Box3(), box = new THREE.Box3();
-  let startRpm = 0, dustTime = Infinity;
+  let homeX = 0, startRpm = 0, dustTime = Infinity;
 
   function start(rpm) {
     if (state.phase !== 'idle') return;
@@ -110,6 +110,8 @@ export function createTurbineAccident({ root, groups, blades, spinning, brake, s
     state.phase = 'overrev'; state.elapsed = 0; state.rpm = startRpm = rpm;
     state.quip = QUIPS[Math.floor(Math.random() * QUIPS.length)];
     dustTime = Infinity;
+    brake.savePressure();
+    homeX = nacelle.position.x;
     sound.start();
   }
 
@@ -215,10 +217,11 @@ export function createTurbineAccident({ root, groups, blades, spinning, brake, s
       const t = Math.min(1, state.elapsed / REV_SECONDS);
       state.rpm = startRpm + (PEAK_RPM - startRpm) * t * t;
       for (const node of spinning) node.rotation.z += ROTOR.spinSign * state.rpm * Math.PI / 30 * dt;
+      setFastShafts(spinning[0].rotation.z);
       for (const blade of blades) blade.rotation.y *= Math.exp(-7 * dt);
-      brake.position.x = 0.39;
+      brake.applyPressure(1);
       tower.rotation.z = Math.sin(state.elapsed * 34) * t * 0.013;
-      nacelle.position.x = Math.sin(state.elapsed * 46) * t * 0.12;
+      nacelle.position.x = homeX + Math.sin(state.elapsed * 46) * t * 0.12;
       if (t >= 1) launch();
     } else {
       for (const b of bodies) fly(b, dt);
@@ -229,7 +232,9 @@ export function createTurbineAccident({ root, groups, blades, spinning, brake, s
   function repair() {
     if (state.phase === 'idle') return false;
     sound.stop();
+    brake.restorePressure();
     for (const s of snapshots) { s.node.position.copy(s.pos); s.node.rotation.copy(s.rot); }
+    setFastShafts(spinning[0].rotation.z);
     for (const c of covers) {
       c.mesh.material = c.old; c.mesh.visible = c.visible; c.line.visible = c.edges; c.mesh.castShadow = c.shadow;
     }

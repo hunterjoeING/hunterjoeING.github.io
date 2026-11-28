@@ -3,7 +3,7 @@ import test from 'node:test';
 import { computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
 import { RADIUS, ROTOR } from '../wt-rotor.js?v=0.2.0';
 import {
-  setOperatingPoint, sampleField, sampleSection, windBudget, particleCount,
+  setOperatingPoint, sampleDisplayField, sampleField, sampleSection, windBudget, particleCount,
   createAirflow, initialPose
 } from '../wt-airflow.js?v=0.2.0';
 import { orientFrame, contactFrame, slidePastBlades } from '../wt-blade-contact.js?v=0.2.0';
@@ -59,13 +59,13 @@ test('The wake rotates opposite to the negative Z rotor, then decays', () => {
   assert.equal(field.y, 0);
 });
 
-test('Wind, density, device limits and reduced motion govern the active count', () => {
+test('Wind, density and measured hardware limits govern the active count', () => {
   for (const [cores, memory, width, motion] of [[4, 8, 1200, false], [8, 4, 1200, false],
-    [8, 8, 768, false], [8, 8, 1200, true]]) {
-    assert.equal(windBudget({ hardwareConcurrency: cores, deviceMemory: memory }, width, motion), 4600);
+    [2, 8, 768, false], [8, 2, 1200, true]]) {
+    assert.equal(windBudget({ hardwareConcurrency: cores, deviceMemory: memory }, width, motion), 8000);
   }
-  assert.equal(windBudget({}, 769, false), 14400);
-  for (const cap of [4600, 14400]) {
+  assert.equal(windBudget({}, 390, true), 26000);
+  for (const cap of [8000, 26000]) {
     assert.equal(particleCount(0, 200, cap), 0);
     const breeze = particleCount(6, 100, cap);
     assert.ok(breeze >= 300 && breeze < particleCount(12, 100, cap));
@@ -97,22 +97,44 @@ test('A segment crossing both blade faces slides on its entry side', () => {
   assert.ok(p.x < -0.29);
 });
 
-test('Continuous disk samples cover equal-area annuli, sectors, hub and bypass', () => {
-  const seed = createVolumeSeeder(sampleField), p = {}, bins = Array(8*12).fill(0);
-  seed.prepare(operating(10.5));
-  for (let i=0;i<9600;i++) {
-    seed.place(p,i,ROTOR.z,-20,false);
-    near(p.z, ROTOR.z+INLET,1e-8);
-    const dy = p.y-ROTOR.y, area = (p.x*p.x+dy*dy)/INLET_RADIUS**2;
-    assert.ok(area<1);
-    const azimuth = (Math.atan2(dy,p.x)/(2*Math.PI)+1)%1;
-    bins[12*Math.floor(area*8)+Math.floor(azimuth*12)]++;
+test('Ordered inlet rings cover the core with a sparse bypass and repeat their launch lanes', () => {
+  const seed = createVolumeSeeder(sampleDisplayField), p = {}, op = operating(10.5);
+  seed.prepare(op);
+  const rings = new Map(), core = sampleSection({}, -INLET, op.a).tube;
+  let bypass = 0;
+  for (let i = 0; i < 9600; i++) {
+    seed.place(p, i, ROTOR.z, -20, false);
+    near(p.z, ROTOR.z + INLET, 1e-8);
+    const x = p.x, dy = p.y - ROTOR.y, r = Math.hypot(x, dy);
+    assert.ok(r <= INLET_RADIUS);
+    if (r > core) bypass++;
+    const key = r.toFixed(4);
+    if (!rings.has(key)) rings.set(key, new Set());
+    rings.get(key).add(Math.atan2(dy, x).toFixed(4));
+    seed.place(p, i, ROTOR.z, -20, false);
+    assert.equal(p.x, x);
   }
-  assert.ok(bins.every(n => n >= 85 && n <= 115), JSON.stringify(bins));
-  for (let i=0;i<10000;i++) {
-    seed.place(p,i,ROTOR.z,-11.165,false);
-    assert.ok(p.y >= -11.165 && Math.hypot(p.x,p.y-ROTOR.y)<=INLET_RADIUS+1e-6);
+  assert.equal(rings.size, 12);
+  assert.ok([...rings.values()].every(sectors => sectors.size >= 5));
+  assert.ok(bypass / 9600 < .10 && bypass / 9600 > .05);
+});
+
+test('Display time exaggerates the slowdown and bypass while preserving the physical path', () => {
+  const op = operating(9), real = {}, display = {};
+  let previous = 2;
+  for (const xi of [-3.5, -1, 0, 1.8]) {
+    sampleField(real, .5 * RADIUS, 0, xi * RADIUS, op);
+    sampleDisplayField(display, .5 * RADIUS, 0, xi * RADIUS, op);
+    near(display.x / display.z, real.x / real.z, 1e-8);
+    near(display.y / display.z, real.y / real.z, 1e-8);
+    const ratio = -display.z / op.u;
+    assert.ok(ratio > 0 && ratio < previous);
+    if (xi === 1.8) assert.ok(ratio < .45);
+    if (xi === 0) near(-real.z / op.u, 2 / 3, 1e-8);
+    previous = ratio;
   }
+  sampleDisplayField(display, 1.2 * RADIUS, 0, 0, op);
+  assert.ok(-display.z / op.u > 1.2);
 });
 
 test('The filled first frame has more slow core beads per axial slice, a wider wake and free bypass', () => {
@@ -126,7 +148,7 @@ test('The filled first frame has more slow core beads per axial slice, a wider w
     const r=Math.hypot(x,y)/RADIUS;
     if (Math.abs(xi+1.5)<0.35 && r<0.78) slices[0].push(r);
     if (Math.abs(xi-1.5)<0.35 && field.speedRatio[i]<0.49) slices[1].push(r);
-    if (r>1.24 && field.speedRatio[i]>0.98) bypass++;
+    if (r > 1.15 && field.speedRatio[i] > 1.02) bypass++;
   }
   assert.ok(slices[0].length>200 && slices[1].length>slices[0].length*1.6);
   assert.ok(Math.max(...slices[1])>Math.max(...slices[0])*1.4);
@@ -139,7 +161,7 @@ test('Independent recycling and contact light reuse all simulation buffers', () 
   field.update(0,tel,pose,n);
   field.positions.set([-0.12,4.6,pose.bladeZ+0.22]);
   let flashed=false, faded=false, launches=0, lastZ=field.positions[5];
-  for (let i=0;i<620;i++) {
+  for (let i = 0; i < 1200; i++) {
     field.update(0.05,tel,pose,n);
     if (field.contact[0]>0.9) flashed=true;
     if (flashed && !field.contact[0]) faded=true;
@@ -149,6 +171,6 @@ test('Independent recycling and contact light reuse all simulation buffers', () 
     }
     lastZ=field.positions[5];
   }
-  assert.ok(flashed && faded && launches>=2);
+  assert.ok(flashed && faded && launches >= 2, `flash=${flashed}, fade=${faded}, launches=${launches}`);
   [field.positions,field.speedRatio,field.contact].forEach((b,i)=>assert.equal(b,buffers[i]));
 });
