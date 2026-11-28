@@ -16,6 +16,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
 - 🔒 in Arbeit: games/e-roadtrip (e-Roadtrip UX-Quick-Wins) · Michi / Codex CLI · gpt-6.2-sol xhigh · codex/eroadtrip-ux-quick · 2026-11-28
+- 🔒 in Arbeit: games/tower (Bastion TD v0.3.0) · Joe / Antigravity · feat/tower-v0.3.0 · 2026-11-28
 
 ---
 
