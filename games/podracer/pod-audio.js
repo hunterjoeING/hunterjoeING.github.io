@@ -255,6 +255,20 @@ export class PodAudio {
     osc.stop(t0 + 0.32);
   }
 
+  playCue(kind) {
+    const c = this._ensureCtx();
+    if (!c) return;
+    const land = kind === 'land', go = kind === 'go';
+    const osc = c.createOscillator(), gain = c.createGain(), t = c.currentTime;
+    osc.type = land ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(land ? 112 : go ? 880 : kind === 'gate' ? 640 : 420, t);
+    osc.frequency.exponentialRampToValueAtTime(land ? 36 : go ? 1100 : 540, t + .16);
+    gain.gain.setValueAtTime(land ? .24 : .12, t);
+    gain.gain.exponentialRampToValueAtTime(.001, t + .21);
+    osc.connect(gain); gain.connect(this.masterGain);
+    osc.start(t); osc.stop(t + .22);
+  }
+
   playLap() {
     const c = this._ensureCtx();
     if (!c) return;

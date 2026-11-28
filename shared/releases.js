@@ -396,6 +396,17 @@ const arcadeReleases = {
       ],
     },
 
+    {
+      app: "podracer", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Rennen durch die Sandsteinschlucht",
+      author: "Michi", model: "Astra 6.2",
+      highlights: [
+        "Sieben Sektoren führen durch geschichteten Sandstein, unter Felsbögen und über eine Schlucht.",
+        "Drei Rivalen kämpfen um die Führung. Windschatten und die Spurwahl an der Gabelung entscheiden mit.",
+        "Vergleiche deine Zwischenzeiten und jage den Ghost deiner lokalen Bestrunde.",
+        "Wähle Grafikqualität und Schatten direkt im Cockpit, auch auf dem Handy.",
+      ],
+    },
+
     // Retrospective debut entries do not show update banners.
     {
       app: "podracer", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
