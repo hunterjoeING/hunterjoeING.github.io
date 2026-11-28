@@ -17,6 +17,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 - 🔒 in Arbeit: games/podracer (Canyon Podracer v0.2.0 · Grafik, Canyon & Strecken/Gameplay) · Michi / Codex CLI · gpt-6.2-astra xhigh · codex/podracer-v0.2.0 · 2026-11-28
 - 🔒 in Arbeit: games/tower (Bastion TD v0.2.0) · Joe / Antigravity · feat/tower-v0.2.0 · 2026-11-28
+- 🔒 in Arbeit: games/e-roadtrip (e-Roadtrip UX-Quick-Wins) · Michi / Codex CLI · gpt-6.2-sol xhigh · codex/eroadtrip-ux-quick · 2026-11-28
 
 ---
 
