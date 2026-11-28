@@ -403,6 +403,17 @@ const arcadeReleases = {
       ],
     },
 
+    {
+      app: "podracer", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Drei Runden unter zwei Sonnen",
+      author: "Michi", model: "Sol 6.2",
+      highlights: [
+        "Fahre drei Runden gegen drei Rivalen und vergleiche eure Zeiten im Zieleinlauf.",
+        "Pod-Kollisionen können Fahrer aus dem Rennen werfen. Kratzer, Funken und Rauch zeigen Schäden an.",
+        "Über dem Sandstein-Canyon stehen zwei Sonnen und ein Ringplanet. Die Triebwerke wirbeln Sand auf.",
+        "Vergleiche Zwischenzeiten, jage den Ghost deiner Bestrunde und passe Grafik und Schatten im Cockpit an.",
+      ],
+    },
+
     // Retrospective debut entries do not show update banners.
     {
       app: "podracer", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
