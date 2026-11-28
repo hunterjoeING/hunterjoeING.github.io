@@ -1,28 +1,32 @@
 import * as THREE from 'three';
-import { CELESTIAL, direction, planetShader } from './pod-planet.js?v=0.2.0';
+import { CELESTIAL, direction, PlanetProjection, planetShader } from './pod-planet.js?v=0.2.0&r=6';
 const RAD = Math.PI / 180;
 export class DesertSky {
   constructor(scene) {
     this.scene = scene;
     scene.fog = new THREE.FogExp2(0xecc7a7, .0033);
     this.caveFog = new THREE.Color(0x695045);
+    this.planet = new PlanetProjection();
     this.uniforms = {
       zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, dusk: { value: 0 },
       sunDir: { value: new THREE.Vector3() }, companionDir: { value: new THREE.Vector3() },
       planetDir: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3() },
-      clipToView: { value: new THREE.Matrix4() }, viewToWorld: { value: new THREE.Matrix4() }
+      clipToView: { value: new THREE.Matrix4() }, viewToWorld: { value: new THREE.Matrix4() },
+      planetCentre: { value: this.planet.centre }, planetSlopeScale: { value: this.planet.slopeScale },
+      planetRight: { value: this.planet.right }, planetUp: { value: this.planet.up }
     };
     // Unproject screen rays with the live projection and rotate them into world space.
     // Rasterise directly at the far depth so the sky has no world-space radius.
     const skyMat = new THREE.ShaderMaterial({ depthWrite: false, uniforms: this.uniforms,
       vertexShader: `
-      uniform mat4 clipToView, viewToWorld;
-      varying vec3 ray;
+      varying vec2 screenNdc;
       void main() {
-        ray = mat3(viewToWorld) * (clipToView * vec4(position.xy, 0., 1.)).xyz;
+        screenNdc = position.xy;
         gl_Position = vec4(position.xy, 1., 1.);
       }`,
-      fragmentShader: `varying vec3 ray; uniform vec3 zenith,horizon,sunDir,companionDir;
+      fragmentShader: `varying vec2 screenNdc;
+      uniform mat4 clipToView, viewToWorld;
+      uniform vec3 zenith,horizon,sunDir,companionDir;
       ${planetShader}
       vec3 solarDisc(vec3 sky, vec3 ray, vec3 axis, float size, vec3 heart, vec3 rim, bool primary) {
         float aimed = dot(ray,axis);
@@ -43,9 +47,11 @@ export class DesertSky {
         return mix(sky+aura,photosphere*beads,1.-smoothstep(.981,1.020,r));
       }
       void main(){
-        vec3 d=normalize(ray); float h=max(0.,d.y);
+        vec3 viewRay = (clipToView * vec4(screenNdc,0.,1.)).xyz;
+        vec3 d = normalize(mat3(viewToWorld)*viewRay);
+        float h=max(0.,d.y);
         vec3 rgb=mix(horizon,zenith,pow(smoothstep(-.01,.64,h),.60));
-        rgb=ringPlanet(rgb,d,sunDir,companionDir);
+        rgb=ringPlanet(rgb,screenNdc,sunDir,companionDir);
         rgb=solarDisc(rgb,d,sunDir,${(CELESTIAL.primary.radius * RAD).toFixed(7)},
                       vec3(4.2,3.35,2.25),vec3(1.92,.52,.08),true);
         rgb=solarDisc(rgb,d,companionDir,${(CELESTIAL.secondary.radius * RAD).toFixed(7)},
@@ -92,6 +98,10 @@ export class DesertSky {
   bindCamera(camera) {
     this.uniforms.clipToView.value = camera.projectionMatrixInverse;
     this.uniforms.viewToWorld.value = camera.matrixWorld;
+  }
+
+  projectPlanet(camera) {
+    this.planet.update(camera, this.uniforms.planetDir.value);
   }
 
   update(pos, cave, mobileFill) {

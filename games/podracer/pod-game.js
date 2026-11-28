@@ -1,6 +1,6 @@
-import { PodScene } from './pod-scene.js?v=0.2.0';
+import { PodScene } from './pod-scene.js?v=0.2.0&r=6';
 import { PodAudio } from './pod-audio.js?v=0.2.0';
-import { Drive } from './pod-drive.js?v=0.2.0';
+import { Drive } from './pod-drive.js?v=0.2.0&r=6';
 import { HUD } from './pod-hud.js?v=0.2.0';
 import { PodBoard } from './pod-board.js?v=0.2.0';
 import { Controls } from './pod-input.js?v=0.2.0';
@@ -9,7 +9,7 @@ import { BEST_KEY, loadBest, formatTime } from './pod-race.js?v=0.2.0';
 import { GHOST_KEY, loadGhost } from './pod-ghost.js?v=0.2.0';
 import { loadSettings } from './pod-settings.js?v=0.2.0';
 import { FINISH, ScoreRun } from './pod-results.js?v=0.2.0';
-import { installDebug } from './pod-debug.js?v=0.2.0';
+import { installDebug } from './pod-debug.js?v=0.2.0&r=6';
 class PodracerGame {
   constructor() {
     const params = new URLSearchParams(location.search);

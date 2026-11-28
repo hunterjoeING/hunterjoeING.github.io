@@ -11,7 +11,7 @@ export class Drive {
     Object.assign(this, { seed, ghost, notify, s: 0, u: 0, y: 0, lap: 1, distance: 0, speed: 74, topKmh: 0,
       speedRatio: 0, score: 0, combo: 1, comboTime: 0, shield: 100, boostEnergy: 100, boostLevel: 0, padTime: 0,
       shakeAmount: 0, hitWobble: 0, invulnTimer: 0, steerInput: 0, lateralVel: 0, branch: 0,
-      flight: null, wallTime: 0, draft: false, draftRival: null, isPlaying: false, showGhost: false });
+      flight: null, wallTime: 0, damagePreview: false, draft: false, draftRival: null, isPlaying: false, showGhost: false });
     this.raceTime = 0;
     this.finishTime = null;
     this.result = null;
@@ -229,6 +229,7 @@ export class Drive {
   }
 
   step(dt, input) {
+    this.damagePreview = false;
     if (this.result) return;
     if (this.finishTime !== null) {
       this.coastStep(dt);

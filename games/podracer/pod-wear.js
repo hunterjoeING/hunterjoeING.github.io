@@ -52,14 +52,24 @@ export class PodWear {
           float mottled = wearNoise(stainPoint*vec3(8.,9.,5.));
           float stain = .77*broad+.23*mottled;
           float soot = smoothstep(.62-wear*.18,.87-wear*.21,stain)*damage;
-          vec3 charred = mix(vec3(.048,.023,.015),vec3(.021,.018,.018),soot);
-          diffuseColor.rgb = mix(diffuseColor.rgb,charred,soot*.85);
+          float critical = smoothstep(.61,.84,max(flank,hullWear.x*.82));
+          float nacelle = smoothstep(.70,1.08,abs(p.x)) *
+            smoothstep(-2.7,-.72,p.z+(broad-.5)*.67);
+          float tail = (1.-smoothstep(.39,.78,abs(p.x))) *
+            smoothstep(.17,.98,p.z+(broad-.5)*.62);
+          float scorch = max(soot*.79,max(nacelle,tail)*critical*(.69+.30*stain));
+          vec3 charred = mix(vec3(.054,.024,.012),vec3(.018,.018,.021),smoothstep(.04,.90,scorch));
+          diffuseColor.rgb = mix(diffuseColor.rgb,charred,scorch);
+          diffuseColor.rgb *= 1.-.17*critical*stain;
           vec2 plane = vec2(p.x+.57*p.y,p.z+.11*p.y)*vec2(2.5,2.1)+.37;
           float scratch = nick(plane)*smoothstep(.43,.68,broad)*damage;
           diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.56,.49,.40),scratch*.73);
         `).replace('#include <roughnessmap_fragment>', `
           #include <roughnessmap_fragment>
-          roughnessFactor = mix(roughnessFactor,.91,soot*.83);
+          roughnessFactor = mix(roughnessFactor,.96,scorch);
+        `).replace('#include <metalnessmap_fragment>', `
+          #include <metalnessmap_fragment>
+          metalnessFactor *= 1.-.76*scorch;
         `);
       };
     }
@@ -76,6 +86,18 @@ export function hingedPlate(material, side) {
     Math.PI - .87 - side * .28, 1.74);
   geo.rotateX(Math.PI / 2);
   geo.translate(side * .10, -.39, .48);
+  const torn = geo.clone(), edge = torn.attributes.position;
+  for (let i = 0; i < edge.count; i++) {
+    const x = edge.getX(i), y = edge.getY(i), z = edge.getZ(i);
+    const trailing = smooth(.12, 1.08, z);
+    const notch = Math.max(0, 1 - Math.abs(x - .12 * side) / .25);
+    const kink = .11 + .12 * Math.sin(x * 24 + y * 11);
+    edge.setXYZ(i, x + side * trailing * .24, y - trailing * (.27 + notch * .31),
+      z - trailing * (notch * .54 + kink));
+  }
+  torn.computeVertexNormals();
+  geo.morphAttributes.position = [edge];
+  geo.morphAttributes.normal = [torn.attributes.normal];
   const mesh = new THREE.Mesh(geo, material);
   mesh.castShadow = mesh.receiveShadow = true;
   bendPlate(mesh, 0, side, 0);
@@ -98,9 +120,12 @@ export function dentedShell(geometry, side) {
 
 export function bendPlate(panel, amount, side, time) {
   const bend = amount < DAMAGE.bent ? 0 : .29 + .71 * smooth(DAMAGE.bent, .88, amount);
-  panel.rotation.set(bend * (-.49 + .052 * Math.sin(time * 43)),
-    side * bend * -.33, side * bend * .81);
-  panel.position.set(-side * .10 + side * bend * .16, .39 + bend * .14, -.48);
+  const torn = smooth(DAMAGE.critical, .84, amount);
+  panel.rotation.set(bend * (-.49 + .67 * torn + .052 * Math.sin(time * 43)),
+    side * bend * (-.33 + .57 * torn), side * bend * (.81 - 1.98 * torn));
+  panel.position.set(side * (-.10 + bend * .16 + torn * .38), .39 + bend * .14 - torn * .36,
+    -.48 + torn * .35);
+  panel.morphTargetInfluences[0] = torn;
 }
 
 export function ignitionAt(amount, side, time) {

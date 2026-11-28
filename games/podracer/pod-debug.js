@@ -22,6 +22,7 @@ export function installDebug(game) {
     game.drive.seek(s, u, lap);
     game.scene.contactView = null;
     game.scene.fx.clear();
+    game.drive.damagePreview = game.drive.hull > 0;
     game.scene.previewDamage(game.drive);
     game.scene.track.setLayout(game.drive.layout);
     game.hud.el.split.textContent = game.hud.el.delta.textContent = '';
@@ -38,8 +39,17 @@ export function installDebug(game) {
     teleport: (s, u = 0) => teleport(s, u),
     pause(value) {
       game.paused = Boolean(value);
-      if (game.paused) game.audio.stopEngine();
-      else game.scene.contactView = null;
+      if (game.paused) {
+        game.audio.stopEngine();
+        if (game.drive.hull > 0) {
+          game.drive.damagePreview = true;
+          game.scene.previewDamage(game.drive);
+          refresh();
+        }
+      } else {
+        game.scene.contactView = null;
+        game.drive.damagePreview = false;
+      }
     },
     autopilot(value) {
       game.input.auto = Boolean(value);
@@ -52,6 +62,7 @@ export function installDebug(game) {
       if (!Number.isFinite(amount)) return;
       if (game.mode === 'menu') race();
       setHull(game.drive, amount);
+      game.drive.damagePreview = amount > 0 && game.paused;
       game.scene.contactView = null;
       game.scene.previewDamage(game.drive);
       refresh();

@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CanyonTrack, frame } from './pod-track.js?v=0.2.0';
-import { PodracerModel } from './pod-craft.js?v=0.2.0';
+import { PodracerModel } from './pod-craft.js?v=0.2.0&r=6';
 import { CanyonRenderer } from './pod-ao.js?v=0.2.0';
-import { DesertSky } from './pod-sky.js?v=0.2.0';
+import { DesertSky } from './pod-sky.js?v=0.2.0&r=6';
 import { GroundContacts } from './pod-details.js?v=0.2.0';
-import { DustEmitters } from './pod-dust.js?v=0.2.0';
+import { DustEmitters } from './pod-dust.js?v=0.2.0&r=6';
 import { DAMAGE } from './pod-damage.js?v=0.2.0';
 import { DRIVERS } from './pod-results.js?v=0.2.0';
-import { Trail } from './pod-fx.js?v=0.2.0';
+import { Trail } from './pod-fx.js?v=0.2.0&r=6';
 import { gridPod } from './pod-grid.js?v=0.2.0';
 import { QUALITY, GraphicsPolicy } from './pod-settings.js?v=0.2.0';
 import { JUMP, LENGTH, caveShade, halfWidth, smooth, wrap } from './pod-course.js?v=0.2.0';
@@ -206,6 +206,7 @@ export class PodScene {
     track.animateEntities(this.time, s);
     this.advanceEffects(dt, state);
     camera.updateMatrixWorld();
+    this.sky.projectPlanet(camera);
     this.fx.draw(camera);
     this.pipe.glare?.update(camera, this.sky.uniforms.sunDir.value, this.sky.uniforms.companionDir.value);
     this.pipe.render(dt);

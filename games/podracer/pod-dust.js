@@ -4,7 +4,7 @@ import { damageStage, turbineDamage } from './pod-damage.js?v=0.2.0';
 
 export function dustRate(s, flight, altitude, clearance, speed, boost, cap, rival) {
   if (inGap(s) || flight || altitude > .32 || clearance <= 0 || clearance >= 2.45) return 0;
-  return Math.max(55, cap) * (rival ? .097 : .56) * clamp(speed / 98, 0, 1.3) *
+  return Math.max(69, cap) * (rival ? .095 : .57) * clamp(speed / 98, 0, 1.3) *
     (1 - smooth(.6, 2.45, clearance)) * (1 + 1.15 * boost);
 }
 
@@ -25,7 +25,7 @@ export class DustEmitters {
     if (!dt) return;
     const rival = id > 0;
     const s = rival ? wrap(driver.distance + driver.coastDistance) : driver.s;
-    const nozzleS = wrap(s - (rival ? 1.4 : .65)), span = rival ? 1.28 : 1.42;
+    const nozzleS = wrap(s - (rival ? 1.55 : .96)), span = rival ? 1.28 : 1.42;
     track.sampleAt(nozzleS, frame);
     if (this.enabled && !driver.retired && !driver.result) {
       const boost = driver.boostLevel ?? 0;
@@ -40,11 +40,11 @@ export class DustEmitters {
         const j = id * 2 + i;
         this.budget[j] += rate * dt;
         if (this.budget[j] < 1) continue;
-        track.trackToWorld(nozzleS, u, sand + .08, this.position);
+        track.trackToWorld(nozzleS, u, sand + .25, this.position);
         while (this.budget[j] >= 1) {
           this.budget[j]--;
-          fx.spawn(frame, this.position, i ? .20 : -.20, 'dust',
-            (rival ? .73 : 1.15) + boost * .65, driver.speed);
+          fx.spawn(frame, this.position, i ? .23 : -.23, 'dust',
+            (rival ? .66 : 1.10) + boost * .48, driver.speed, .014);
         }
       }
     }
@@ -60,7 +60,7 @@ export class DustEmitters {
       this.smoke[j] += dt * (thick ? 18 : 10) * (rival ? .61 : 1);
       while (this.smoke[j] >= 1) {
         this.smoke[j]--;
-        track.trackToWorld(nozzleS, driver.u + side * span, driver.y + 1.40, this.position);
+        track.trackToWorld(nozzleS, driver.u + side * span, driver.y + 1.52, this.position);
         fx.spawn(frame, this.position, side * .10, thick ? 'soot' : 'smoke',
           (thick ? 1.13 : .76) * (rival ? .82 : 1), driver.speed);
         if (Math.random() < (thick ? .095 : .023))
@@ -80,7 +80,7 @@ export class DustEmitters {
       for (let i = 0; i < count; i++) {
         const t = i / (count - 1), s = wrap(driver.s - .85 - t * 5.65);
         track.sampleAt(s, frame);
-        track.trackToWorld(s, driver.u + side * (1.42 + t * .46), driver.y + 1.40 + t * 1.86, this.position);
+        track.trackToWorld(s, driver.u + side * (1.42 + t * .46), driver.y + 1.53 + t * 2.32, this.position);
         fx.spawn(frame, this.position, side * .10, thick ? 'soot' : 'smoke',
           thick ? 1.13 : .76, driver.speed, .08 + t * .53);
       }

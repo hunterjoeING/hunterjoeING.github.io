@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JUMP, LENGTH, wrap } from '../pod-course.js?v=0.2.0';
 import { GATES, RaceClock, startFlight, stepFlight, loadBest, BEST_KEY } from '../pod-race.js?v=0.2.0';
 import { FINISH, FINISH_BONUS, LAPS, RECORD_BONUS, ROLLOUT, ScoreRun, standings } from '../pod-results.js?v=0.2.0';
-import { Drive } from '../pod-drive.js?v=0.2.0';
+import { Drive } from '../pod-drive.js?v=0.2.0&r=6';
 import { positionOf } from '../pod-rivals.js?v=0.2.0';
 import { GhostRecorder, replay, loadGhost, GHOST_KEY } from '../pod-ghost.js?v=0.2.0';
 test('jump clears the lip at precisely the minimum speed and produces a gravity-driven arc', () => {

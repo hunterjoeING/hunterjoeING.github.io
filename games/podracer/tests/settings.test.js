@@ -77,11 +77,16 @@ test('own browser imports, style sheet, release catalogue and exact GTAO mapping
   assert.equal(imports['three/addons/postprocessing/GTAOPass.js'], './vendor/three-0.170.0-addons/postprocessing/GTAOPass.js?v=0.2.0');
   const modules = readdirSync(new URL('../', import.meta.url)).filter(f => /^pod-.*\.js$/.test(f));
   const sources = [html, ...modules.map(f => read('../' + f))];
+  const versions = new Map();
   for (const source of sources)
     for (const [, name, v] of source.matchAll(/["']\.\/(pod-[\w-]+\.js|styles\.css)([^"']*)["']/g)) {
-      assert.equal(v, '?v=0.2.0', name);
+      assert.match(v, /^\?v=0\.2\.0(?:&r=6)?$/, name);
+      if (versions.has(name)) assert.equal(v, versions.get(name), name);
+      versions.set(name, v);
       assert.ok(read('../' + name).length);
     }
+  for (const name of ['pod-game.js', 'pod-scene.js', 'pod-planet.js', 'pod-wear.js', 'pod-dust.js', 'pod-fx.js'])
+    assert.equal(versions.get(name), '?v=0.2.0&r=6', name);
   assert.match(html, /shared\/releases\.js\?v=0\.2\.0/);
   assert.match(html, /shared\/update-banner\.js\?v=0\.4\.0/);
 });

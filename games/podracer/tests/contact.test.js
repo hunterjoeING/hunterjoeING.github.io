@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Contacts, CONTACT, sweptContact } from '../pod-collide.js?v=0.2.0';
 import { DAMAGE, damageStage, damageHull } from '../pod-damage.js?v=0.2.0';
-import { Drive } from '../pod-drive.js?v=0.2.0';
+import { Drive } from '../pod-drive.js?v=0.2.0&r=6';
 import { createRivals, trafficSpeed, stepRival } from '../pod-rivals.js?v=0.2.0';
 
 function driver(distance, u, speed) {

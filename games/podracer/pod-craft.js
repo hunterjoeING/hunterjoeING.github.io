@@ -9,7 +9,7 @@ import { CableHarness, tailFairing, plasmaSkin, batchRigidParts } from './pod-de
 const BOLT_SEGMENTS = 22;
 
 
-import { PodWear, bendPlate, hingedPlate, dentedShell, ignitionAt } from './pod-wear.js?v=0.2.0';
+import { PodWear, bendPlate, hingedPlate, dentedShell, ignitionAt } from './pod-wear.js?v=0.2.0&r=6';
 import { DAMAGE, turbineDamage } from './pod-damage.js?v=0.2.0';
 
 export class PodracerModel {
@@ -417,7 +417,9 @@ export class PodracerModel {
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1;
       const damage = turbineDamage(state, side);
-      const sputter = ignitionAt(damage, side, timeSec);
+      const sputter = state.damagePreview && damage >= DAMAGE.critical
+        ? (side < 0 ? .065 : .54)
+        : ignitionAt(damage, side, timeSec);
       const outer = this.flameCones[i], core = this.flameCores[i];
       outer.scale.set(flameRad, flameRad, flameLen*sputter);
       core.scale.set(flameRad*.92, flameRad*.92, flameLen*.92*sputter);
@@ -430,7 +432,10 @@ export class PodracerModel {
       }
       bendPlate(this.bentPanels[i], damage, side, timeSec);
       this.dentedShells[i].morphTargetInfluences[0] = damage < DAMAGE.bent ? 0 : Math.min(1, .31 + damage * .82);
-      this.nozzleMats[i].emissiveIntensity = (.80 + boostLevel * .75) * (.055 + .945 * sputter);
+      const glow = this.nozzleMats[i];
+      const hotWear = damage >= DAMAGE.critical ? 1 - sputter : 0;
+      glow.emissive.setRGB(.042 + .87 * hotWear, .50 - .26 * hotWear, 1 - .87 * hotWear);
+      glow.emissiveIntensity = (.80 + boostLevel * .75) * (.045 + .955 * sputter);
     }
 
     this._boltTimer += dt;
