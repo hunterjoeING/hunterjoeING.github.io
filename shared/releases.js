@@ -48,6 +48,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.7.2", date: "2026-11-28", type: "patch", title: "Hub-Beschreibung für Bastion Tower Defense v0.2.0 aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Spielkarte für Bastion Tower Defense im Hub um den vierten Schauplatz, verzweigte Upgrades und die 20-Wellen-Kampagne ergänzt.",
+      ],
+    },
+    {
       app: "arcade", version: "0.7.1", date: "2026-11-27", type: "patch", title: "Hub-Karte auf Funitel-Doppelseil & 4 Riesenräder aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -536,6 +543,17 @@ const arcadeReleases = {
       app: "zombie", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
+    },
+    {
+      app: "tower", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Zitadellen-Diorama, verzweigte Upgrades & 20-Wellen-Kampagne",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Vier eigene 3D-Schauplätze mit Zitadellen-Mauern, Nachthimmel, Portal-Torhaus, Bastion-Kern und der neuen Gabelungskarte „Zwillings-Tor“ mit schließbarem Energietor.",
+        "Verzweigte Stufe-3-Upgrades geben jedem der vier Türme zwei unterschiedliche Spielstile (z. B. Kettenblitz oder Schildbrecher, Streu-Salve oder Napalm-Brand).",
+        "Neue 20-Wellen-Kampagne mit Sieg-Bildschirm, mehrphasigen Mittel- und Endbossen, Wellen-Vorschau mit Konter-Tipp sowie anschließendem Endlosmodus.",
+        "Neues Grafikmenü (⚙) für Qualitätsstufen, Schatten, Bloom, Kontaktschatten und Live-FPS – plus schärfere Modelle, Mündungsfeuer, Krater, Trümmer und spürbarem Overdrive-Schub.",
+        "Karten-Auswahl synchronisiert sich nun auch beim direkten Kartenwechsel zuverlässig.",
+      ],
     },
     {
       app: "tower", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",

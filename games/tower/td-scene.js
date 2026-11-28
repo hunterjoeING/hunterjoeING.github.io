@@ -1,12 +1,14 @@
-// Three.js 3D Scene, PBR Lighting, UnrealBloomPass, Map Builder & Camera Controls
-// Strictly decoupled from game balancing/rules; syncs state via syncAndRender().
+// Three.js 3D Scene, Biome Lighting, Graphics Profile (Shadows/Bloom/AO), Diorama & Camera Controls
+// Strictly decoupled from game rules; syncs state via syncAndRender().
 
 import * as THREE from 'three';
 import { EffectComposer } from 'EffectComposer';
 import { RenderPass } from 'RenderPass';
 import { UnrealBloomPass } from 'UnrealBloomPass';
 import { OutputPass } from 'OutputPass';
+import { COLS, ROWS } from './td-data.js';
 import { getTDTextures } from './td-textures.js';
+import { TDDiorama } from './td-diorama.js';
 import {
   createTowerMesh,
   updateTowerVisualLevel,
@@ -15,8 +17,6 @@ import {
 } from './td-models.js';
 import { TDEffectsPool } from './td-effects.js';
 
-const COLS = 14;
-const ROWS = 9;
 const bx = (x) => x - COLS * 0.5;
 const bz = (y) => y - ROWS * 0.5;
 
@@ -28,15 +28,13 @@ export class TDScene {
     this.onTileHover = callbacks.onTileHover || (() => {});
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, 14 / 9, 0.5, 90);
+    this.camera = new THREE.PerspectiveCamera(42, 14 / 9, 0.5, 110);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
       powerPreference: 'high-performance'
     });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.renderer.setPixelRatio(dpr);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -44,11 +42,26 @@ export class TDScene {
 
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.scene, this.camera);
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(800, 500), 0.26, 0.35, 0.86);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(800, 500), 0.24, 0.35, 0.86);
     this.outputPass = new OutputPass();
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.outputPass);
+
+    this.gfx = {
+      quality: 'high',
+      dprCap: 2.0,
+      shadows: true,
+      shadowMapSize: 2048,
+      bloom: true,
+      ao: true,
+      particleScale: 1.0
+    };
+    this.isLight = window.ArcadeTheme ? window.ArcadeTheme.isLight() : true;
+    this.biome = 'citadel';
+    this.baseBloomStrength = 0.22;
+    this.baseRimHex = 0x93c5fd;
+    this.baseRimIntensity = 0.55;
 
     // Camera state (smoothly damped)
     this.cam = {
@@ -58,7 +71,11 @@ export class TDScene {
       pitch: 0.94, curPitch: 0.94,
       dist: 13.8, curDist: 13.8
     };
+    this._userDragging = false;
+    this._bossNudgeCancel = false;
+    this._lastBossIntroObj = null;
 
+    this.diorama = new TDDiorama(this.scene);
     this.mapGroup = new THREE.Group();
     this.dynamicGroup = new THREE.Group();
     this.scene.add(this.mapGroup, this.dynamicGroup);
@@ -66,92 +83,75 @@ export class TDScene {
     this.effects = new TDEffectsPool(this.dynamicGroup);
     this.towerVisuals = new Map();
     this.enemyVisuals = new Map();
-    this.pathDashes = [];
-    this.waypoints = [];
-    this.spawnGate = null;
-    this.bastionCore = null;
+    this.laneDashes = [];
+    this.lanes = [];
 
     this._raycaster = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
     this._boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.09);
     this._hitPt = new THREE.Vector3();
 
-    this._setupLightsAndEnvironment();
+    this._setupLightsAndMaterials();
     this._setupOverlaysAndPreviews();
     this._setupInput();
-    this.applyTheme(window.ArcadeTheme ? window.ArcadeTheme.isLight() : true);
+    this.applyTheme(this.isLight);
     this.resize();
   }
 
-  _setupLightsAndEnvironment() {
+  _setupLightsAndMaterials() {
     const tex = getTDTextures();
+    const bTex = tex.biomes.citadel;
 
-    this.hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 0.85);
+    this.hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 0.88);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff8ed, 1.85);
-    this.sunLight.position.set(8.5, 15.5, 7.5);
+    this.sunLight = new THREE.DirectionalLight(0xfff8ed, 1.88);
+    this.sunLight.position.set(9.0, 16.0, 8.0);
     this.sunLight.castShadow = true;
-    const isMobile = (window.innerWidth || 1000) < 768;
-    const smSize = isMobile ? 1024 : 2048;
-    this.sunLight.shadow.mapSize.set(smSize, smSize);
-    this.sunLight.shadow.camera.left = -9.5;
-    this.sunLight.shadow.camera.right = 9.5;
-    this.sunLight.shadow.camera.top = 7.5;
-    this.sunLight.shadow.camera.bottom = -7.5;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.camera.left = -12.5;
+    this.sunLight.shadow.camera.right = 12.5;
+    this.sunLight.shadow.camera.top = 10.5;
+    this.sunLight.shadow.camera.bottom = -10.5;
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 34;
+    this.sunLight.shadow.camera.far = 42;
     this.sunLight.shadow.bias = -0.0005;
     this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
 
     this.rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
-    this.rimLight.position.set(-9, 7, -8);
+    this.rimLight.position.set(-10, 8, -9);
     this.scene.add(this.rimLight);
 
-    // Surrounding courtyard floor
-    this.groundMat = new THREE.MeshStandardMaterial({
-      color: 0xdce4ef,
-      map: tex.groundAlbedo,
-      roughness: 0.92,
-      metalness: 0.05
-    });
-    this.groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(72, 72), this.groundMat);
-    this.groundMesh.rotation.x = -Math.PI * 0.5;
-    this.groundMesh.position.y = -0.14;
-    this.groundMesh.receiveShadow = true;
-    this.scene.add(this.groundMesh);
-
-    // Shared board materials
-    this.plinthMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      map: tex.metalAlbedo,
-      roughness: 0.55,
-      metalness: 0.45
-    });
     this.tileEvenMat = new THREE.MeshStandardMaterial({
-      map: tex.tileLightEven,
+      map: bTex.tileLightEven,
       bumpMap: tex.tileBump,
       bumpScale: 0.02,
       roughness: 0.72,
       metalness: 0.14
     });
     this.tileOddMat = new THREE.MeshStandardMaterial({
-      map: tex.tileLightOdd,
+      map: bTex.tileLightOdd,
       bumpMap: tex.tileBump,
       bumpScale: 0.02,
       roughness: 0.72,
       metalness: 0.14
     });
     this.pathMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      map: tex.pathAlbedo,
+      color: 0xffffff,
+      map: bTex.pathAlbedo,
       bumpMap: tex.pathBump,
       bumpScale: 0.035,
-      roughness: 0.85,
-      metalness: 0.12
+      roughness: 0.84,
+      metalness: 0.14
     });
-    this.dashMat = new THREE.MeshBasicMaterial({
+    this.dashMatMain = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.72,
+      toneMapped: false
+    });
+    this.dashMatAlt = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
       opacity: 0.72,
@@ -160,12 +160,12 @@ export class TDScene {
   }
 
   _setupOverlaysAndPreviews() {
-    // Range ring (for selected tower or build preview)
-    const ringGeo = new THREE.RingGeometry(0.97, 1.0, 64);
+    // Refined thin range ring + subtle translucent fill (no longer obscures the board!)
+    const ringGeo = new THREE.RingGeometry(0.982, 1.0, 64);
     this.rangeMat = new THREE.MeshBasicMaterial({
       color: 0x0284c7,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.62,
       side: THREE.DoubleSide,
       depthWrite: false
     });
@@ -179,7 +179,7 @@ export class TDScene {
     this.rangeFillMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
-      opacity: 0.10,
+      opacity: 0.045,
       side: THREE.DoubleSide,
       depthWrite: false
     });
@@ -189,7 +189,6 @@ export class TDScene {
     this.rangeFill.visible = false;
     this.scene.add(this.rangeFill);
 
-    // Tile highlight square
     const hlGeo = new THREE.RingGeometry(0.46, 0.50, 4);
     this.tileHighlightMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
@@ -205,7 +204,6 @@ export class TDScene {
     this.tileHighlight.visible = false;
     this.scene.add(this.tileHighlight);
 
-    // Pre-built ghost preview meshes per tower type (zero runtime alloc)
     this.previewMeshes = {};
     for (const id of ['pulse', 'frost', 'mortar', 'rail']) {
       const vis = createTowerMesh(id, true);
@@ -215,46 +213,59 @@ export class TDScene {
     }
   }
 
-  applyTheme(isLight) {
-    const tex = getTDTextures();
-    if (isLight) {
-      this.scene.background = new THREE.Color(0xe6ecf5);
-      this.scene.fog = new THREE.FogExp2(0xe6ecf5, 0.017);
-      this.groundMat.color.setHex(0xdce4ef);
-      this.plinthMat.color.setHex(0x475569);
-      this.tileEvenMat.map = tex.tileLightEven;
-      this.tileOddMat.map = tex.tileLightOdd;
-      this.pathMat.color.setHex(0x94a3b8);
-      this.hemiLight.color.setHex(0xffffff);
-      this.hemiLight.groundColor.setHex(0x94a3b8);
-      this.hemiLight.intensity = 0.95;
-      this.sunLight.color.setHex(0xfff8ed);
-      this.sunLight.intensity = 1.9;
-      this.bloomPass.strength = 0.22;
-      this.bloomPass.threshold = 0.88;
-    } else {
-      this.scene.background = new THREE.Color(0x070d1b);
-      this.scene.fog = new THREE.FogExp2(0x070d1b, 0.020);
-      this.groundMat.color.setHex(0x0b1326);
-      this.plinthMat.color.setHex(0x1e293b);
-      this.tileEvenMat.map = tex.tileDarkEven;
-      this.tileOddMat.map = tex.tileDarkOdd;
-      this.pathMat.color.setHex(0x475569);
-      this.hemiLight.color.setHex(0x93c5fd);
-      this.hemiLight.groundColor.setHex(0x0f172a);
-      this.hemiLight.intensity = 0.72;
-      this.sunLight.color.setHex(0xe2eeff);
-      this.sunLight.intensity = 1.65;
-      this.bloomPass.strength = 0.34;
-      this.bloomPass.threshold = 0.82;
+  applyGraphicsProfile(profile) {
+    if (!profile) return;
+    this.gfx = { ...this.gfx, ...profile };
+    this.renderer.shadowMap.enabled = !!this.gfx.shadows;
+    this.sunLight.castShadow = !!this.gfx.shadows;
+    if (this.sunLight.shadow.mapSize.width !== this.gfx.shadowMapSize) {
+      this.sunLight.shadow.mapSize.set(this.gfx.shadowMapSize, this.gfx.shadowMapSize);
+      if (this.sunLight.shadow.map) {
+        this.sunLight.shadow.map.dispose();
+        this.sunLight.shadow.map = null;
+      }
     }
-    this.tileEvenMat.needsUpdate = true;
-    this.tileOddMat.needsUpdate = true;
+    this.diorama.setAoEnabled(this.gfx.ao);
+    this.effects.setParticleScale(this.gfx.particleScale);
+    this.resize();
   }
 
-  rebuildMap(pathCells, waypoints) {
-    this.waypoints = waypoints;
-    const sharedMats = new Set([this.tileEvenMat, this.tileOddMat, this.pathMat, this._mapGeos?.tipMat]);
+  applyTheme(isLight) {
+    this.isLight = !!isLight;
+    const tex = getTDTextures();
+    const bTex = tex.biomes[this.biome] || tex.biomes.citadel;
+    const pal = this.diorama.applyThemeAndBiome(this.biome, this.isLight);
+
+    this.tileEvenMat.map = this.isLight ? bTex.tileLightEven : bTex.tileDarkEven;
+    this.tileOddMat.map = this.isLight ? bTex.tileLightOdd : bTex.tileDarkOdd;
+    this.pathMat.map = bTex.pathAlbedo;
+    this.pathMat.color.setHex(this.isLight ? 0xeef3fa : 0xa5b4cc);
+
+    this.hemiLight.color.setHex(pal.hemiTop);
+    this.hemiLight.groundColor.setHex(pal.hemiBot);
+    this.hemiLight.intensity = pal.hemiInt;
+    this.sunLight.color.setHex(pal.sun);
+    this.sunLight.intensity = pal.sunInt;
+
+    this.baseRimHex = pal.accent;
+    this.baseRimIntensity = this.isLight ? 0.45 : 0.62;
+    this.rimLight.color.setHex(this.baseRimHex);
+    this.rimLight.intensity = this.baseRimIntensity;
+
+    this.baseBloomStrength = this.isLight ? 0.20 : 0.34;
+    this.bloomPass.strength = this.baseBloomStrength;
+    this.bloomPass.threshold = this.isLight ? 0.88 : 0.80;
+
+    this.tileEvenMat.needsUpdate = true;
+    this.tileOddMat.needsUpdate = true;
+    this.pathMat.needsUpdate = true;
+  }
+
+  rebuildMap(mapConfig, pathCells, lanes) {
+    this.biome = mapConfig?.biome || 'citadel';
+    this.lanes = lanes;
+
+    const sharedMats = new Set([this.tileEvenMat, this.tileOddMat, this.pathMat, this.dashMatMain, this.dashMatAlt]);
     while (this.mapGroup.children.length > 0) {
       const ch = this.mapGroup.children[0];
       this.mapGroup.remove(ch);
@@ -272,49 +283,21 @@ export class TDScene {
         }
       });
     }
-    this.spawnGate = null;
-    this.bastionCore = null;
-    this.pathDashes = [];
+    this.laneDashes = [];
 
     if (!this._mapGeos) {
       this._mapGeos = {
-        plinth: new THREE.BoxGeometry(COLS + 0.65, 0.26, ROWS + 0.65),
-        beacon: new THREE.BoxGeometry(0.32, 0.44, 0.32),
-        tip: new THREE.BoxGeometry(0.18, 0.08, 0.18),
         build: new THREE.BoxGeometry(0.95, 0.10, 0.95),
         path: new THREE.BoxGeometry(1.0, 0.04, 1.0),
-        dash: new THREE.BoxGeometry(0.24, 0.015, 0.08),
-        tipMat: new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false })
+        dash: new THREE.BoxGeometry(0.24, 0.015, 0.075)
       };
     }
 
-    // Main Bastion plinth
-    const plinth = new THREE.Mesh(this._mapGeos.plinth, this.plinthMat);
-    plinth.userData.sharedGeo = true;
-    plinth.position.set(0, -0.14, 0);
-    plinth.receiveShadow = true;
-    plinth.castShadow = true;
-    this.mapGroup.add(plinth);
+    // Build 2.5D Citadel Diorama for this map's biome
+    this.diorama.build(mapConfig, lanes);
+    this.applyTheme(this.isLight);
 
-    // Corner beacons
-    const corners = [
-      [-COLS * 0.5 - 0.2, -ROWS * 0.5 - 0.2],
-      [COLS * 0.5 + 0.2, -ROWS * 0.5 - 0.2],
-      [-COLS * 0.5 - 0.2, ROWS * 0.5 + 0.2],
-      [COLS * 0.5 + 0.2, ROWS * 0.5 + 0.2]
-    ];
-    for (const [cx, cz] of corners) {
-      const b = new THREE.Mesh(this._mapGeos.beacon, this.plinthMat);
-      b.userData.sharedGeo = true;
-      b.position.set(cx, 0.06, cz);
-      b.castShadow = true;
-      b.receiveShadow = true;
-      const tip = new THREE.Mesh(this._mapGeos.tip, this._mapGeos.tipMat);
-      tip.userData.sharedGeo = true;
-      tip.position.set(cx, 0.31, cz);
-      this.mapGroup.add(b, tip);
-    }
-
+    // Tactical grid tiles
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         const isPath = pathCells.has(`${col},${row}`);
@@ -330,100 +313,35 @@ export class TDScene {
       }
     }
 
-    // Animated path flow dashes along segments
-    let totalLen = 0;
-    const segs = [];
-    for (let i = 0; i < waypoints.length - 1; i++) {
-      const a = waypoints[i];
-      const b = waypoints[i + 1];
-      const len = Math.hypot(b.x - a.x, b.y - a.y);
-      segs.push({ a, b, len, ang: Math.atan2(b.y - a.y, b.x - a.x), startD: totalLen });
-      totalLen += len;
-    }
-    this.pathSegments = segs;
-    this.totalPathLen = totalLen;
-    const dashCount = Math.max(10, Math.floor(totalLen * 1.15));
-    for (let i = 0; i < dashCount; i++) {
-      const d = new THREE.Mesh(this._mapGeos.dash, this.dashMat);
-      d.userData.sharedGeo = true;
-      d.position.y = 0.02;
-      this.mapGroup.add(d);
-      this.pathDashes.push({ mesh: d, offset: i / dashCount });
-    }
-
-    // Spawn Portal & Bastion Energy Core
-    const sPt = waypoints[0];
-    const ePt = waypoints[waypoints.length - 1];
-    this.spawnGate = this._buildSpawnGate(bx(sPt.x), bz(sPt.y));
-    this.bastionCore = this._buildBastionCore(bx(ePt.x), bz(ePt.y));
-    this.mapGroup.add(this.spawnGate.root, this.bastionCore.root);
-  }
-
-  _buildSpawnGate(wx, wz) {
-    const root = new THREE.Group();
-    root.position.set(wx, 0.05, wz);
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0xe11d48,
-      emissive: 0xbe123c,
-      emissiveIntensity: 1.35,
-      metalness: 0.5,
-      roughness: 0.25,
-      toneMapped: false
+    // Animated path flow dashes for each lane
+    lanes.forEach((lane, laneIdx) => {
+      const wps = lane.waypoints;
+      let totalLen = 0;
+      const segs = [];
+      for (let i = 0; i < wps.length - 1; i++) {
+        const a = wps[i];
+        const b = wps[i + 1];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        segs.push({ a, b, len, ang: Math.atan2(b.y - a.y, b.x - a.x), startD: totalLen });
+        totalLen += len;
+      }
+      const dashCount = Math.max(8, Math.floor(totalLen * 1.05));
+      const dashes = [];
+      const mat = laneIdx === 0 ? this.dashMatMain : this.dashMatAlt;
+      for (let i = 0; i < dashCount; i++) {
+        const d = new THREE.Mesh(this._mapGeos.dash, mat);
+        d.userData.sharedGeo = true;
+        d.position.y = 0.022;
+        this.mapGroup.add(d);
+        dashes.push({ mesh: d, offset: i / dashCount });
+      }
+      this.laneDashes.push({ laneIdx, segs, totalLen, dashes, mat });
     });
-    const outer = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 8, 4), frameMat);
-    outer.position.y = 0.36;
-    const inner = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 4), frameMat);
-    inner.position.y = 0.36;
-    const vortex = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.14, 0),
-      new THREE.MeshBasicMaterial({ color: 0xfda4af, toneMapped: false })
-    );
-    vortex.position.y = 0.36;
-    root.add(outer, inner, vortex);
-    return { root, outer, inner, vortex };
-  }
-
-  _buildBastionCore(wx, wz) {
-    const root = new THREE.Group();
-    root.position.set(wx, 0.04, wz);
-    const ped = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.34, 0.42, 0.14, 6),
-      this.plinthMat
-    );
-    ped.position.y = 0.07;
-    ped.castShadow = true;
-    ped.receiveShadow = true;
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.32, 0.03, 8, 6),
-      new THREE.MeshStandardMaterial({
-        color: 0x4ade80,
-        emissive: 0x16a34a,
-        emissiveIntensity: 1.35,
-        toneMapped: false
-      })
-    );
-    ring.rotation.x = Math.PI * 0.5;
-    ring.position.y = 0.16;
-    const crystal = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.21, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0x86efac,
-        emissive: 0x22c55e,
-        emissiveIntensity: 1.55,
-        metalness: 0.2,
-        roughness: 0.15,
-        toneMapped: false
-      })
-    );
-    crystal.position.y = 0.44;
-    crystal.castShadow = true;
-    root.add(ped, ring, crystal);
-    return { root, ring, crystal };
   }
 
   _setupInput() {
     const pointers = new Map();
-    let mode = 'idle'; // idle | down | pan | orbit | pinch
+    let mode = 'idle';
     let startPinchDist = 0;
     let startCamDist = this.cam.dist;
     let prevMid = null;
@@ -435,7 +353,7 @@ export class TDScene {
       this._ndc.y = -((cy - rect.top) / rect.height) * 2 + 1;
       this._raycaster.setFromCamera(this._ndc, this.camera);
 
-      // Check existing tower hitboxes first so clicking tall turrets selects their tile reliably
+      // Check existing tower hitboxes first
       const towerRoots = [];
       for (const vis of this.towerVisuals.values()) towerRoots.push(vis.root);
       if (towerRoots.length > 0) {
@@ -462,8 +380,8 @@ export class TDScene {
     const clampCam = () => {
       this.cam.targetX = Math.max(-5.5, Math.min(5.5, this.cam.targetX));
       this.cam.targetZ = Math.max(-3.5, Math.min(3.5, this.cam.targetZ));
-      this.cam.pitch = Math.max(0.52, Math.min(1.32, this.cam.pitch));
-      this.cam.dist = Math.max(7.2, Math.min(23.0, this.cam.dist));
+      this.cam.pitch = Math.max(0.50, Math.min(1.32, this.cam.pitch));
+      this.cam.dist = Math.max(7.2, Math.min(23.5, this.cam.dist));
     };
 
     const panByScreenDelta = (dx, dy) => {
@@ -487,8 +405,14 @@ export class TDScene {
       });
       if (pointers.size === 1) {
         mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'orbit' : 'down';
+        if (mode === 'orbit') {
+          this._userDragging = true;
+          this._bossNudgeCancel = true;
+        }
       } else if (pointers.size === 2) {
         mode = 'pinch';
+        this._userDragging = true;
+        this._bossNudgeCancel = true;
         const pts = Array.from(pointers.values());
         startPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
         startCamDist = this.cam.dist;
@@ -527,6 +451,8 @@ export class TDScene {
       } else if (mode === 'down') {
         if (Math.hypot(p.x - p.startX, p.y - p.startY) > 9) {
           mode = 'pan';
+          this._userDragging = true;
+          this._bossNudgeCancel = true;
           panByScreenDelta(dx, dy);
         }
       } else if (mode === 'pan') {
@@ -544,6 +470,7 @@ export class TDScene {
           if (tile) this.onTileTap(tile.col, tile.row, downPointerType);
         }
         mode = 'idle';
+        this._userDragging = false;
         prevMid = null;
       } else if (pointers.size === 1) {
         mode = 'pan';
@@ -562,7 +489,7 @@ export class TDScene {
   }
 
   zoomBy(delta) {
-    this.cam.dist = Math.max(7.2, Math.min(23.0, this.cam.dist + delta));
+    this.cam.dist = Math.max(7.2, Math.min(23.5, this.cam.dist + delta));
   }
 
   toggleTilt() {
@@ -574,17 +501,17 @@ export class TDScene {
     const h = this.stageEl.clientHeight || 500;
     const aspect = w / Math.max(1, h);
     this.cam.targetX = 0;
-    this.cam.targetZ = 0.25;
+    this.cam.targetZ = -0.15;
     this.cam.yaw = 0;
-    this.cam.pitch = 0.94;
-    this.cam.dist = aspect < 1.3 ? 16.2 : 13.6;
+    this.cam.pitch = 0.76;
+    this.cam.dist = aspect < 1.3 ? 16.8 : 14.6;
   }
 
   resize() {
     const r = this.stageEl.getBoundingClientRect();
     const w = Math.max(320, Math.floor(r.width));
     const h = Math.max(200, Math.floor(r.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.gfx.dprCap || 2);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(dpr);
@@ -605,41 +532,54 @@ export class TDScene {
   syncAndRender(rawDt, state) {
     const nowSec = performance.now() * 0.001;
     const {
-      towers, enemies, projectiles, beams, particles, sparks, floatTexts,
-      selectedTower, pendingBuildTile, hoverTile, selectedType,
-      towerDefs, pathCells, gold, overdriveTimer, shakeTime, shakeMag
+      towers, enemies, selectedTower, pendingBuildTile, hoverTile, selectedType,
+      towerDefs, pathCells, gold, overdriveTimer, shakeTime, shakeMag,
+      shakeDirX = 0, shakeDirY = 0, gateClosed = false, bossIntro = null
     } = state;
     const overdriveActive = overdriveTimer > 0;
 
-    // 1. Path dashes & gate/core animations
-    const flowSpd = overdriveActive ? 0.14 : 0.085;
-    for (const d of this.pathDashes) {
-      const t = ((d.offset + nowSec * flowSpd) % 1) * this.totalPathLen;
-      for (let s = 0; s < this.pathSegments.length; s++) {
-        const seg = this.pathSegments[s];
-        if (t <= seg.startD + seg.len || s === this.pathSegments.length - 1) {
-          const f = Math.max(0, Math.min(1, (t - seg.startD) / Math.max(0.001, seg.len)));
-          d.mesh.position.x = bx(seg.a.x + (seg.b.x - seg.a.x) * f);
-          d.mesh.position.z = bz(seg.a.y + (seg.b.y - seg.a.y) * f);
-          d.mesh.rotation.y = -seg.ang;
-          break;
+    // 1. Animate Diorama, Spawn Gatehouse, Bastion Keep & Energy Gate
+    this.diorama.animate(nowSec, overdriveActive, gateClosed);
+
+    // Overdrive Arena Surge Lighting (makes Overdrive unmistakable without reading HUD!)
+    if (overdriveActive) {
+      const pulse = 0.5 + 0.5 * Math.sin(nowSec * 9);
+      this.rimLight.color.setHex(0xfde047);
+      this.rimLight.intensity = this.baseRimIntensity + 0.55 + pulse * 0.35;
+      this.bloomPass.strength = this.baseBloomStrength + 0.16 + pulse * 0.08;
+    } else {
+      this.rimLight.color.setHex(this.baseRimHex);
+      this.rimLight.intensity = this.baseRimIntensity;
+      this.bloomPass.strength = this.baseBloomStrength;
+    }
+
+    // 2. Multi-lane Path Flow Dashes
+    const flowSpd = overdriveActive ? 0.15 : 0.085;
+    const biomeDashHex = this.biome === 'foundry' ? 0xfb923c
+      : (this.biome === 'canyon' ? 0xfbbf24
+      : (this.biome === 'glacier' ? 0x67e8f9 : 0x38bdf8));
+
+    for (const ld of this.laneDashes) {
+      const isBlockedLane = ld.laneIdx === 0 && gateClosed && this.lanes.length > 1;
+      ld.mat.color.setHex(overdriveActive ? 0xfacc15 : (isBlockedLane ? 0xf43f5e : biomeDashHex));
+      ld.mat.opacity = isBlockedLane ? 0.25 : 0.72;
+      const spd = isBlockedLane ? 0.015 : flowSpd;
+      for (const d of ld.dashes) {
+        const t = ((d.offset + nowSec * spd) % 1) * ld.totalLen;
+        for (let s = 0; s < ld.segs.length; s++) {
+          const seg = ld.segs[s];
+          if (t <= seg.startD + seg.len || s === ld.segs.length - 1) {
+            const f = Math.max(0, Math.min(1, (t - seg.startD) / Math.max(0.001, seg.len)));
+            d.mesh.position.x = bx(seg.a.x + (seg.b.x - seg.a.x) * f);
+            d.mesh.position.z = bz(seg.a.y + (seg.b.y - seg.a.y) * f);
+            d.mesh.rotation.y = -seg.ang;
+            break;
+          }
         }
       }
     }
-    this.dashMat.color.setHex(overdriveActive ? 0xfacc15 : 0x38bdf8);
 
-    if (this.spawnGate) {
-      this.spawnGate.outer.rotation.z = nowSec * 1.3;
-      this.spawnGate.inner.rotation.z = -nowSec * 2.1;
-      this.spawnGate.vortex.rotation.y = nowSec * 2.4;
-    }
-    if (this.bastionCore) {
-      this.bastionCore.ring.rotation.z = -nowSec * 0.9;
-      this.bastionCore.crystal.rotation.y = nowSec * 1.1;
-      this.bastionCore.crystal.position.y = 0.44 + Math.sin(nowSec * 2.6) * 0.04;
-    }
-
-    // 2. Sync Towers
+    // 3. Sync Towers
     const activeTowers = new Set(towers);
     for (const [tw, vis] of this.towerVisuals.entries()) {
       if (!activeTowers.has(tw)) {
@@ -658,16 +598,17 @@ export class TDScene {
         this.towerVisuals.set(tw, vis);
       }
       if (tw.def.id === 'frost' && vis.spinGroup) {
-        vis.spinGroup.rotation.y = nowSec * 2.0;
+        const spd = tw.branch === 'aura' ? 3.2 : 2.0;
+        vis.spinGroup.rotation.y = nowSec * spd;
         vis.spinGroup.rotation.x = Math.sin(nowSec * 1.4) * 0.2;
       } else {
         vis.headGroup.rotation.y = -tw.angle;
         vis.recoilGroup.position.x = -(tw.recoil || 0) * 0.14;
       }
-      updateTowerVisualLevel(vis, tw.lvl, overdriveActive);
+      updateTowerVisualLevel(vis, tw, overdriveActive, this.gfx.ao);
     }
 
-    // 3. Sync Preview / Selection Range Ring
+    // 4. Sync Preview / Selection Range Ring
     for (const id of Object.keys(this.previewMeshes)) {
       this.previewMeshes[id].visible = false;
     }
@@ -725,7 +666,8 @@ export class TDScene {
       this.tileHighlight.visible = false;
     }
 
-    // 4. Sync Enemies
+    // 5. Sync Enemies
+    const { m: sharedM } = getSharedModelAssets();
     const activeEnemies = new Set(enemies);
     for (const [en, vis] of this.enemyVisuals.entries()) {
       if (!activeEnemies.has(en)) {
@@ -736,30 +678,39 @@ export class TDScene {
     for (const en of enemies) {
       let vis = this.enemyVisuals.get(en);
       if (!vis) {
-        vis = createEnemyMesh(en.kind);
+        vis = createEnemyMesh(en.kind, en.bossProfile?.role || null);
         this.dynamicGroup.add(vis.root);
         this.enemyVisuals.set(en, vis);
       }
-      const tgt = this.waypoints[en.wp] || this.waypoints[this.waypoints.length - 1];
+      const lane = this.lanes[en.lane || 0] || this.lanes[0];
+      const wps = lane.waypoints;
+      const tgt = wps[en.wp] || wps[wps.length - 1];
       const ang = tgt ? Math.atan2(tgt.y - en.y, tgt.x - en.x) : 0;
 
       vis.root.position.set(bx(en.x), 0.02, bz(en.y));
       vis.bodyGroup.rotation.y = -ang;
 
-      if (vis.spinPart) vis.spinPart.rotation.y = nowSec * 3.2;
+      if (vis.spinPart) vis.spinPart.rotation.y = nowSec * (en.enraged ? 6.0 : 3.2);
+      if (vis.bossCoreMesh) {
+        vis.bossCoreMesh.material = en.enraged
+          ? sharedM.bossEnrageCore
+          : (en.phase >= 2 ? sharedM.bossPhase2Core : sharedM.bossCore);
+      }
       if (vis.flamePart) {
         const flk = 0.85 + 0.35 * Math.sin(nowSec * 36 + en.progress * 4);
-        const r = en.kind === 'thermo' ? 0.10 : 0.07;
-        const h = en.kind === 'thermo' ? 0.28 : 0.20;
+        const r = en.kind === 'thermo' ? 0.11 : 0.08;
+        const h = en.kind === 'thermo' ? 0.30 : 0.24;
         vis.flamePart.scale.set(r, h * flk, r);
       }
 
       vis.shieldMesh.visible = en.shield > 0;
       if (en.shield > 0) vis.shieldMesh.rotation.y = nowSec * 1.4;
+      vis.rootMesh.visible = en.rootTimer > 0;
       vis.thawRing.visible = en.thawTimer > 0;
-      vis.frostRing.visible = en.thawTimer <= 0 && en.slowTimer > 0;
+      vis.frostRing.visible = en.thawTimer <= 0 && en.slowTimer > 0 && en.rootTimer <= 0;
+      vis.rendRing.visible = en.rendTimer > 0;
 
-      // Billboard HP & Shield bar toward camera
+      // Billboard HP & Shield Bar
       vis.hpGroup.quaternion.copy(this.camera.quaternion);
       const hpFrac = Math.max(0, Math.min(1, en.hp / en.maxHp));
       vis.hpFill.scale.x = Math.max(0.001, vis.barWidth * hpFrac);
@@ -775,31 +726,56 @@ export class TDScene {
       }
     }
 
-    // 5. Sync Pooled Effects
-    this.effects.sync(projectiles, beams, particles, sparks, floatTexts);
+    // 6. Sync Pooled Effects
+    this.effects.sync(state, nowSec);
 
-    // 6. Smooth Camera Damping + Screen Shake
-    const damp = 1 - Math.exp(-12 * Math.min(0.05, rawDt));
-    this.cam.curTargetX += (this.cam.targetX - this.cam.curTargetX) * damp;
-    this.cam.curTargetZ += (this.cam.targetZ - this.cam.curTargetZ) * damp;
+    // 7. Smooth Camera Damping + Short Non-Blocking Boss Intro Nudge + Directional Shake
+    if (bossIntro !== this._lastBossIntroObj) {
+      this._lastBossIntroObj = bossIntro;
+      if (bossIntro) this._bossNudgeCancel = false;
+    }
+
+    let desiredX = this.cam.targetX;
+    let desiredZ = this.cam.targetZ;
+    let desiredDist = this.cam.dist;
+    if (bossIntro && !this._userDragging && !this._bossNudgeCancel) {
+      const f = Math.sin(Math.min(1, Math.max(0, bossIntro.timer / (bossIntro.maxTimer || 1.7))) * Math.PI);
+      const sx = bx(bossIntro.spawnX);
+      const sz = bz(bossIntro.spawnY);
+      desiredX = this.cam.targetX + (sx - this.cam.targetX) * 0.24 * f;
+      desiredZ = this.cam.targetZ + (sz - this.cam.targetZ) * 0.24 * f;
+      desiredDist = Math.max(8.5, this.cam.dist - 1.15 * f);
+    }
+
+    const damp = 1 - Math.exp(-10 * Math.min(0.05, rawDt));
+    this.cam.curTargetX += (desiredX - this.cam.curTargetX) * damp;
+    this.cam.curTargetZ += (desiredZ - this.cam.curTargetZ) * damp;
     this.cam.curYaw += (this.cam.yaw - this.cam.curYaw) * damp;
     this.cam.curPitch += (this.cam.pitch - this.cam.curPitch) * damp;
-    this.cam.curDist += (this.cam.dist - this.cam.curDist) * damp;
+    this.cam.curDist += (desiredDist - this.cam.curDist) * damp;
 
-    let sx = 0, sy = 0;
+    let sx = 0;
+    let sz = 0;
     if (shakeTime > 0 && shakeMag > 0) {
-      sx = (Math.random() * 2 - 1) * shakeMag * 0.035;
-      sy = (Math.random() * 2 - 1) * shakeMag * 0.035;
+      const qScale = this.gfx.quality === 'low' ? 0.45 : 0.72;
+      const amp = shakeMag * 0.028 * qScale;
+      const dirKick = Math.sin(nowSec * 52) * amp;
+      sx = (shakeDirX ? shakeDirX * dirKick : 0) + (Math.random() * 2 - 1) * amp * 0.55;
+      sz = (shakeDirY ? shakeDirY * dirKick : 0) + (Math.random() * 2 - 1) * amp * 0.55;
     }
 
     const horiz = Math.cos(this.cam.curPitch) * this.cam.curDist;
     const camY = Math.sin(this.cam.curPitch) * this.cam.curDist;
     const camX = this.cam.curTargetX + Math.sin(this.cam.curYaw) * horiz + sx;
-    const camZ = this.cam.curTargetZ + Math.cos(this.cam.curYaw) * horiz + sy;
+    const camZ = this.cam.curTargetZ + Math.cos(this.cam.curYaw) * horiz + sz;
 
     this.camera.position.set(camX, camY, camZ);
-    this.camera.lookAt(this.cam.curTargetX + sx, 0.1, this.cam.curTargetZ + sy);
+    this.camera.lookAt(this.cam.curTargetX, 0.12, this.cam.curTargetZ);
 
-    this.composer.render();
+    if (this.gfx.bloom) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 }
