@@ -220,7 +220,7 @@ export class PodAudio {
     });
   }
 
-  playCrash() {
+  playCrash(metal = false, energy = 1) {
     const c = this._ensureCtx();
     if (!c) return;
     const t0 = c.currentTime;
@@ -228,12 +228,13 @@ export class PodAudio {
     const src = c.createBufferSource();
     src.buffer = this._getNoiseBuffer(c);
     const filter = c.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(950, t0);
+    filter.type = metal ? 'bandpass' : 'lowpass';
+    if (metal) filter.Q.value = .85;
+    filter.frequency.setValueAtTime(metal ? 2800 : 950, t0);
     filter.frequency.exponentialRampToValueAtTime(140, t0 + 0.34);
 
     const ng = c.createGain();
-    ng.gain.setValueAtTime(0.28, t0);
+    ng.gain.setValueAtTime(0.28 * (.55 + energy*.45), t0);
     ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.36);
 
     src.connect(filter);
@@ -244,8 +245,8 @@ export class PodAudio {
 
     const osc = c.createOscillator();
     const og = c.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(125, t0);
+    osc.type = metal ? 'square' : 'sawtooth';
+    osc.frequency.setValueAtTime(metal ? 390 : 125, t0);
     osc.frequency.exponentialRampToValueAtTime(34, t0 + 0.28);
     og.gain.setValueAtTime(0.22, t0);
     og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3);
@@ -253,6 +254,20 @@ export class PodAudio {
     og.connect(this.masterGain);
     osc.start(t0);
     osc.stop(t0 + 0.32);
+  }
+
+  playCue(kind) {
+    const c = this._ensureCtx();
+    if (!c) return;
+    const land = kind === 'land', go = kind === 'go';
+    const osc = c.createOscillator(), gain = c.createGain(), t = c.currentTime;
+    osc.type = land ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(land ? 112 : go ? 880 : kind === 'gate' ? 640 : 420, t);
+    osc.frequency.exponentialRampToValueAtTime(land ? 36 : go ? 1100 : 540, t + .16);
+    gain.gain.setValueAtTime(land ? .24 : .12, t);
+    gain.gain.exponentialRampToValueAtTime(.001, t + .21);
+    osc.connect(gain); gain.connect(this.masterGain);
+    osc.start(t); osc.stop(t + .22);
   }
 
   playLap() {

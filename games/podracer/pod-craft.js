@@ -2,11 +2,15 @@
 // Axes convention in local pod space: +X = Right, +Y = Up, -Z = Forward.
 
 import * as THREE from 'three';
-import { getPodTextures } from './pod-textures.js';
+import { getPodTextures } from './pod-textures.js?v=0.2.0';
+
+import { CableHarness, tailFairing, plasmaSkin, batchRigidParts } from './pod-details.js?v=0.2.0';
 
 const BOLT_SEGMENTS = 22;
-const TETHER_SEGMENTS = 8;
-const PARTICLE_COUNT = 150;
+
+
+import { PodWear, bendPlate, hingedPlate, dentedShell, ignitionAt } from './pod-wear.js?v=0.2.0&r=6';
+import { DAMAGE, turbineDamage } from './pod-damage.js?v=0.2.0';
 
 export class PodracerModel {
   constructor() {
@@ -19,7 +23,7 @@ export class PodracerModel {
 
     // Shared PBR materials
     this.hullMat = new THREE.MeshStandardMaterial({
-      color: 0xdbe2ec,
+      color: 0xccc0a4,
       map: tex.metalAlbedo,
       roughnessMap: tex.metalRoughness,
       metalness: 0.78,
@@ -34,20 +38,21 @@ export class PodracerModel {
     });
 
     this.accentMat = new THREE.MeshStandardMaterial({
-      color: 0xd97706,
+      color: 0xd65a32,
       metalness: 0.45,
       roughness: 0.28
     });
 
     this.cobaltTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x1d4ed8,
+      color: 0x217a82,
       metalness: 0.55,
       roughness: 0.26
     });
 
-    this.canopyMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      metalness: 0.9,
+    this.canopyMat = new THREE.MeshPhysicalMaterial({
+      clearcoat: 1, clearcoatRoughness: 0.08,
+      color: 0x285461,
+      metalness: 0.48,
       roughness: 0.1,
       emissive: 0x0c4a6e,
       emissiveIntensity: 0.35
@@ -61,20 +66,15 @@ export class PodracerModel {
       metalness: 0.15
     });
 
-    this.flameOuterMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.24, 0.68, 1.12),
-      transparent: true,
-      opacity: 0.46,
-      depthWrite: false
-    });
+    this.flameOuterMat = plasmaSkin(false);
+    this.flameCoreMat = plasmaSkin(true);
 
-    this.flameCoreMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.82, 0.94, 1.08),
-      transparent: true,
-      opacity: 0.64,
-      depthWrite: false
-    });
-
+    this.loosePlateMat = this.accentMat.clone();
+    this.loosePlateMat.side = THREE.DoubleSide;
+    this.nozzleMats = [this.nozzleGlowMat, this.nozzleGlowMat.clone()];
+    this.wear = new PodWear([this.hullMat, this.accentMat, this.darkMetalMat, this.cobaltTrimMat, this.loosePlateMat]);
+    this.dentedShells = [];
+    this.bentPanels = [];
     this.spinners = [];
     this.flameCones = [];
     this.flameCores = [];
@@ -86,11 +86,9 @@ export class PodracerModel {
     this._buildTurbine(1);
     this._buildEnergyBolts();
     this._buildCockpit();
-    this._buildTethers();
-
-    // Scratch vectors for zero-GC updates
-    this._vA = new THREE.Vector3();
-    this._vB = new THREE.Vector3();
+    this.harness = new CableHarness(this);
+    tailFairing(this);
+    batchRigidParts(this.cockpitGroup);
     this._boltTimer = 0;
   }
 
@@ -103,10 +101,10 @@ export class PodracerModel {
     // Main cylindrical nacelle aligned along Z
     const bodyGeo = new THREE.CylinderGeometry(0.42, 0.38, 2.3, 18);
     bodyGeo.rotateX(Math.PI / 2);
+    dentedShell(bodyGeo, side);
     const body = new THREE.Mesh(bodyGeo, this.hullMat);
     body.castShadow = true;
     body.receiveShadow = true;
-    turb.add(body);
 
     // Forward tapered intake cowl (-Z)
     const cowlGeo = new THREE.CylinderGeometry(0.46, 0.43, 0.56, 18, 1, true);
@@ -120,7 +118,7 @@ export class PodracerModel {
     const throatGeo = new THREE.CylinderGeometry(0.39, 0.35, 0.52, 16);
     throatGeo.rotateX(Math.PI / 2);
     const throat = new THREE.Mesh(throatGeo, this.darkMetalMat);
-    throat.position.z = -1.16;
+    throat.position.z = -1.12;
     turb.add(throat);
 
     // Intake lip ring
@@ -131,7 +129,7 @@ export class PodracerModel {
 
     // Rotating intake spinner + 6 fan blades
     const spinner = new THREE.Group();
-    spinner.position.z = -1.36;
+    spinner.position.z = -1.51;
     const coneGeo = new THREE.ConeGeometry(0.16, 0.42, 12);
     coneGeo.rotateX(-Math.PI / 2); // Tip points forward (-Z)
     const cone = new THREE.Mesh(coneGeo, this.accentMat);
@@ -159,6 +157,16 @@ export class PodracerModel {
       fin.position.z = -0.42 + i * 0.22;
       turb.add(fin);
     }
+
+    // Curved ceramic armour panels leave the exposed heat exchanger visible.
+    const panelGeo = new THREE.CylinderGeometry(.49, .47, 1.22, 16, 1, true, .12, 2.45);
+    panelGeo.rotateX(Math.PI / 2);
+    const lowerPanel = new THREE.Mesh(panelGeo, this.accentMat);
+    lowerPanel.rotation.z = side > 0 ? 3.35 : 3.75;
+    lowerPanel.position.z = -.13;
+    lowerPanel.castShadow = true;
+    turb.add(lowerPanel);
+    const loosePanel = hingedPlate(this.loosePlateMat, side);
 
     // Longitudinal radiator ribs on top & outer flank
     const ribGeo = new THREE.BoxGeometry(0.06, 0.11, 1.35);
@@ -190,7 +198,8 @@ export class PodracerModel {
     turb.add(prong);
 
     const tipGeo = new THREE.SphereGeometry(0.068, 10, 10);
-    const tip = new THREE.Mesh(tipGeo, this.nozzleGlowMat);
+    const glow = this.nozzleMats[side > 0 ? 1 : 0];
+    const tip = new THREE.Mesh(tipGeo, glow);
     tip.position.set(-side * 0.46, 0, -1.88);
     turb.add(tip);
 
@@ -202,7 +211,7 @@ export class PodracerModel {
     turb.add(nozzle);
 
     const glowDiscGeo = new THREE.CircleGeometry(0.28, 16);
-    const glowDisc = new THREE.Mesh(glowDiscGeo, this.nozzleGlowMat);
+    const glowDisc = new THREE.Mesh(glowDiscGeo, glow);
     glowDisc.position.z = 1.475;
     turb.add(glowDisc);
 
@@ -210,7 +219,7 @@ export class PodracerModel {
     const flameGeo = new THREE.ConeGeometry(0.30, 1.85, 14, 1, true);
     flameGeo.translate(0, 0.925, 0);
     flameGeo.rotateX(Math.PI / 2); // Base at z=0, tip extends toward +Z
-    const flameOuter = new THREE.Mesh(flameGeo, this.flameOuterMat);
+    const flameOuter = new THREE.Mesh(flameGeo, side < 0 ? this.flameOuterMat : this.flameOuterMat.clone());
     flameOuter.position.z = 1.46;
     turb.add(flameOuter);
     this.flameCones.push(flameOuter);
@@ -218,7 +227,7 @@ export class PodracerModel {
     const coreGeo = new THREE.ConeGeometry(0.16, 1.15, 12);
     coreGeo.translate(0, 0.575, 0);
     coreGeo.rotateX(Math.PI / 2);
-    const flameCore = new THREE.Mesh(coreGeo, this.flameCoreMat);
+    const flameCore = new THREE.Mesh(coreGeo, side < 0 ? this.flameCoreMat : this.flameCoreMat.clone());
     flameCore.position.z = 1.46;
     turb.add(flameCore);
     this.flameCores.push(flameCore);
@@ -228,6 +237,11 @@ export class PodracerModel {
     anchor.position.set(-side * 0.18, -0.08, 1.05);
     turb.add(anchor);
     this.turbineAnchors.push(anchor);
+    batchRigidParts(spinner, true);
+    batchRigidParts(turb);
+    turb.add(body, loosePanel);
+    this.dentedShells.push(body);
+    this.bentPanels.push(loosePanel);
   }
 
   _buildEnergyBolts() {
@@ -350,48 +364,6 @@ export class PodracerModel {
     this.cockpitGroup.add(vent);
   }
 
-  _buildTethers() {
-    this.tetherBuffers = [];
-    this.tetherLines = [];
-    const tetherMat = new THREE.LineBasicMaterial({
-      color: 0x94a3b8,
-      transparent: true,
-      opacity: 0.88
-    });
-
-    for (let i = 0; i < 2; i++) {
-      const buf = new Float32Array((TETHER_SEGMENTS + 1) * 3);
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(buf, 3));
-      const line = new THREE.Line(geo, tetherMat);
-      this.root.add(line);
-      this.tetherBuffers.push(buf);
-      this.tetherLines.push(line);
-    }
-  }
-
-  _updateTethers(timeSec) {
-    this.root.updateMatrixWorld(true);
-    const invRoot = this.root.matrixWorld.clone().invert();
-
-    for (let k = 0; k < 2; k++) {
-      this.turbineAnchors[k].getWorldPosition(this._vA).applyMatrix4(invRoot);
-      this.cockpitAnchors[k].getWorldPosition(this._vB).applyMatrix4(invRoot);
-      const buf = this.tetherBuffers[k];
-
-      for (let i = 0; i <= TETHER_SEGMENTS; i++) {
-        const t = i / TETHER_SEGMENTS;
-        const sag = Math.sin(t * Math.PI) * 0.12;
-        const vib = Math.sin(timeSec * 38 + t * 9 + k * 2) * 0.015 * Math.sin(t * Math.PI);
-        const idx = i * 3;
-        buf[idx] = this._vA.x + (this._vB.x - this._vA.x) * t;
-        buf[idx + 1] = this._vA.y + (this._vB.y - this._vA.y) * t - sag + vib;
-        buf[idx + 2] = this._vA.z + (this._vB.z - this._vA.z) * t;
-      }
-      this.tetherLines[k].geometry.attributes.position.needsUpdate = true;
-    }
-  }
-
   updateVisuals(dt, timeSec, state) {
     const {
       steerInput,
@@ -438,153 +410,49 @@ export class PodracerModel {
 
     // Engine flame scale & restrained glow intensity
     const flamePulse = 0.94 + Math.sin(timeSec * 44) * 0.06 + Math.cos(timeSec * 31) * 0.04;
-    const flameLen = (0.56 + speedRatio * 0.34 + boostLevel * 0.68) * flamePulse;
+    const flameLen = (0.92 + speedRatio * 0.45 + boostLevel * 0.94) * flamePulse;
     const flameRad = 0.78 + boostLevel * 0.22;
+    const hull = state.hull ?? 0;
+    const critical = hull >= DAMAGE.critical;
     for (let i = 0; i < 2; i++) {
-      this.flameCones[i].scale.set(flameRad, flameRad, flameLen);
-      this.flameCores[i].scale.set(flameRad * 0.92, flameRad * 0.92, flameLen * 0.92);
+      const side = i ? 1 : -1;
+      const damage = turbineDamage(state, side);
+      const sputter = state.damagePreview && damage >= DAMAGE.critical
+        ? (side < 0 ? .065 : .54)
+        : ignitionAt(damage, side, timeSec);
+      const outer = this.flameCones[i], core = this.flameCores[i];
+      outer.scale.set(flameRad, flameRad, flameLen*sputter);
+      core.scale.set(flameRad*.92, flameRad*.92, flameLen*.92*sputter);
+      for (let j = 0; j < 2; j++) {
+        const u = (j ? core : outer).material.uniforms;
+        u.boost.value = boostLevel;
+        u.clock.value = timeSec;
+        u.wear.value = damage;
+        u.ignition.value = sputter;
+      }
+      bendPlate(this.bentPanels[i], damage, side, timeSec);
+      this.dentedShells[i].morphTargetInfluences[0] = damage < DAMAGE.bent ? 0 : Math.min(1, .31 + damage * .82);
+      const glow = this.nozzleMats[i];
+      const hotWear = damage >= DAMAGE.critical ? 1 - sputter : 0;
+      glow.emissive.setRGB(.042 + .87 * hotWear, .50 - .26 * hotWear, 1 - .87 * hotWear);
+      glow.emissiveIntensity = (.80 + boostLevel * .75) * (.045 + .955 * sputter);
     }
 
-    this.nozzleGlowMat.emissiveIntensity = 0.75 + boostLevel * 0.75;
-    this.flameOuterMat.opacity = 0.42 + boostLevel * 0.18;
-    this.flameOuterMat.color.setRGB(
-      0.22 + boostLevel * 0.45,
-      0.66 + boostLevel * 0.24,
-      1.05
-    );
-
-    // Crackling energy bolts (~36 Hz)
     this._boltTimer += dt;
-    if (this._boltTimer >= 0.026) {
+    if (this._boltTimer >= (critical ? .019 + .06*Math.abs(Math.sin(timeSec*12.8)) : .026)) {
       this._boltTimer = 0;
-      this._regenerateBolts(boostLevel);
+      this._regenerateBolts(boostLevel + (critical ? .5*Math.abs(Math.cos(timeSec*47)) : 0));
     }
 
     // Update flexible tethers between cockpit & turbines
-    this._updateTethers(timeSec);
+    this.harness.update(timeSec);
+    this.wear.update(this.root, state);
 
     // Invulnerability blink after collision
     if (invulnTimer > 0) {
-      this.root.visible = Math.floor(invulnTimer * 16) % 2 === 0;
+      this.root.visible = invulnTimer < .38 || Math.floor(invulnTimer * 16) % 2 === 0;
     } else {
       this.root.visible = true;
     }
   }
 }
-
-// Pre-allocated InstancedMesh Particle Pool (Thruster Plasma, Sand Dust & Crash Sparks)
-export class PodParticlePool {
-  constructor(parentScene) {
-    const geo = new THREE.OctahedronGeometry(0.14, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.9,
-      toneMapped: false
-    });
-
-    this.mesh = new THREE.InstancedMesh(geo, mat, PARTICLE_COUNT);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
-
-    this.particles = [];
-    this.dummy = new THREE.Object3D();
-    this.cursor = 0;
-
-    const initColor = new THREE.Color(0x38bdf8);
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      this.particles.push({
-        active: false,
-        life: 0,
-        maxLife: 1,
-        x: 0,
-        y: -999,
-        z: 0,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        scale: 0.1
-      });
-      this.dummy.position.set(0, -999, 0);
-      this.dummy.scale.setScalar(0.001);
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
-      this.mesh.setColorAt(i, initColor);
-    }
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-
-    parentScene.add(this.mesh);
-  }
-
-  spawn(x, y, z, vx, vy, vz, scale, maxLife, r, g, b) {
-    const p = this.particles[this.cursor];
-    this.cursor = (this.cursor + 1) % PARTICLE_COUNT;
-
-    p.active = true;
-    p.life = maxLife;
-    p.maxLife = maxLife;
-    p.x = x;
-    p.y = y;
-    p.z = z;
-    p.vx = vx;
-    p.vy = vy;
-    p.vz = vz;
-    p.scale = scale;
-
-    this.mesh.setColorAt((this.cursor + PARTICLE_COUNT - 1) % PARTICLE_COUNT, _scratchColor.setRGB(r, g, b));
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-  }
-
-  emitBurst(x, y, z, count, r, g, b) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 4 + Math.random() * 14;
-      this.spawn(
-        x + (Math.random() - 0.5) * 0.8,
-        y + (Math.random() - 0.5) * 0.5,
-        z + (Math.random() - 0.5) * 0.8,
-        Math.cos(a) * spd,
-        2 + Math.random() * 9,
-        Math.sin(a) * spd,
-        1.1 + Math.random() * 1.1,
-        0.35 + Math.random() * 0.35,
-        r, g, b
-      );
-    }
-  }
-
-  update(dt) {
-    let anyChanged = false;
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const p = this.particles[i];
-      if (!p.active) continue;
-      anyChanged = true;
-
-      p.life -= dt;
-      if (p.life <= 0) {
-        p.active = false;
-        this.dummy.position.set(0, -999, 0);
-        this.dummy.scale.setScalar(0.001);
-        this.dummy.updateMatrix();
-        this.mesh.setMatrixAt(i, this.dummy.matrix);
-        continue;
-      }
-
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      const frac = p.life / p.maxLife;
-      this.dummy.position.set(p.x, p.y, p.z);
-      this.dummy.scale.setScalar(Math.max(0.01, p.scale * frac));
-      this.dummy.rotation.set(p.life * 6, p.life * 4, 0);
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
-    }
-    if (anyChanged) {
-      this.mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-}
-
-const _scratchColor = new THREE.Color();
