@@ -1,8 +1,11 @@
-// Windkraftanlage 3D – Physik-Modell, Bauteile-Katalog & 6-Schritte-Tour
+// Windkraftanlage 3D – Physik-Modell, Bauteile-Katalog & 9-Schritte-Tour
+import { BASE_Y, TOWER_Y, ROTOR_DIAMETER_M, HUB_HEIGHT_M } from './wt-tower.js?v=0.2.0';
+import { applyYaw } from './wt-yaw.js?v=0.2.0';
+
 export const TURBINE_SPECS = {
   ratedPowerMW: 3.6,
-  rotorDiameterM: 126,
-  hubHeightM: 112,
+  rotorDiameterM: ROTOR_DIAMETER_M,
+  hubHeightM: HUB_HEIGHT_M,
   cutInSpeed: 3.0,
   ratedSpeed: 12.0,
   cutOutSpeed: 25.0,
@@ -16,7 +19,7 @@ export const TURBINE_SPECS = {
  * Berechnet alle Echtzeit-Betriebswerte einer 3,6-MW-Windkraftanlage
  * in Abhängigkeit von der Windgeschwindigkeit v (m/s).
  */
-export function computeTurbineTelemetry(windSpeed) {
+export function computeTurbineTelemetry(windSpeed, wind = 0, heading = 0) {
   const v = Math.max(0, Math.min(TURBINE_SPECS.maxWindSpeed, Number(windSpeed) || 0));
   const { cutInSpeed, ratedSpeed, cutOutSpeed, ratedPowerMW, rotorDiameterM, gearRatio, airDensity } = TURBINE_SPECS;
 
@@ -25,7 +28,6 @@ export function computeTurbineTelemetry(windSpeed) {
   let powerMW = 0;
   let rotorRpm = 0;
   let pitchDeg = 12;
-  let brakeActive = false;
 
   if (v < cutInSpeed) {
     status = 'standby';
@@ -59,7 +61,6 @@ export function computeTurbineTelemetry(windSpeed) {
     powerMW = 0;
     rotorRpm = 0; // Mechanische Bremse hält Rotor fest
     pitchDeg = 86; // volle Fahnenstellung
-    brakeActive = true;
   }
 
   const sweptArea = Math.PI * Math.pow(rotorDiameterM / 2, 2);
@@ -67,23 +68,21 @@ export function computeTurbineTelemetry(windSpeed) {
   const cp = availableWindMW > 0.02 ? Math.min(0.49, powerMW / availableWindMW) : 0;
   const generatorRpm = rotorRpm * gearRatio;
   const tipSpeedMs = (rotorRpm / 60) * Math.PI * rotorDiameterM;
-  // ~4500 Volllast-Äquivalent-Haushalte bei 3,6 MW Momentanleistung (ca. 0,4 kW/Haushalt Schnitt)
-  const homesPowered = Math.round((powerMW * 1000) / 0.42);
 
-  return {
+  const parkRequested = rotorRpm === 0;
+  if (parkRequested) pitchDeg=86;
+  return applyYaw({
+    alignedPower: powerMW, alignedCp: cp, sweptArea, availableWindMW,
     windSpeed: v,
     status,
     statusLabel,
-    powerMW,
-    powerKW: Math.round(powerMW * 1000),
     rotorRpm,
     generatorRpm,
     pitchDeg,
-    cp,
     tipSpeedMs,
-    homesPowered,
-    brakeActive
-  };
+    targetRpm: rotorRpm, targetPitch: pitchDeg, parkRequested,
+    releasePressure: parkRequested ? 0 : 1, brakeActive: parkRequested
+  }, wind, heading);
 }
 
 export const TURBINE_PARTS = [
@@ -96,9 +95,8 @@ export const TURBINE_PARTS = [
     energyStage: 'Windenergie → Rotationsenergie',
     spec: 'Länge 61,5 m · GFK/CFK-Verbund · Verwindung',
     description:
-      'Wie Flugzeugtragflächen erzeugen die aerodynamisch profilierten Rotorblätter Auftrieb. Der Druckunterschied zwischen Ober- und Unterseite versetzt den Rotor in Drehung – die Pitch-Regelung dreht die Blätter bei Starkwind aktiv aus dem Wind.',
+      'Wie Flugzeugtragflächen erzeugen die aerodynamisch profilierten Rotorblätter Auftrieb. Ein Teil dieser Kraft treibt den Rotor an. Die Luft gibt Energie ab und fließt hinter den Blättern langsamer weiter. Bei Starkwind dreht die Pitch-Regelung die Blätter aus dem Wind.',
     anchor: [0.0, 5.2, 4.1],
-    explodeOffset: [0, 0, 3.6],
     cameraPos: [14.5, 5.5, 16.5],
     cameraTarget: [0, 2.0, 3.5]
   },
@@ -113,7 +111,6 @@ export const TURBINE_PARTS = [
     description:
       'Die Rotornabe verbindet alle drei Blätter mit der Hauptwelle. Im Inneren sitzen drei unabhängige Pitch-Motoren, die jedes Blatt stufenlos zwischen 0° (Volllast) und 86° (Sturm-Fahnenstellung) verdrehen.',
     anchor: [0.0, 0.3, 4.7],
-    explodeOffset: [0, 0, 3.2],
     cameraPos: [7.2, 2.0, 9.2],
     cameraTarget: [0, 0.2, 4.0]
   },
@@ -128,22 +125,20 @@ export const TURBINE_PARTS = [
     description:
       'Die massive Langsamläufer-Welle überträgt das gewaltige Drehmoment des Rotors (über 2 MNm) auf das Getriebe und leitet Windlasten über das Hauptlager sicher in den Maschinenträger ab.',
     anchor: [0.0, 0.25, 2.25],
-    explodeOffset: [0, 0, 1.3],
     cameraPos: [6.4, 2.2, 5.4],
     cameraTarget: [0, 0.2, 2.1]
   },
   {
     id: 'gearbox',
     number: '04',
-    name: '3-Stufen-Planetengetriebe',
-    shortLabel: 'Getriebe (1:92)',
+    name: 'Planetenstufe & zwei Stirnradstufen',
+    shortLabel: 'Getriebe 1:92',
     category: 'Triebstrang',
     energyStage: 'Drehzahl-Übersetzung 15 → 1.360 U/min',
     spec: 'Übersetzung 1 : 92 · Zwangsumlaufschmierung',
     description:
-      'Da der Rotor nur mit ca. 15 U/min dreht, übersetzt das mehrstufige Getriebe die langsame, kraftvolle Drehung in eine hohe Drehzahl von über 1.300 U/min für den kompakten Generator.',
+      'Die Rotorwelle treibt den Planetenträger an. Vier Planeten wälzen sich im festen Hohlrad ab und treiben das Sonnenrad. Zwei schrägverzahnte Stirnradpaare erhöhen die Drehzahl weiter.',
     anchor: [0.0, 0.35, 0.45],
-    explodeOffset: [0, 1.4, 0.2],
     cameraPos: [5.8, 2.4, 3.2],
     cameraTarget: [0, 0.25, 0.4]
   },
@@ -153,12 +148,11 @@ export const TURBINE_PARTS = [
     name: 'Hydraulische Scheibenbremse',
     shortLabel: 'Scheibenbremse',
     category: 'Sicherheit',
-    energyStage: 'Not- & Wartungsstopp bei Sturm',
+    energyStage: 'Stillsetzen & Parken',
     spec: 'Bremsscheibe auf schneller Welle · Fail-Safe',
     description:
-      'Auf der schnellen Getriebe-Ausgangswelle sitzt eine hydraulische Scheibenbremse. Bei Sturm über 25 m/s oder Wartungsarbeiten arretiert sie den Triebstrang zuverlässig, nachdem die Blätter aus dem Wind gedreht wurden.',
+      'Zum Anhalten drehen die Blätter in Fahnenstellung. Erst bei niedriger Rotordrehzahl lässt die Steuerung den hydraulischen Lösedruck ab. Federn drücken dann die Beläge an die innenbelüftete Scheibe. Auf der schnellen Welle genügt ein kleineres Haltemoment.',
     anchor: [0.0, 0.35, -0.75],
-    explodeOffset: [0, 1.9, -0.8],
     cameraPos: [5.4, 2.0, 0.8],
     cameraTarget: [0, 0.25, -0.8]
   },
@@ -169,11 +163,10 @@ export const TURBINE_PARTS = [
     shortLabel: 'Schnelle Welle',
     category: 'Triebstrang',
     energyStage: 'Hochdrehzahl-Kopplung',
-    spec: 'Bis 1.380 U/min · Elastische Sicherheitskupplung',
+    spec: 'Bis rund 1.360 U/min · Elastische Bolzenkupplung',
     description:
-      'Die schnelle Welle verbindet Getriebe, Bremse und Generator über eine elastische Kupplung, die Schwingungen dämpft und vor Drehmomentspitzen bei Böen schützt.',
+      'Die schnelle Welle verbindet Getriebe, Bremse und Generator über zwei Flansche mit Bolzen und elastischen Buchsen. Die Kupplung dämpft Drehschwingungen und gleicht kleinen Wellenversatz aus.',
     anchor: [0.0, 0.25, -1.25],
-    explodeOffset: [0, 0.8, -1.25],
     cameraPos: [5.6, 1.8, -0.4],
     cameraTarget: [0, 0.25, -1.3]
   },
@@ -188,7 +181,6 @@ export const TURBINE_PARTS = [
     description:
       'Das Herzstück der Stromerzeugung: Im Generator rotiert ein Magnetfeld innerhalb von Kupferwicklungen (Stator) und induziert nach dem Faradayschen Gesetz dreiphasigen Wechselstrom.',
     anchor: [0.0, 0.35, -2.35],
-    explodeOffset: [0, 0.3, -2.6],
     cameraPos: [6.4, 2.3, -1.2],
     cameraTarget: [0, 0.3, -2.2]
   },
@@ -201,9 +193,8 @@ export const TURBINE_PARTS = [
     energyStage: 'Wetterschutz & Schalldämmung',
     spec: 'GFK-Verkleidung · Wärmetauscher · Warnfeuer',
     description:
-      'Die aerodynamische Gondel schützt Getriebe, Generator und Steuerungselektronik vor Regen, Eis und UV-Strahlung. Auf dem Heck sitzt das Kühlsystem sowie das rote Hindernisfeuer für den Flugverkehr.',
+      'Die gerundete Gondel umschließt auch den Zahnkranz am Turmkopf. Sie schützt Getriebe, Generator und Steuerungselektronik vor Regen, Eis und UV-Strahlung. Auf dem Heck sitzt das Kühlsystem sowie das rote Hindernisfeuer für den Flugverkehr.',
     anchor: [0.0, 1.65, -0.8],
-    explodeOffset: [0, 3.2, -0.5],
     cameraPos: [9.5, 4.2, 6.2],
     cameraTarget: [0, 0.6, -0.2]
   },
@@ -216,9 +207,8 @@ export const TURBINE_PARTS = [
     energyStage: 'Echtzeit-Windmessung (m/s & Richtung)',
     spec: 'Schalenstern-Anemometer + Richtungssensor',
     description:
-      'Die Sensorik auf dem Gondeldach misst permanent Windgeschwindigkeit und -richtung. Die Steuerung nutzt diese Daten für Pitch-Regelung, Windnachführung und automatische Sturmabschaltung.',
+      'Auf dem hinteren Messmast dreht der Wind drei halbkugelige Schalen. Daneben richtet sich die Spitze der Windfahne gegen den Wind aus. Die Steuerung nutzt diese Daten für Pitch-Regelung, Windnachführung und automatische Sturmabschaltung.',
     anchor: [0.0, 2.3, -3.2],
-    explodeOffset: [0, 4.4, -2.2],
     cameraPos: [5.5, 4.0, -0.6],
     cameraTarget: [0, 2.0, -3.0]
   },
@@ -231,26 +221,24 @@ export const TURBINE_PARTS = [
     energyStage: '360°-Ausrichtung in den Wind',
     spec: 'Verzahnter Großwälzlager-Kranz · 4× E-Motoren',
     description:
-      'Dreht der Wind, drehen vier elektrische Azimutmotoren über einen verzahnten Drehkranz die gesamte über 120 Tonnen schwere Gondel präzise in die neue Windrichtung.',
+      'Dreht der Wind, führen vier Getriebemotoren die Gondel nach. Ihre Ritzel greifen von außen in den festen Zahnkranz am Turmkopf. Die Nachführung beginnt nach einer kurzen Verzögerung. Solange der Wind schräg einfällt, sinkt die Leistung.',
     anchor: [0.0, -1.35, 0.0],
-    explodeOffset: [0, -1.8, 0],
     cameraPos: [6.8, -0.3, 5.5],
     cameraTarget: [0, -1.3, 0]
   },
   {
     id: 'tower',
     number: '11',
-    name: 'Stahlrohrturm & Stromschienen',
+    name: 'Stahlrohrturm & Leistungskabel',
     shortLabel: 'Turm & Leitungen',
     category: 'Struktur',
     energyStage: 'Höhengewinn & Stromableitung',
-    spec: 'Konischer Stahlrohrturm · 112 m Nabenhöhe',
+    spec: `Konischer Stahlrohrturm · ${HUB_HEIGHT_M} m Nabenhöhe`,
     description:
       'In größerer Höhe weht der Wind stärker und gleichmäßiger. Im hohlen Turminneren verlaufen isolierte 3-Phasen-Leistungskabel, die den erzeugten Strom hinunter zum Umrichter führen.',
-    anchor: [0.0, -5.8, 0.0],
-    explodeOffset: [0, -2.9, 0],
-    cameraPos: [13.0, -4.5, 11.5],
-    cameraTarget: [0, -5.5, 0]
+    anchor: [0.0, TOWER_Y + 3, 0.0],
+    cameraPos: [13.0, TOWER_Y + 4.3, 11.5],
+    cameraTarget: [0, TOWER_Y + 3.3, 0]
   },
   {
     id: 'transformer',
@@ -262,10 +250,16 @@ export const TURBINE_PARTS = [
     spec: 'Frequenzumrichter + 20-kV-Transformator',
     description:
       'Der Vollumrichter wandelt den frequenzvariablen Generatorstrom in sauberen 50-Hz-Wechselstrom um. Der Transformator hebt die Spannung auf 20 kV an, um ihn verlustarm ins Stromnetz einzuspeisen.',
-    anchor: [2.2, -9.8, 0.2],
-    explodeOffset: [2.4, -3.5, 0.8],
-    cameraPos: [10.0, -7.8, 9.2],
-    cameraTarget: [1.4, -9.6, 0.2]
+    anchor: [3.8, BASE_Y + 1.76, 0.25],
+    cameraPos: [10.0, BASE_Y + 3.76, 9.2],
+    cameraTarget: [1.4, BASE_Y + 1.96, 0.2]
+  },
+  {
+    id: 'serviceAccess', number: '13', name: 'Aufstieg im Turm', shortLabel: 'Leiter & Service-Lift',
+    category: 'Wartung', energyStage: 'Zugang zum Maschinenhaus',
+    spec: 'Befahranlage · Steigschutzschiene · Ruhepodeste',
+    description: 'Hinter der Turmtür liegt das Eingangspodest. Der Lift endet an der obersten Turmplattform. Eine kurze Leiter führt von dort durch die Luke ins Maschinenhaus.',
+    anchor: [0.23, TOWER_Y, -0.26], cameraPos: [4.4, TOWER_Y + .5, 4.3], cameraTarget: [0, TOWER_Y, 0]
   }
 ];
 
@@ -277,13 +271,21 @@ export const TURBINE_TOUR_STEPS = [
     viewMode: 'normal',
     focusPart: 'blades',
     demoWind: 10.5,
-    cameraPos: [16.5, 4.2, 18.0],
-    cameraTarget: [0, 0.5, 1.5],
+    cameraPos: [32, -6.8, 17],
+    cameraTarget: [0, -3.7, 2.4],
     body:
-      'Strömende Luft umfließt das gewölbte Flügelprofil der drei 61,5 m langen Blätter. Wie bei einer Flugzeugtragfläche entsteht aerodynamischer Auftrieb, der den Rotor sanft in Drehung versetzt – die verfügbare Leistung wächst mit der dritten Potenz der Windgeschwindigkeit (P ~ v³).'
+      'Vor dem Rotor rücken die Windstriche zusammen. Dahinter weitet sich der langsamere Luftstrom und dreht sich leicht entgegen dem Rotor. Die drei hellen Spiralen am Rand entstehen an den Blattspitzen.'
   },
   {
     step: 2,
+    title: 'Froude-Rankine & Betz-Grenze', badge: 'Strahltheorie',
+    lesson: 'froude', viewMode: 'normal', focusPart: 'blades',
+    cameraPos: [42, -5.5, 14], cameraTarget: [0, -3.3, 2.8],
+    portraitPos: [18.3, -3.9, 41.85], portraitTarget: [0, -1.3, 8],
+    body: 'Am idealen Rotor gilt das Mittel aus Anströmung und fernem Nachlauf: v<sub>R</sub> = (v₁ + v₃)/2.'
+  },
+  {
+    step: 3,
     title: 'Nabe & aktive Pitch-Regelung',
     badge: 'Leistungsregelung · 0°–86°',
     viewMode: 'cutaway',
@@ -295,19 +297,27 @@ export const TURBINE_TOUR_STEPS = [
       'Ab 12 m/s erreicht die Anlage ihre Nennleistung von 3,6 MW. Damit Rotor und Generator nicht überlasten, drehen elektrische Pitch-Motoren in der Nabe die Blätter schrittweise aus dem Wind. Beobachte, wie sich der Anstellwinkel der Blätter verstellt!'
   },
   {
-    step: 3,
+    step: 4,
     title: 'Hauptwelle & 3-Stufen-Getriebe',
     badge: 'Mechanik · Übersetzung 1 : 92',
     viewMode: 'cutaway',
     focusPart: 'gearbox',
     demoWind: 11.0,
-    cameraPos: [6.0, 2.2, 3.8],
+    cameraPos: [3.9, 1.5, 3.0],
     cameraTarget: [0, 0.25, 0.6],
     body:
-      'Im Aufschnitt der Gondel zeigt sich der Triebstrang: Der Rotor dreht kraftvoll mit nur ca. 14 U/min. Das mehrstufige Planeten- und Stirnradgetriebe steigert diese Drehzahl um das 92-Fache auf über 1.250 U/min an der schnellen Ausgangswelle.'
+      'Folge der Hauptwelle zum goldenen Planetenträger. Seine vier Planeten umlaufen das Sonnenrad und treiben es an. Dahinter kämmen zwei Stirnradpaare. Zusammen machen sie aus einer Rotorumdrehung 92 Umdrehungen der Generatorwelle.'
   },
   {
-    step: 4,
+    step: 5,
+    title: 'Wie der Rotor zum Stillstand kommt',
+    badge: 'Sicherheit · Parkbremse',
+    viewMode: 'cutaway', focusPart: 'brake', lesson: 'brake', demoWind: 26.5,
+    cameraPos: [1.92, 1.97, -2.55], cameraTarget: [0, -.035, -.96],
+    body: 'Beim Sturmstopp drehen die Blätter in Fahnenstellung und bremsen den Rotor. So nimmt die Scheibe nur wenig Bremswärme auf. Erst bei 2,5 U/min sinkt der Lösedruck und Federn legen die Beläge an. Auf der schnellen Welle genügt ein kleines Haltemoment. Die Bolzenkupplung verbindet sie mit dem Generator.'
+  },
+  {
+    step: 6,
     title: 'Elektromagnetische Induktion im Generator',
     badge: 'Elektrotechnik · 3,6 MW',
     viewMode: 'xray',
@@ -316,30 +326,38 @@ export const TURBINE_TOUR_STEPS = [
     cameraPos: [6.8, 2.1, -0.8],
     cameraTarget: [0, 0.25, -2.0],
     body:
-      'Im Röntgenblick siehst du das Herz der Stromerzeugung: Die schnelle Welle treibt den Generator-Rotor im Inneren der kupfernen Statorwicklungen an. Das rotierende Magnetfeld induziert elektrischen Strom – je stärker der Wind, desto intensiver der Energiefluss.'
+      'Im Röntgenblick siehst du das Herz der Stromerzeugung: Die schnelle Welle treibt den Generator-Rotor im Inneren der kupfernen Statorwicklungen an. Das rotierende Magnetfeld induziert Spannung. An den drei Verschraubungen des Klemmenkastens beginnen die Leistungskabel. Ihr blauer Schimmer wandert mit wachsender Leistung schneller.'
   },
   {
-    step: 5,
-    title: 'Azimutantrieb & Sicherheitsbremse',
+    step: 7,
+    title: 'Wie die Gondel dem Wind folgt',
     badge: 'Steuerung · Windnachführung',
     viewMode: 'cutaway',
     focusPart: 'yawDrive',
-    demoWind: 26.2,
-    cameraPos: [7.6, 0.8, 5.2],
-    cameraTarget: [0, -0.6, -0.5],
+    demoWind: 10.5, lesson: 'yaw',
+    cameraPos: [3.6, -0.65, 2.55],
+    cameraTarget: [0, -1.10, 0],
     body:
-      'Das Anemometer auf dem Heck erkennt Böen und Richtungswechsel. Vier Azimutmotoren drehen die Gondel über den Zahnkranz in den Wind. Übersteigt der Sturm 25 m/s (wie jetzt eingestellt!), gehen die Blätter in Fahnenstellung und die rote Scheibenbremse greift ein.'
+      'Der Schalenstern misst die Windgeschwindigkeit, die Fahne zeigt die Richtung. Der Wind dreht. Nach kurzer Wartezeit lösen die Azimutbremsen. Vier Ritzel laufen am festen Zahnkranz entlang und drehen die Gondel in den Wind. Die Nachführung ist hier beschleunigt.'
   },
   {
-    step: 6,
-    title: 'Explosionsansicht: Vom Turm ins Stromnetz',
-    badge: 'Gesamtsystem · Alle 12 Baugruppen',
-    viewMode: 'exploded',
+    step: 8,
+    title: 'Aufstieg für Techniker',
+    badge: 'Wartung · Zugang zum Maschinenhaus',
+    viewMode: 'cutaway', focusPart: 'serviceAccess', demoWind: 9,
+    cameraPos: [3.15, -1.94, 2.9], cameraTarget: [0, -2.11, 0.17],
+    body: 'Der Service-Lift bringt Personen und Werkzeug bis zur obersten Turmplattform. Die letzten Meter führen über die kurze Leiter mit Steigschutz durch eine Luke ins Maschinenhaus. Vom Eingang aus gibt es auch eine durchgehende Leiter für den Auffanggurt und Ruhepodeste an den Flanschen.'
+  },
+  {
+    step: 9,
+    title: 'Vom Turm ins Stromnetz',
+    badge: 'Leistungskabel · Transformator',
+    viewMode: 'cutaway',
     focusPart: 'transformer',
     demoWind: 12.0,
-    cameraPos: [16.5, 2.5, 16.5],
-    cameraTarget: [0, -2.2, 0.2],
+    cameraPos: [11.5, BASE_Y + 7.56, 10.2],
+    cameraTarget: [0.8, BASE_Y + 4.96, 0.2],
     body:
-      'In der Explosionsansicht schweben alle 12 Hauptbaugruppen übersichtlich beschriftet im Raum. Der erzeugte Strom fließt über 3-Phasen-Leitungen durch den Turm zum Umrichter und 20-kV-Transformator am Fuß – bereit für rund 8.500 Haushalte!'
+      'Drei isolierte Kabel führen vom Klemmenkasten des Generators durch die Kabelschleife zum Umrichter am Turmfuß. Der blaue Schimmer läuft bei höherer Leistung schneller. Der Transformator hebt die Spannung für die Einspeisung ins Netz auf 20 kV.'
   }
 ];

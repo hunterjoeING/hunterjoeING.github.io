@@ -125,6 +125,17 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "wind_turbine", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Wind am Rotor sichtbar machen",
+      author: "Michi", model: "Astra 6.2",
+      highlights: [
+        "Am Felsufer und Sandstrand biegt der Wind das Gras. Draußen auf See brechen bei Sturm die Wellenkämme.",
+        "Helle Striche zeigen die Anströmung, violette den langsameren Nachlauf. An den Blattspitzen siehst du, wie sich Wirbel lösen.",
+        "Die Tour erklärt die Betz-Grenze an drei Messebenen. Am Windregler vergleichst du mögliche und tatsächlich erzeugte Leistung.",
+        "Dreh den Wind und schau den Azimutritzeln bei der Arbeit zu. Die Tour zeigt den Weg vom Service-Lift durch die Luke ins Maschinenhaus.",
+        "Beim Sturmstopp siehst du, wie die Blätter bremsen und die Parkbremse greift. Im Betrieb folgst du dem blauen Schimmer der Leistungskabel bis zum Umrichter.",
+      ],
+    },
+    {
       app: "wind_turbine", version: "0.1.3", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [

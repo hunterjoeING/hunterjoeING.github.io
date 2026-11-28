@@ -1,19 +1,27 @@
+import { brakeStatus } from './wt-brake-control.js?v=0.2.0';
+import { createPowerCurve } from './wt-power-curve.js?v=0.2.0';
+import { createYawController, DEG, applyYaw } from './wt-yaw.js?v=0.2.0';
 import * as THREE from 'three';
+import { COAST_VIEW, fitOverview, frameTourContent } from './wt-camera.js?v=0.2.0';
+import { froudePanel, updateFroudePanel } from './wt-froude-panel.js?v=0.2.0';
+import { createAccidentControls } from './wt-accident-controls.js?v=0.2.0';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createStudio } from './wt-studio.js?v=0.2.0';
+import { createGraphicsSettings } from './wt-settings.js?v=0.2.0';
+import { createWindParticles } from './wt-wind-particles.js?v=0.2.0';
 import {
   TURBINE_SPECS,
   TURBINE_PARTS,
   TURBINE_TOUR_STEPS,
   computeTurbineTelemetry
-} from './wt-data.js';
-import { createWindTurbineModel } from './wt-model.js';
+} from './wt-data.js?v=0.2.0';
+import { createWindTurbineModel } from './wt-model.js?v=0.2.0';
 
 const DEFAULT_CAMERA = {
-  normal: { pos: [17.0, 3.8, 17.5], target: [0.0, -2.2, 0.4] },
+  normal: COAST_VIEW,
   cutaway: { pos: [8.6, 2.3, 4.6], target: [0.0, 0.15, 0.2] },
   xray: { pos: [10.5, 2.6, 7.6], target: [0.0, -0.4, 0.0] },
-  exploded: { pos: [17.2, 2.8, 17.0], target: [0.2, -1.8, 0.4] }
+  exploded: { pos: [26, 4, 27], target: [0, -5.4, 2.0] }
 };
 
 function init() {
@@ -25,95 +33,41 @@ function init() {
   // =========================================================================
   // THREE.JS RENDERER & STUDIO SCENE
   // =========================================================================
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    powerPreference: 'high-performance'
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 140);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 320);
   camera.position.set(...DEFAULT_CAMERA.normal.pos);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.minDistance = 3.2;
-  controls.maxDistance = 42;
+  controls.maxDistance = 145;
   controls.maxPolarAngle = Math.PI * 0.68;
   controls.target.set(...DEFAULT_CAMERA.normal.target);
 
-  // Studio-Beleuchtung
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 1.0);
-  scene.add(hemiLight);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-  keyLight.position.set(14, 18, 14);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.near = 2;
-  keyLight.shadow.camera.far = 55;
-  const d = 16;
-  keyLight.shadow.camera.left = -d;
-  keyLight.shadow.camera.right = d;
-  keyLight.shadow.camera.top = d;
-  keyLight.shadow.camera.bottom = -d;
-  keyLight.shadow.bias = -0.0005;
-  scene.add(keyLight);
-
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
-  rimLight.position.set(-14, 8, -12);
-  scene.add(rimLight);
-
   const turbine = createWindTurbineModel();
-  scene.add(turbine.root);
-
-  // =========================================================================
-  // THEME SYNC (DARK / LIGHT)
-  // =========================================================================
-  let lastTheme = null;
-  function syncSceneTheme() {
-    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    if (theme === lastTheme) return;
-    lastTheme = theme;
-    const isDark = theme === 'dark';
-    scene.background = new THREE.Color(isDark ? 0x0b1220 : 0xeef3fa);
-    scene.fog = new THREE.Fog(isDark ? 0x0b1220 : 0xeef3fa, 34, 78);
-    hemiLight.intensity = isDark ? 0.85 : 1.15;
-    keyLight.intensity = isDark ? 2.0 : 2.25;
-    rimLight.intensity = isDark ? 1.1 : 0.65;
-    renderer.toneMappingExposure = isDark ? 1.05 : 1.02;
-    turbine.applyTheme(theme);
-  }
-  syncSceneTheme();
-  window.addEventListener('arcade:theme-changed', syncSceneTheme);
-  const themeObs = new MutationObserver(syncSceneTheme);
-  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const wind = createWindParticles(window);
+  const studio = createStudio(canvas, camera, turbine, wind);
+  const graphics = createGraphicsSettings(document, window, studio, wind);
 
   // =========================================================================
   // KAMERA-FLUG-INTERPOLATION
   // =========================================================================
-  let camAnim = null;
-  function flyCamera(posArr, targetArr, duration = 0.85) {
+  let camAnim = null, overviewPreset = 'outside';
+  const vertical = new THREE.Vector3(0,1,0);
+  function flyCamera(posArr, targetArr, duration = 0.85, overview = null, heading = 0) {
     camAnim = {
       startPos: camera.position.clone(),
-      endPos: new THREE.Vector3(...posArr),
+      endPos: new THREE.Vector3(...posArr).applyAxisAngle(vertical, heading),
       startTarget: controls.target.clone(),
-      endTarget: new THREE.Vector3(...targetArr),
+      endTarget: new THREE.Vector3(...targetArr).applyAxisAngle(vertical, heading),
       elapsed: 0,
       duration
     };
+    overviewPreset = overview;
+    fitTourFrame();
   }
   controls.addEventListener('start', () => {
+    overviewPreset = null;
     camAnim = null;
   });
 
@@ -127,10 +81,18 @@ function init() {
     flowVisible: true,
     selectedPart: null,
     tourActive: false,
+    froude: false,
     tourIndex: 0
   };
 
+  const yaw = createYawController();
+  let telemetryClock = 0, pendingReadout = false;
   let telemetry = computeTurbineTelemetry(appState.windSpeed);
+  const accidentUI = createAccidentControls(document, turbine.accident, camera, controls, () => {
+    camAnim = null;
+    fitTourFrame();
+    updateTelemetryUI();
+  });
 
   // =========================================================================
   // 3D-LABELS (PROJEKTION)
@@ -152,7 +114,7 @@ function init() {
 
   const projVec = new THREE.Vector3();
   function updateLabels() {
-    const show = appState.labelsVisible || appState.viewMode === 'exploded';
+    const show = appState.labelsVisible && !accidentUI.active;
     labelLayer.classList.toggle('is-visible', show);
     if (!show) return;
 
@@ -160,8 +122,7 @@ function init() {
     const h = viewport.clientHeight;
     for (const part of TURBINE_PARTS) {
       const el = labelEls.get(part.id);
-      const anchor = turbine.getPartWorldAnchor(part.id);
-      projVec.copy(anchor).project(camera);
+      turbine.getPartWorldAnchor(part.id, projVec).project(camera);
       const visible = projVec.z > -1 && projVec.z < 1;
       if (!visible) {
         el.style.opacity = '0';
@@ -190,6 +151,7 @@ function init() {
   });
 
   canvas.addEventListener('pointerup', e => {
+    if (accidentUI.active) return;
     if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
     const rect = canvas.getBoundingClientRect();
     pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -205,121 +167,7 @@ function init() {
   // =========================================================================
   // INTERAKTIVES LEISTUNGSKURVEN-DIAGRAMM (SVG)
   // =========================================================================
-  const chartSvg = document.getElementById('wt-power-chart');
-  const chartW = 320;
-  const chartH = 152;
-  const pad = { left: 36, right: 12, top: 14, bottom: 26 };
-  const plotW = chartW - pad.left - pad.right;
-  const plotH = chartH - pad.top - pad.bottom;
-
-  function xForWind(v) {
-    return pad.left + (v / TURBINE_SPECS.maxWindSpeed) * plotW;
-  }
-  function yForPower(mw) {
-    return pad.top + plotH - (mw / TURBINE_SPECS.ratedPowerMW) * plotH;
-  }
-
-  function buildPowerCurveChart() {
-    if (!chartSvg) return;
-    const samples = [];
-    for (let v = 0; v <= TURBINE_SPECS.maxWindSpeed; v += 0.25) {
-      const t = computeTurbineTelemetry(v);
-      samples.push({ v, mw: t.powerMW });
-    }
-    const linePath = samples
-      .map((s, idx) => `${idx === 0 ? 'M' : 'L'}${xForWind(s.v).toFixed(1)},${yForPower(s.mw).toFixed(1)}`)
-      .join(' ');
-    const areaPath =
-      `${linePath} L${xForWind(TURBINE_SPECS.maxWindSpeed).toFixed(1)},${yForPower(0).toFixed(1)} ` +
-      `L${xForWind(0).toFixed(1)},${yForPower(0).toFixed(1)} Z`;
-
-    const xCutIn = xForWind(TURBINE_SPECS.cutInSpeed);
-    const xRated = xForWind(TURBINE_SPECS.ratedSpeed);
-    const xCutOut = xForWind(TURBINE_SPECS.cutOutSpeed);
-
-    chartSvg.innerHTML = `
-      <defs>
-        <linearGradient id="wtCurveFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#2563eb" stop-opacity="0.34" />
-          <stop offset="100%" stop-color="#2563eb" stop-opacity="0.03" />
-        </linearGradient>
-      </defs>
-      <!-- Betriebsregionen -->
-      <rect x="${xRated.toFixed(1)}" y="${pad.top}" width="${(xCutOut - xRated).toFixed(1)}" height="${plotH}" class="chart-zone-rated" />
-      <rect x="${xCutOut.toFixed(1)}" y="${pad.top}" width="${(xForWind(28) - xCutOut).toFixed(1)}" height="${plotH}" class="chart-zone-cutout" />
-      <!-- Horizontale Hilfslinien -->
-      ${[0, 1.2, 2.4, 3.6]
-        .map(mw => {
-          const y = yForPower(mw).toFixed(1);
-          return `<line x1="${pad.left}" y1="${y}" x2="${chartW - pad.right}" y2="${y}" class="chart-grid" />
-            <text x="${pad.left - 6}" y="${Number(y) + 3.5}" text-anchor="end" class="chart-axis-text">${mw.toFixed(1)}</text>`;
-        })
-        .join('')}
-      <!-- Vertikale Marker (Anlauf, Nenn, Abschalt) -->
-      <line x1="${xCutIn.toFixed(1)}" y1="${pad.top}" x2="${xCutIn.toFixed(1)}" y2="${pad.top + plotH}" class="chart-marker-line" />
-      <line x1="${xRated.toFixed(1)}" y1="${pad.top}" x2="${xRated.toFixed(1)}" y2="${pad.top + plotH}" class="chart-marker-line" />
-      <line x1="${xCutOut.toFixed(1)}" y1="${pad.top}" x2="${xCutOut.toFixed(1)}" y2="${pad.top + plotH}" class="chart-marker-line danger" />
-      <!-- Fläche & Kurve -->
-      <path d="${areaPath}" fill="url(#wtCurveFill)" />
-      <path d="${linePath}" fill="none" class="chart-curve-line" />
-      <!-- X-Achsen-Labels -->
-      ${[0, 3, 12, 20, 25]
-        .map(v => `<text x="${xForWind(v).toFixed(1)}" y="${chartH - 7}" text-anchor="middle" class="chart-axis-text">${v}</text>`)
-        .join('')}
-      <text x="${pad.left + 2}" y="${pad.top + 10}" class="chart-unit-text">MW</text>
-      <text x="${chartW - 4}" y="${chartH - 7}" text-anchor="end" class="chart-unit-text">m/s</text>
-      <!-- Live-Betriebspunkt -->
-      <line id="wt-chart-vline" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" class="chart-live-guide" />
-      <circle id="wt-chart-dot-ring" cx="0" cy="0" r="8" class="chart-live-ring" />
-      <circle id="wt-chart-dot" cx="0" cy="0" r="4.5" class="chart-live-dot" />
-    `;
-
-    // Klick & Drag direkt auf dem Chart steuert die Windgeschwindigkeit!
-    let dragging = false;
-    function scrub(e) {
-      const rect = chartSvg.getBoundingClientRect();
-      const relX = ((e.clientX - rect.left) / rect.width) * chartW;
-      const ratio = Math.max(0, Math.min(1, (relX - pad.left) / plotW));
-      setWindSpeed(Math.round(ratio * TURBINE_SPECS.maxWindSpeed * 2) / 2);
-    }
-    chartSvg.addEventListener('pointerdown', e => {
-      dragging = true;
-      chartSvg.setPointerCapture(e.pointerId);
-      scrub(e);
-    });
-    chartSvg.addEventListener('pointermove', e => {
-      if (dragging) scrub(e);
-    });
-    chartSvg.addEventListener('pointerup', () => {
-      dragging = false;
-    });
-    chartSvg.addEventListener('pointercancel', () => {
-      dragging = false;
-    });
-    chartSvg.addEventListener('lostpointercapture', () => {
-      dragging = false;
-    });
-  }
-
-  function updatePowerCurveMarker() {
-    const cx = xForWind(telemetry.windSpeed).toFixed(1);
-    const cy = yForPower(telemetry.powerMW).toFixed(1);
-    const vline = document.getElementById('wt-chart-vline');
-    const dot = document.getElementById('wt-chart-dot');
-    const ring = document.getElementById('wt-chart-dot-ring');
-    if (vline) {
-      vline.setAttribute('x1', cx);
-      vline.setAttribute('x2', cx);
-    }
-    if (dot) {
-      dot.setAttribute('cx', cx);
-      dot.setAttribute('cy', cy);
-    }
-    if (ring) {
-      ring.setAttribute('cx', cx);
-      ring.setAttribute('cy', cy);
-    }
-  }
+  const updatePowerCurveMarker = createPowerCurve(document, setWindSpeed);
 
   // =========================================================================
   // UI-UPDATES & STEUERUNG
@@ -342,7 +190,19 @@ function init() {
   const elDrawerToggle = document.getElementById('wt-mobile-panel-toggle');
 
   function updateTelemetryUI() {
-    telemetry = computeTurbineTelemetry(appState.windSpeed);
+    const { wind, heading, active } = yaw.state;
+    applyYaw(telemetry, wind, heading, active);
+    const slider = document.getElementById('wt-direction');
+    if (slider) slider.value = Math.round(wind / DEG);
+    document.getElementById('wt-direction-value').textContent = Math.round(wind / DEG) + '°';
+    document.getElementById('wt-yaw-status').textContent = (active ? 'Azimut-Nachführung aktiv' : 'Azimutbremse geschlossen') +
+      ' · Gierabweichung ' + Math.round((wind-heading)/DEG) + '°';
+    const brakeText=brakeStatus(telemetry);
+    document.getElementById('wt-brake-status').textContent=brakeText;
+    const lessonPressure=document.getElementById('wt-tour-brake');
+    if (lessonPressure) lessonPressure.textContent=brakeText+' · '+telemetry.rotorRpm.toFixed(1).replace('.',',')+' U/min';
+    studio.setMeasurements(appState.froude, telemetry);
+    if (appState.froude) updateFroudePanel(document, telemetry);
     if (elWindSlider && Number(elWindSlider.value) !== appState.windSpeed) {
       elWindSlider.value = String(appState.windSpeed);
     }
@@ -365,31 +225,43 @@ function init() {
       const target = Number(b.dataset.wind);
       b.classList.toggle('active', Math.abs(target - telemetry.windSpeed) < 0.3);
     });
-    updatePowerCurveMarker();
+    updatePowerCurveMarker(telemetry);
   }
 
   function setWindSpeed(val) {
+    accidentUI.repair();
     appState.windSpeed = Math.max(0, Math.min(TURBINE_SPECS.maxWindSpeed, Number(val) || 0));
+    telemetry = computeTurbineTelemetry(appState.windSpeed);
+    turbine.syncDrive(telemetry);
     updateTelemetryUI();
   }
 
   function setViewMode(mode, shouldFly = true) {
+    if (shouldFly && appState.tourActive && (mode === 'exploded' || appState.tourIndex < 2 || ['yaw','brake'].includes(TURBINE_TOUR_STEPS[appState.tourIndex].lesson) ||
+      TURBINE_TOUR_STEPS[appState.tourIndex].focusPart === 'serviceAccess')) stopTour();
+    if (mode === 'exploded') {
+      if (accidentUI.start(telemetry, appState.viewMode)) {
+        const shot = DEFAULT_CAMERA.exploded;
+        const end = new THREE.Vector3(...shot.pos), target = new THREE.Vector3(...shot.target);
+        end.sub(target).multiplyScalar(Math.max(1, 1.12 / camera.aspect)).add(target);
+        flyCamera(end.toArray(), shot.target, 0.65);
+      }
+      return;
+    }
+    accidentUI.repair();
     appState.viewMode = mode;
     turbine.setViewMode(mode);
     document.querySelectorAll('[data-view-mode]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.viewMode === mode);
     });
-    if (mode === 'exploded') {
-      appState.labelsVisible = true;
-      if (elLabelsToggle) elLabelsToggle.classList.add('active');
-    }
     if (shouldFly && DEFAULT_CAMERA[mode]) {
-      flyCamera(DEFAULT_CAMERA[mode].pos, DEFAULT_CAMERA[mode].target);
+      flyCamera(DEFAULT_CAMERA[mode].pos, DEFAULT_CAMERA[mode].target, 0.85, mode === 'normal' ? 'outside' : null, mode === 'normal' ? 0 : yaw.state.heading);
     }
     if (window.ArcadeAudio) window.ArcadeAudio.click();
   }
 
   function selectPart(partId, flyToPart = false) {
+    if (accidentUI.active) return;
     appState.selectedPart = partId;
     turbine.setSelectedPart(partId);
     const part = TURBINE_PARTS.find(p => p.id === partId);
@@ -397,7 +269,7 @@ function init() {
     if (!part) {
       elInspector.innerHTML = `
         <div class="wt-inspector-empty">
-          Klicke ein Bauteil im 3D-Modell oder aktiviere <strong>Labels</strong> / <strong>03 Exploded</strong>, um alle 12 Baugruppen im Detail zu untersuchen.
+          Klicke ein Bauteil im 3D-Modell oder aktiviere <strong>Labels</strong>, um alle ${TURBINE_PARTS.length} Baugruppen im Detail zu untersuchen.
         </div>`;
       return;
     }
@@ -419,7 +291,7 @@ function init() {
       clearBtn.addEventListener('click', () => selectPart(null, false));
     }
     if (flyToPart && part.cameraPos) {
-      flyCamera(part.cameraPos, part.cameraTarget);
+      flyCamera(part.cameraPos, part.cameraTarget,.85,null,['serviceAccess','tower','transformer'].includes(part.id) ? 0 : yaw.state.heading);
     }
     if (window.ArcadeAudio) window.ArcadeAudio.pop();
   }
@@ -435,6 +307,10 @@ function init() {
 
     const step = TURBINE_TOUR_STEPS[appState.tourIndex];
     const total = TURBINE_TOUR_STEPS.length;
+    yaw.tour(step.lesson === 'yaw');
+    appState.froude = step.lesson === 'froude';
+    turbine.setAccessTour(step.focusPart === 'serviceAccess');
+    elTourCard.classList.toggle('wt-froude-open', appState.froude);
     elTourCard.innerHTML = `
       <div class="wt-tour-top">
         <span class="wt-tour-step-pill">Schritt ${step.step} / ${total}</span>
@@ -443,6 +319,8 @@ function init() {
       </div>
       <h3 class="wt-tour-title">${step.title}</h3>
       <p class="wt-tour-body">${step.body}</p>
+      ${step.lesson === 'brake' ? '<p class="wt-tour-body" id="wt-tour-brake"></p>' : ''}
+      ${appState.froude ? froudePanel : ''}
       <div class="wt-tour-footer">
         <div class="wt-tour-dots">
           ${TURBINE_TOUR_STEPS.map((_, idx) => `<button type="button" class="wt-tour-dot ${idx === appState.tourIndex ? 'active' : ''}" data-tour-goto="${idx}" aria-label="Schritt ${idx + 1}"></button>`).join('')}
@@ -456,9 +334,12 @@ function init() {
 
     // Zustand & Kamera für diesen Schritt anwenden
     setViewMode(step.viewMode, false);
-    setWindSpeed(step.demoWind);
+    if (step.demoWind !== undefined) setWindSpeed(step.demoWind);
+    else updateTelemetryUI();
+    if (appState.froude) document.getElementById('wt-fr-slider')?.addEventListener('input', e => setWindSpeed(e.target.value));
     selectPart(step.focusPart, false);
-    flyCamera(step.cameraPos, step.cameraTarget, 0.95);
+    if (step.step === 1 || appState.froude) setFlow(true);
+    flyToStep(step);
 
     document.getElementById('wt-tour-end')?.addEventListener('click', () => stopTour());
     document.getElementById('wt-tour-prev')?.addEventListener('click', () => {
@@ -489,9 +370,21 @@ function init() {
     renderTourStep();
   }
 
+  function flyToStep(step) {
+    const overview = step.viewMode === 'normal' ? 'wind' : null;
+    flyCamera(step.cameraPos, step.cameraTarget, .95, step.lesson === 'froude' ? 'rings' : overview, overview || ['serviceAccess','tower','transformer'].includes(step.focusPart) ? 0 : yaw.state.heading);
+  }
+
   function stopTour() {
     appState.tourActive = false;
+    appState.froude = false;
+    yaw.tour(false);
+    updateTelemetryUI();
+    studio.setMeasurements(false, telemetry);
+    turbine.setAccessTour(false);
     if (elTourCard) elTourCard.classList.add('hidden');
+    if (overviewPreset && appState.viewMode === 'normal') flyCamera(COAST_VIEW.pos, COAST_VIEW.target, .65, 'outside');
+    else fitTourFrame();
     if (elTourStartBtn) elTourStartBtn.classList.remove('active');
     if (window.ArcadeAudio) window.ArcadeAudio.click();
   }
@@ -500,6 +393,15 @@ function init() {
   document.querySelectorAll('[data-view-mode]').forEach(btn => {
     btn.addEventListener('click', () => setViewMode(btn.dataset.viewMode, true));
   });
+
+  function setWindDirection(degrees) {
+    accidentUI.repair();
+    yaw.set(degrees);
+    updateTelemetryUI();
+    if (overviewPreset === 'rings') fitTourFrame();
+  }
+  document.getElementById('wt-direction').addEventListener('input', e => setWindDirection(e.target.value));
+  document.querySelectorAll('[data-angle]').forEach(btn => btn.addEventListener('click', () => setWindDirection(btn.dataset.angle)));
 
   elWindSlider?.addEventListener('input', e => setWindSpeed(e.target.value));
 
@@ -516,16 +418,27 @@ function init() {
     if (window.ArcadeAudio) window.ArcadeAudio.click();
   });
 
+  function setFlow(visible) {
+    appState.flowVisible = visible;
+    turbine.setFlowVisible(visible);
+    elFlowToggle?.classList.toggle('active', visible);
+    elFlowToggle?.setAttribute('aria-pressed', String(visible));
+  }
   elFlowToggle?.addEventListener('click', () => {
-    appState.flowVisible = !appState.flowVisible;
-    turbine.setFlowVisible(appState.flowVisible);
-    elFlowToggle.classList.toggle('active', appState.flowVisible);
+    setFlow(!appState.flowVisible);
     if (window.ArcadeAudio) window.ArcadeAudio.click();
   });
 
   document.getElementById('wt-btn-reset')?.addEventListener('click', () => {
-    const cam = DEFAULT_CAMERA[appState.viewMode] || DEFAULT_CAMERA.normal;
-    flyCamera(cam.pos, cam.target);
+    accidentUI.repair();
+    yaw.reset();
+    if (appState.tourActive) yaw.tour(TURBINE_TOUR_STEPS[appState.tourIndex].lesson === 'yaw');
+    updateTelemetryUI();
+    if (appState.tourActive) flyToStep(TURBINE_TOUR_STEPS[appState.tourIndex]);
+    else {
+      const cam = DEFAULT_CAMERA[appState.viewMode];
+      flyCamera(cam.pos, cam.target, .85, appState.viewMode === 'normal' ? 'outside' : null);
+    }
     if (window.ArcadeAudio) window.ArcadeAudio.click();
   });
 
@@ -560,6 +473,8 @@ function init() {
   elDrawerBackdrop?.addEventListener('click', () => setDrawerOpen(false));
 
   window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && graphics.close(true)) return;
+    if (e.key === 'Escape' && accidentUI.active) accidentUI.repair();
     if (e.key === 'Escape' && elPanelDrawer?.classList.contains('mobile-open')) {
       setDrawerOpen(false);
     }
@@ -579,21 +494,37 @@ function init() {
   }
 
   // Initialisieren
-  buildPowerCurveChart();
   updateTelemetryUI();
   selectPart(null, false);
+
+  // Project into the free band between the toolbar and the active controls.
+  function fitTourFrame() {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    if (!w || !h) return;
+    let top = 0, bottom = h;
+    const inTourBand = appState.tourActive && (appState.tourIndex < 2 || ['yaw','brake'].includes(TURBINE_TOUR_STEPS[appState.tourIndex].lesson) || TURBINE_TOUR_STEPS[appState.tourIndex].focusPart === 'serviceAccess');
+    if (inTourBand || (!appState.tourActive && appState.viewMode === 'normal' && !accidentUI.active)) {
+      const toolbar = document.getElementById('wt-mode-dock');
+      top = toolbar.offsetTop + toolbar.offsetHeight + 4;
+      const lowerControl = inTourBand ? elTourCard : viewport.querySelector('.wt-bottom-bar');
+      bottom = lowerControl.offsetTop - 5;
+    }
+    frameTourContent(camera, w, h, top, bottom);
+    studio.resizeLabels(h);
+    if (overviewPreset) fitOverview(camAnim?.endPos ?? camera.position, camAnim?.endTarget ?? controls.target, camera, overviewPreset, yaw.state.wind, yaw.state.heading);
+  }
 
   // Resize Handling
   function handleResize() {
     const w = Math.max(1, viewport.clientWidth);
     const h = Math.max(1, viewport.clientHeight);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
+    fitTourFrame();
+    studio.resize(w, h);
   }
   handleResize();
   const resizeObs = new ResizeObserver(handleResize);
   resizeObs.observe(viewport);
+  new ResizeObserver(fitTourFrame).observe(elTourCard);
 
   // =========================================================================
   // RENDER LOOP
@@ -601,8 +532,10 @@ function init() {
   let lastTime = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.25, (now - lastTime) / 1000);
+    const seconds = (now - lastTime) / 1000;
+    const dt = Math.min(0.25, seconds);
     lastTime = now;
+    if (document.hidden) return;
 
     if (camAnim) {
       camAnim.elapsed += dt;
@@ -614,8 +547,36 @@ function init() {
     }
 
     controls.update();
-    turbine.update(dt, telemetry);
-    renderer.render(scene, camera);
+    if (!accidentUI.active) {
+      const old = yaw.state.heading;
+      yaw.advance(dt);
+      if (old !== yaw.state.heading || telemetry.yawActive !== yaw.state.active) {
+        if (appState.tourActive && TURBINE_TOUR_STEPS[appState.tourIndex].lesson === 'yaw') {
+          const delta = yaw.state.heading-old;
+          camera.position.applyAxisAngle(vertical,delta);
+          controls.target.applyAxisAngle(vertical,delta);
+          if (camAnim) {
+            camAnim.endPos.applyAxisAngle(vertical,delta);
+            camAnim.endTarget.applyAxisAngle(vertical,delta);
+          }
+        }
+        applyYaw(telemetry, yaw.state.wind, yaw.state.heading, yaw.state.active);
+        pendingReadout=true;
+      }
+    }
+    const pose = turbine.update(dt, telemetry);
+    if (!accidentUI.active) {
+      pendingReadout ||= pose.driveChanged;
+      telemetryClock += dt;
+      if (pendingReadout && telemetryClock >= .10) {
+        updateTelemetryUI(); pendingReadout=false; telemetryClock=0;
+      }
+    }
+    accidentUI.frame();
+    wind.update(dt, telemetry, pose, camera, appState.flowVisible && !accidentUI.active, appState.viewMode !== 'normal');
+    studio.updateWeather(dt, telemetry.windSpeed, appState.froude || appState.viewMode !== 'normal', yaw.state.wind);
+    studio.render(seconds);
+    graphics.frame(now);
     updateLabels();
   }
   requestAnimationFrame(animate);
