@@ -37,6 +37,13 @@ export const caveShade = s => smooth(1910, 1970, s) * (1 - smooth(2400, 2460, s)
 export const JUMP = Object.freeze({ lip: 2700, end: 2766, lift: 11, gravity: 22, minSpeed: 66 });
 export const deckHeight = s => 5 * smooth(JUMP.lip - 45, JUMP.lip, s) * (1 - smooth(JUMP.end + 20, JUMP.end + 90, s));
 export const inGap = s => s > JUMP.lip && s < JUMP.end;
+
+export function sandHeight(s, u) {
+  const radius = Math.abs(u), edge = halfWidth(s) + 2;
+  const slope = smooth(.8, 1, radius / edge), shoulder = Math.max(0, radius - edge) / 33;
+  const grit = noise(u * .15, wrap(s) * .05);
+  return slope * (.58 + grit * .55) + shoulder * (13 + grit * 4);
+}
 export const forkShape = s => smooth(3050, 3190, s) * (1 - smooth(3480, 3610, s));
 export const islandCenter = s => 3.2 * forkShape(s);
 export const islandRadius = s => 8 * forkShape(s);

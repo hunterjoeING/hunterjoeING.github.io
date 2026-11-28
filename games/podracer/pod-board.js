@@ -1,11 +1,8 @@
 import { formatTime } from './pod-race.js?v=0.2.0';
+import { DRIVERS, LAPS } from './pod-results.js?v=0.2.0';
 const LOCAL_BOARD_KEY = 'podracer_leaderboard_v1';
 const PILOT_NAME_KEY = 'podracer_pilot_name_v1';
 const MAX_BOARD_ROWS = 8;
-
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
-}
 
 function escHtml(str) {
   return String(str == null ? '' : str)
@@ -51,6 +48,8 @@ export class PodBoard {
     this.elNameBox = document.getElementById('ov-name-box');
     this.elNameInput = document.getElementById('ov-name-input');
     this.elNameSaveBtn = document.getElementById('ov-name-save');
+    this.elResultTable = document.getElementById('ov-results');
+    this.elResultBody = document.getElementById('ov-result-body');
     this.elBoardBody = document.getElementById('ov-board-body');
     this.elStartBtn = document.getElementById('ov-start-btn');
 
@@ -61,9 +60,10 @@ export class PodBoard {
   }
   finish(state, persist) {
     const finalScore = Math.round(state.score);
+    const { rows, player, elapsed } = state.result;
     const defaultName = getDefaultPilotName() || 'Pilot';
     const entryId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    this.lastRunEntryId = entryId;
+    this.lastRunEntryId = persist ? entryId : null;
 
     const board = readBoard();
     if (persist) {
@@ -72,6 +72,9 @@ export class PodBoard {
         name: defaultName,
         score: finalScore,
         laps: state.lap,
+        position: player.place,
+        totalTime: elapsed,
+        dnf: player.dnf,
         topSpeed: Math.round(state.topKmh),
         date: new Date().toISOString().slice(0, 10)
       });
@@ -80,14 +83,20 @@ export class PodBoard {
     }
 
     this.elOvIcon.textContent = 'Rennergebnis';
-    this.elOvTitle.textContent = 'Triebwerke ausgefallen!';
-    this.elOvSubtitle.textContent =
-      'Du kannst deinen Pilotennamen optional für die lokale Bestenliste eintragen oder direkt neu starten.';
+    this.elOvTitle.textContent = player.dnf ? 'Ausgeschieden in Runde ' + state.lap : 'Im Ziel auf P' + player.place;
+    this.elOvSubtitle.textContent = rows.some(row => row.estimated) ? '~ Hochgerechnete Zielzeit' : '';
+    const leader = rows[0].time;
+    this.elResultTable.classList.remove('hidden');
+    this.elResultBody.innerHTML = rows.map(row => {
+      const driver = DRIVERS[row.id];
+      const time = row.dnf ? 'Ausgeschieden' : (row.estimated ? '~ ' : '') + formatTime(row.time);
+      return `<tr><th scope="row">P${row.place}</th><td><span class="driver-color" style="--driver:#${driver.color.toString(16).padStart(6, '0')}"></span><span ${row.id ? '' : 'id="ov-result-pilot"'}>${escHtml(row.id ? driver.name : defaultName)}</span></td>
+        <td>${time}${!row.dnf && row.place > 1 ? ' <small>+' + (row.time - leader).toFixed(2).replace('.', ',') + ' s</small>' : ''}</td></tr>`;
+    }).join('');
     this.elOvStats.innerHTML = `
       <div class="ov-stat"><span>Punkte</span><strong>${finalScore.toLocaleString('de-DE')}</strong></div>
-      <div class="ov-stat"><span>Runde</span><strong>${state.lap}</strong></div>
-      <div class="ov-stat"><span>Platz</span><strong>P${state.position}/4</strong></div>
-      <div class="ov-stat"><span>Bestrunde</span><strong>${formatTime(state.clock.best?.time)}</strong></div>
+      <div class="ov-stat"><span>${player.dnf ? 'Fahrzeit' : 'Gesamtzeit'}</span><strong>${formatTime(elapsed)}</strong></div>
+      <div class="ov-stat"><span>${state.newBest ? 'Neue Bestrunde' : 'Schnellste Runde'}</span><strong>${formatTime(state.bestRaceLap)}</strong></div>
       <div class="ov-stat"><span>Top-Speed</span><strong>${Math.round(state.topKmh)} km/h</strong></div>
     `;
     this.elOvStats.classList.remove('hidden');
@@ -95,7 +104,7 @@ export class PodBoard {
     this.elNameInput.value = getDefaultPilotName();
     this.elNameSaveBtn.textContent = '💾 Eintragen';
     this.elNameSaveBtn.disabled = false;
-    this.elStartBtn.textContent = '🚀 Erneut starten';
+    this.elStartBtn.textContent = 'Nochmal';
 
     this._renderBoard();
     this.elOverlay.classList.remove('hidden');
@@ -121,6 +130,8 @@ export class PodBoard {
     }
     if (window.ArcadeAudio) window.ArcadeAudio.perkGood();
     this.elNameSaveBtn.textContent = '✅ Gespeichert';
+    const pilot = document.getElementById('ov-result-pilot');
+    if (pilot) pilot.textContent = chosen;
     this._renderBoard();
   }
 
@@ -141,7 +152,7 @@ export class PodBoard {
           <tr class="${isCurrent ? 'is-current' : ''}">
             <td>${medal}</td>
             <td>${escHtml(row.name || 'Pilot')}</td>
-            <td style="text-align:right;">R${Number(row.laps || 1)} · ${Number(row.topSpeed || 0)} km/h</td>
+            <td style="text-align:right;">${row.position ? (row.dnf ? 'DNF R' + Number(row.laps) : 'P' + Number(row.position) + ' · ' + LAPS + '/' + LAPS) + ' · ' + formatTime(row.totalTime) : 'R' + Number(row.laps || 1) + ' · ' + Number(row.topSpeed || 0) + ' km/h'}</td>
             <td style="text-align:right;font-weight:700;">${Number(row.score || 0).toLocaleString('de-DE')}</td>
           </tr>
         `;

@@ -55,7 +55,7 @@ test('feature release has player-facing attribution, ordered versions and an eli
   runInNewContext(read('../../../shared/releases.js'), { window });
   const releases = Array.from(window.ARCADE_RELEASES.releases).filter(x => x.app === 'podracer');
   const [r, previous] = releases;
-  assert.deepEqual([r.version, previous.version, r.date, r.type, r.author, r.model], ['0.2.0', '0.1.2', '2026-11-28', 'feature', 'Michi', 'Astra 6.2']);
+  assert.deepEqual([r.version, previous.version, r.date, r.type, r.author, r.model], ['0.2.0', '0.1.2', '2026-11-28', 'feature', 'Michi', 'Sol 6.2']);
   assert.notEqual(r.banner, false);
   assert.ok(r.highlights.length >= 3 && r.highlights.length <= 5);
   assert.doesNotMatch(JSON.stringify(r), /Codex|Cursor|Antigravity|\bCLI\b|GTA/i);

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JUMP, LENGTH, wrap } from '../pod-course.js?v=0.2.0';
-import { GATES, RaceClock, startFlight, stepFlight, loadBest, BEST_KEY, newScoreRun, recordScore } from '../pod-race.js?v=0.2.0';
+import { GATES, RaceClock, startFlight, stepFlight, loadBest, BEST_KEY } from '../pod-race.js?v=0.2.0';
+import { FINISH, FINISH_BONUS, LAPS, RECORD_BONUS, ROLLOUT, ScoreRun, standings } from '../pod-results.js?v=0.2.0';
 import { Drive } from '../pod-drive.js?v=0.2.0';
 import { positionOf } from '../pod-rivals.js?v=0.2.0';
 import { GhostRecorder, replay, loadGhost, GHOST_KEY } from '../pod-ghost.js?v=0.2.0';
@@ -87,16 +88,24 @@ test('normal game loop completes three autopilot laps without wall or rock damag
   const events = [], d = new Drive(777, null, null, (type, a) => events.push([type, a]));
   const input = { auto: true, target: null, steer: 0, boost: false, ghost: true };
   let maxY = 0;
-  while (d.lap < 4) {
+  for (let i = 0; i < 14000 && d.finishTime === null && !d.result; i++) {
     d.step(1 / 60, input);
     maxY = Math.max(maxY, d.y);
   }
   assert.ok(maxY > 2.7);
+  assert.equal(d.lap, LAPS);
+  assert.equal(d.distance, FINISH);
+  assert.ok(d.finishTime >= 1 && !d.result);
+  const before = d.score;
+  for (let i = 0; i < 50 && !d.result; i++) d.step(.10, input);
+  assert.equal(d.result.elapsed, d.finishTime);
+  assert.ok(d.raceTime <= d.finishTime + ROLLOUT + 1e-8);
+  assert.equal(d.score, before + FINISH_BONUS[d.result.player.place - 1]);
   assert.ok(!events.some(e => ['crash', 'scrape', 'respawn'].includes(e[0])));
   assert.equal(events.filter(e => e[0] === 'gate').length, 12);
   assert.ok(d.clock.best && d.ghost && replay(d.ghost, 15, {}));
   assert.ok(d.score > 6000 && d.score < 100000);
-  assert.ok(Math.abs(d.s - wrap(d.distance)) < 1e-8);
+  assert.ok(d.s > 0 && d.speed < 1);
 });
 test('slow approach in the live drive model lands on the bank and keeps the race alive', () => {
   let rescued = false;
@@ -111,12 +120,55 @@ test('slow approach in the live drive model lands on the bank and keeps the race
   assert.equal(d.shield, 1);
   assert.ok(d.s >= JUMP.end);
 });
-test('only the injected ArcadeScores mock receives the established run and record signatures', () => {
-  const calls = [], scores = { newRunId: (...args) => { calls.push(args); return 'mock-id'; }, record: (...args) => calls.push(args) };
-  const id = newScoreRun(scores);
-  recordScore(scores, id, 12345.2, 3, 1, 401.8);
-  recordScore(scores, id, 0, 1, 4, 74);
-  assert.deepEqual(calls, [['podracer'], ['podracer', 12345, '12.345 Pkt · R3 · P1', false, { runId: 'mock-id', meta: { laps: 3, topSpeed: 402 } }]]);
+test('normal and DNF scores use the injected service once, and debug creates no run ID', () => {
+  const calls = [];
+  const scores = { newRunId: (...args) => { calls.push(args); return 'mock-id'; }, record: (...args) => calls.push(args) };
+  const state = { score: 12345.2, lap: 3, topKmh: 401.8, result: { player: { place: 1, time: 145.7, dnf: false } } };
+  const run = new ScoreRun(scores, false);
+  run.submit(state); run.submit(state);
+  assert.deepEqual(calls, [['podracer'], ['podracer', 12345, '12.345 Pkt · P1 · 3/3', false, {
+    runId: 'mock-id', meta: { laps: 3, topSpeed: 402, position: 1, totalTime: 145.7, dnf: false }
+  }]]);
+  state.lap = 2;
+  state.result.player = { dnf: true, time: null, place: 4 };
+  new ScoreRun(scores, false).submit(state);
+  new ScoreRun(scores, true).submit(state);
+  assert.equal(calls.length, 4);
+  assert.equal(calls[3][2], '12.345 Pkt · DNF R2');
+  state.score = 0;
+  new ScoreRun(scores, false).submit(state);
+  assert.equal(calls[5][1], 0);
+});
+
+test('classification uses interpolated finish times, extrapolates remaining rivals and puts a DNF behind every finisher', () => {
+  const d = new Drive(92, null, null, () => {});
+  d.raceTime = 155;
+  d.finishTime = 152;
+  d.distance = FINISH;
+  const [leader, trailer, retired] = d.rivals;
+  Object.assign(leader, { distance: FINISH, finishTime: 147.81 });
+  Object.assign(trailer, { distance: FINISH-400, speed: 80 });
+  Object.assign(retired, { distance: FINISH-500, retired: true });
+  const rows = standings(d, d.raceTime);
+  assert.deepEqual(rows.map(r=>[r.id,r.place,r.time,r.estimated]), [[1,1,147.81,false],[0,2,152,false],[2,3,160,true],[3,4,null,false]]);
+  d.finishTime = null;
+  d.distance = FINISH-700;
+  d.lap = 3;
+  d.score = 4622.5;
+  d.shield = 0;
+  d.step(.1, {});
+  assert.equal(d.result.player.place, 4);
+  assert.equal(d.result.player.dnf, true);
+  assert.equal(d.score, 4622.5);
+});
+
+test('an improved best lap pays the record bonus once per race', () => {
+  const d = new Drive(65, null, null, () => {});
+  d.gate({ finish: true, record: true, time: 56 });
+  d.gate({ finish: true, record: true, time: 53 });
+  assert.equal(d.score, RECORD_BONUS);
+  assert.equal(d.bestRaceLap, 53);
+  assert.equal(d.newBest, true);
 });
 
 test('swept rows award one near-miss, repeated hits and pads cannot be farmed', () => {
@@ -135,21 +187,16 @@ test('swept rows award one near-miss, repeated hits and pads cannot be farmed', 
   assert.deepEqual(events, ['pad', 'near', 'crash']);
 });
 
-test('drafting raises target speed and side contact slows both drivers without shield damage', () => {
+test('drafting raises target speed while an aligned rival ahead remains out of contact range', () => {
   const d = new Drive(5, null, null, () => {});
   const r = d.rivals[0];
   d.rivals = [r];
-  d.u = 0;
+  r.distance = 10;
+  r.phase = -.13;
   d.updateRivals(0);
   assert.equal(d.draft, true);
-  const input = { target: null, steer: 0, auto: false, boost: false, ghost: false };
-  d.step(1/60, input);
+  d.step(1/60, { target: null, steer: 0, auto: false, boost: false, ghost: false });
   assert.ok(d.speed > 74);
-  r.distance = d.distance + .8;
-  const playerSpeed = d.speed, rivalSpeed = r.speed;
-  d.updateRivals(0);
-  assert.ok(d.speed < playerSpeed && r.speed < rivalSpeed);
-  assert.ok(r.contact > 0 && r.push * d.lateralVel < 0);
   assert.equal(d.shield, 100);
 });
 
@@ -183,7 +230,8 @@ test('only the closest aligned rival supplies a wake, and seeking or leaving the
   }
   d.updateRivals(0);
   assert.equal(d.draftRival, closer);
-  closer.push = 6;
+  closer.phase += Math.PI/2;
+  closer.distance = 100;
   d.updateRivals(0);
   assert.equal(d.draftRival, farther);
   d.u = -7;
@@ -196,4 +244,24 @@ test('only the closest aligned rival supplies a wake, and seeking or leaving the
   d.seek(2350, 0);
   assert.equal(d.draftRival, null);
   assert.equal(d.draft, false);
+});
+
+test('rollout measures rivals who reach the line inside the time limit and estimates the last one', () => {
+  const d = new Drive(6, null, null, () => {});
+  d.seek(LENGTH-10, 0, LAPS);
+  d.raceTime = 141;
+  d.rivals[0].distance = FINISH;
+  d.rivals[0].finishTime = 140;
+  d.rivals[1].distance = FINISH-42;
+  d.rivals[1].u = 9;
+  d.rivals[2].distance = FINISH-540;
+  d.rivals[2].u = -7;
+  const input = { steer:0, target:null, auto:false, boost:false, ghost:false };
+  d.step(.20, input);
+  assert.ok(d.finishTime > 141 && !d.result);
+  assert.equal(d.position, 2);
+  for (let i=0; i<36; i++) d.step(.1,input);
+  assert.deepEqual(d.result.rows.map(row => [row.id,row.place,row.estimated]), [[1,1,false],[0,2,false],[2,3,false],[3,4,true]]);
+  assert.ok(d.result.rows[2].time - d.finishTime < ROLLOUT);
+  assert.ok(d.result.rows[3].time - d.finishTime > ROLLOUT);
 });

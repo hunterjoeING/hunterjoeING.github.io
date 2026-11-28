@@ -1,12 +1,14 @@
 import { formatTime } from './pod-race.js?v=0.2.0';
 import { saveSettings } from './pod-settings.js?v=0.2.0';
+import { LAPS } from './pod-results.js?v=0.2.0';
+import { damageStage } from './pod-damage.js?v=0.2.0';
 const byId = id => document.getElementById(id);
 const qualityNames = ['Niedrig', 'Mittel', 'Hoch'], aoNames = ['Aus', 'Niedrig', 'Mittel', 'Stark'];
 export class HUD {
   constructor(game) {
     this.game = game;
     this.el = {};
-    for (const key of ['speed', 'lap', 'position', 'score', 'combo', 'boost', 'shield', 'time', 'draft', 'sector', 'split', 'delta', 'fps'])
+    for (const key of ['speed', 'lap', 'position', 'score', 'combo', 'boost', 'shield', 'damage', 'time', 'draft', 'sector', 'split', 'delta', 'fps'])
       this.el[key] = byId('hud-' + key);
     this.panel = byId('pod-settings');
     this.toggle = byId('pod-gear');
@@ -31,7 +33,7 @@ export class HUD {
         el.checked = game.settings[key];
       el.addEventListener('change', () => {
         game.settings[key] = select ? (el.value === '' ? null : Number(el.value)) : el.checked;
-        saveSettings(game.storage, game.settings);
+        if (!game.debug) saveSettings(game.storage, game.settings);
         game.scene.applySettings();
         this.update();
       });
@@ -81,8 +83,13 @@ export class HUD {
   update() {
     const { drive: d, scene, settings, mode } = this.game, el = this.el;
     el.speed.textContent = mode === 'menu' || mode === 'countdown' ? '0' : Math.round(d.speed * 3.6);
-    el.lap.textContent = d.lap;
-    el.time.textContent = formatTime(d.clock.elapsed);
+    el.lap.textContent = d.lap + '/' + LAPS;
+    const damage = damageStage(d.hull);
+    el.damage.hidden = !damage;
+    el.damage.textContent = damage < 3 ? '◆' : '⚠';
+    el.damage.dataset.level = damage;
+    el.damage.title = 'Rumpfschaden ' + Math.round(d.hull * 100) + ' %';
+    el.time.textContent = formatTime(d.finishTime ?? (d.result ? d.raceTime : d.clock.elapsed));
     el.position.textContent = 'P' + d.position + '/4';
     el.score.textContent = Math.round(d.score).toLocaleString('de-DE');
     el.combo.textContent = d.combo + '×';

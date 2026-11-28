@@ -397,13 +397,13 @@ const arcadeReleases = {
     },
 
     {
-      app: "podracer", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Rennen durch die Sandsteinschlucht",
-      author: "Michi", model: "Astra 6.2",
+      app: "podracer", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Drei Runden unter zwei Sonnen",
+      author: "Michi", model: "Sol 6.2",
       highlights: [
-        "Sieben Sektoren führen durch geschichteten Sandstein, unter Felsbögen und über eine Schlucht.",
-        "Drei Rivalen kämpfen um die Führung. Windschatten und die Spurwahl an der Gabelung entscheiden mit.",
-        "Vergleiche deine Zwischenzeiten und jage den Ghost deiner lokalen Bestrunde.",
-        "Wähle Grafikqualität und Schatten direkt im Cockpit, auch auf dem Handy.",
+        "Fahre drei Runden gegen drei Rivalen und vergleiche eure Zeiten im Zieleinlauf.",
+        "Pod-Kollisionen können Fahrer aus dem Rennen werfen. Kratzer, Funken und Rauch zeigen Schäden an.",
+        "Über dem Sandstein-Canyon stehen zwei Sonnen und ein Ringplanet. Die Triebwerke wirbeln Sand auf.",
+        "Vergleiche Zwischenzeiten, jage den Ghost deiner Bestrunde und passe Grafik und Schatten im Cockpit an.",
       ],
     },
 

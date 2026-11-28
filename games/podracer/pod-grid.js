@@ -52,7 +52,7 @@ export function gridPod(color, ghost = false) {
   hull.scale.set(.57, .4, 1.18);
   const lid = part(cockpit, glass, 0, .91, 1.05);
   lid.scale.set(.4, .26, .72);
-  const wake = new THREE.Group();
+  const wake = new THREE.Group(), flames = [];
   wake.visible = false;
   for (const side of [-1, 1]) {
     part(engine, paint, side * 1.28, .77, -1.8);
@@ -60,7 +60,7 @@ export function gridPod(color, ghost = false) {
     part(outlet, metal, side * 1.28, .77, -.44);
     part(disc, jet, side * 1.28, .77, -.215);
     if (!ghost)
-      part(plume, exhaust, side * 1.28, .77, .55);
+      flames.push(part(plume, exhaust, side * 1.28, .77, .55));
     part(fin, paint, side * .40, .96, 1.71).rotation.z = -side * .4;
     part(fin, paint, side * 1.59, 1.08, -2.11).rotation.z = -side * .66;
     part(cable, metal, side * .77, .64, .05).rotation.y = -side * .45;
@@ -74,5 +74,5 @@ export function gridPod(color, ghost = false) {
   if (!ghost)
     batchRigidParts(root);
   root.add(wake);
-  return { root, wake };
+  return { root, wake, flames };
 }

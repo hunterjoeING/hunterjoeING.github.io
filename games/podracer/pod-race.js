@@ -22,6 +22,8 @@ export class RaceClock {
 
   seek(s) {
     this.valid = false;
+    this.elapsed = this.lastSplit = 0;
+    this.splits.length = 0;
     this.next = GATES.findIndex(g => g > wrap(s));
   }
   // Interpolate the exact crossing time inside a simulation tick.
@@ -80,12 +82,4 @@ export function formatTime(seconds) {
   const ms = Math.floor(Math.max(0, seconds) * 1000);
   return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
     ',' + String(ms % 1000).padStart(3, '0');
-}
-
-export const newScoreRun = scores => scores?.newRunId('podracer') ?? null;
-export function recordScore(scores, runId, points, lap, position, speed) {
-  const finalScore = Math.round(points);
-  if (finalScore <= 0)
-    return;
-  scores?.record('podracer', finalScore, finalScore.toLocaleString('de-DE') + ' Pkt · R' + lap + ' · P' + position, false, { runId, meta: { laps: lap, topSpeed: Math.round(speed) } });
 }

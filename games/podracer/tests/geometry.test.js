@@ -13,6 +13,14 @@ const THREE = await import('three');
 const { CanyonTrack, frame } = await import('../pod-track.js?v=0.2.0');
 const { CanyonRenderer } = await import('../pod-ao.js?v=0.2.0');
 const { PodracerModel } = await import('../pod-craft.js?v=0.2.0');
+const { CELESTIAL, direction } = await import('../pod-planet.js?v=0.2.0');
+const { DesertSky } = await import('../pod-sky.js?v=0.2.0');
+const { DustEmitters, dustRate } = await import('../pod-dust.js?v=0.2.0');
+const { Trail } = await import('../pod-fx.js?v=0.2.0');
+const { SolarGlare } = await import('../pod-glare.js?v=0.2.0');
+const { ignitionAt } = await import('../pod-wear.js?v=0.2.0');
+const { QUALITY } = await import('../pod-settings.js?v=0.2.0');
+
 let track, craft;
 test.before(() => {
   // Only canvas painting is stubbed. Meshes, transforms and ray intersections use r170.
@@ -141,4 +149,153 @@ test('a repeated viewport notification preserves the rendered frame, including a
   pipe.resize(390, 744, 2);
   pipe.resize(390, 744, 2);
   assert.deepEqual(calls, [['size', 390, 744], ['ratio', 2], ['size', 390, 744]]);
+});
+
+test('both fixed suns clear the horizon and cover separate parts of the race, with matching directional lights', () => {
+  const sky = new DesertSky(new THREE.Scene());
+  const pos = new THREE.Vector3(7,11,-12), ray = new THREE.Vector3(), source = new THREE.Vector3();
+  const pose = frame();
+  for (const day of [true,false]) {
+    sky.theme(day);
+    sky.update(pos, 0, 0);
+    assert.ok(sky.sun.castShadow && !sky.companion.castShadow);
+    let primary = 0, companion = 0, either = 0;
+    for (let s=0; s<LENGTH; s+=20) {
+      track.sampleAt(s,pose);
+      pose.tangent.y = 0;
+      pose.tangent.normalize();
+      const a = pose.tangent.dot(direction(ray,CELESTIAL.primary,day)) > .68;
+      const b = pose.tangent.dot(direction(ray,CELESTIAL.secondary,day)) > .68;
+      primary += a; companion += b; either += a || b;
+    }
+    assert.ok(primary > 30 && companion > 30 && either > 60, `${primary}/${companion}/${either}`);
+    for (const [light, vector] of [[sky.sun, sky.uniforms.sunDir.value], [sky.companion, sky.uniforms.companionDir.value]]) {
+      assert.ok(vector.y > .16);
+      source.subVectors(light.position,light.target.position).normalize();
+      assert.ok(source.distanceTo(vector) < 1e-10);
+    }
+    const tilt = sky.uniforms.ringNormal.value.dot(sky.uniforms.planetDir.value);
+    assert.ok(tilt > .25 && tilt < .52, 'ring should have a clearly tilted silhouette');
+  }
+});
+
+test('dust comes from two ground spots, scales with boost and quality, and skips both sides of the ravine in flight', () => {
+  const dry = dustRate(245, false, 0, 1.2, 80, 0, 48, false);
+  assert.ok(dry > 0);
+  assert.ok(dustRate(245,false,0,1.2,80,1,48,false) > dry*2);
+  assert.ok(dustRate(245,false,0,1.2,80,0,48,true) < dry*.25);
+  for (const [s,flight,y,gap] of [[2731,false,0,1.2],[2770,true,.1,1.3],[250,false,.4,1.2],[250,false,0,3]])
+    assert.equal(dustRate(s,flight,y,gap,100,1,160,false),0);
+  const fx = new Trail(new THREE.Scene()), emitter = new DustEmitters(), pose = frame();
+  const driver = { s: 250, u: 0, y: 0, flight: null, speed: 95, boostLevel: .7, hull: 0 };
+  fx.setCap(48);
+  emitter.emit(.5, track, pose, fx, driver, 0);
+  const axes = track.sampleAt(249.35,pose);
+  const sides = new Set(fx.pool.filter(p => p.life > 0).map(p => Math.sign(p.p.clone().sub(axes.pos).dot(axes.right))));
+  assert.deepEqual(sides, new Set([-1,1]));
+  fx.clear();
+  driver.s = 2770; driver.flight = {};
+  emitter.emit(.5, track, pose, fx, driver, 0);
+  assert.equal(fx.pool.filter(p=>p.life>0).length,0);
+  driver.flight = null;
+  emitter.land(track,pose,fx,driver);
+  assert.ok(fx.pool.some(p => p.life > 0 && p.kind === 'dust'));
+  const camera = new THREE.PerspectiveCamera();
+  for (const quality of [...QUALITY].reverse()) {
+    fx.setCap(quality.cloudParticles);
+    for (let i = 0; i < 500; i++) fx.spawn(pose,axes.pos,0,i%3 ? 'dust' : 'debris');
+    fx.advance(.1);
+    fx.draw(camera);
+    assert.equal(fx.mesh.count + fx.shards.count, quality.cloudParticles);
+  }
+});
+
+test('the late finish straight looks into the planet and lens ghosts require an on-screen sun', () => {
+  const camera = new THREE.PerspectiveCamera(62, 1.6, .22, 780);
+  const effect = new SolarGlare();
+  const point = frame(), centre = new THREE.Vector3(), sun = new THREE.Vector3(), blue = new THREE.Vector3();
+  for (const day of [true, false]) {
+    direction(centre, CELESTIAL.planet, day);
+    direction(sun, CELESTIAL.primary, day);
+    direction(blue, CELESTIAL.secondary, day);
+    track.sampleAt(3850, point);
+    const yaw = Math.atan2(point.tangent.z, point.tangent.x) - Math.atan2(centre.z, centre.x);
+    assert.ok(Math.abs(yaw) < Math.PI / 5);
+    camera.lookAt(centre.clone().add(sun));
+    effect.update(camera, sun, blue);
+    assert.ok(effect.enabled && effect.uniforms.primary.value.x > 0);
+    camera.lookAt(centre.clone().negate());
+    effect.update(camera, sun, blue);
+    assert.ok(!effect.enabled && effect.uniforms.primary.value.x === -1);
+  }
+});
+
+test('cloud caps are quality-specific and contact streaks are visible after the flash has faded', () => {
+  assert.deepEqual(QUALITY.map(level => level.cloudParticles), [80, 180, 320]);
+  const fx = new Trail(new THREE.Scene()), pose = track.sampleAt(250, frame()), camera = new THREE.PerspectiveCamera();
+  fx.sparks.scatter(pose, pose.pos, 78, 1, true);
+  fx.draw(camera);
+  assert.equal(fx.sparks.mesh.count, 81);
+  assert.ok(fx.sparks.pool[0].velocity.dot(pose.tangent) > 35);
+  fx.advance(.30);
+  fx.draw(camera);
+  assert.equal(fx.sparks.mesh.count, 80);
+  fx.sparks.setCap(48);
+  fx.draw(camera);
+  assert.equal(fx.sparks.mesh.count, 48);
+});
+
+test('the paused damage preview seeds persistent smoke, deforms the hit shell and gives critical jets true dropouts', () => {
+  const fx = new Trail(new THREE.Scene()), emitter = new DustEmitters(), pose = frame();
+  const driver = { s: 250, u: 0, y: 0, speed: 74, hull: .85, hullLeft: .85, hullRight: 0,
+    speedRatio: .6, steerInput: 0, hitWobble: 0, lateralVel: 0, invulnTimer: 0, boostLevel: 0 };
+  emitter.previewSmoke(track, pose, fx, driver);
+  const smoke = fx.pool.filter(p => p.life > 0);
+  assert.equal(smoke.length, 14);
+  assert.ok(smoke.every(p => p.kind === 'soot'));
+  assert.ok(smoke[13].p.y - smoke[0].p.y > 1.4);
+  assert.equal(fx.mesh.castShadow, false);
+  assert.equal(fx.mesh.receiveShadow, false);
+  assert.ok(fx.mesh.material.transparent && !fx.mesh.material.depthWrite);
+  const before = smoke[0].life;
+  fx.draw(new THREE.PerspectiveCamera());
+  assert.equal(smoke[0].life, before);
+  craft.updateVisuals(0, .7, driver);
+  assert.ok(craft.dentedShells[0].morphTargetInfluences[0] > .9);
+  assert.ok(craft.bentPanels[0].rotation.z < -.7);
+  assert.equal(craft.dentedShells[1].morphTargetInfluences[0], 0);
+  const phases = Array.from({ length: 40 }, (_, i) => ignitionAt(.85, -1, i * .04));
+  assert.ok(Math.min(...phases) < .06 && Math.max(...phases) === 1);
+});
+
+test('the infinite sky retains the planet direction and 8.4 degree limb across camera poses and clipping planes', () => {
+  const camera = new THREE.PerspectiveCamera(69, 1.68, .22, 780);
+  const sky = new DesertSky(new THREE.Scene());
+  sky.bindCamera(camera);
+  const centre = direction(new THREE.Vector3(), CELESTIAL.planet, false);
+  const right = new THREE.Vector3().crossVectors(centre, camera.up).normalize();
+  const radius = CELESTIAL.planet.radius * Math.PI / 180;
+  const limb = centre.clone().multiplyScalar(Math.cos(radius)).addScaledVector(right, Math.sin(radius));
+  function observedRay(direction) {
+    const clip = new THREE.Vector4(direction.x, direction.y, direction.z, 0)
+      .applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+    const ray = new THREE.Vector4(clip.x / clip.w, clip.y / clip.w, 0, 1).applyMatrix4(sky.uniforms.clipToView.value);
+    return new THREE.Vector3(ray.x, ray.y, ray.z).transformDirection(sky.uniforms.viewToWorld.value);
+  }
+  for (const [altitude, pitch, roll, aspect, far] of [[0, -.24, 0, 1.68, 780], [95, .12, .68, .52, 8], [-33, .84, -.44, 1.3, 2400]]) {
+    camera.position.set(500, altitude, -320);
+    camera.aspect = aspect;
+    camera.far = far;
+    camera.lookAt(camera.position.clone().add(centre));
+    camera.rotateX(pitch);
+    camera.rotateZ(roll);
+    if (aspect < 1) camera.setViewOffset(520, 1000, 0, 150, 520, 1000);
+    else camera.clearViewOffset();
+    camera.updateMatrixWorld();
+    const observedCentre = observedRay(centre);
+    assert.ok(observedCentre.distanceTo(centre) < 1e-12);
+    assert.ok(Math.abs(observedCentre.angleTo(observedRay(limb)) - radius) < 1e-12);
+  }
+  assert.equal(sky.background.material.depthWrite, false);
+  assert.equal(sky.background.frustumCulled, false);
 });

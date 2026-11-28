@@ -4,10 +4,12 @@ import { Drive } from './pod-drive.js?v=0.2.0';
 import { HUD } from './pod-hud.js?v=0.2.0';
 import { PodBoard } from './pod-board.js?v=0.2.0';
 import { Controls } from './pod-input.js?v=0.2.0';
-import { SECTIONS, JUMP } from './pod-course.js?v=0.2.0';
-import { BEST_KEY, loadBest, newScoreRun, recordScore, formatTime } from './pod-race.js?v=0.2.0';
+import { JUMP, LENGTH } from './pod-course.js?v=0.2.0';
+import { BEST_KEY, loadBest, formatTime } from './pod-race.js?v=0.2.0';
 import { GHOST_KEY, loadGhost } from './pod-ghost.js?v=0.2.0';
 import { loadSettings } from './pod-settings.js?v=0.2.0';
+import { FINISH, ScoreRun } from './pod-results.js?v=0.2.0';
+import { installDebug } from './pod-debug.js?v=0.2.0';
 class PodracerGame {
   constructor() {
     const params = new URLSearchParams(location.search);
@@ -36,7 +38,7 @@ class PodracerGame {
     new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.ArcadeAudio?.syncButton(document.getElementById('btn-mute'));
     if (this.debug)
-      this.enableDebug();
+      installDebug(this);
     document.addEventListener('visibilitychange', () => {
       this.previous = null;
       this.scene.policy.resetMeter();
@@ -52,6 +54,10 @@ class PodracerGame {
     this.drive = new Drive(this.seed, best, loadGhost(this.storage, best), this.receive);
     this.scene.track.setLayout(this.drive.layout);
     this.scene.snap = true;
+    this.scene.skyView = false;
+    this.scene.contactView = null;
+    this.scene.fx.clear();
+    this.scene.dust.reset();
     this.controls.pointerActive = false;
     this.controls.keys.clear();
     this.hudTimer = 0;
@@ -63,7 +69,7 @@ class PodracerGame {
     this.previous = performance.now();
     this.mode = 'countdown';
     this.countdown = 3;
-    this.runId = this.debug ? null : newScoreRun(window.ArcadeScores);
+    this.scoreRun = new ScoreRun(window.ArcadeScores, this.debug);
     this.board.elOverlay.classList.add('hidden');
     this.canvas.focus({ preventScroll: true });
     this.hud.el.split.textContent = this.hud.el.delta.textContent = '';
@@ -73,51 +79,17 @@ class PodracerGame {
     this.hud.update();
   }
 
-  finish() {
+  showResult() {
     const d = this.drive;
-    this.mode = 'gameover';
-    d.isPlaying = false;
+    this.mode = 'results';
     this.audio.stopEngine();
-    window.ArcadeAudio?.fail();
-    if (!this.debug)
-      recordScore(window.ArcadeScores, this.runId, d.score, d.lap, d.position, d.topKmh);
+    if (d.result.player.dnf) window.ArcadeAudio?.fail();
+    this.scoreRun?.submit(d);
     this.board.finish(d, !this.debug);
     this.hud.update();
   }
 
-  enableDebug() {
-    const race = () => {
-      this.settingsOpen = false;
-      this.hud.panel.hidden = true;
-      this.hud.toggle.setAttribute('aria-expanded', 'false');
-      if (this.mode !== 'playing') {
-        this.mode = 'playing';
-        this.drive.isPlaying = true;
-        this.board.elOverlay.classList.add('hidden');
-        this.hud.toast('');
-      }
-    };
-    window.__pod = {
-      sections: () => SECTIONS.map(({ name, type, s0, s1 }) => ({ name, type, s0, s1 })),
-      teleport: (s, u = 0) => {
-        if (!Number.isFinite(s) || !Number.isFinite(u))
-          return;
-        race();
-        this.drive.seek(s, u);
-        this.scene.snap = true;
-        this.hud.el.split.textContent = this.hud.el.delta.textContent = '';
-        this.scene.renderFrame(0, this.drive);
-        this.hud.update();
-      },
-      pause: value => { this.paused = Boolean(value); if (this.paused)
-        this.audio.stopEngine(); },
-      autopilot: value => { this.input.auto = Boolean(value); if (value)
-        race(); },
-      state: () => { const d = this.drive; return { s: d.s, u: d.u, lap: d.lap, position: d.position, section: d.section.name, fps: this.scene.policy.fps }; }
-    };
-  }
-
-  event(type, a, b) {
+  event(type, a, b, y, player, energy, carry) {
     const d = this.drive, h = this.hud;
     switch (type) {
       case 'record':
@@ -132,11 +104,25 @@ class PodracerGame {
           catch { /* The record stays usable for this race. */ }
         }
         break;
+      case 'finish':
+        this.mode = 'rollout';
+        this.hud.toast('🏁 Im Ziel · P' + d.position, 3.6);
+        this.audio.playLap();
+        break;
+      case 'result':
+        this.showResult();
+        break;
+      case 'contact':
+        this.scene.impact(a, b, y, energy, carry);
+        if (player) h.flash();
+        if (player || Math.min(Math.abs(d.s-a), LENGTH-Math.abs(d.s-a)) < 65)
+          this.audio.playCrash(true, energy);
+        break;
       case 'gate':
         h.split(a);
         if (a.finish) {
           this.scene.track.setLayout(d.layout);
-          this.audio.playLap();
+          if (d.distance < FINISH) this.audio.playLap();
           h.toast((a.record ? 'Bestrunde · ' : 'Rundenzeit · ') + formatTime(a.time) + ' · P' + d.position, 2);
         }
         else {
@@ -172,14 +158,16 @@ class PodracerGame {
         break;
       case 'scrape':
       case 'crash':
-        this.scene.burst(d.s, d.u, a, type === 'scrape');
+        this.scene.burst(d.s, d.u, a, type === 'scrape', d.speed);
         h.flash();
         this.audio.playCrash();
         break;
       case 'land':
+        this.scene.land(d);
         this.audio.playCue('land');
         break;
       case 'respawn':
+        this.scene.land(d);
         h.toast('Spalte · Zurück am Rand');
         h.flash();
         this.audio.playCrash();
@@ -213,19 +201,16 @@ class PodracerGame {
         this.audio.playCue('count');
       }
     }
-    else if (this.mode === 'playing' && step) {
+    else if ((this.mode === 'playing' || this.mode === 'rollout') && step) {
       this.controls.read(this.input);
       this.input.ghost = this.settings.ghost;
       const steps = Math.ceil(step * 60);
       for (let i = 0; i < steps; i++) {
         this.drive.step(step / steps, this.input);
-        if (this.drive.shield <= 0) {
-          this.finish();
-          break;
-        }
+        if (this.drive.result) break;
       }
       const d = this.drive;
-      this.audio.updateEngine(d.speedRatio, d.boostLevel, Math.abs(d.steerInput), d.isPlaying);
+      this.audio.updateEngine(d.speedRatio, d.boostLevel, Math.abs(d.steerInput), this.mode === 'playing' || this.mode === 'rollout');
     }
     else if (halted)
       this.audio.stopEngine();

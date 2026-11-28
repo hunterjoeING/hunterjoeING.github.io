@@ -74,16 +74,17 @@ export function tailFairing(craft) {
 
 export function plasmaSkin(core) {
   // Axial falloff leaves a hot throat and a translucent, irregular tip.
-  return new THREE.ShaderMaterial({ uniforms: { boost: { value: 0 }, clock: { value: 0 } }, transparent: true,
+  return new THREE.ShaderMaterial({ uniforms: { boost: { value: 0 }, clock: { value: 0 }, wear: { value: 0 }, ignition: { value: 1 } }, transparent: true,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
     vertexShader: `varying vec2 coord;
    void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 coord; uniform float boost,clock;
+    fragmentShader: `varying vec2 coord; uniform float boost,clock,wear,ignition;
    void main(){
     float tail=clamp(coord.y,0.,1.);
     float ripple=.75+.25*sin(17.*tail-26.*clock+3.*sin(6.283*coord.x));
     vec3 rgb=mix(vec3(.12,.50,1.55),vec3(.82,.45,1.40),boost*tail);
-    gl_FragColor=vec4(rgb*${core ? '2.4' : '1.25'},pow(1.-tail,.7)*ripple*(.43+.32*boost));
+    rgb=mix(rgb,vec3(1.65,.35,.12),wear*(1.-ignition)*.88);
+    gl_FragColor=vec4(rgb*${core ? '2.4' : '1.25'},pow(1.-tail,.7)*ripple*ignition*(.43+.32*boost));
    }` });
 }
 // Soft contact under the hoverjets gives a height reference in the slot's indirect light.

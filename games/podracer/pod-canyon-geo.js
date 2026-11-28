@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LENGTH, JUMP, halfWidth, wallHeight, overhang, fbm, noise, islandRadius, islandCenter, caveShade, racingLine, smooth } from './pod-course.js?v=0.2.0';
+import { LENGTH, JUMP, halfWidth, wallHeight, overhang, fbm, noise, islandRadius, islandCenter, caveShade, racingLine, sandHeight, smooth } from './pod-course.js?v=0.2.0';
 const v = new THREE.Vector3(), c = new THREE.Color();
 function buffer() { return { positions: [], colors: [], uv: [], indices: [] }; }
 function vertex(b, track, s, u, y, color) {
@@ -46,9 +46,6 @@ const CROSS = [-1, -.93, -.76, -.5, -.25, 0, .25, .5, .76, .93, 1];
 const rim = [-1.28, -1.16, ...CROSS, 1.16, 1.28];
 const FLOOR = rim.flatMap((t, i) => i ? [(rim[i - 1] * 2 + t) / 3, (rim[i - 1] + t * 2) / 3, t] : [t]);
 const floorU = (t, width) => Math.sign(t) * (Math.min(1, Math.abs(t)) * (width + 2) + Math.max(0, Math.abs(t) - 1) * 33);
-function floorY(t, n) {
-  return smooth(.8, 1, Math.abs(t)) * (.58 + n * .55) + Math.max(0, Math.abs(t) - 1) * (13 + n * 4);
-}
 // The driveable takeoff and landing plane coincide with the physics. Outside
 // the lanes the break winds up both shoulders, sharing the sand's rim vertices.
 function rimShift(s, u) {
@@ -70,11 +67,11 @@ function buildChasm(track, stone) {
     for (let row = 0; row < faces.length; row++) {
       const [depth, shelf] = faces[row];
       for (const t of FLOOR) {
-        const u = floorU(t, w), n = noise(u * .15, lip * .05);
+        const u = floorU(t, w);
         const broken = fbm(u * .15, depth * .10, lip);
         const joint = noise(u * .36, lip * .08, 39);
         const reach = shelf + Math.min(1, depth * .45) * (broken * 9 + joint * 3.6 - 4);
-        const bed = floorY(t, n) - depth + Math.min(1, depth * .5) * (1.8 * broken + .9 * joint - 1.2);
+        const bed = sandHeight(lip, u) - depth + Math.min(1, depth * .5) * (1.8 * broken + .9 * joint - 1.2);
         c.setScalar(1 - .58 * smooth(3, 30, depth));
         vertex(b, track, lip + rimShift(lip, u) + dir * reach, u, bed, c);
       }
@@ -172,7 +169,7 @@ export function buildCanyon(track, rock, tex) {
         const n = noise(u * .15, s * .05), pavement = smooth(.54, .75, n);
         const line = Math.exp(-Math.pow((u - racingLine(s)) / 2.8, 2));
         c.setRGB(.94 - .16 * pavement - .13 * line - .19 * foot, .88 - .13 * pavement - .13 * line - .25 * foot, .78 - .10 * pavement - .15 * line - .29 * foot);
-        vertex(ground, track, s + rimShift(s,u), u, floorY(t,n), c);
+        vertex(ground, track, s + rimShift(s,u), u, sandHeight(s,u), c);
       }
       if (s <= JUMP.lip || s > JUMP.end)
         strip(ground, 0, FLOOR.length, row);

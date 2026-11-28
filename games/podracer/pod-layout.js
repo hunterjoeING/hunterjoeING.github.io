@@ -1,7 +1,8 @@
 import { LENGTH, POD_RADIUS, JUMP, halfWidth, racingLine, islandRadius, islandCenter, random01, sectionAt } from './pod-course.js?v=0.2.0';
 export function makeLayout(lap, seed) {
   const rocks = [], pickups = [], pads = [];
-  const count = 26 + Math.min(7, lap - 1) * 4;
+  const difficulty = Math.min(7, (lap - 1) * 3.5);
+  const count = 26 + difficulty * 4;
   function rock(s, salt, branch, kind) {
     const width = halfWidth(s);
     const size = random01(seed + salt * 37);
@@ -31,7 +32,7 @@ export function makeLayout(lap, seed) {
       continue;
     const type = sectionAt(s).type;
     const kind = type === 'slot' && i % 2 ? 'pillar'
-      : i % Math.max(4, 11 - lap) === 2 ? 'fall' : 'rock';
+      : i % Math.max(4, 10 - Math.floor(difficulty)) === 2 ? 'fall' : 'rock';
     rock(s, i + 1, 0, kind);
   }
   rock(JUMP.lip - 12, 199, 0, 'rock');

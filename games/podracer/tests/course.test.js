@@ -65,7 +65,7 @@ test('seed is repeatable, the late field is denser and rockfalls cast an advance
   assert.ok(fallHeight(125) > fallHeight(70));
   assert.ok(fallHeight(70) > fallHeight(30));
   assert.equal(fallHeight(0), 0);
-  assert.equal(baseSpeed(100), 110);
+  assert.deepEqual([1, 2, 3, 100].map(baseSpeed), [74, 83, 92, 92]);
 });
 test('three distinct rivals negotiate the rendered obstacles, jump and both fork lanes for three laps', () => {
   for (const seed of [2, 71, 911]) {

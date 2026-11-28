@@ -96,3 +96,12 @@ meter::-moz-meter-bar { background: #82cfaa; }
 @media (max-width:760px) {
   .instrument.extra { display: none; }
 }
+
+#hud-damage { color: #ffb579; margin-inline-start: 2px; }
+#hud-damage[data-level="3"] { color: #ff7759; }
+.ov-results { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 9px; }
+.ov-results :is(th, td) { padding: 5px 4px; border-bottom: 1px solid var(--border-subtle); }
+.ov-results th { text-align: left; width: 32px; }
+.ov-results td:last-child { text-align: right; }
+.ov-results small { color: var(--text-muted); white-space: nowrap; }
+.driver-color { width: 9px; height: 9px; display: inline-block; border-radius: 50%; background: var(--driver); box-shadow: 0 0 0 1px #5c5261; margin-right: 8px; }

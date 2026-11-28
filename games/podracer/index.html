@@ -96,11 +96,11 @@
       <div class="pod-hud" aria-label="Rennanzeigen">
         <div class="telemetry">
           <span class="instrument speed"><small>Tempo</small><b id="hud-speed">0</b><i>km/h</i></span>
-          <span class="instrument"><small>Runde <b id="hud-lap">1</b></small><strong id="hud-time">0:00,000</strong></span>
+          <span class="instrument"><small>Runde <b id="hud-lap">1/3</b></small><strong id="hud-time">0:00,000</strong></span>
           <span class="instrument"><small>Position</small><strong id="hud-position">P4/4</strong></span>
           <span class="instrument extra"><small>Punkte</small><strong id="hud-score">0</strong></span>
           <span class="instrument extra"><small>Combo</small><strong id="hud-combo">1×</strong></span>
-          <span class="instrument gauge"><small>Schild</small><meter id="hud-shield" min="0" max="100" value="100"></meter></span>
+          <span class="instrument gauge"><small>Schild <span id="hud-damage" hidden aria-label="Rumpfschaden"></span></small><meter id="hud-shield" min="0" max="100" value="100"></meter></span>
           <span class="instrument gauge"><small>Boost</small><meter id="hud-boost" min="0" max="100" value="100"></meter></span>
           <span id="hud-fps" hidden></span>
         </div>
@@ -127,13 +127,15 @@
 
       <div id="pod-overlay" class="pod-overlay">
         <div class="pod-modal">
-          <div id="ov-icon" class="ov-course">3,96 km · 7 Sektoren</div>
+          <div id="ov-icon" class="ov-course">3 Runden · 3,96 km pro Runde</div>
           <h2 id="ov-title">Canyon Podracer 3D</h2>
           <p id="ov-subtitle" class="pod-modal-sub">
             Drei Rivalen stehen am Start. Zieh im Windschatten vorbei und nimm genug Tempo für den Sprung mit.
           </p>
 
           <div id="ov-stats" class="ov-stats hidden"></div>
+
+          <table id="ov-results" class="ov-results hidden" aria-label="Zieleinlauf"><tbody id="ov-result-body"></tbody></table>
 
           <div id="ov-name-box" class="ov-name-box hidden">
             <input id="ov-name-input" class="ov-name-input" type="text" maxlength="20" placeholder="Optional: Pilotenname für Bestenliste…" />

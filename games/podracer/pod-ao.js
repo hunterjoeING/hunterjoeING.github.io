@@ -6,6 +6,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
+import { SolarGlare } from './pod-glare.js?v=0.2.0';
+
 const OPAQUE = 1, OVERLAY = 2;
 const AO_LEVELS = [
   null,
@@ -152,6 +154,8 @@ export class CanyonRenderer {
       overlay.clear=false;
       this.composer.addPass(overlay);
     }
+    this.glare = new SolarGlare();
+    this.composer.addPass(this.glare);
     this.composer.addPass(new UnrealBloomPass(new Vector2(1,1),.15,.32,1.02));
     this.composer.addPass(new OutputPass());
     this.composer.setPixelRatio(this.ratio);

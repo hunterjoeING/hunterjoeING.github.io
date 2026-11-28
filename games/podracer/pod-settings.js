@@ -1,8 +1,8 @@
 export const SETTINGS_KEY = 'podracer_settings';
 export const QUALITY = [
-  { dpr: 1, particles: 48, scenery: 0.4 },
-  { dpr: 1.5, particles: 96, scenery: 0.7 },
-  { dpr: 2, particles: 160, scenery: 1 }
+  { dpr: 1, particles: 48, cloudParticles: 80, scenery: 0.4 },
+  { dpr: 1.5, particles: 96, cloudParticles: 180, scenery: 0.7 },
+  { dpr: 2, particles: 160, cloudParticles: 320, scenery: 1 }
 ];
 function level(x, max) { return Number.isInteger(x) && x >= 0 && x <= max ? x : null; }
 export function loadSettings(storage) {

@@ -199,12 +199,16 @@ export function buildProps(track, rock) {
   }
   // Uprights sit outside the driving envelope. Alternating panels identify the finish.
   const frame = new THREE.MeshStandardMaterial({ color: 0x39474b, metalness: .52, roughness: .48 });
-  const panels = [], posts = [];
+  const panels = [], posts = [], finishPanels = [], finishPosts = [];
+  track.finishGate = new THREE.Group();
+  track.group.add(track.finishGate);
   for (const gate of GATES) {
     const s = gate % LENGTH, w = halfWidth(s);
-    posts.push([s, -w, 4, .55, 8, .65], [s, w, 4, .55, 8, .65], [s, 0, 8.1, w * 2 + .6, .68, .68]);
+    const uprights = s === 0 ? finishPosts : posts;
+    const checks = s === 0 ? finishPanels : panels;
+    uprights.push([s, -w, 4, .55, 8, .65], [s, w, 4, .55, 8, .65], [s, 0, 8.1, w * 2 + .6, .68, .68]);
     for (let i = 0; i < 16; i++)
-      panels.push([s, -w + (i + .5) * w / 8, 8.14, w / 8, .47, .72]);
+      checks.push([s, -w + (i + .5) * w / 8, 8.14, w / 8, .47, .72]);
   }
   for (const [s, label] of [[0, 'START / ZIEL'], [720, 'NADELKLAMM'], [1920, 'BERNSTEINHÖHLE'], [3000, '← WEITE SPUR   ·   ABKÜRZUNG →']]) {
     const canvas = document.createElement('canvas');
@@ -222,15 +226,19 @@ export function buildProps(track, rock) {
     map.colorSpace = THREE.SRGBColorSpace;
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), new THREE.MeshBasicMaterial({ map, color: 0xf9e6c7 }));
     track.trackToWorld(s - .45, 0, 8.2, plate.position, plate.quaternion);
-    track.group.add(plate);
+    (s === 0 ? track.finishGate : track.group).add(plate);
   }
   const box = new THREE.BoxGeometry();
   instances(track, box, frame, posts, true);
-  const bar = instances(track, box, new THREE.MeshBasicMaterial(), panels, false);
-  for (let i = 0; i < bar.count; i++) {
-    const finish = i >= 48;
-    bar.setColorAt(i, col.setHex(finish ? (i % 2 ? 0x252423 : 0xfff5cf) : (i % 4 ? 0x24484d : 0x8de9d9)));
-  }
+  const panelMaterial = new THREE.MeshBasicMaterial();
+  const bar = instances(track, box, panelMaterial, panels, false);
+  for (let i = 0; i < bar.count; i++)
+    bar.setColorAt(i, col.setHex(i % 4 ? 0x24484d : 0x8de9d9));
+  track.finishGate.add(instances(track, box, frame, finishPosts, true));
+  const finishBar = instances(track, box, panelMaterial, finishPanels, false);
+  track.finishGate.add(finishBar);
+  for (let i = 0; i < finishBar.count; i++)
+    finishBar.setColorAt(i, col.setHex(i % 2 ? 0x252423 : 0xfff5cf));
   const base = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0xb58761, roughness: 1 }));
   base.rotation.x = -Math.PI / 2;
   base.position.y = -40;

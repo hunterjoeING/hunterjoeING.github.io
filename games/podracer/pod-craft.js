@@ -9,6 +9,9 @@ import { CableHarness, tailFairing, plasmaSkin, batchRigidParts } from './pod-de
 const BOLT_SEGMENTS = 22;
 
 
+import { PodWear, bendPlate, hingedPlate, dentedShell, ignitionAt } from './pod-wear.js?v=0.2.0';
+import { DAMAGE, turbineDamage } from './pod-damage.js?v=0.2.0';
+
 export class PodracerModel {
   constructor() {
     const tex = getPodTextures();
@@ -66,6 +69,12 @@ export class PodracerModel {
     this.flameOuterMat = plasmaSkin(false);
     this.flameCoreMat = plasmaSkin(true);
 
+    this.loosePlateMat = this.accentMat.clone();
+    this.loosePlateMat.side = THREE.DoubleSide;
+    this.nozzleMats = [this.nozzleGlowMat, this.nozzleGlowMat.clone()];
+    this.wear = new PodWear([this.hullMat, this.accentMat, this.darkMetalMat, this.cobaltTrimMat, this.loosePlateMat]);
+    this.dentedShells = [];
+    this.bentPanels = [];
     this.spinners = [];
     this.flameCones = [];
     this.flameCores = [];
@@ -92,10 +101,10 @@ export class PodracerModel {
     // Main cylindrical nacelle aligned along Z
     const bodyGeo = new THREE.CylinderGeometry(0.42, 0.38, 2.3, 18);
     bodyGeo.rotateX(Math.PI / 2);
+    dentedShell(bodyGeo, side);
     const body = new THREE.Mesh(bodyGeo, this.hullMat);
     body.castShadow = true;
     body.receiveShadow = true;
-    turb.add(body);
 
     // Forward tapered intake cowl (-Z)
     const cowlGeo = new THREE.CylinderGeometry(0.46, 0.43, 0.56, 18, 1, true);
@@ -152,13 +161,12 @@ export class PodracerModel {
     // Curved ceramic armour panels leave the exposed heat exchanger visible.
     const panelGeo = new THREE.CylinderGeometry(.49, .47, 1.22, 16, 1, true, .12, 2.45);
     panelGeo.rotateX(Math.PI / 2);
-    for (const angle of [0.18, 3.35]) {
-      const panel = new THREE.Mesh(panelGeo, this.accentMat);
-      panel.rotation.z = angle;
-      panel.position.z = -.13;
-      panel.castShadow = true;
-      turb.add(panel);
-    }
+    const lowerPanel = new THREE.Mesh(panelGeo, this.accentMat);
+    lowerPanel.rotation.z = side > 0 ? 3.35 : 3.75;
+    lowerPanel.position.z = -.13;
+    lowerPanel.castShadow = true;
+    turb.add(lowerPanel);
+    const loosePanel = hingedPlate(this.loosePlateMat, side);
 
     // Longitudinal radiator ribs on top & outer flank
     const ribGeo = new THREE.BoxGeometry(0.06, 0.11, 1.35);
@@ -190,7 +198,8 @@ export class PodracerModel {
     turb.add(prong);
 
     const tipGeo = new THREE.SphereGeometry(0.068, 10, 10);
-    const tip = new THREE.Mesh(tipGeo, this.nozzleGlowMat);
+    const glow = this.nozzleMats[side > 0 ? 1 : 0];
+    const tip = new THREE.Mesh(tipGeo, glow);
     tip.position.set(-side * 0.46, 0, -1.88);
     turb.add(tip);
 
@@ -202,7 +211,7 @@ export class PodracerModel {
     turb.add(nozzle);
 
     const glowDiscGeo = new THREE.CircleGeometry(0.28, 16);
-    const glowDisc = new THREE.Mesh(glowDiscGeo, this.nozzleGlowMat);
+    const glowDisc = new THREE.Mesh(glowDiscGeo, glow);
     glowDisc.position.z = 1.475;
     turb.add(glowDisc);
 
@@ -210,7 +219,7 @@ export class PodracerModel {
     const flameGeo = new THREE.ConeGeometry(0.30, 1.85, 14, 1, true);
     flameGeo.translate(0, 0.925, 0);
     flameGeo.rotateX(Math.PI / 2); // Base at z=0, tip extends toward +Z
-    const flameOuter = new THREE.Mesh(flameGeo, this.flameOuterMat);
+    const flameOuter = new THREE.Mesh(flameGeo, side < 0 ? this.flameOuterMat : this.flameOuterMat.clone());
     flameOuter.position.z = 1.46;
     turb.add(flameOuter);
     this.flameCones.push(flameOuter);
@@ -218,7 +227,7 @@ export class PodracerModel {
     const coreGeo = new THREE.ConeGeometry(0.16, 1.15, 12);
     coreGeo.translate(0, 0.575, 0);
     coreGeo.rotateX(Math.PI / 2);
-    const flameCore = new THREE.Mesh(coreGeo, this.flameCoreMat);
+    const flameCore = new THREE.Mesh(coreGeo, side < 0 ? this.flameCoreMat : this.flameCoreMat.clone());
     flameCore.position.z = 1.46;
     turb.add(flameCore);
     this.flameCores.push(flameCore);
@@ -230,6 +239,9 @@ export class PodracerModel {
     this.turbineAnchors.push(anchor);
     batchRigidParts(spinner, true);
     batchRigidParts(turb);
+    turb.add(body, loosePanel);
+    this.dentedShells.push(body);
+    this.bentPanels.push(loosePanel);
   }
 
   _buildEnergyBolts() {
@@ -400,28 +412,40 @@ export class PodracerModel {
     const flamePulse = 0.94 + Math.sin(timeSec * 44) * 0.06 + Math.cos(timeSec * 31) * 0.04;
     const flameLen = (0.92 + speedRatio * 0.45 + boostLevel * 0.94) * flamePulse;
     const flameRad = 0.78 + boostLevel * 0.22;
+    const hull = state.hull ?? 0;
+    const critical = hull >= DAMAGE.critical;
     for (let i = 0; i < 2; i++) {
-      this.flameCones[i].scale.set(flameRad, flameRad, flameLen);
-      this.flameCores[i].scale.set(flameRad * 0.92, flameRad * 0.92, flameLen * 0.92);
+      const side = i ? 1 : -1;
+      const damage = turbineDamage(state, side);
+      const sputter = ignitionAt(damage, side, timeSec);
+      const outer = this.flameCones[i], core = this.flameCores[i];
+      outer.scale.set(flameRad, flameRad, flameLen*sputter);
+      core.scale.set(flameRad*.92, flameRad*.92, flameLen*.92*sputter);
+      for (let j = 0; j < 2; j++) {
+        const u = (j ? core : outer).material.uniforms;
+        u.boost.value = boostLevel;
+        u.clock.value = timeSec;
+        u.wear.value = damage;
+        u.ignition.value = sputter;
+      }
+      bendPlate(this.bentPanels[i], damage, side, timeSec);
+      this.dentedShells[i].morphTargetInfluences[0] = damage < DAMAGE.bent ? 0 : Math.min(1, .31 + damage * .82);
+      this.nozzleMats[i].emissiveIntensity = (.80 + boostLevel * .75) * (.055 + .945 * sputter);
     }
 
-    this.nozzleGlowMat.emissiveIntensity = 0.75 + boostLevel * 0.75;
-    this.flameOuterMat.uniforms.boost.value = this.flameCoreMat.uniforms.boost.value = boostLevel;
-    this.flameOuterMat.uniforms.clock.value = this.flameCoreMat.uniforms.clock.value = timeSec;
-
-    // Crackling energy bolts (~36 Hz)
     this._boltTimer += dt;
-    if (this._boltTimer >= 0.026) {
+    if (this._boltTimer >= (critical ? .019 + .06*Math.abs(Math.sin(timeSec*12.8)) : .026)) {
       this._boltTimer = 0;
-      this._regenerateBolts(boostLevel);
+      this._regenerateBolts(boostLevel + (critical ? .5*Math.abs(Math.cos(timeSec*47)) : 0));
     }
 
     // Update flexible tethers between cockpit & turbines
     this.harness.update(timeSec);
+    this.wear.update(this.root, state);
 
     // Invulnerability blink after collision
     if (invulnTimer > 0) {
-      this.root.visible = Math.floor(invulnTimer * 16) % 2 === 0;
+      this.root.visible = invulnTimer < .38 || Math.floor(invulnTimer * 16) % 2 === 0;
     } else {
       this.root.visible = true;
     }

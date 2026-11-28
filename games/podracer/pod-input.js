@@ -13,7 +13,7 @@ export class Controls {
       this.keys.add(e.code);
       if (e.code === 'KeyR' && game.mode === 'playing') {
         game.start();
-      } else if ((e.code === 'Enter' || e.code === 'Space') && ['menu','gameover'].includes(game.mode) && !e.repeat) {
+      } else if ((e.code === 'Enter' || e.code === 'Space') && ['menu','results'].includes(game.mode) && !e.repeat) {
         game.start();
       }
     });
