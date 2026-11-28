@@ -101,5 +101,5 @@ Debug races keep settings and results in memory and skip Podracer leaderboard su
 
 - 2026-11-27 · `main` · `bcd6deb` · 0.1.1 fixed high-speed collision checks, underglow placement, mute and input focus.
 - 2026-11-27 · `main` · `231d7c3` · 0.1.2 moved Three.js to the local vendor tree and added CSP and referrer protection.
-- 2026-11-28 · `codex/podracer-v0.2.0` · `f6948a1`, rounds 3–5 `ecbb530`, round 6 SHA: (folgt) · 0.2.0 adds the three-lap sector race, result standings, rival collisions and hull wear, checkpoints and ghost, sandstone canyon, marked jump, twin suns with lens ghosts, a round opaque ringed planet at infinity, stronger jet-driven dust, additive exhaust smoke and a reframed finish view.
+- 2026-11-28 · `codex/podracer-v0.2.0` · `f6948a1`, rounds 3–5 `ecbb530`, round 6 `6500995` · 0.2.0 adds the three-lap sector race, result standings, rival collisions and hull wear, checkpoints and ghost, sandstone canyon, marked jump, twin suns with lens ghosts, a round opaque ringed planet at infinity, stronger jet-driven dust, additive exhaust smoke and a reframed finish view.
   Rounds 1–2 used **Codex CLI · gpt-6.2-astra xhigh**. Rounds 3–6 used **Codex CLI · gpt-6.2-sol xhigh**. The public release credits Michi · Sol 6.2.
