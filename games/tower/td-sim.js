@@ -1,13 +1,19 @@
-// Pure simulation engine for Bastion 3D Tower Defense
-// Handles multi-lane routing, closable gate, branching upgrades, boss phases, campaign victory & economy.
+// Pure simulation engine for Bastion 3D Tower Defense v0.3.0
+// Handles multi-lane routing, closable gate, 8 branching upgrades, 3 visible synergies,
+// flying/stealth/armored enemies, 4 active abilities (Overdrive/EMP/Mine/Bastion-Beam),
+// capped wave interest, tactical bonus cards, boss phases, campaign victory & endless mode.
 // Zero DOM or Three.js dependencies.
 
 import {
-  COLS, ROWS, MAX_TOWER_LVL, CAMPAIGN_WAVES, STARTING_GOLD, STARTING_LIVES,
+  COLS, ROWS, MAX_TOWER_LVL, CAMPAIGN_WAVES, STARTING_GOLD, STARTING_LIVES, MAX_LIVES,
   OVERDRIVE_DUR, OVERDRIVE_CD,
-  TOWER_TYPES, getMapConfig, buildMapPaths,
+  EMP_CD, EMP_STUN_DUR, EMP_BOSS_SLOW_DUR, EMP_SHIELD_SHRED, EMP_REVEAL_DUR,
+  MINE_CD, MAX_ACTIVE_MINES, BEAM_CD, CARD_OFFER_WAVES,
+  TOWER_TYPES, SYNERGIES, BONUS_CARDS,
+  getMapConfig, buildMapPaths,
   getUpgradeCost, getNextLevel2Stats, getBranchById, getBranchStatsPreview,
-  getSellValue, getEarlyWaveBonus, buildWaveQueue, getWavePreview
+  getSellValue, getEarlyWaveBonus, buildWaveQueue, getWavePreview,
+  computeWaveInterest, getBonusCardChoices
 } from './td-data.js';
 
 export class TowerSim {
@@ -21,7 +27,7 @@ export class TowerSim {
 
   reset(newMapIdx = this.mapIdx, newMode = this.mode) {
     const parsedIdx = Number.isInteger(newMapIdx) ? newMapIdx : parseInt(newMapIdx, 10);
-    this.mapIdx = Number.isFinite(parsedIdx) ? getMapConfig(parsedIdx).id ? Math.max(0, Math.min(3, parsedIdx)) : 0 : 0;
+    this.mapIdx = Number.isFinite(parsedIdx) ? Math.max(0, Math.min(3, parsedIdx)) : 0;
     this.mode = newMode === 'endless' ? 'endless' : 'campaign';
 
     const mapData = buildMapPaths(this.mapIdx);
@@ -31,7 +37,7 @@ export class TowerSim {
     this.lanes = mapData.lanes;
     this.waypoints = mapData.waypoints;
 
-    // Gate state (active on forked maps with gate config)
+    // Gate state (Map 3: Zwillings-Tor)
     this.gateClosed = false;
     this.gateWavesLeft = 0;
     this._laneSpawnCounter = 0;
@@ -45,8 +51,26 @@ export class TowerSim {
     this.autoWave = false;
     this.autoWaveTimer = 0;
     this.earlyWaveLockTimer = 0;
+
+    // 4 Active Abilities
     this.overdriveTimer = 0;
     this.overdriveCooldown = 0;
+    this.empCooldown = 0;
+    this.mineCooldown = 0;
+    this.beamCooldown = 0;
+
+    // Economy: Interest & Bonus Cards
+    this.activePerks = [];
+    this.offeredCardWaves = new Set();
+    this.pendingCardOffer = null;
+    this.totalInterestEarned = 0;
+    this.lastInterestEarned = 0;
+
+    // Visible Synergies state
+    this.comboStats = { shatter: 0, lock: 0, thermal: 0 };
+    this.lastCombo = null; // { id, name, icons, bonusPct, count, timer }
+    this._comboTextCd = 0;
+
     this.shakeTime = 0;
     this.shakeMag = 0;
     this.shakeDirX = 0;
@@ -62,9 +86,11 @@ export class TowerSim {
     this.campaignCleared = false;
     this.nextTowerId = 1;
     this.nextEnemyId = 1;
+    this.nextMineId = 1;
 
     this.towers = [];
     this.enemies = [];
+    this.mines = [];
     this.projectiles = [];
     this.beams = [];
     this.lightningArcs = [];
@@ -74,7 +100,7 @@ export class TowerSim {
     this.craters = [];
     this.burnZones = [];
     this.muzzleFlashes = [];
-    this.overdriveWaves = [];
+    this.overdriveWaves = []; // also holds EMP arena waves via .color
     this.floatTexts = [];
   }
 
@@ -82,6 +108,14 @@ export class TowerSim {
     if (this.hooks && typeof this.hooks[name] === 'function') {
       this.hooks[name](payload);
     }
+  }
+
+  hasPerk(id) {
+    return this.activePerks.includes(id);
+  }
+
+  getProjectedInterest() {
+    return computeWaveInterest(this.gold, this.activePerks);
   }
 
   isWaveOngoing() {
@@ -110,6 +144,11 @@ export class TowerSim {
     return this.lanes[laneIdx] || this.lanes[0];
   }
 
+  getBastionPos() {
+    const wps = this.lanes[0].waypoints;
+    return wps[wps.length - 1];
+  }
+
   getEnemyPathProgress(en) {
     const lane = this.getLane(en.lane || 0);
     const wps = lane.waypoints;
@@ -117,8 +156,54 @@ export class TowerSim {
     const targetWp = wps[wpIdx];
     if (!targetWp) return en.progress || 0;
     const distFromStart = (lane.cumDist[wpIdx] || 0) - Math.hypot(targetWp.x - en.x, targetWp.y - en.y);
-    // Normalize by lane length so targeting "first" compares closeness to Bastion fairly across forked lanes
     return distFromStart / Math.max(1, lane.totalLen);
+  }
+
+  // --- Targeting rules for Flying & Stealth ---
+  canTowerTarget(tw, en) {
+    if (!tw || !en || en.hp <= 0) return false;
+    if (en.flying && tw.def.canTargetAir === false) return false;
+    if (en.stealth && en.revealedTimer <= 0) {
+      // Frost-Prisma and upgraded Puls (L2+) detect stealth; others require it to be revealed first
+      if (tw.def.id === 'frost') return true;
+      if (tw.def.id === 'pulse' && tw.lvl >= 2) return true;
+      return false;
+    }
+    return true;
+  }
+
+  revealEnemy(en, dur = 4.5, showCallout = true) {
+    if (!en || !en.stealth) return;
+    const wasHidden = en.revealedTimer <= 0;
+    en.revealedTimer = Math.max(en.revealedTimer, dur);
+    if (wasHidden && showCallout) {
+      this.addSparkBurst(en.x, en.y, '#67e8f9', 6, 2.2);
+      this.addFloatText(en.x, en.y - 0.3, '👁️ ENTDECKT!', '#67e8f9', 0.88);
+    }
+  }
+
+  // --- Synergy registration ---
+  _triggerSynergy(synId, en) {
+    const def = SYNERGIES[synId];
+    if (!def) return 0;
+    const amp = this.hasPerk('synergy_amp') ? 0.20 : 0;
+    const bonus = def.bonus + amp;
+    this.comboStats[synId] = (this.comboStats[synId] || 0) + 1;
+    this.lastCombo = {
+      id: synId,
+      name: def.name,
+      icons: def.icons,
+      bonusPct: Math.round(bonus * 100),
+      count: this.comboStats[synId],
+      timer: 4.5
+    };
+    if (this._comboTextCd <= 0 && en) {
+      this._comboTextCd = 0.55;
+      this.addFloatText(en.x, en.y - 0.42, `${def.icons} ${def.name.toUpperCase()} +${Math.round(bonus * 100)}%`, def.color, 0.92);
+      this.emit('sound', { type: 'synergy' });
+    }
+    this.emit('synergy', { id: synId, bonus, enemy: en });
+    return bonus;
   }
 
   triggerShake(mag = 4, dur = 0.16, dirX = 0, dirY = 0) {
@@ -231,7 +316,6 @@ export class TowerSim {
     this.gateClosed = true;
     this.gateWavesLeft = g.durationWaves;
 
-    // Reroute enemies approaching the junction onto the fallback South Canyon lane
     for (const en of this.enemies) {
       if (en.lane === g.blockedLane && en.wp <= g.forkWpIndex) {
         en.lane = g.fallbackLane;
@@ -291,6 +375,7 @@ export class TowerSim {
       return { ok: false, reason: 'no_gold' };
     }
     this.gold -= def.cost;
+    const rangeMult = this.hasPerk('optics') ? 1.10 : 1.0;
     const tw = {
       id: this.nextTowerId++,
       col, row,
@@ -301,7 +386,7 @@ export class TowerSim {
       branchDef: null,
       spent: def.cost,
       dmg: def.dmg,
-      range: def.range,
+      range: def.range * rangeMult,
       rate: def.rate,
       slow: def.slow || 0,
       targetMode: 'first',
@@ -320,9 +405,7 @@ export class TowerSim {
 
   upgradeTower(tw, branchId = null) {
     if (!tw || !this.towers.includes(tw)) return { ok: false, reason: 'missing' };
-    if (tw.lvl >= MAX_TOWER_LVL) {
-      return { ok: false, reason: 'maxed' };
-    }
+    if (tw.lvl >= MAX_TOWER_LVL) return { ok: false, reason: 'maxed' };
 
     const cost = getUpgradeCost(tw);
     if (cost === null || this.gold < cost) {
@@ -344,15 +427,14 @@ export class TowerSim {
       this.particles.push({ x: tw.x, y: tw.y, maxR: 0.72, life: 0.24, color: '#4ade80', ring: true });
       this.addSparkBurst(tw.x, tw.y, '#fbbf24', 8, 2.5);
       this.emit('sound', { type: 'upgrade' });
-      this.emit('feedback', { text: `⬆ Stufe 2/3 erreicht – Pfadwahl auf Stufe 3 freigeschaltet!`, color: '#4ade80' });
+      const extraHint = tw.def.id === 'pulse' ? ' (deckt jetzt Tarnung auf!)' : '';
+      this.emit('feedback', { text: `⬆ Stufe 2/3 erreicht${extraHint} – Pfadwahl auf Stufe 3 frei!`, color: '#4ade80' });
       return { ok: true, tower: tw, cost };
     }
 
-    // Level 2 -> Level 3: Requires branch specialization!
     const branch = getBranchById(tw.def.id, branchId);
-    if (!branch) {
-      return { ok: false, reason: 'branch_required' };
-    }
+    if (!branch) return { ok: false, reason: 'branch_required' };
+
     const nxt = getBranchStatsPreview(tw, branch);
     this.gold -= cost;
     tw.spent += cost;
@@ -382,23 +464,58 @@ export class TowerSim {
     return { ok: true, refund };
   }
 
-  // --- Overdrive ---
+  // --- Bonus Cards (between waves 4, 8, 12, 16) ---
+  pickBonusCard(cardId) {
+    if (!this.pendingCardOffer) return { ok: false, reason: 'no_offer' };
+    const card = this.pendingCardOffer.cards.find(c => c.id === cardId);
+    if (!card) return { ok: false, reason: 'invalid_card' };
+
+    this.activePerks.push(card.id);
+    this.pendingCardOffer = null;
+
+    if (card.id === 'optics') {
+      for (const tw of this.towers) tw.range *= 1.10;
+    } else if (card.id === 'vault') {
+      this.gold += 35;
+    } else if (card.id === 'ordnance') {
+      this.gold += 30;
+      this.empCooldown *= 0.5;
+      this.mineCooldown *= 0.5;
+    } else if (card.id === 'capacitor') {
+      this.overdriveCooldown *= 0.5;
+      this.beamCooldown *= 0.5;
+    } else if (card.id === 'fortify') {
+      this.lives = Math.min(MAX_LIVES, this.lives + 5);
+    }
+
+    this.emit('sound', { type: 'cardPick' });
+    this.emit('feedback', { text: `🃏 Taktik-Karte aktiv: ${card.icon} ${card.name} (${card.short})!`, color: '#4ade80' });
+    this.emit('cardPicked', { card });
+    return { ok: true, card };
+  }
+
+  skipBonusCard() {
+    if (!this.pendingCardOffer) return false;
+    this.pendingCardOffer = null;
+    return true;
+  }
+
+  // --- 4 Active Abilities ---
   triggerOverdrive() {
     if (this.gameOver || this.victory || this.overdriveTimer > 0 || this.overdriveCooldown > 0) {
       return false;
     }
+    const cdMult = this.hasPerk('capacitor') ? 0.75 : 1.0;
     this.overdriveTimer = OVERDRIVE_DUR;
-    this.overdriveCooldown = OVERDRIVE_CD;
+    this.overdriveCooldown = OVERDRIVE_CD * cdMult;
     this.triggerShake(3.8, 0.22, 0, -1);
     this.emit('sound', { type: 'overdrive' });
 
-    const bastion = this.lanes[0].waypoints[this.lanes[0].waypoints.length - 1];
+    const bastion = this.getBastionPos();
     this.overdriveWaves.push({
-      x: bastion.x,
-      y: bastion.y,
-      maxR: 15.5,
-      life: 0.95,
-      maxLife: 0.95
+      x: bastion.x, y: bastion.y,
+      maxR: 15.5, life: 0.95, maxLife: 0.95,
+      color: '#fde047'
     });
 
     for (const tw of this.towers) {
@@ -406,11 +523,170 @@ export class TowerSim {
       this.addSparkBurst(tw.x, tw.y, '#fde047', 8, 2.8);
     }
     if (this.towers.length > 0) {
-      this.addFloatText(this.towers[0].x, Math.max(0.8, this.towers[0].y - 0.5), '⚡ OVERDRIVE-SCHUB!', '#fde047', 1.25);
+      this.addFloatText(this.towers[0].x, Math.max(0.8, this.towers[0].y - 0.5), '⚡ OVERDRIVE!', '#fde047', 1.25);
     } else {
       this.emit('feedback', { text: '⚡ Overdrive aktiv (+65% Feuerrate & +20% Schaden)!', color: '#fde047' });
     }
     return true;
+  }
+
+  triggerEmp() {
+    if (this.gameOver || this.victory || this.empCooldown > 0) return { ok: false, reason: 'cooldown' };
+    const cdMult = this.hasPerk('ordnance') ? 0.75 : 1.0;
+    this.empCooldown = EMP_CD * cdMult;
+
+    const bastion = this.getBastionPos();
+    this.overdriveWaves.push({
+      x: bastion.x, y: bastion.y,
+      maxR: 16.0, life: 0.85, maxLife: 0.85,
+      color: '#22d3ee'
+    });
+    this.triggerShake(3.2, 0.20, -1, 0);
+    this.emit('sound', { type: 'emp' });
+
+    let affected = 0;
+    let revealed = 0;
+    for (const en of this.enemies) {
+      if (en.hp <= 0) continue;
+      affected++;
+      if (en.stealth && en.revealedTimer <= 0) revealed++;
+      if (en.stealth) this.revealEnemy(en, EMP_REVEAL_DUR, false);
+
+      if (en.shield > 0) {
+        const shred = en.shield * EMP_SHIELD_SHRED;
+        en.shield = Math.max(0, en.shield - shred);
+        this.addSparkBurst(en.x, en.y, '#22d3ee', 5, 2.5);
+      }
+      if (en.kind === 'boss') {
+        en.slowTimer = Math.max(en.slowTimer, EMP_BOSS_SLOW_DUR);
+        en.slowFactor = Math.min(en.slowFactor || 1, 0.55);
+      } else {
+        en.stunTimer = Math.max(en.stunTimer || 0, EMP_STUN_DUR);
+      }
+    }
+
+    this.addFloatText(bastion.x - 1.2, Math.max(1.0, bastion.y - 0.4), `🌀 EMP-STOSS!`, '#22d3ee', 1.2);
+    this.emit('feedback', {
+      text: revealed > 0
+        ? `🌀 EMP-Stoß: ${affected} Gegner gelähmt, Schilde geschwächt & ${revealed} Phantome enttarnt!`
+        : `🌀 EMP-Stoß: ${affected} Gegner kurzzeitig gelähmt & Schilde geschwächt!`,
+      color: '#22d3ee'
+    });
+    return { ok: true, affected, revealed };
+  }
+
+  canPlaceMineAt(col, row) {
+    if (this.gameOver || this.victory) return false;
+    if (this.mineCooldown > 0) return false;
+    if (this.mines.length >= MAX_ACTIVE_MINES) return false;
+    if (!this.pathCells.has(`${col},${row}`)) return false;
+    if (this.mines.some(m => m.col === col && m.row === row)) return false;
+    return true;
+  }
+
+  placeMine(col, row) {
+    if (this.mineCooldown > 0) return { ok: false, reason: 'cooldown' };
+    if (this.mines.length >= MAX_ACTIVE_MINES) {
+      this.emit('feedback', { text: `Maximal ${MAX_ACTIVE_MINES} Plasma-Minen gleichzeitig aktiv!`, color: '#fb923c' });
+      this.emit('sound', { type: 'bad' });
+      return { ok: false, reason: 'max_mines' };
+    }
+    if (!this.canPlaceMineAt(col, row)) {
+      this.emit('feedback', { text: 'Plasma-Minen müssen auf ein freies Pfadfeld gesetzt werden!', color: '#fb923c' });
+      this.emit('sound', { type: 'bad' });
+      return { ok: false, reason: 'invalid_tile' };
+    }
+    const cdMult = this.hasPerk('ordnance') ? 0.75 : 1.0;
+    this.mineCooldown = MINE_CD * cdMult;
+    const mine = {
+      id: this.nextMineId++,
+      col, row,
+      x: col + 0.5,
+      y: row + 0.5,
+      radius: 1.75,
+      triggerRadius: 0.72,
+      dmg: 140 + Math.max(1, this.wave) * 28
+    };
+    this.mines.push(mine);
+    this.particles.push({ x: mine.x, y: mine.y, maxR: 0.75, life: 0.26, color: '#fb923c', ring: true });
+    this.addFloatText(mine.x, mine.y - 0.3, '💣 MINE SCHARF', '#fb923c', 0.92);
+    this.emit('sound', { type: 'minePlant' });
+    this.emit('feedback', { text: '💣 Plasma-Mine auf dem Pfad platziert!', color: '#fb923c' });
+    return { ok: true, mine };
+  }
+
+  _detonateMine(mine) {
+    let hitCount = 0;
+    for (const en of this.enemies) {
+      if (en.hp <= 0 || en.flying) continue;
+      if (Math.hypot(en.x - mine.x, en.y - mine.y) <= mine.radius) {
+        this.applyDamageToEnemy(en, mine.dmg, 'ability', null, { ignoreArmor: true });
+        hitCount++;
+      }
+    }
+    this.particles.push({ x: mine.x, y: mine.y, maxR: mine.radius, life: 0.34, color: '#f97316', ring: true });
+    this.addSparkBurst(mine.x, mine.y, '#fbbf24', 18, 4.0);
+    this.addDebrisBurst(mine.x, mine.y, '#fb923c', 10, 1.15);
+    this.addCrater(mine.x, mine.y, 1.15, false);
+    this.addFloatText(mine.x, mine.y - 0.35, `💥 MINEN-TREFFER!`, '#fde047', 1.1);
+    this.triggerShake(4.2, 0.20, 0, -1);
+    this.emit('sound', { type: 'mineBlast' });
+    return hitCount;
+  }
+
+  triggerBastionBeam() {
+    if (this.gameOver || this.victory || this.beamCooldown > 0) return { ok: false, reason: 'cooldown' };
+    // Pick highest-priority target (Boss > Armored > closest to Bastion)
+    let target = null;
+    let bestScore = -Infinity;
+    for (const en of this.enemies) {
+      if (en.hp <= 0) continue;
+      const prog = this.getEnemyPathProgress(en);
+      const prio = (en.kind === 'boss' ? 100 : (en.kind === 'armored' ? 40 : 0)) + prog * 10;
+      if (prio > bestScore) {
+        bestScore = prio;
+        target = en;
+      }
+    }
+    if (!target) {
+      this.emit('feedback', { text: '☀️ Bastion-Strahl braucht mindestens ein Ziel auf dem Feld!', color: '#fb923c' });
+      this.emit('sound', { type: 'bad' });
+      return { ok: false, reason: 'no_target' };
+    }
+
+    const cdMult = this.hasPerk('capacitor') ? 0.75 : 1.0;
+    this.beamCooldown = BEAM_CD * cdMult;
+    const bastion = this.getBastionPos();
+    const dmg = 220 + Math.max(1, this.wave) * 42;
+    const blastR = 1.45;
+    let hitCount = 0;
+
+    for (const en of this.enemies) {
+      if (en.hp <= 0) continue;
+      if (Math.hypot(en.x - target.x, en.y - target.y) <= blastR) {
+        if (en.stealth) this.revealEnemy(en, 4.0, false);
+        this.applyDamageToEnemy(en, dmg, 'ability', null, { ignoreArmor: true });
+        hitCount++;
+      }
+    }
+
+    this.beams.push({
+      x0: bastion.x, y0: bastion.y,
+      x1: target.x, y1: target.y,
+      life: 0.34, maxLife: 0.34,
+      color: '#fde047',
+      wide: true,
+      fromBastion: true
+    });
+    this.particles.push({ x: target.x, y: target.y, maxR: blastR, life: 0.34, color: '#fde047', ring: true });
+    this.addSparkBurst(target.x, target.y, '#fde047', 20, 4.2);
+    this.addDebrisBurst(target.x, target.y, '#fbbf24', 8, 1.1);
+    this.addCrater(target.x, target.y, 1.10, false);
+    this.addFloatText(target.x, target.y - 0.4, '☀️ BASTION-STRAHL!', '#fde047', 1.25);
+    this.triggerShake(4.8, 0.24, target.x - bastion.x, target.y - bastion.y);
+    this.emit('sound', { type: 'bastionBeam' });
+    this.emit('feedback', { text: `☀️ Bastion-Strahl feuert (${hitCount} Ziele, bricht Rüstung)!`, color: '#fde047' });
+    return { ok: true, target, hitCount, dmg };
   }
 
   // --- Waves ---
@@ -419,6 +695,9 @@ export class TowerSim {
     if (this.mode === 'campaign' && this.wave >= CAMPAIGN_WAVES) return false;
     const isOngoing = this.isWaveOngoing();
     if (isOngoing && this.earlyWaveLockTimer > 0) return false;
+
+    // Starting next wave dismisses any unpicked card offer cleanly
+    if (this.pendingCardOffer) this.pendingCardOffer = null;
 
     if (isOngoing) {
       const bonus = getEarlyWaveBonus(this.wave);
@@ -451,9 +730,21 @@ export class TowerSim {
       sub = bp ? bp.sub : 'Boss im Anmarsch!';
       bColor = this.wave === 20 ? '#fbbf24' : '#fb7185';
       this.triggerShake(this.wave === 20 ? 4.8 : 3.4, 0.22, -1, 0);
+    } else if (this.wave === 9) {
+      headline = '🦾 Welle 9 · Titan-Panzer!';
+      sub = '68 % Rüstung – Railgun, Schildbrecher & Bastion-Strahl knacken sie!';
+      bColor = '#f59e0b';
+    } else if (this.wave === 8) {
+      headline = '👻 Welle 8 · Phantom-Späher!';
+      sub = 'Getarnt! Frost-Prisma, Puls Stufe 2/3 oder EMP decken sie auf!';
+      bColor = '#a78bfa';
+    } else if (this.wave === 7) {
+      headline = '✈️ Welle 7 · Luft-Drohnen!';
+      sub = 'Fliegen über Mörser hinweg – Puls (+25 % Anti-Air) & Railgun kontern!';
+      bColor = '#38bdf8';
     } else if (this.wave === 6) {
       headline = '🛡️ Welle 6 · Aegis-Kreuzer!';
-      sub = 'Energieschilde brechen Railguns – Puls (Schildbrecher) & Mörser kontern!';
+      sub = 'Energieschilde brechen Railguns – Puls (Schildbrecher), Mörser & EMP kontern!';
       bColor = '#22d3ee';
     } else if (this.wave === 4) {
       headline = '🔥 Welle 4 · Thermo-Sprinter!';
@@ -461,7 +752,7 @@ export class TowerSim {
       bColor = '#fb923c';
     } else if (this.wave === 3) {
       headline = '⚡ Welle 3 · Drohnen-Schwarm!';
-      sub = 'Schnelle Gruppen – Plasma-Mörser & Kettenblitz glänzen!';
+      sub = 'Frost + Mörser löst Kältebruch (+45 %) gegen Schwärme aus!';
       bColor = '#a3e635';
     } else if (this.wave === 2) {
       headline = '🟣 Welle 2 · Abfangjäger!';
@@ -485,9 +776,7 @@ export class TowerSim {
   chooseSpawnLane() {
     if (this.lanes.length <= 1) return 0;
     const g = this.mapConfig.gate;
-    if (g && this.gateClosed) {
-      return g.fallbackLane;
-    }
+    if (g && this.gateClosed) return g.fallbackLane;
     const lane = this._laneSpawnCounter % this.lanes.length;
     this._laneSpawnCounter++;
     return lane;
@@ -515,18 +804,26 @@ export class TowerSim {
       kind: tpl.kind,
       slowResist: tpl.slowResist || 0,
       frostImmune: !!tpl.frostImmune,
+      flying: !!tpl.flying,
+      stealth: !!tpl.stealth,
+      revealedTimer: 0,
+      armor: tpl.armor || 0,
       noSplit: !!tpl.noSplit,
       slowTimer: 0,
       slowFactor: 1,
       rootTimer: 0,
+      stunTimer: 0,
       chillAccum: 0,
       thawTimer: 0,
       rendTimer: 0,
       rendMult: 1,
+      markTimer: 0,
+      burnTimer: 0,
       cryoDotTimer: 0,
       cryoDotDps: 0,
       cryoDotTower: null,
       immunTextCd: 0,
+      armorTextCd: 0,
       progress: customPos ? customPos.progress : 0,
       _countedKill: false,
       bossProfile: bp,
@@ -562,7 +859,6 @@ export class TowerSim {
       const isFinalPhase = en.phase === thresholds.length + 1 && thresholds.length >= 2;
 
       if (en.phase === 2) {
-        // Phase 2: Aegis Shield Surge + Escort Adds!
         const shieldBoost = en.maxHp * (en.bossProfile.role === 'endboss' || en.bossProfile.role === 'midboss' ? 0.34 : 0.22);
         en.shield = Math.max(en.shield, shieldBoost);
         en.maxShield = Math.max(en.maxShield, en.shield);
@@ -574,12 +870,10 @@ export class TowerSim {
         this.triggerShake(4.2, 0.22, 0, 1);
         this.emit('sound', { type: 'bossPhase' });
 
-        // Spawn escort squad safely along the boss's lane
         const escortKind = en.bossProfile.role === 'miniboss' && this.wave >= 15 ? 'splitter' : 'fast';
         const escortCount = en.bossProfile.role === 'endboss' ? 4 : (en.bossProfile.role === 'midboss' ? 4 : 2);
         this._spawnEscortsNear(en, escortKind, escortCount);
       } else if (isFinalPhase) {
-        // Phase 3 (Endboss / Endless): Crimson Enrage + Bastion Pressure!
         en.enraged = true;
         en.speed = en.baseSpeed * 1.30;
         en.slowResist = Math.min(0.88, (en.slowResist || 0.7) + 0.10);
@@ -640,6 +934,46 @@ export class TowerSim {
     const branchBeh = sourceTower?.branchDef?.behavior || null;
 
     let dmg = rawDmg * (this.overdriveTimer > 0 ? 1.2 : 1.0);
+
+    // Fortify bonus card: +12% vs Bosses & Armored
+    if (this.hasPerk('fortify') && (en.kind === 'boss' || en.kind === 'armored')) {
+      dmg *= 1.12;
+    }
+
+    // Pulse Anti-Air bonus (+25% vs flying)
+    if (sourceType === 'pulse' && en.flying) {
+      dmg *= 1.25;
+    }
+
+    // --- VISIBLE SYNERGIES ---
+    // 1. Kältebruch: Frost (slowed/rooted) + Mortar -> +45% (+20% with amp)
+    if (sourceType === 'mortar' && (en.slowTimer > 0 || en.rootTimer > 0) && !opts.isBurnTick) {
+      const synBonus = this._triggerSynergy('shatter', en);
+      dmg *= (1 + synBonus);
+      this.addSparkBurst(en.x, en.y, '#67e8f9', 5, 2.6);
+    }
+    // 2. Ziel-Lock: Pulse marks target -> Railgun consumes mark for +40% (+20% with amp)
+    if (sourceType === 'rail' && en.markTimer > 0) {
+      const synBonus = this._triggerSynergy('lock', en);
+      dmg *= (1 + synBonus);
+      en.markTimer = 0;
+      this.addSparkBurst(en.x, en.y, '#fde047', 7, 3.0);
+    }
+    // 3. Hitzeschock: Burning target (from Mortar Napalm) + Pulse -> +30% (+20% with amp)
+    if (sourceType === 'pulse' && en.burnTimer > 0) {
+      const synBonus = this._triggerSynergy('thermal', en);
+      dmg *= (1 + synBonus);
+    }
+
+    // Apply Pulse Sensor-Mark for Railgun Ziel-Lock & Shieldbreaker armor-rend
+    if (sourceType === 'pulse') {
+      en.markTimer = Math.max(en.markTimer, 3.6);
+      if (branch === 'breaker' && branchBeh) {
+        en.rendTimer = Math.max(en.rendTimer, branchBeh.rendDur);
+        en.rendMult = 1 + branchBeh.rendBonus;
+      }
+    }
+
     if (en.rendTimer > 0) {
       dmg *= (en.rendMult || 1.25);
     }
@@ -647,15 +981,27 @@ export class TowerSim {
       dmg *= opts.critMult;
     }
 
-    // Pulse Shieldbreaker applies armor-rend vulnerability on hit
-    if (sourceType === 'pulse' && branch === 'breaker' && branchBeh) {
-      en.rendTimer = Math.max(en.rendTimer, branchBeh.rendDur);
-      en.rendMult = 1 + branchBeh.rendBonus;
+    // --- HEAVY ARMOR REDUCTION (Titan-Panzer) ---
+    if (en.armor > 0 && en.shield <= 0 && !opts.ignoreArmor) {
+      let effArmor = en.armor;
+      if (en.rendTimer > 0) effArmor = Math.min(effArmor, 0.20); // Shieldbreaker cracks armor!
+      if (sourceType === 'rail') {
+        effArmor = 0; // Railgun pierces 100% of armor!
+      } else if (sourceType === 'mortar') {
+        effArmor *= 0.45; // Mortar ignores 55% of armor
+      } else if (sourceType === 'pulse' && branch === 'breaker') {
+        effArmor *= 0.40; // Shieldbreaker ignores 60% of armor
+      }
+      if (effArmor > 0.35 && en.armorTextCd <= 0) {
+        en.armorTextCd = 1.6;
+        this.addFloatText(en.x, en.y - 0.32, '🦾 PANZER!', '#cbd5e1', 0.82);
+        this.addSparkBurst(en.x, en.y, '#e2e8f0', 3, 1.8);
+      }
+      dmg *= (1 - effArmor);
     }
 
     let dealt = 0;
     if (en.shield > 0) {
-      // Railgun Precision bypasses part of shields straight to HP
       if (sourceType === 'rail' && branch === 'precision' && branchBeh?.shieldBypass) {
         const bypassDmg = dmg * branchBeh.shieldBypass;
         en.hp -= bypassDmg;
@@ -690,7 +1036,7 @@ export class TowerSim {
         }
       }
     } else {
-      if (sourceType === 'rail' && (en.kind === 'tank' || en.kind === 'boss')) {
+      if (sourceType === 'rail' && (en.kind === 'tank' || en.kind === 'boss' || en.kind === 'armored')) {
         dmg *= 1.20;
       }
       en.hp -= dmg;
@@ -757,6 +1103,7 @@ export class TowerSim {
       let bestDist = beh.chainRange;
       for (const cand of this.enemies) {
         if (cand.hp <= 0 || visited.has(cand)) continue;
+        if (!this.canTowerTarget(sourceTower, cand)) continue;
         const d = Math.hypot(cand.x - prev.x, cand.y - prev.y);
         if (d <= bestDist) {
           bestDist = d;
@@ -799,7 +1146,7 @@ export class TowerSim {
 
       const hits = [];
       for (const en of this.enemies) {
-        if (en.hp <= 0) continue;
+        if (!this.canTowerTarget(tw, en)) continue;
         const rx = en.x - tw.x;
         const ry = en.y - tw.y;
         const along = rx * ux + ry * uy;
@@ -820,7 +1167,6 @@ export class TowerSim {
         endX = h.en.x;
         endY = h.en.y;
       });
-      // Extend beam slightly past last hit for visual punch
       endX = tw.x + ux * Math.min(rayLen, Math.hypot(endX - tw.x, endY - tw.y) + 0.45);
       endY = tw.y + uy * Math.min(rayLen, Math.hypot(endX - tw.x, endY - tw.y) + 0.45);
       this.beams.push({ x0: tw.x, y0: tw.y, x1: endX, y1: endY, life: 0.20, maxLife: 0.20, color: isOver ? '#fde047' : '#e879f9', wide: true });
@@ -834,7 +1180,7 @@ export class TowerSim {
 
     if (branch === 'precision' && beh) {
       let isCrit = false;
-      if (primary.kind === 'boss' || primary.kind === 'tank') {
+      if (primary.kind === 'boss' || primary.kind === 'tank' || primary.kind === 'armored') {
         tw.heavyShotCount = (tw.heavyShotCount || 0) + 1;
         if (tw.heavyShotCount % beh.critEveryHeavy === 0) isCrit = true;
       }
@@ -857,7 +1203,6 @@ export class TowerSim {
       return;
     }
 
-    // Standard Level 1/2 Railgun
     this.applyDamageToEnemy(primary, tw.dmg, 'rail', tw);
     this.beams.push({ x0: tw.x, y0: tw.y, x1: primary.x, y1: primary.y, life: 0.16, maxLife: 0.16, color: isOver ? '#fde047' : '#f472b6', wide: false });
     this.addSparkBurst(primary.x, primary.y, '#f472b6', 5, 2.8);
@@ -875,10 +1220,12 @@ export class TowerSim {
       if (en.hp <= 0) continue;
       if (Math.hypot(en.x - tw.x, en.y - tw.y) > tw.range) continue;
 
+      // Frost-Prisma reveals cloaked Phantoms!
+      if (en.stealth) this.revealEnemy(en, 4.5, true);
+
       if (en.frostImmune) {
         this.applyDamageToEnemy(en, tw.dmg * (branch === 'aura' ? 0.9 : 0.5), 'frost', tw);
         if (branch === 'aura' && beh?.thermoSlow) {
-          // Kryo-Aura overcomes partial Thermo immunity!
           en.slowTimer = Math.max(en.slowTimer, 0.85);
           en.slowFactor = Math.min(en.slowFactor || 1, 1 - beh.thermoSlow);
           en.cryoDotTimer = 1.2;
@@ -926,7 +1273,7 @@ export class TowerSim {
     if (pr.splash > 0) {
       let hitCount = 0;
       for (const en of this.enemies) {
-        if (en.hp <= 0) continue;
+        if (en.hp <= 0 || en.flying) continue; // Mortar blasts ground targets only!
         if (Math.hypot(en.x - pr.tx, en.y - pr.ty) <= pr.splash) {
           this.applyDamageToEnemy(en, pr.dmg, pr.sourceType || 'mortar', pr.sourceTower);
           hitCount++;
@@ -997,6 +1344,14 @@ export class TowerSim {
     let changedStats = false;
 
     if (this.wave > 0) this.elapsedTime += dt;
+    if (this._comboTextCd > 0) this._comboTextCd = Math.max(0, this._comboTextCd - rawDt);
+    if (this.lastCombo) {
+      this.lastCombo.timer -= rawDt;
+      if (this.lastCombo.timer <= 0) {
+        this.lastCombo = null;
+        hudTickDirty = true;
+      }
+    }
 
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - rawDt);
@@ -1026,6 +1381,18 @@ export class TowerSim {
       this.overdriveCooldown = Math.max(0, this.overdriveCooldown - dt);
       hudTickDirty = true;
     }
+    if (this.empCooldown > 0) {
+      this.empCooldown = Math.max(0, this.empCooldown - dt);
+      hudTickDirty = true;
+    }
+    if (this.mineCooldown > 0) {
+      this.mineCooldown = Math.max(0, this.mineCooldown - dt);
+      hudTickDirty = true;
+    }
+    if (this.beamCooldown > 0) {
+      this.beamCooldown = Math.max(0, this.beamCooldown - dt);
+      hudTickDirty = true;
+    }
 
     // Spawn queued enemies
     if (this.waveQueue.length > 0) {
@@ -1037,14 +1404,26 @@ export class TowerSim {
       }
     }
 
-    // Tick Napalm burn zones
+    // Passive stealth reveal by upgraded Pulse towers (L2/L3 radome)
+    for (const tw of this.towers) {
+      if (tw.def.id === 'pulse' && tw.lvl >= 2) {
+        for (const en of this.enemies) {
+          if (en.stealth && en.hp > 0 && Math.hypot(en.x - tw.x, en.y - tw.y) <= tw.range) {
+            this.revealEnemy(en, 2.5, true);
+          }
+        }
+      }
+    }
+
+    // Tick Napalm burn zones (sets burnTimer for Hitzeschock synergy!)
     for (let i = this.burnZones.length - 1; i >= 0; i--) {
       const bz = this.burnZones[i];
       bz.life -= dt;
       for (const en of this.enemies) {
-        if (en.hp <= 0) continue;
+        if (en.hp <= 0 || en.flying) continue;
         if (Math.hypot(en.x - bz.x, en.y - bz.y) <= bz.radius) {
-          this.applyDamageToEnemy(en, bz.dps * dt, 'mortar', bz.sourceTower);
+          en.burnTimer = Math.max(en.burnTimer, 1.4);
+          this.applyDamageToEnemy(en, bz.dps * dt, 'mortar', bz.sourceTower, { isBurnTick: true });
         }
       }
       if (this.rng() < dt * 8) {
@@ -1057,18 +1436,37 @@ export class TowerSim {
       if (bz.life <= 0) this.burnZones.splice(i, 1);
     }
 
+    // Check active Plasma Mines for proximity detonation
+    for (let i = this.mines.length - 1; i >= 0; i--) {
+      const mine = this.mines[i];
+      const triggered = this.enemies.some(
+        en => en.hp > 0 && !en.flying && Math.hypot(en.x - mine.x, en.y - mine.y) <= mine.triggerRadius
+      );
+      if (triggered) {
+        this._detonateMine(mine);
+        this.mines.splice(i, 1);
+        hudTickDirty = true;
+      }
+    }
+
     // Move & update enemies
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const en = this.enemies[i];
       en.immunTextCd = Math.max(0, en.immunTextCd - dt);
+      en.armorTextCd = Math.max(0, en.armorTextCd - dt);
       if (en.rendTimer > 0) en.rendTimer = Math.max(0, en.rendTimer - dt);
+      if (en.markTimer > 0) en.markTimer = Math.max(0, en.markTimer - dt);
+      if (en.burnTimer > 0) en.burnTimer = Math.max(0, en.burnTimer - dt);
+      if (en.revealedTimer > 0) en.revealedTimer = Math.max(0, en.revealedTimer - dt);
 
       if (en.cryoDotTimer > 0) {
         en.cryoDotTimer = Math.max(0, en.cryoDotTimer - dt);
         this.applyDamageToEnemy(en, en.cryoDotDps * dt, 'frost', en.cryoDotTower);
       }
 
-      if (en.rootTimer > 0) {
+      if (en.stunTimer > 0) {
+        en.stunTimer = Math.max(0, en.stunTimer - dt);
+      } else if (en.rootTimer > 0) {
         en.rootTimer = Math.max(0, en.rootTimer - dt);
       } else if (en.thawTimer > 0) {
         en.thawTimer = Math.max(0, en.thawTimer - dt);
@@ -1090,7 +1488,8 @@ export class TowerSim {
         if (en.slowTimer === 0) en.slowFactor = 1;
       }
 
-      const spd = en.rootTimer > 0 ? 0 : en.speed * (en.slowTimer > 0 ? (en.slowFactor || 0.64) : 1);
+      const immobilized = (en.stunTimer > 0) || (en.rootTimer > 0);
+      const spd = immobilized ? 0 : en.speed * (en.slowTimer > 0 ? (en.slowFactor || 0.64) : 1);
       let rem = spd * dt;
       en.progress += rem;
 
@@ -1152,7 +1551,7 @@ export class TowerSim {
       const isFrost = tw.def.id === 'frost';
 
       for (const en of this.enemies) {
-        if (en.hp <= 0) continue;
+        if (!this.canTowerTarget(tw, en)) continue;
         if (Math.hypot(en.x - tw.x, en.y - tw.y) > tw.range) continue;
         const prog = this.getEnemyPathProgress(en);
         if (isFrost && mode === 'first' && en.slowTimer <= 0 && !en.frostImmune && en.thawTimer <= 0) {
@@ -1246,16 +1645,19 @@ export class TowerSim {
         const killColor = isBoss ? '#fbbf24'
           : (en.kind === 'thermo' ? '#fb923c'
           : (en.kind === 'shield' ? '#38bdf8'
-          : (en.kind === 'splitter' ? '#e879f9' : '#4ade80')));
+          : (en.kind === 'flying' ? '#38bdf8'
+          : (en.kind === 'stealth' ? '#a78bfa'
+          : (en.kind === 'armored' ? '#cbd5e1'
+          : (en.kind === 'splitter' ? '#e879f9' : '#4ade80'))))));
         this.particles.push({
           x: en.x, y: en.y,
-          maxR: isBoss ? 1.55 : (en.kind === 'tank' ? 0.72 : 0.48),
+          maxR: isBoss ? 1.55 : (en.kind === 'tank' || en.kind === 'armored' ? 0.78 : 0.48),
           life: isBoss ? 0.36 : 0.24,
           color: killColor,
           ring: true
         });
         this.addSparkBurst(en.x, en.y, isBoss ? '#fb7185' : killColor, isBoss ? 22 : 8, isBoss ? 4.5 : 2.6);
-        this.addDebrisBurst(en.x, en.y, killColor, isBoss ? 16 : (en.kind === 'tank' ? 8 : 4), isBoss ? 1.4 : 0.9);
+        this.addDebrisBurst(en.x, en.y, killColor, isBoss ? 16 : (en.kind === 'tank' || en.kind === 'armored' ? 9 : 4), isBoss ? 1.4 : 0.9);
         if (isBoss) {
           this.addCrater(en.x, en.y, 1.35, false);
           this.emit('sound', { type: 'bossDefeat' });
@@ -1270,7 +1672,7 @@ export class TowerSim {
       }
     }
 
-    // Check wave completion / campaign victory / gate duration
+    // Check wave completion / interest / bonus cards / campaign victory / gate duration
     const isOngoingNow = this.isWaveOngoing();
     if (isOngoingNow) this.waveWasOngoing = true;
     if (!isOngoingNow && this.wave > 0) {
@@ -1280,17 +1682,25 @@ export class TowerSim {
         // Tick gate waves remaining
         if (this.gateClosed && this.gateWavesLeft > 0) {
           this.gateWavesLeft--;
-          if (this.gateWavesLeft <= 0) {
-            this.openGate(false);
-          }
+          if (this.gateWavesLeft <= 0) this.openGate(false);
         }
 
-        // Campaign Victory check at Wave 20!
+        // Pay Capped Wave Interest on unspent Gold!
+        const interest = this.getProjectedInterest();
+        this.lastInterestEarned = interest.amount;
+        if (interest.amount > 0) {
+          this.gold += interest.amount;
+          this.totalInterestEarned += interest.amount;
+          const bPos = this.getBastionPos();
+          this.addFloatText(bPos.x - 0.4, Math.max(0.8, bPos.y - 0.4), `📈 +${interest.amount}💰 ZINS`, '#4ade80', 1.0);
+          this.emit('interestPaid', interest);
+        }
+
+        // Campaign Victory check at Wave 20
         if (this.mode === 'campaign' && this.wave >= CAMPAIGN_WAVES && !this.campaignCleared) {
           this.campaignCleared = true;
           this.victory = true;
           this.autoWave = false;
-          // Campaign clear bonus based on remaining lives
           const clearBonus = this.lives * 50;
           this.score += clearBonus;
           this.emit('sound', { type: 'victory' });
@@ -1305,11 +1715,22 @@ export class TowerSim {
           return { changedStats: true, hudTickDirty: true };
         }
 
-        this.emit('waveCleared', { wave: this.wave, score: this.score, mode: this.mode });
+        // Tactical Bonus Card Draft after milestone waves (4, 8, 12, 16)
+        if (CARD_OFFER_WAVES.includes(this.wave) && !this.offeredCardWaves.has(this.wave)) {
+          this.offeredCardWaves.add(this.wave);
+          const cards = getBonusCardChoices(this.wave, this.activePerks, this.rng);
+          if (cards.length > 0) {
+            this.pendingCardOffer = { wave: this.wave, cards };
+            this.emit('cardOffer', this.pendingCardOffer);
+          }
+        }
+
+        this.emit('waveCleared', { wave: this.wave, score: this.score, mode: this.mode, interest: interest.amount });
         changedStats = true;
       }
 
-      if (this.autoWave && !this.victory) {
+      // Pause auto-wave while tactical bonus card choice is open
+      if (this.autoWave && !this.victory && !this.pendingCardOffer) {
         this.autoWaveTimer += dt;
         if (this.autoWaveTimer >= 0.65) {
           this.autoWaveTimer = 0;

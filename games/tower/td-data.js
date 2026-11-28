@@ -1,4 +1,5 @@
-// Pure game data, maps, branching upgrades, wave builder & preview for Bastion 3D Tower Defense
+// Pure game data, maps, branching upgrades, synergies, special enemies, active abilities,
+// wave interest & bonus cards for Bastion 3D Tower Defense v0.3.0.
 // Zero DOM or Three.js dependencies so unit tests and headless simulation import this directly.
 
 export const COLS = 14;
@@ -7,10 +8,25 @@ export const MAX_TOWER_LVL = 3;
 export const CAMPAIGN_WAVES = 20;
 export const STARTING_GOLD = 165;
 export const STARTING_LIVES = 20;
+export const MAX_LIVES = 25;
 export const OVERDRIVE_DUR = 4.5;
 export const OVERDRIVE_CD = 18.0;
+export const EMP_CD = 22.0;
+export const EMP_STUN_DUR = 1.6;
+export const EMP_BOSS_SLOW_DUR = 1.8;
+export const EMP_SHIELD_SHRED = 0.35;
+export const EMP_REVEAL_DUR = 6.0;
+export const MINE_CD = 16.0;
+export const MAX_ACTIVE_MINES = 3;
+export const BEAM_CD = 26.0;
 export const GATE_CLOSE_COST = 45;
 export const GATE_CLOSE_WAVES = 2;
+
+export const INTEREST_BASE_RATE = 0.06;
+export const INTEREST_BASE_CAP = 45;
+export const INTEREST_UPGRADED_RATE = 0.10;
+export const INTEREST_UPGRADED_CAP = 65;
+export const CARD_OFFER_WAVES = [4, 8, 12, 16];
 
 export const MAPS = [
   {
@@ -49,9 +65,7 @@ export const MAPS = [
     biome: 'canyon',
     subtitle: 'Gabelung & Energietor',
     lanes: [
-      // Lane 0: Kurze Nord-Passage (durch das schließbare Energietor)
       [[0, 4], [2, 4], [2, 1], [10, 1], [10, 4], [13, 4]],
-      // Lane 1: Langer Süd-Canyon (Engpass-Schleife)
       [[0, 4], [2, 4], [2, 8], [5, 8], [5, 5], [8, 5], [8, 8], [11, 8], [11, 4], [13, 4]]
     ],
     gate: {
@@ -59,7 +73,7 @@ export const MAPS = [
       row: 1,
       blockedLane: 0,
       fallbackLane: 1,
-      forkWpIndex: 1, // Junction at [2, 4]
+      forkWpIndex: 1,
       cost: GATE_CLOSE_COST,
       durationWaves: GATE_CLOSE_WAVES
     }
@@ -67,13 +81,84 @@ export const MAPS = [
 ];
 
 export const TOWER_TYPES = [
-  { id: 'pulse', icon: '🔵', name: 'Puls-Turm', cost: 50, range: 2.55, rate: 2.8, dmg: 15, color: '#38bdf8', splash: 0, slow: 0, desc: 'Schnellfeuer · bricht Schilde' },
-  { id: 'frost', icon: '❄️', name: 'Frost-Prisma', cost: 75, range: 2.1, rate: 1.15, dmg: 7, color: '#a5f3fc', splash: 0, slow: 0.36, desc: 'Kurz-Slow (kein Dauerfrost!)' },
-  { id: 'mortar', icon: '💥', name: 'Plasma-Mörser', cost: 110, range: 3.05, rate: 0.85, dmg: 40, color: '#fb923c', splash: 1.45, slow: 0, desc: 'Flächen-Explosion vs Schwärme' },
-  { id: 'rail', icon: '⚡', name: 'Railgun', cost: 150, range: 4.0, rate: 0.48, dmg: 78, color: '#f472b6', splash: 0, slow: 0, desc: 'Sniper vs Panzer (Schwach vs Schwarm)' }
+  { id: 'pulse', icon: '🔵', name: 'Puls-Turm', cost: 50, range: 2.55, rate: 2.8, dmg: 15, color: '#38bdf8', splash: 0, slow: 0, canTargetAir: true, desc: 'Anti-Air · markiert für Railgun' },
+  { id: 'frost', icon: '❄️', name: 'Frost-Prisma', cost: 75, range: 2.1, rate: 1.15, dmg: 7, color: '#a5f3fc', splash: 0, slow: 0.36, canTargetAir: true, desc: 'Slow · deckt Tarnung auf · Mörser-Kombo' },
+  { id: 'mortar', icon: '💥', name: 'Plasma-Mörser', cost: 110, range: 3.05, rate: 0.85, dmg: 40, color: '#fb923c', splash: 1.45, slow: 0, canTargetAir: false, desc: 'Nur Boden · +45% auf Gefrorene' },
+  { id: 'rail', icon: '⚡', name: 'Railgun', cost: 150, range: 4.0, rate: 0.48, dmg: 78, color: '#f472b6', splash: 0, slow: 0, canTargetAir: true, desc: 'Panzerbrecher & Air · +40% auf Markierte' }
 ];
 
-// Branching Level 3 Specializations (two behavior-changing paths per tower)
+export const SYNERGIES = {
+  shatter: {
+    id: 'shatter',
+    name: 'Kältebruch',
+    icons: '❄️💥',
+    bonus: 0.45,
+    color: '#67e8f9',
+    short: 'Frost + Mörser (+45%)'
+  },
+  lock: {
+    id: 'lock',
+    name: 'Ziel-Lock',
+    icons: '🔵⚡',
+    bonus: 0.40,
+    color: '#f472b6',
+    short: 'Puls + Railgun (+40%)'
+  },
+  thermal: {
+    id: 'thermal',
+    name: 'Hitzeschock',
+    icons: '🔥🔵',
+    bonus: 0.30,
+    color: '#fb923c',
+    short: 'Brand + Puls (+30%)'
+  }
+};
+
+export const BONUS_CARDS = [
+  {
+    id: 'optics',
+    icon: '🔭',
+    name: 'Optik-Netz',
+    desc: 'Alle Türme erhalten dauerhaft +10 % Reichweite.',
+    short: '+10% Reichweite'
+  },
+  {
+    id: 'vault',
+    icon: '📈',
+    name: 'Zins-Tresor',
+    desc: 'Zinsrate steigt von 6 % auf 10 % (Cap 65 💰/Welle) + sofort +35 💰.',
+    short: '10% Zins (Cap 65)'
+  },
+  {
+    id: 'ordnance',
+    icon: '💣',
+    name: 'Minen-Depot',
+    desc: 'EMP & Plasma-Mine laden 25 % schneller auf + sofort +30 💰.',
+    short: '-25% EMP/Mine CD'
+  },
+  {
+    id: 'synergy_amp',
+    icon: '✨',
+    name: 'Kombo-Katalysator',
+    desc: 'Alle Turm-Synergien (Kältebruch, Ziel-Lock, Hitzeschock) +20 % stärker.',
+    short: '+20% Kombo-Bonus'
+  },
+  {
+    id: 'capacitor',
+    icon: '⚡',
+    name: 'Kondensator-Kern',
+    desc: 'Overdrive & Bastion-Strahl laden 25 % schneller auf.',
+    short: '-25% OD/Strahl CD'
+  },
+  {
+    id: 'fortify',
+    icon: '🛡️',
+    name: 'Bastion-Verstärkung',
+    desc: '+5 ❤️ Leben (max. 25) & +12 % Schaden gegen Bosse und Gepanzerte.',
+    short: '+5❤️ · +12% vs Panzer'
+  }
+];
+
 export const TOWER_BRANCHES = {
   pulse: [
     {
@@ -82,7 +167,7 @@ export const TOWER_BRANCHES = {
       icon: '⚡',
       name: 'Kettenblitz',
       short: 'Springt auf 3 Ziele',
-      desc: 'Schüsse springen als Blitzbogen auf bis zu 3 nahe Gegner über (ideal gegen Schwärme).',
+      desc: 'Schüsse springen als Blitzbogen auf bis zu 3 nahe Gegner über (auch Luft-Drohnen).',
       dmgMult: 1.32,
       rangeAdd: 0.30,
       rateMult: 1.12,
@@ -94,13 +179,13 @@ export const TOWER_BRANCHES = {
       slot: 'B',
       icon: '🛡️',
       name: 'Schildbrecher',
-      short: '2,3× Schild · +25% Bruch',
-      desc: 'Zerschmettert Schilde (2,3×) und markiert getroffene Ziele für +25% Schaden aller Türme.',
+      short: '2,3× Schild · bricht Panzer',
+      desc: 'Zerschmettert Schilde (2,3×), knackt schwere Panzerung und erhöht Folgeschaden um +25 %.',
       dmgMult: 1.54,
       rangeAdd: 0.25,
       rateMult: 1.18,
       color: '#f59e0b',
-      behavior: { shieldMult: 2.3, rendBonus: 0.25, rendDur: 3.2 }
+      behavior: { shieldMult: 2.3, rendBonus: 0.25, rendDur: 3.4 }
     }
   ],
   frost: [
@@ -110,7 +195,7 @@ export const TOWER_BRANCHES = {
       icon: '🧊',
       name: 'Tiefen-Wurzel',
       short: 'Friert Ziele kurz fest',
-      desc: 'Jeder 2. Impuls friert Gegner kurzzeitig fest (0,85 s) und bremst Bosse stärker.',
+      desc: 'Jeder 2. Impuls friert Gegner kurzzeitig fest (0,85 s), enttarnt Phantome und bremst Bosse.',
       dmgMult: 1.42,
       rangeAdd: 0.22,
       rateMult: 1.08,
@@ -123,8 +208,8 @@ export const TOWER_BRANCHES = {
       slot: 'B',
       icon: '❄️',
       name: 'Kryo-Aura',
-      short: 'Weite Aura · Kälte-DoT',
-      desc: 'Großes Kältefeld (+0,70 Reichw.) mit Kälte-Schaden/s – verlangsamt sogar Thermo-Sprinter leicht.',
+      short: 'Weite Aura · Enttarnung',
+      desc: 'Großes Kältefeld (+0,70 Reichw.) mit DoT – enttarnt Phantome weitflächig & bremst Thermo.',
       dmgMult: 1.25,
       rangeAdd: 0.70,
       rateMult: 1.45,
@@ -140,7 +225,7 @@ export const TOWER_BRANCHES = {
       icon: '🎆',
       name: 'Streu-Salve',
       short: '3 Zusatz-Bomblets',
-      desc: 'Granaten zerplatzen beim Aufprall in 3 Streubomben für massive Flächenwirkung.',
+      desc: 'Granaten zerplatzen beim Aufprall in 3 Streubomben (profitiert voll von Kältebruch!).',
       dmgMult: 1.34,
       rangeAdd: 0.30,
       rateMult: 1.10,
@@ -152,8 +237,8 @@ export const TOWER_BRANCHES = {
       slot: 'B',
       icon: '🔥',
       name: 'Napalm-Brand',
-      short: 'Brennender Krater (3,8s)',
-      desc: 'Hinterlässt 3,8 s lang brennendes Plasma auf dem Pfad gegen nachrückende Gegner.',
+      short: 'Brand-Krater · Puls-Kombo',
+      desc: 'Brennendes Plasma (3,8 s) löst Hitzeschock (+30 %) für Puls-Türme aus.',
       dmgMult: 1.40,
       rangeAdd: 0.25,
       rateMult: 1.14,
@@ -168,7 +253,7 @@ export const TOWER_BRANCHES = {
       icon: '⚡',
       name: 'Durchschlag',
       short: 'Durchbohrt 4 Gegner',
-      desc: 'Hochenergie-Strahl durchschlägt bis zu 4 Gegner in einer Linie entlang des Pfads.',
+      desc: 'Strahl durchschlägt bis zu 4 Boden- oder Luftziele in einer Linie und ignoriert Panzerung.',
       dmgMult: 1.36,
       rangeAdd: 0.35,
       rateMult: 1.12,
@@ -181,7 +266,7 @@ export const TOWER_BRANCHES = {
       icon: '🎯',
       name: 'Präzision',
       short: '+1,05 Reichw. · 2,15× Crit',
-      desc: 'Extremreichweite mit kritischen Treffern (2,15×), garantiertem Boss-Crit & 40% Schild-Durchbruch.',
+      desc: 'Extremreichweite mit 2,15× Crit, garantiertem Boss-/Panzer-Crit & 40 % Schild-Durchbruch.',
       dmgMult: 1.52,
       rangeAdd: 1.05,
       rateMult: 1.08,
@@ -205,8 +290,35 @@ export const ENEMY_META = {
   thermo: { label: 'Thermo', icon: '🔥', short: 'Frost-immun' },
   splitter: { label: 'Spalter', icon: '🧬', short: 'Teilt sich' },
   shield: { label: 'Aegis', icon: '🛡️', short: 'Energieschild' },
+  flying: { label: 'Luft-Drohne', icon: '✈️', short: 'Fliegend (Mörser trifft nicht!)' },
+  stealth: { label: 'Phantom', icon: '👻', short: 'Getarnt (Frost/Puls L2+/EMP)' },
+  armored: { label: 'Titan-Panzer', icon: '🦾', short: '68% Rüstung (Railgun/Brecher)' },
   boss: { label: 'Boss', icon: '💀', short: 'Phasen-Boss' }
 };
+
+export function computeWaveInterest(currentGold, activePerks = []) {
+  const hasVault = Array.isArray(activePerks)
+    ? activePerks.includes('vault')
+    : !!(activePerks && activePerks.has && activePerks.has('vault'));
+  const rate = hasVault ? INTEREST_UPGRADED_RATE : INTEREST_BASE_RATE;
+  const cap = hasVault ? INTEREST_UPGRADED_CAP : INTEREST_BASE_CAP;
+  const safeGold = Math.max(0, Math.floor(currentGold || 0));
+  const amount = Math.min(cap, Math.floor(safeGold * rate));
+  return { amount, rate, cap };
+}
+
+export function getBonusCardChoices(wave, pickedIds = [], rng = Math.random) {
+  const picked = new Set(pickedIds || []);
+  const pool = BONUS_CARDS.filter(c => !picked.has(c.id));
+  if (pool.length <= 3) return pool;
+  // Deterministic-friendly Fisher-Yates shuffle on copy
+  const arr = pool.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, 3);
+}
 
 export function getBossProfile(w) {
   if (w === 20) {
@@ -365,7 +477,13 @@ export function buildWaveQueue(w) {
 
   for (let i = 0; i < count; i++) {
     let kind = 'normal';
-    if (w >= 6 && i % 6 === 5) {
+    if (w >= 9 && i % 9 === 8) {
+      kind = 'armored';
+    } else if (w >= 8 && i % 8 === 6) {
+      kind = 'stealth';
+    } else if (w >= 7 && i % 7 === 5) {
+      kind = 'flying';
+    } else if (w >= 6 && i % 6 === 5) {
       kind = 'shield';
     } else if (w >= 5 && i % 7 === 3) {
       kind = 'splitter';
@@ -380,44 +498,75 @@ export function buildWaveQueue(w) {
       kind = 'fast';
     }
 
-    if (kind === 'swarm') {
+    if (kind === 'flying') {
+      list.push({
+        kind: 'flying', hp: baseHp * 0.88, shield: 0, speed: 2.05 * spdMult,
+        reward: 14 + goldBonus, slowResist: 0.20, frostImmune: false,
+        flying: true, stealth: false, armor: 0,
+        delay: baseSpacing * 0.90
+      });
+    } else if (kind === 'stealth') {
+      list.push({
+        kind: 'stealth', hp: baseHp * 0.95, shield: 0, speed: 2.08 * spdMult,
+        reward: 16 + goldBonus, slowResist: 0.15, frostImmune: false,
+        flying: false, stealth: true, armor: 0,
+        delay: baseSpacing * 0.95
+      });
+    } else if (kind === 'armored') {
+      list.push({
+        kind: 'armored', hp: baseHp * 2.15, shield: 0, speed: 0.92 * spdMult,
+        reward: 20 + goldBonus, slowResist: 0.40, frostImmune: false,
+        flying: false, stealth: false, armor: 0.68,
+        delay: Math.max(0.45, baseSpacing * 1.35)
+      });
+    } else if (kind === 'swarm') {
       list.push({
         kind: 'swarm', hp: baseHp * 0.35, shield: 0, speed: 2.38 * spdMult,
         reward: 4 + Math.min(4, Math.floor(w * 0.25)), slowResist: 0, frostImmune: false,
+        flying: false, stealth: false, armor: 0,
         delay: Math.max(0.15, 0.21 - lateSurge * 0.005)
       });
     } else if (kind === 'thermo') {
       list.push({
         kind: 'thermo', hp: baseHp * 1.0, shield: 0, speed: 2.18 * spdMult,
-        reward: 12 + goldBonus, slowResist: 1, frostImmune: true, delay: baseSpacing * 0.88
+        reward: 12 + goldBonus, slowResist: 1, frostImmune: true,
+        flying: false, stealth: false, armor: 0,
+        delay: baseSpacing * 0.88
       });
     } else if (kind === 'splitter') {
       list.push({
         kind: 'splitter', hp: baseHp * 1.48, shield: 0, speed: 1.18 * spdMult,
-        reward: 14 + goldBonus, slowResist: 0.15, frostImmune: false, delay: baseSpacing * 1.15
+        reward: 14 + goldBonus, slowResist: 0.15, frostImmune: false,
+        flying: false, stealth: false, armor: 0,
+        delay: baseSpacing * 1.15
       });
     } else if (kind === 'shield') {
       const sh = baseHp * (0.9 + Math.min(0.45, lateSurge * 0.04));
       list.push({
         kind: 'shield', hp: baseHp * 1.28, shield: sh, speed: 1.08 * spdMult,
-        reward: 16 + goldBonus, slowResist: 0.25, frostImmune: false, delay: baseSpacing * 1.25
+        reward: 16 + goldBonus, slowResist: 0.25, frostImmune: false,
+        flying: false, stealth: false, armor: 0,
+        delay: baseSpacing * 1.25
       });
     } else if (kind === 'tank') {
       list.push({
         kind: 'tank', hp: baseHp * 2.28, shield: 0, speed: 0.94 * spdMult,
         reward: 14 + goldBonus, slowResist: w >= 5 ? 0.35 : 0.15, frostImmune: false,
+        flying: false, stealth: false, armor: 0,
         delay: Math.max(0.42, baseSpacing * 1.3)
       });
     } else if (kind === 'fast') {
       list.push({
         kind: 'fast', hp: baseHp * 0.68, shield: 0, speed: 2.25 * spdMult,
         reward: 9 + Math.min(5, Math.floor(w * 0.35)), slowResist: 0, frostImmune: false,
+        flying: false, stealth: false, armor: 0,
         delay: baseSpacing * 0.76
       });
     } else {
       list.push({
         kind: 'normal', hp: baseHp, shield: 0, speed: 1.42 * spdMult,
         reward: 9 + Math.min(5, Math.floor(w * 0.35)), slowResist: 0, frostImmune: false,
+        flying: false, stealth: false, armor: 0,
         delay: baseSpacing
       });
     }
@@ -439,6 +588,9 @@ export function buildWaveQueue(w) {
         reward: (w === 20 ? 220 : (w === 10 ? 130 : 65)) + Math.min(80, w * 4),
         slowResist: w === 20 ? 0.74 : 0.68,
         frostImmune: false,
+        flying: false,
+        stealth: false,
+        armor: 0,
         delay: 0.9,
         bossProfile: profile
       });
@@ -456,7 +608,7 @@ export function getWavePreview(w) {
     if (tpl.kind === 'boss' && tpl.bossProfile) bossProfile = tpl.bossProfile;
   }
 
-  const order = ['boss', 'shield', 'splitter', 'thermo', 'tank', 'swarm', 'fast', 'normal'];
+  const order = ['boss', 'armored', 'stealth', 'flying', 'shield', 'splitter', 'thermo', 'tank', 'swarm', 'fast', 'normal'];
   const groups = order
     .filter(k => counts[k] > 0)
     .map(k => ({
@@ -466,27 +618,33 @@ export function getWavePreview(w) {
       label: ENEMY_META[k].label
     }));
 
-  let tip = 'Puls-Türme an Kurven sichern eine günstige Grunddeckung.';
+  let tip = 'Puls-Türme an Kurven sichern eine günstige Grunddeckung & Ziel-Lock für Railguns.';
   if (w === 20) {
-    tip = 'Endboss mit 3 Phasen! Schildbrecher + Präzisions-Railgun + Overdrive aufsparen.';
+    tip = 'Endboss (3 Phasen)! Schildbrecher + Ziel-Lock-Railgun + Bastion-Strahl & Overdrive bereithalten.';
   } else if (w === 10) {
-    tip = 'Mittelboss! Schildbrecher für den Aegis-Wall & Mörser gegen seine Eskorten.';
+    tip = 'Mittelboss! Schildbrecher & EMP gegen Aegis-Wall, Frost + Mörser (Kältebruch) gegen Eskorten.';
   } else if (counts.boss > 0) {
-    tip = 'Boss-Welle! Starker Einzelziel-Schaden (Railgun/Schildbrecher) + Frost-Wurzel.';
-  } else if (w === 6 || (counts.shield >= 4 && w <= 9)) {
-    tip = 'Aegis-Schilde fangen Railguns ab – Puls (Schildbrecher) & Mörser brechen sie.';
+    tip = 'Boss-Welle! Ziel-Lock (Puls + Railgun) & Bastion-Strahl liefern maximalen Boss-Schaden.';
+  } else if (w === 9) {
+    tip = '🦾 Titan-Panzer (68 % Rüstung)! Railgun, Schildbrecher-Puls oder Bastion-Strahl durchschlagen sie.';
+  } else if (w === 8) {
+    tip = '👻 Phantom-Späher sind getarnt! Frost-Prisma, Puls Stufe 2/3 oder EMP-Stoß decken sie auf.';
+  } else if (w === 7) {
+    tip = '✈️ Luft-Drohnen überfliegen Mörser! Puls-Türme (+25 % Anti-Air) & Railguns holen sie runter.';
+  } else if (w === 6) {
+    tip = '🛡️ Aegis-Schilde fangen Railguns ab – Puls (Schildbrecher), Mörser & EMP kontern.';
   } else if (w === 5 || counts.splitter >= 3) {
-    tip = 'Hydra-Spalter platzen in Drohnen – Mörser (Streu/Brand) oder Kettenblitz stellen!';
+    tip = '🧬 Hydra-Spalter platzen in Drohnen – Frost + Mörser (Kältebruch +45 %) oder Kettenblitz stellen!';
   } else if (w === 4) {
-    tip = 'Thermo-Sprinter sind Frost-immun – Puls, Mörser oder Kryo-Aura kontern!';
+    tip = '🔥 Thermo-Sprinter sind Frost-immun – Puls, Mörser oder Kryo-Aura halten sie auf!';
   } else if (w === 3) {
-    tip = 'Schneller Drohnen-Schwarm – Plasma-Mörser oder Kettenblitz-Puls glänzen!';
+    tip = '⚡ Schneller Schwarm – kombiniere Frost + Mörser für +45 % Kältebruch-Kombo!';
   } else if (w === 2) {
-    tip = 'Schnelle Abfangjäger – Frost-Prisma an einer Doppelkurve verschafft Zeit.';
+    tip = '🟣 Abfangjäger – Frost-Prisma an einer Kurve schafft Zeit & aktiviert Kältebruch.';
+  } else if (counts.armored > 0 && counts.stealth > 0) {
+    tip = 'Gemischte Spezialwelle: Frost/Puls L2+ enttarnt Phantome, Railgun/Brecher knackt Titan-Panzer!';
   } else if (w > 20) {
-    tip = 'Endlos-Eskalation! Nutze verzweigte Max-Türme & Overdrive für dichte Gruppen.';
-  } else if (counts.shield > 0 && counts.thermo > 0) {
-    tip = 'Gemischte Front: Schildbrecher-Puls + Mörser-Brand decken Schilde, Thermo & Schwärme.';
+    tip = 'Endlos-Eskalation! Nutze Synergien (Kältebruch/Ziel-Lock), EMP, Minen & Bastion-Strahl.';
   }
 
   return {
@@ -497,6 +655,7 @@ export function getWavePreview(w) {
     isBoss: !!counts.boss,
     bossName: bossProfile ? bossProfile.name : null,
     bossRole: bossProfile ? bossProfile.role : null,
+    hasSpecials: !!(counts.flying || counts.stealth || counts.armored),
     tip
   };
 }
