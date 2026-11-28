@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Bastion TD – 3D Tower Defense</title>
-  <meta name="description" content="Taktisches 3D Tower-Defense-Spiel im Browser: Baue Puls-, Frost-, Mörser- und Railgun-Türme auf 3 Karten, nutze 2×-Tempo und besiege zunehmend stärkere Boss-Wellen." />
+  <meta name="description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#F6F8FC" />
   <link rel="canonical" href="https://hunterjoeing.github.io/games/tower/" />
@@ -20,14 +20,14 @@
   <meta property="og:site_name" content="HunterJoe Arcade" />
   <meta property="og:locale" content="de_DE" />
   <meta property="og:title" content="Bastion TD – 3D Tower Defense" />
-  <meta property="og:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: Baue Puls-, Frost-, Mörser- und Railgun-Türme auf 3 Karten, nutze 2×-Tempo und besiege zunehmend stärkere Boss-Wellen." />
+  <meta property="og:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus." />
   <meta property="og:url" content="https://hunterjoeing.github.io/games/tower/" />
   <meta property="og:image" content="https://hunterjoeing.github.io/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Bastion TD – 3D Tower Defense" />
-  <meta name="twitter:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: Baue Puls-, Frost-, Mörser- und Railgun-Türme auf 3 Karten, nutze 2×-Tempo und besiege zunehmend stärkere Boss-Wellen." />
+  <meta name="twitter:description" content="Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus." />
   <meta name="twitter:image" content="https://hunterjoeing.github.io/og-cover.png" />
   <script type="application/ld+json">
   {
@@ -36,7 +36,7 @@
       {
         "@type": "VideoGame",
         "name": "Bastion Tower Defense",
-        "description": "Taktisches 3D Tower-Defense-Spiel im Browser: Baue Puls-, Frost-, Mörser- und Railgun-Türme auf 3 Karten, nutze 2×-Tempo und besiege zunehmend stärkere Boss-Wellen.",
+        "description": "Taktisches 3D Tower-Defense-Spiel im Browser: 4 Schauplätze inkl. Pfadgabelung & Energietor, verzweigte Turm-Upgrades, Wellen-Vorschau, 20-Wellen-Kampagne mit Phasen-Bossen und Endlosmodus.",
         "url": "https://hunterjoeing.github.io/games/tower/",
         "inLanguage": "de",
         "isAccessibleForFree": true,
@@ -88,13 +88,14 @@
     html, body {
       min-height: 100%;
     }
+    .hidden { display: none !important; }
     .td-shell {
-      max-width: 1120px;
+      max-width: 1150px;
       margin: 0 auto;
-      padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+      padding: 14px 14px calc(24px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       animation: editorialFadeIn 0.45s var(--ease-boutique) both;
     }
     .td-hud {
@@ -102,8 +103,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 14px;
-      padding: 12px 16px;
+      gap: 9px 12px;
+      padding: 11px 14px;
       border-radius: 16px;
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
@@ -114,14 +115,14 @@
     .td-stats {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
     }
     .td-stat-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 999px;
       background: var(--bg-sand);
       border: 1px solid var(--border-hairline);
@@ -142,12 +143,12 @@
     .td-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 6px;
       align-items: center;
     }
     .td-layout {
       display: grid;
-      grid-template-columns: 1fr 296px;
+      grid-template-columns: 1fr 312px;
       gap: 14px;
       align-items: start;
     }
@@ -156,7 +157,7 @@
       border-radius: 18px;
       overflow: hidden;
       border: 1px solid var(--border-hairline);
-      background: #e6ecf5;
+      background: #dce6f3;
       box-shadow: var(--shadow-soft);
       aspect-ratio: 14 / 9;
       width: 100%;
@@ -181,13 +182,13 @@
     /* Editorial Wave Banner Overlay */
     .td-wave-banner {
       position: absolute;
-      top: 12px;
+      top: 60px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 10;
+      z-index: 12;
       pointer-events: none;
       min-width: 240px;
-      max-width: min(390px, calc(100% - 24px));
+      max-width: min(410px, calc(100% - 24px));
       padding: 8px 16px;
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.92);
@@ -202,7 +203,6 @@
       background: rgba(11, 17, 32, 0.88);
       box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.55);
     }
-    .td-wave-banner.hidden { display: none !important; }
     .wb-title {
       font-family: var(--font-display);
       font-size: 13.5px;
@@ -214,6 +214,105 @@
       font-weight: 500;
       color: var(--text-muted);
       margin-top: 1px;
+    }
+
+    /* Boss Intro Title Card (short, dramatic, non-blocking) */
+    .td-boss-card {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      pointer-events: none;
+      max-width: min(420px, calc(100% - 28px));
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(76, 5, 25, 0.92));
+      border: 1.5px solid #fbbf24;
+      box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .bc-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #fde047;
+    }
+    .bc-sub {
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-top: 3px;
+    }
+
+    /* Live Boss Phase HP Bar */
+    .td-boss-bar {
+      position: absolute;
+      top: 10px;
+      right: 54px;
+      z-index: 11;
+      pointer-events: none;
+      width: min(260px, calc(100% - 170px));
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #f8fafc;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+    }
+    .bb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .bb-phase {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+    .bb-phase.is-enrage {
+      background: rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+    .bb-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .bb-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      transition: width 0.12s linear;
+    }
+    .bb-hp-fill.is-enrage {
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+    }
+    .bb-sh-wrap {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .bb-sh-fill {
+      height: 100%;
+      width: 0%;
+      background: #22d3ee;
+      transition: width 0.12s linear;
     }
 
     /* In-Board Gold & Status Overlay Pill */
@@ -249,6 +348,135 @@
     html[data-theme="dark"] .td-board-hud .bh-lives { color: #fb7185; }
     .td-board-hud .bh-sep { opacity: 0.35; }
 
+    /* ⚙ Graphics Settings Button & Popover (Wind Turbine / Combustion Engine style) */
+    .td-gfx-dock {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 18;
+    }
+    .td-gfx-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text-main);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.20);
+      transition: all 0.2s var(--ease-boutique);
+    }
+    html[data-theme="dark"] .td-gfx-btn {
+      background: rgba(15, 23, 42, 0.86);
+    }
+    .td-gfx-btn:hover,
+    .td-gfx-btn[aria-expanded="true"] {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .td-settings-panel {
+      position: absolute;
+      top: 40px;
+      right: 0;
+      width: min(252px, calc(100vw - 36px));
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+    }
+    html[data-theme="dark"] .td-settings-panel {
+      background: rgba(15, 23, 42, 0.96);
+      box-shadow: 0 20px 46px -10px rgba(0, 0, 0, 0.65);
+    }
+    .td-settings-panel:not([hidden]) {
+      display: grid;
+      gap: 10px;
+    }
+    .td-settings-panel h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .td-settings-panel fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+    .td-settings-panel legend {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .td-qual-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .td-qual-seg label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-sand);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .td-qual-seg input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .td-qual-seg label:has(input:checked) {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+    .td-set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .td-set-row.is-disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .td-set-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-primary);
+    }
+    .td-set-fps {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--border-hairline);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* 3D Camera Controls Pill Bar */
     .td-cam-bar {
       position: absolute;
@@ -267,7 +495,11 @@
       box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.16);
     }
     html[data-theme="dark"] .td-cam-bar {
-      background: rgba(17, 24, 39, 0.82);
+      background: rgba(17, 24, 39, 0.86);
+    }
+    html[data-theme="dark"] .cam-btn,
+    html[data-theme="dark"] .td-gfx-btn {
+      color: #f1f5f9;
     }
     .cam-btn {
       width: 28px;
@@ -309,12 +541,94 @@
     }
 
     .td-panel {
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       border-radius: 18px;
     }
+
+    /* Wave Preview Card */
+    .td-wave-preview {
+      border-radius: 12px;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+    }
+    .td-wave-preview.is-boss {
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+    .wp-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      background: transparent;
+      border: 0;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .wp-caret {
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+    .td-wave-preview.is-collapsed .wp-caret {
+      transform: rotate(-90deg);
+    }
+    .td-wave-preview.is-collapsed .wp-body {
+      display: none;
+    }
+    .wp-body {
+      padding: 0 10px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wp-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .wp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 11px;
+      color: var(--text-main);
+    }
+    .wp-chip.is-boss {
+      border-color: #f43f5e;
+      color: #e11d48;
+      font-weight: 700;
+    }
+    html[data-theme="dark"] .wp-chip.is-boss {
+      color: #fda4af;
+    }
+    .wp-boss-note {
+      font-size: 11px;
+      color: #b91c1c;
+      font-weight: 600;
+    }
+    html[data-theme="dark"] .wp-boss-note {
+      color: #fda4af;
+    }
+    .wp-tip {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
     .shop-head {
       font-family: var(--font-display);
       font-size: 13.5px;
@@ -332,7 +646,7 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 3px;
-      padding: 10px;
+      padding: 9px;
       border-radius: 12px;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -357,7 +671,7 @@
     .tower-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.3; }
 
     .inspector-box {
-      padding: 12px;
+      padding: 11px;
       border-radius: 12px;
       background: var(--bg-sand);
       border: 1px solid var(--border-hairline);
@@ -369,6 +683,56 @@
     }
     .insp-title { font-weight: 700; color: var(--accent-primary); }
     .insp-stats { color: var(--text-muted); font-size: 11.5px; margin: 5px 0; line-height: 1.4; }
+
+    /* Branching Upgrade Cards */
+    .branch-head {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin: 8px 0 6px;
+    }
+    .branch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .branch-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--accent-primary);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s var(--ease-boutique);
+    }
+    .branch-btn:hover:not(:disabled) {
+      background: var(--bg-sand);
+      transform: translateY(-1px);
+    }
+    .branch-btn:disabled,
+    .branch-btn.cant-afford {
+      opacity: 0.48;
+      cursor: not-allowed;
+      border-color: var(--border-subtle);
+    }
+    .br-name { font-size: 11.5px; font-weight: 700; }
+    .br-short { font-size: 10px; color: var(--text-muted); line-height: 1.25; }
+    .br-cost { font-size: 11px; font-weight: 700; color: var(--accent-gold); margin-top: 2px; }
+    .branch-badge {
+      margin-top: 7px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-primary);
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
     .max-lvl-btn {
       background: var(--accent-sage-soft) !important;
       border-color: var(--accent-primary) !important;
@@ -392,7 +756,7 @@
       color: #FFFFFF;
       font-weight: 600;
       border-radius: 10px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.25s var(--ease-boutique);
@@ -412,6 +776,25 @@
       border-color: var(--border-hairline);
       color: var(--text-muted);
       box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-gate {
+      background: #0f766e;
+      border: 1px solid #0f766e;
+      color: #ffffff;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-boutique);
+    }
+    .btn-gate.is-closed {
+      background: #d97706;
+      border-color: #d97706;
+    }
+    .btn-gate:disabled {
+      opacity: 0.5;
       cursor: not-allowed;
     }
     @keyframes pulseOverdrive {
@@ -474,29 +857,28 @@
     }
     .threat-pill b { color: var(--text-main); }
 
-    /* Editorial Game Over Overlay Card */
+    /* Editorial Victory & Game Over Overlay Card */
     .overlay-card {
       position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 18px;
       background: rgba(246, 248, 252, 0.56);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      z-index: 20;
+      z-index: 25;
       text-align: center;
       color: var(--text-main);
     }
     html[data-theme="dark"] .overlay-card {
-      background: rgba(7, 13, 27, 0.68);
+      background: rgba(7, 13, 27, 0.72);
     }
-    .overlay-card.hidden { display: none !important; }
     .ov-inner {
-      max-width: 360px;
+      max-width: 390px;
       width: 100%;
-      padding: 24px 22px;
+      padding: 22px 20px;
       border-radius: 18px;
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
@@ -505,8 +887,36 @@
     }
     .ov-desc {
       color: var(--text-muted);
-      font-size: 13.5px;
-      margin: 6px 0 16px;
+      font-size: 13px;
+      margin: 5px 0 12px;
+    }
+    .ov-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .ov-stats > div {
+      background: var(--bg-sand);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ov-stats span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .ov-stats strong {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ov-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     select.map-sel {
@@ -514,16 +924,17 @@
       color: var(--text-main);
       border: 1px solid var(--border-subtle);
       border-radius: 10px;
-      padding: 6px 10px;
+      padding: 6px 9px;
       font-size: 12px;
       font-family: var(--font-ui);
       font-weight: 500;
     }
 
-    @media (max-width: 880px) {
+    @media (max-width: 900px) {
       .td-layout { grid-template-columns: 1fr; }
       .tower-shop { grid-template-columns: repeat(4, 1fr); }
       .inspector-box { order: -1; }
+      .td-wave-preview { order: -2; }
     }
     @media (max-width: 600px) {
       .td-shell { padding: 8px 10px 20px; gap: 8px; }
@@ -543,14 +954,21 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 5px;
       }
-      .td-actions #btn-wave { grid-column: span 2; justify-content: center; padding: 7px 10px !important; font-size: 12px !important; }
-      .td-actions #btn-overdrive { justify-content: center; padding: 7px 8px; font-size: 11.5px; }
-      .td-actions select.map-sel { grid-column: span 1; width: 100%; min-width: 0; padding: 6px 6px; font-size: 11.5px; }
-      .td-actions #btn-speed,
-      .td-actions #btn-autowave,
-      .td-actions .btn-reset-td { width: 100%; justify-content: center; padding: 6px 6px !important; font-size: 11.5px !important; }
-      .td-board-wrap { aspect-ratio: 4 / 3; min-height: 260px; }
-      .td-board-hud { top: 8px; left: 8px; padding: 4px 9px; font-size: 11.5px; gap: 6px; }
+      .td-actions #map-sel { grid-column: span 1; order: 1; width: 100%; min-width: 0; padding: 6px 5px; font-size: 11px; }
+      .td-actions #mode-sel { grid-column: span 1; order: 2; width: 100%; min-width: 0; padding: 6px 5px; font-size: 11px; }
+      .td-actions #btn-speed { order: 3; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
+      .td-actions #btn-autowave { order: 4; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
+      .td-actions #btn-overdrive { order: 5; justify-content: center; padding: 6px 5px; font-size: 11px; }
+      .td-actions .btn-reset-td { order: 6; width: 100%; justify-content: center; padding: 6px 5px !important; font-size: 11px !important; }
+      .td-actions #btn-wave { order: 7; grid-column: span 3; justify-content: center; padding: 8px 10px !important; font-size: 12px !important; }
+      .td-actions #btn-gate { order: 8; grid-column: span 3; justify-content: center; padding: 7px 10px; font-size: 11.5px; }
+      .td-board-wrap { aspect-ratio: 4 / 3; min-height: 255px; }
+      .td-board-hud { top: 8px; left: 8px; padding: 4px 9px; font-size: 11px; gap: 5px; }
+      .td-gfx-btn { width: 38px; height: 38px; }
+      .td-boss-bar { top: 48px; left: 8px; right: 8px; width: auto; }
+      .td-boss-card { padding: 9px 14px; }
+      .bc-title { font-size: 13.5px; }
+      .bc-sub { font-size: 11px; }
       .td-cam-hint { display: none; }
       .tower-shop { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .tower-btn { padding: 8px 9px; font-size: 12px; }
@@ -574,19 +992,25 @@
       <div class="td-stats">
         <span class="td-stat-pill td-stat-gold">💰 Gold: <strong id="hud-gold">165</strong></span>
         <span class="td-stat-pill td-stat-lives">❤️ Leben: <strong id="hud-lives">20</strong></span>
-        <span class="td-stat-pill">🌊 Welle: <strong id="hud-wave">0</strong></span>
+        <span class="td-stat-pill">🌊 Welle: <strong id="hud-wave">0/20</strong></span>
         <span class="td-stat-pill">⭐ Punkte: <strong id="hud-score">0</strong></span>
       </div>
       <div class="td-actions">
         <select id="map-sel" class="map-sel" onchange="resetTD(this.value)" aria-label="Karte wählen">
           <option value="0">🗺️ Cyber-Serpentinen</option>
-          <option value="1">🗺️ Doppel-Schleife</option>
-          <option value="2">🗺️ Spiral-Bastion</option>
+          <option value="1">❄️ Doppel-Schleife</option>
+          <option value="2">🌋 Spiral-Bastion</option>
+          <option value="3">🚧 Zwillings-Tor (Gabelung)</option>
+        </select>
+        <select id="mode-sel" class="map-sel" onchange="setGameMode(this.value)" aria-label="Spielmodus wählen">
+          <option value="campaign">🏆 Kampagne (20 W)</option>
+          <option value="endless">♾️ Endlos</option>
         </select>
         <button id="btn-speed" class="secondary-btn" style="padding:5px 10px;font-size:12px;" onclick="toggleSpeed()" title="Spielgeschwindigkeit umschalten (1x / 2x / 3x)">⏩ 1×</button>
         <button id="btn-autowave" class="secondary-btn" style="padding:5px 10px;font-size:12px;" onclick="toggleAutoWave()" title="Nächste Welle automatisch sofort nach Wellenende starten">🔁 Auto</button>
         <button id="btn-overdrive" class="btn-overdrive" onclick="triggerOverdrive()" title="Alle Türme 4,5 Sek. lang auf +65% Feuerrate &amp; +20% Schaden überladen!">⚡ Overdrive</button>
         <button id="btn-wave" class="primary-btn" style="padding:6px 12px;font-size:12.5px;" onclick="sendNextWave()">▶ Welle 1 starten</button>
+        <button id="btn-gate" class="btn-gate hidden" onclick="toggleEnergyGate()" title="Nord-Tor schließen, um alle Gegner in den längeren Süd-Canyon umzuleiten">🚧 Nord-Tor zu (45💰)</button>
         <button class="secondary-btn btn-reset-td" style="padding:5px 10px;font-size:12px;" onclick="resetTD()">🔄 Neu</button>
       </div>
     </div>
@@ -600,12 +1024,54 @@
           <span class="bh-sep">·</span>
           <span>❤️ <strong class="bh-lives" id="board-lives">20</strong></span>
           <span class="bh-sep">·</span>
-          <span>🌊 <strong id="board-wave">0</strong></span>
+          <span>🌊 <strong id="board-wave">0/20</strong></span>
+        </div>
+
+        <div class="td-gfx-dock">
+          <button type="button" id="td-btn-settings" class="td-gfx-btn" aria-label="Grafik-Einstellungen" title="Grafik-Einstellungen" aria-expanded="false" aria-controls="td-settings-panel"><span aria-hidden="true">⚙︎</span></button>
+          <section id="td-settings-panel" class="td-settings-panel" aria-labelledby="td-settings-heading" hidden>
+            <h2 id="td-settings-heading">Grafik &amp; Leistung</h2>
+            <fieldset>
+              <legend>Qualitätsstufe</legend>
+              <div class="td-qual-seg">
+                <label><input type="radio" name="td-quality" value="low">Niedrig</label>
+                <label><input type="radio" name="td-quality" value="medium">Mittel</label>
+                <label><input type="radio" name="td-quality" value="high" checked>Hoch</label>
+              </div>
+            </fieldset>
+            <label class="td-set-row">
+              <span>Schatten</span>
+              <input type="checkbox" id="td-opt-shadows" checked>
+            </label>
+            <label class="td-set-row">
+              <span>Bloom / Nachbearbeitung</span>
+              <input type="checkbox" id="td-opt-bloom" checked>
+            </label>
+            <label class="td-set-row" id="td-opt-ao-row">
+              <span>Kontaktschatten (AO)</span>
+              <input type="checkbox" id="td-opt-ao" checked>
+            </label>
+            <div class="td-set-fps"><span>Bildrate</span><strong><span id="td-settings-fps">–</span> FPS</strong></div>
+          </section>
+        </div>
+
+        <div id="tdBossBar" class="td-boss-bar hidden" aria-live="polite">
+          <div class="bb-head">
+            <span id="bb-name">Boss</span>
+            <span id="bb-phase" class="bb-phase">Phase I</span>
+          </div>
+          <div class="bb-track"><div id="bb-hp-fill" class="bb-hp-fill"></div></div>
+          <div id="bb-sh-wrap" class="bb-sh-wrap hidden"><div id="bb-sh-fill" class="bb-sh-fill"></div></div>
         </div>
 
         <div id="tdWaveBanner" class="td-wave-banner hidden" aria-live="polite">
           <div class="wb-title" id="wb-title"></div>
           <div class="wb-sub" id="wb-sub"></div>
+        </div>
+
+        <div id="tdBossCard" class="td-boss-card hidden" aria-live="assertive">
+          <div class="bc-title" id="bc-title"></div>
+          <div class="bc-sub" id="bc-sub"></div>
         </div>
 
         <div class="td-cam-hint">Klick/Tap: Bauen · Ziehen: Schwenken · Rechtsklick/Pinch: Drehen &amp; Zoom</div>
@@ -619,28 +1085,40 @@
 
         <div id="tdOverlay" class="overlay-card hidden">
           <div class="ov-inner">
-            <div style="font-size:42px;" id="ov-emoji">💥</div>
+            <div style="font-size:40px;" id="ov-emoji">💥</div>
             <h2 id="ov-title" style="margin:6px 0 4px;">Basis gefallen!</h2>
             <p id="ov-desc" class="ov-desc"></p>
-            <button class="primary-btn" onclick="resetTD()">🔄 Noch einmal verteidigen</button>
+            <div id="ov-stats" class="ov-stats"></div>
+            <div class="ov-actions">
+              <button type="button" id="btn-continue-endless" class="primary-btn hidden" onclick="continueEndless()">♾️ Endlos weiterspielen (Welle 21+)</button>
+              <button type="button" class="secondary-btn" onclick="resetTD()">🔄 Neue Verteidigung starten</button>
+            </div>
           </div>
         </div>
       </div>
 
       <aside class="glass-card td-panel">
+        <section id="tdWavePreview" class="td-wave-preview" aria-label="Wellen-Vorschau">
+          <button type="button" id="wp-toggle" class="wp-head" onclick="toggleWavePreview()" aria-expanded="true">
+            <span id="wp-summary">🔭 Vorschau W1</span>
+            <span class="wp-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="wp-body" class="wp-body"></div>
+        </section>
+
         <div id="shop-head" class="shop-head">🛠️ Türme bauen (Feld anklicken)</div>
         <div id="tower-shop" class="tower-shop"></div>
         <div id="inspector" class="inspector-box">
           <div style="color:var(--text-muted);font-size:12px;">
-            Wähle einen Turm und klicke/tippe auf ein freies Gitterfeld neben dem Pfad — oder wähle einen gebauten Turm für <strong>Upgrade / Zielwahl / Verkauf</strong>.
+            Wähle einen Turm und klicke/tippe auf ein freies Gitterfeld neben dem Pfad — oder wähle einen gebauten Turm für <strong>Upgrade / Pfadwahl / Verkauf</strong>.
           </div>
         </div>
         <div id="td-feedback" class="td-feedback" aria-live="polite"></div>
         <div class="threat-strip" aria-label="Gegner-Konter">
-          <div class="threat-pill"><b>⚡ Schwarm (W3+):</b> Mörser &amp; Puls statt Sniper</div>
-          <div class="threat-pill"><b>🔥 Thermo (W4+):</b> Komplett Frost-immun!</div>
+          <div class="threat-pill"><b>⚡ Schwarm (W3+):</b> Mörser &amp; Kettenblitz</div>
+          <div class="threat-pill"><b>🔥 Thermo (W4+):</b> Frost-immun (außer Aura!)</div>
           <div class="threat-pill"><b>🧬 Spalter (W5+):</b> Platzt in schnelle Drohnen</div>
-          <div class="threat-pill"><b>🛡️ Aegis (W6+):</b> Schild fängt Railgun ab</div>
+          <div class="threat-pill"><b>🛡️ Aegis (W6+):</b> Schildbrecher-Puls kontert</div>
         </div>
       </aside>
     </div>

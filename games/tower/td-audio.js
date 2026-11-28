@@ -155,5 +155,29 @@ export const TDAudio = {
   overdrive() {
     playTone(330, 880, 0.22, 'triangle', 0.08);
     playTone(495, 1320, 0.24, 'sine', 0.065, 0.05);
+  },
+  chainLightning() {
+    if (!canPlay('chain', 95)) return;
+    playTone(1480, 620, 0.075, 'sawtooth', 0.036);
+    playNoise(0.06, 'highpass', 3200, 1800, 0.028);
+  },
+  gateClose() {
+    playTone(180, 74, 0.18, 'triangle', 0.085);
+    playTone(420, 680, 0.14, 'sine', 0.055, 0.05);
+  },
+  gateOpen() {
+    playTone(480, 260, 0.14, 'sine', 0.06);
+  },
+  bossPhase() {
+    if (!canPlay('boss_phase', 220)) return;
+    playTone(146, 98, 0.30, 'sawtooth', 0.08);
+    playTone(293, 440, 0.22, 'triangle', 0.065, 0.10);
+    playNoise(0.24, 'lowpass', 620, 120, 0.09);
+  },
+  victory() {
+    playTone(523.25, 523.25, 0.12, 'triangle', 0.085, 0);
+    playTone(659.25, 659.25, 0.12, 'triangle', 0.085, 0.11);
+    playTone(783.99, 783.99, 0.14, 'triangle', 0.085, 0.22);
+    playTone(1046.5, 1046.5, 0.36, 'sine', 0.095, 0.34);
   }
 };

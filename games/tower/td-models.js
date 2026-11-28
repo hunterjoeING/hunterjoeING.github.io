@@ -1,5 +1,5 @@
-// Multi-Part PBR 3D Tower & Enemy Models with Shared Geometries & Materials
-// Zero per-frame allocations: upgrade parts & status visuals are pre-built and toggled.
+// Multi-Part PBR 3D Tower & Enemy Models with Distinct Silhouettes, Branching L3 Visuals & Contact AO
+// Zero per-frame allocations: upgrade branches & status visuals are pre-built and toggled.
 
 import * as THREE from 'three';
 import { getTDTextures } from './td-textures.js';
@@ -30,34 +30,42 @@ function emissiveMat(color, emissiveHex, intensity = 1.6) {
 
 export function getSharedModelAssets() {
   if (assets) return assets;
+  const tex = getTDTextures();
 
   const g = {
-    octBase: new THREE.CylinderGeometry(0.38, 0.43, 0.14, 8),
-    octCollar: new THREE.CylinderGeometry(0.31, 0.34, 0.08, 8),
-    trimRing: new THREE.TorusGeometry(0.36, 0.022, 8, 24),
+    triBase: new THREE.CylinderGeometry(0.36, 0.44, 0.14, 3),
+    hexBase: new THREE.CylinderGeometry(0.37, 0.43, 0.14, 6),
+    sqBase: new THREE.BoxGeometry(0.76, 0.14, 0.76),
+    rectBase: new THREE.BoxGeometry(0.82, 0.13, 0.62),
+    octBase: new THREE.CylinderGeometry(0.36, 0.42, 0.14, 8),
+    collarCyl: new THREE.CylinderGeometry(0.28, 0.32, 0.08, 10),
+    trimRing: new THREE.TorusGeometry(0.34, 0.020, 8, 24),
     pip: new THREE.SphereGeometry(0.036, 8, 8),
     box1: new THREE.BoxGeometry(1, 1, 1),
     cyl1: new THREE.CylinderGeometry(1, 1, 1, 12),
     cone1: new THREE.ConeGeometry(1, 1, 10),
     sphere1: new THREE.SphereGeometry(1, 14, 12),
     octa1: new THREE.OctahedronGeometry(1, 0),
-    torusThin: new THREE.TorusGeometry(1, 0.09, 8, 24),
+    torusThin: new THREE.TorusGeometry(1, 0.085, 8, 24),
     hex1: new THREE.CylinderGeometry(1, 1, 1, 6),
     shieldSphere: new THREE.IcosahedronGeometry(0.42, 1),
-    auraRing: new THREE.RingGeometry(0.30, 0.37, 20),
+    // Slimmer, cleaner status rings (less visual clutter!)
+    auraRing: new THREE.RingGeometry(0.32, 0.365, 22),
+    aoPlane: new THREE.PlaneGeometry(1.06, 1.06),
     barPlane: new THREE.PlaneGeometry(1, 1)
   };
 
-  // Orient cylinder/cone defaults cleanly where needed
   const m = {
     gunmetal: stdMat(0x1e293b, 0.72, 0.34),
     darkSteel: stdMat(0x0f172a, 0.78, 0.40),
     slateArmor: stdMat(0x475569, 0.62, 0.38),
     chrome: stdMat(0xcbd5e1, 0.85, 0.22),
-    goldTrim: stdMat(0xf59e0b, 0.84, 0.24, { emissive: 0x78350f, emissiveIntensity: 0.25 }),
+    goldTrim: stdMat(0xf59e0b, 0.84, 0.24, { emissive: 0x78350f, emissiveIntensity: 0.28 }),
+    copperTrim: stdMat(0xd97706, 0.82, 0.26),
     emeraldTrim: emissiveMat(0x4ade80, 0x22c55e, 1.35),
     pulseCore: emissiveMat(0x7dd3fc, 0x38bdf8, 1.8),
-    pulseBody: stdMat(0x1e40af, 0.62, 0.32),
+    pulseBody: stdMat(0x1d4ed8, 0.62, 0.32),
+    breakerGlow: emissiveMat(0xfde047, 0xf59e0b, 1.85),
     frostBody: stdMat(0x0e7490, 0.55, 0.26),
     frostCrystal: new THREE.MeshStandardMaterial({
       color: 0xa5f3fc,
@@ -71,11 +79,18 @@ export function getSharedModelAssets() {
     }),
     mortarBody: stdMat(0x7c2d12, 0.60, 0.38),
     mortarCore: emissiveMat(0xfdba74, 0xf97316, 1.85),
+    napalmCore: emissiveMat(0xfca5a5, 0xef4444, 1.95),
     railBody: stdMat(0x701a75, 0.68, 0.30),
     railCore: emissiveMat(0xf9a8d4, 0xec4899, 1.9),
-    overdriveGlow: emissiveMat(0xfef08a, 0xfacc15, 2.1),
+    overdriveGlow: emissiveMat(0xfef08a, 0xfacc15, 2.2),
 
-    // Preview ghost material
+    contactAo: new THREE.MeshBasicMaterial({
+      map: tex.contactAo,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false
+    }),
+
     previewValid: new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0284c7,
@@ -107,26 +122,45 @@ export function getSharedModelAssets() {
     flameOrange: emissiveMat(0xfde047, 0xf97316, 1.8),
     flameViolet: emissiveMat(0xf0abfc, 0xc084fc, 1.6),
     bossCore: emissiveMat(0xfef08a, 0xfbbf24, 1.9),
+    bossPhase2Core: emissiveMat(0x67e8f9, 0x22d3ee, 2.0),
+    bossEnrageCore: emissiveMat(0xfda4af, 0xf43f5e, 2.3),
+
     shieldBubble: new THREE.MeshBasicMaterial({
       color: 0x22d3ee,
       transparent: true,
-      opacity: 0.26,
+      opacity: 0.24,
       wireframe: true
+    }),
+    rootCrystal: new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x0284c7,
+      emissiveIntensity: 1.2,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.15
     }),
     frostAura: new THREE.MeshBasicMaterial({
       color: 0x67e8f9,
       transparent: true,
-      opacity: 0.78,
-      side: THREE.DoubleSide
+      opacity: 0.54,
+      side: THREE.DoubleSide,
+      depthWrite: false
     }),
     thawAura: new THREE.MeshBasicMaterial({
       color: 0xfb923c,
       transparent: true,
-      opacity: 0.78,
-      side: THREE.DoubleSide
+      opacity: 0.54,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    rendAura: new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      transparent: true,
+      opacity: 0.65,
+      side: THREE.DoubleSide,
+      depthWrite: false
     }),
 
-    // HP bar materials (shared, zero runtime alloc)
     barBg: new THREE.MeshBasicMaterial({ color: 0x090f1e, transparent: true, opacity: 0.85, depthTest: false }),
     barHp: new THREE.MeshBasicMaterial({ color: 0x4ade80, depthTest: false }),
     barHpBoss: new THREE.MeshBasicMaterial({ color: 0xfbbf24, depthTest: false }),
@@ -151,8 +185,32 @@ export function createTowerMesh(typeId, preview = false) {
   const { g, m } = getSharedModelAssets();
   const root = new THREE.Group();
 
-  const baseMesh = makePart(g.octBase, preview ? m.previewValid : m.gunmetal, 1, 1, 1, 0, 0.07, 0);
-  const collarMesh = makePart(g.octCollar, preview ? m.previewValid : m.darkSteel, 1, 1, 1, 0, 0.16, 0);
+  // Contact AO shadow disc (toggled via settings)
+  let aoDisc = null;
+  if (!preview) {
+    aoDisc = makePart(g.aoPlane, m.contactAo, 1, 1, 1, 0, 0.008, 0, -Math.PI * 0.5, 0, 0, false);
+    root.add(aoDisc);
+  }
+
+  // Distinct pedestal per tower type!
+  let baseMesh;
+  if (typeId === 'frost') {
+    baseMesh = makePart(g.hexBase, preview ? m.previewValid : m.frostBody, 1, 1, 1, 0, 0.07, 0);
+  } else if (typeId === 'mortar') {
+    baseMesh = makePart(g.sqBase, preview ? m.previewValid : m.gunmetal, 1, 1, 1, 0, 0.07, 0);
+    // 4 heavy artillery stabilizer feet
+    if (!preview) {
+      for (const [fx, fz] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]]) {
+        root.add(makePart(g.box1, m.darkSteel, 0.14, 0.11, 0.14, fx, 0.055, fz));
+      }
+    }
+  } else if (typeId === 'rail') {
+    baseMesh = makePart(g.rectBase, preview ? m.previewValid : m.darkSteel, 1, 1, 1, 0, 0.065, 0);
+  } else {
+    // Pulse: sleek triangular-chamfered cyber base + side stabilizer pods
+    baseMesh = makePart(g.triBase, preview ? m.previewValid : m.gunmetal, 1, 1, 1, 0, 0.07, 0, 0, Math.PI / 6, 0);
+  }
+  const collarMesh = makePart(g.collarCyl, preview ? m.previewValid : m.darkSteel, 1, 1, 1, 0, 0.155, 0);
   const trimRing = makePart(g.trimRing, preview ? m.previewValid : m.chrome, 1, 1, 1, 0, 0.145, 0, Math.PI * 0.5, 0, 0, false);
   root.add(baseMesh, collarMesh, trimRing);
 
@@ -164,10 +222,12 @@ export function createTowerMesh(typeId, preview = false) {
   headGroup.add(recoilGroup);
 
   const lvl2Group = new THREE.Group();
-  const lvl3Group = new THREE.Group();
+  const branchAGroup = new THREE.Group();
+  const branchBGroup = new THREE.Group();
   lvl2Group.visible = false;
-  lvl3Group.visible = false;
-  recoilGroup.add(lvl2Group, lvl3Group);
+  branchAGroup.visible = false;
+  branchBGroup.visible = false;
+  recoilGroup.add(lvl2Group, branchAGroup, branchBGroup);
 
   const pips = [];
   if (!preview) {
@@ -179,98 +239,113 @@ export function createTowerMesh(typeId, preview = false) {
     }
   }
 
-  let coreMesh = null;
   let spinGroup = null;
-  const accentMeshes = [];
 
   if (typeId === 'frost') {
-    const ped = makePart(g.hex1, m.frostBody, 0.22, 0.12, 0.22, 0, 0.02, 0);
-    const crystal = makePart(g.octa1, m.frostCrystal, 0.18, 0.30, 0.18, 0, 0.28, 0);
+    const ped = makePart(g.hex1, m.frostBody, 0.24, 0.14, 0.24, 0, 0.03, 0);
+    const crystal = makePart(g.octa1, m.frostCrystal, 0.18, 0.34, 0.18, 0, 0.30, 0);
     spinGroup = new THREE.Group();
-    spinGroup.position.set(0, 0.28, 0);
+    spinGroup.position.set(0, 0.30, 0);
     const ringA = makePart(g.torusThin, m.frostCrystal, 0.26, 0.26, 0.26, 0, 0, 0, Math.PI * 0.35, 0, 0, false);
     const ringB = makePart(g.torusThin, m.chrome, 0.31, 0.31, 0.31, 0, 0, 0, -Math.PI * 0.35, Math.PI * 0.25, 0, false);
     spinGroup.add(ringA, ringB);
     recoilGroup.add(ped, crystal, spinGroup);
-    coreMesh = crystal;
-    accentMeshes.push(crystal, ringA);
 
-    // Lvl 2: 3 cryo fins around base
+    // Lvl 2: 3 cryo cooling fins
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2;
-      const fin = makePart(g.box1, m.frostBody, 0.06, 0.24, 0.12, Math.cos(a) * 0.24, 0.14, Math.sin(a) * 0.24, 0, -a, -0.25);
-      lvl2Group.add(fin);
+      lvl2Group.add(makePart(g.box1, m.frostBody, 0.06, 0.26, 0.12, Math.cos(a) * 0.25, 0.15, Math.sin(a) * 0.25, 0, -a, -0.25));
     }
-    // Lvl 3: Crown halo + orbiting shards
-    const crown = makePart(g.torusThin, m.goldTrim, 0.22, 0.22, 0.22, 0, 0.56, 0, Math.PI * 0.5, 0, 0);
-    lvl3Group.add(crown);
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2;
-      const shard = makePart(g.octa1, m.frostCrystal, 0.055, 0.11, 0.055, Math.cos(a) * 0.28, 0.44, Math.sin(a) * 0.28, 0, 0, 0, false);
-      lvl3Group.add(shard);
+    // Branch A (Tiefen-Wurzel): Tall ice-lance spire + 4 jagged ice spikes around base
+    branchAGroup.add(makePart(g.cone1, m.frostCrystal, 0.12, 0.42, 0.12, 0, 0.62, 0));
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI * 0.25;
+      branchAGroup.add(makePart(g.cone1, m.pulseCore, 0.06, 0.28, 0.06, Math.cos(a) * 0.30, 0.16, Math.sin(a) * 0.30, 0, -a, -0.45));
     }
-  } else if (typeId === 'mortar') {
-    const hull = makePart(g.box1, m.mortarBody, 0.44, 0.22, 0.40, -0.02, 0.08, 0);
-    const barrel = makePart(g.cyl1, m.slateArmor, 0.13, 0.44, 0.13, 0.18, 0.24, 0, 0, 0, -Math.PI * 0.32);
-    const muzzle = makePart(g.cyl1, m.darkSteel, 0.16, 0.10, 0.16, 0.34, 0.33, 0, 0, 0, -Math.PI * 0.32);
-    const chamber = makePart(g.sphere1, m.mortarCore, 0.13, 0.13, 0.13, -0.08, 0.20, 0);
-    recoilGroup.add(hull, barrel, muzzle, chamber);
-    coreMesh = chamber;
-    accentMeshes.push(chamber);
-
-    // Lvl 2: Side cheek armor + coolant tanks
-    lvl2Group.add(
-      makePart(g.box1, m.chrome, 0.34, 0.14, 0.07, -0.02, 0.10, 0.24),
-      makePart(g.box1, m.chrome, 0.34, 0.14, 0.07, -0.02, 0.10, -0.24)
+    // Branch B (Kryo-Aura): Wide triple orbiting halo rings + glowing crown orb
+    branchBGroup.add(
+      makePart(g.torusThin, m.frostCrystal, 0.44, 0.44, 0.44, 0, 0.20, 0, Math.PI * 0.5, 0, 0, false),
+      makePart(g.torusThin, m.goldTrim, 0.34, 0.34, 0.34, 0, 0.48, 0, Math.PI * 0.5, 0, 0, false),
+      makePart(g.sphere1, m.visorCyan, 0.10, 0.10, 0.10, 0, 0.64, 0, 0, 0, 0, false)
     );
-    // Lvl 3: Gold artillery collar + twin side rocket pods
-    lvl3Group.add(
-      makePart(g.torusThin, m.goldTrim, 0.16, 0.16, 0.16, 0.30, 0.31, 0, 0, Math.PI * 0.5, -Math.PI * 0.32),
-      makePart(g.cyl1, m.mortarCore, 0.05, 0.22, 0.05, 0.08, 0.24, 0.26, 0, 0, -Math.PI * 0.35),
-      makePart(g.cyl1, m.mortarCore, 0.05, 0.22, 0.05, 0.08, 0.24, -0.26, 0, 0, -Math.PI * 0.35)
+  } else if (typeId === 'mortar') {
+    const hull = makePart(g.box1, m.mortarBody, 0.46, 0.22, 0.42, -0.02, 0.09, 0);
+    const barrel = makePart(g.cyl1, m.slateArmor, 0.14, 0.46, 0.14, 0.18, 0.26, 0, 0, 0, -Math.PI * 0.32);
+    const muzzle = makePart(g.cyl1, m.darkSteel, 0.17, 0.10, 0.17, 0.35, 0.36, 0, 0, 0, -Math.PI * 0.32);
+    const chamber = makePart(g.sphere1, m.mortarCore, 0.14, 0.14, 0.14, -0.09, 0.21, 0);
+    recoilGroup.add(hull, barrel, muzzle, chamber);
+
+    // Lvl 2: Side cheek armor
+    lvl2Group.add(
+      makePart(g.box1, m.chrome, 0.36, 0.15, 0.07, -0.02, 0.11, 0.25),
+      makePart(g.box1, m.chrome, 0.36, 0.15, 0.07, -0.02, 0.11, -0.25)
+    );
+    // Branch A (Streu-Salve): Triple cluster mortar pods + gold collar
+    branchAGroup.add(
+      makePart(g.torusThin, m.goldTrim, 0.17, 0.17, 0.17, 0.31, 0.33, 0, 0, Math.PI * 0.5, -Math.PI * 0.32),
+      makePart(g.cyl1, m.mortarCore, 0.075, 0.32, 0.075, 0.12, 0.26, 0.26, 0, 0, -Math.PI * 0.34),
+      makePart(g.cyl1, m.mortarCore, 0.075, 0.32, 0.075, 0.12, 0.26, -0.26, 0, 0, -Math.PI * 0.34)
+    );
+    // Branch B (Napalm-Brand): Glowing red magma fuel tanks + wide flame cowl
+    branchBGroup.add(
+      makePart(g.cyl1, m.napalmCore, 0.09, 0.32, 0.09, -0.14, 0.18, 0.26, 0, 0, Math.PI * 0.5),
+      makePart(g.cyl1, m.napalmCore, 0.09, 0.32, 0.09, -0.14, 0.18, -0.26, 0, 0, Math.PI * 0.5),
+      makePart(g.torusThin, m.napalmCore, 0.19, 0.19, 0.19, 0.37, 0.38, 0, 0, Math.PI * 0.5, -Math.PI * 0.32, false)
     );
   } else if (typeId === 'rail') {
-    const body = makePart(g.box1, m.railBody, 0.40, 0.16, 0.34, -0.04, 0.07, 0);
-    const railL = makePart(g.box1, m.chrome, 0.66, 0.06, 0.055, 0.24, 0.10, -0.10);
-    const railR = makePart(g.box1, m.chrome, 0.66, 0.06, 0.055, 0.24, 0.10, 0.10);
-    const beamCore = makePart(g.box1, m.railCore, 0.52, 0.032, 0.04, 0.22, 0.10, 0, 0, 0, 0, false);
-    const rearCap = makePart(g.cyl1, m.railCore, 0.11, 0.16, 0.11, -0.18, 0.15, 0);
+    const body = makePart(g.box1, m.railBody, 0.44, 0.17, 0.34, -0.05, 0.08, 0);
+    const railL = makePart(g.box1, m.chrome, 0.70, 0.06, 0.055, 0.25, 0.10, -0.10);
+    const railR = makePart(g.box1, m.chrome, 0.70, 0.06, 0.055, 0.25, 0.10, 0.10);
+    const beamCore = makePart(g.box1, m.railCore, 0.56, 0.032, 0.04, 0.24, 0.10, 0, 0, 0, 0, false);
+    const rearCap = makePart(g.cyl1, m.railCore, 0.11, 0.18, 0.11, -0.20, 0.16, 0);
     recoilGroup.add(body, railL, railR, beamCore, rearCap);
-    coreMesh = beamCore;
-    accentMeshes.push(beamCore, rearCap);
 
-    // Lvl 2: Mid focusing ring + side fins
+    // Lvl 2: Focusing ring + cooling wings
     lvl2Group.add(
       makePart(g.torusThin, m.railCore, 0.13, 0.13, 0.13, 0.28, 0.10, 0, 0, Math.PI * 0.5, 0, false),
-      makePart(g.box1, m.darkSteel, 0.28, 0.04, 0.46, -0.04, 0.07, 0)
+      makePart(g.box1, m.darkSteel, 0.28, 0.04, 0.46, -0.05, 0.08, 0)
     );
-    // Lvl 3: Gold dorsal rail + front accelerator ring
-    lvl3Group.add(
-      makePart(g.box1, m.goldTrim, 0.48, 0.04, 0.07, 0.14, 0.18, 0),
-      makePart(g.torusThin, m.goldTrim, 0.13, 0.13, 0.13, 0.48, 0.10, 0, 0, Math.PI * 0.5, 0, false)
+    // Branch A (Durchschlag): Extended hyper-rails + triple magenta accelerator rings
+    branchAGroup.add(
+      makePart(g.box1, m.chrome, 0.34, 0.045, 0.045, 0.62, 0.10, -0.095),
+      makePart(g.box1, m.chrome, 0.34, 0.045, 0.045, 0.62, 0.10, 0.095),
+      makePart(g.torusThin, m.railCore, 0.14, 0.14, 0.14, 0.46, 0.10, 0, 0, Math.PI * 0.5, 0, false),
+      makePart(g.torusThin, m.railCore, 0.12, 0.12, 0.12, 0.66, 0.10, 0, 0, Math.PI * 0.5, 0, false)
+    );
+    // Branch B (Präzision): Gold dorsal sniper optics + laser sight pod + long muzzle stabilizer
+    branchBGroup.add(
+      makePart(g.box1, m.goldTrim, 0.56, 0.05, 0.08, 0.14, 0.20, 0),
+      makePart(g.cyl1, m.breakerGlow, 0.055, 0.18, 0.055, 0.38, 0.24, 0, 0, 0, Math.PI * 0.5, false),
+      makePart(g.torusThin, m.goldTrim, 0.13, 0.13, 0.13, 0.56, 0.10, 0, 0, Math.PI * 0.5, 0, false)
     );
   } else {
     // Pulse tower
-    const housing = makePart(g.box1, m.pulseBody, 0.34, 0.18, 0.34, -0.02, 0.08, 0);
-    const barrelL = makePart(g.cyl1, m.chrome, 0.042, 0.38, 0.042, 0.24, 0.08, -0.095, 0, 0, Math.PI * 0.5);
-    const barrelR = makePart(g.cyl1, m.chrome, 0.042, 0.38, 0.042, 0.24, 0.08, 0.095, 0, 0, Math.PI * 0.5);
-    const tipL = makePart(g.cyl1, m.pulseCore, 0.048, 0.09, 0.048, 0.42, 0.08, -0.095, 0, 0, Math.PI * 0.5, false);
-    const tipR = makePart(g.cyl1, m.pulseCore, 0.048, 0.09, 0.048, 0.42, 0.08, 0.095, 0, 0, Math.PI * 0.5, false);
-    const dome = makePart(g.sphere1, m.pulseCore, 0.15, 0.13, 0.15, -0.02, 0.18, 0);
+    const housing = makePart(g.box1, m.pulseBody, 0.34, 0.19, 0.34, -0.02, 0.08, 0);
+    const barrelL = makePart(g.cyl1, m.chrome, 0.042, 0.40, 0.042, 0.24, 0.08, -0.095, 0, 0, Math.PI * 0.5);
+    const barrelR = makePart(g.cyl1, m.chrome, 0.042, 0.40, 0.042, 0.24, 0.08, 0.095, 0, 0, Math.PI * 0.5);
+    const tipL = makePart(g.cyl1, m.pulseCore, 0.048, 0.09, 0.048, 0.43, 0.08, -0.095, 0, 0, Math.PI * 0.5, false);
+    const tipR = makePart(g.cyl1, m.pulseCore, 0.048, 0.09, 0.048, 0.43, 0.08, 0.095, 0, 0, Math.PI * 0.5, false);
+    const dome = makePart(g.sphere1, m.pulseCore, 0.15, 0.13, 0.15, -0.02, 0.19, 0);
     recoilGroup.add(housing, barrelL, barrelR, tipL, tipR, dome);
-    coreMesh = dome;
-    accentMeshes.push(dome, tipL, tipR);
 
-    // Lvl 2: Armored side pauldrons + energy bar
+    // Lvl 2: Armored side pauldrons
     lvl2Group.add(
       makePart(g.box1, m.slateArmor, 0.26, 0.14, 0.07, -0.02, 0.09, 0.21),
       makePart(g.box1, m.slateArmor, 0.26, 0.14, 0.07, -0.02, 0.09, -0.21)
     );
-    // Lvl 3: Gold crown fin + twin upper auxiliary emitters
-    lvl3Group.add(
-      makePart(g.box1, m.goldTrim, 0.28, 0.05, 0.10, -0.06, 0.26, 0),
-      makePart(g.cyl1, m.pulseCore, 0.03, 0.26, 0.03, 0.16, 0.18, 0.14, 0, 0, Math.PI * 0.5, false),
-      makePart(g.cyl1, m.pulseCore, 0.03, 0.26, 0.03, 0.16, 0.18, -0.14, 0, 0, Math.PI * 0.5, false)
+    // Branch A (Kettenblitz): Twin vertical Tesla coils + arcing blue orb crown
+    branchAGroup.add(
+      makePart(g.cyl1, m.copperTrim, 0.042, 0.30, 0.042, -0.04, 0.30, 0.16),
+      makePart(g.cyl1, m.copperTrim, 0.042, 0.30, 0.042, -0.04, 0.30, -0.16),
+      makePart(g.torusThin, m.pulseCore, 0.08, 0.08, 0.08, -0.04, 0.36, 0.16, Math.PI * 0.5, 0, 0, false),
+      makePart(g.torusThin, m.pulseCore, 0.08, 0.08, 0.08, -0.04, 0.36, -0.16, Math.PI * 0.5, 0, 0, false),
+      makePart(g.sphere1, m.pulseCore, 0.09, 0.09, 0.09, -0.04, 0.46, 0, 0, 0, 0, false)
+    );
+    // Branch B (Schildbrecher): Heavy amber EMP shroud + twin breaker prongs
+    branchBGroup.add(
+      makePart(g.box1, m.goldTrim, 0.36, 0.06, 0.28, 0.06, 0.24, 0),
+      makePart(g.box1, m.breakerGlow, 0.34, 0.045, 0.045, 0.32, 0.14, 0.16, 0, 0, 0, false),
+      makePart(g.box1, m.breakerGlow, 0.34, 0.045, 0.045, 0.32, 0.14, -0.16, 0, 0, 0, false)
     );
   }
 
@@ -286,26 +361,34 @@ export function createTowerMesh(typeId, preview = false) {
 
   return {
     root,
+    aoDisc,
     baseMesh,
     trimRing,
     headGroup,
     recoilGroup,
     lvl2Group,
-    lvl3Group,
+    branchAGroup,
+    branchBGroup,
     pips,
-    coreMesh,
-    spinGroup,
-    accentMeshes
+    spinGroup
   };
 }
 
-export function updateTowerVisualLevel(vis, lvl, overdriveActive) {
+export function updateTowerVisualLevel(vis, tw, overdriveActive, aoEnabled = true) {
   const { m } = getSharedModelAssets();
+  const lvl = tw.lvl;
+  const branchSlot = tw.branchDef?.slot || null;
+
+  if (vis.aoDisc) vis.aoDisc.visible = !!aoEnabled;
   vis.lvl2Group.visible = lvl >= 2;
-  vis.lvl3Group.visible = lvl >= 3;
+  vis.branchAGroup.visible = lvl >= 3 && branchSlot !== 'B';
+  vis.branchBGroup.visible = lvl >= 3 && branchSlot === 'B';
+
   for (let i = 0; i < vis.pips.length; i++) {
     vis.pips[i].visible = i < lvl;
-    vis.pips[i].material = lvl >= 3 ? m.emeraldTrim : m.goldTrim;
+    vis.pips[i].material = lvl >= 3
+      ? (branchSlot === 'B' ? m.breakerGlow : m.emeraldTrim)
+      : m.goldTrim;
   }
   if (overdriveActive) {
     vis.trimRing.material = m.overdriveGlow;
@@ -314,7 +397,7 @@ export function updateTowerVisualLevel(vis, lvl, overdriveActive) {
   }
 }
 
-export function createEnemyMesh(kind) {
+export function createEnemyMesh(kind, bossRole = null) {
   const { g, m } = getSharedModelAssets();
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
@@ -322,90 +405,111 @@ export function createEnemyMesh(kind) {
 
   let spinPart = null;
   let flamePart = null;
+  let bossCoreMesh = null;
   let barY = 0.58;
 
   if (kind === 'boss') {
-    barY = 0.96;
-    const trackL = makePart(g.box1, m.darkSteel, 0.68, 0.16, 0.16, 0, 0.10, -0.28);
-    const trackR = makePart(g.box1, m.darkSteel, 0.68, 0.16, 0.16, 0, 0.10, 0.28);
-    const hull = makePart(g.box1, m.enBoss, 0.60, 0.24, 0.44, -0.02, 0.22, 0);
-    const prow = makePart(g.cone1, m.goldTrim, 0.22, 0.24, 0.22, 0.36, 0.22, 0, 0, 0, -Math.PI * 0.5);
-    const turret = makePart(g.octBase, m.darkSteel, 0.48, 0.9, 0.48, -0.05, 0.40, 0);
-    const cannonL = makePart(g.cyl1, m.chrome, 0.045, 0.42, 0.045, 0.26, 0.36, -0.10, 0, 0, Math.PI * 0.5);
-    const cannonR = makePart(g.cyl1, m.chrome, 0.045, 0.42, 0.045, 0.26, 0.36, 0.10, 0, 0, Math.PI * 0.5);
-    const core = makePart(g.sphere1, m.bossCore, 0.13, 0.13, 0.13, -0.05, 0.48, 0, 0, 0, 0, false);
+    const isHero = bossRole === 'endboss' || bossRole === 'midboss';
+    const sc = bossRole === 'endboss' ? 1.24 : (bossRole === 'midboss' ? 1.12 : 1.0);
+    barY = 1.05 * sc;
+    const trackL = makePart(g.box1, m.darkSteel, 0.72, 0.18, 0.18, 0, 0.11, -0.30);
+    const trackR = makePart(g.box1, m.darkSteel, 0.72, 0.18, 0.18, 0, 0.11, 0.30);
+    const hull = makePart(g.box1, m.enBoss, 0.64, 0.26, 0.48, -0.02, 0.24, 0);
+    const prow = makePart(g.cone1, m.goldTrim, 0.24, 0.28, 0.24, 0.38, 0.24, 0, 0, 0, -Math.PI * 0.5);
+    const turret = makePart(g.octBase, m.darkSteel, 0.54, 1.0, 0.54, -0.04, 0.44, 0);
+    const cannonL = makePart(g.cyl1, m.chrome, 0.048, 0.46, 0.048, 0.28, 0.38, -0.12, 0, 0, Math.PI * 0.5);
+    const cannonR = makePart(g.cyl1, m.chrome, 0.048, 0.46, 0.048, 0.28, 0.38, 0.12, 0, 0, Math.PI * 0.5);
+    const core = makePart(g.octa1, m.bossCore, 0.16, 0.18, 0.16, -0.04, 0.58, 0, 0, 0, 0, false);
     bodyGroup.add(trackL, trackR, hull, prow, turret, cannonL, cannonR, core);
+    if (isHero) {
+      // Hero Boss Crown Spires
+      const hornL = makePart(g.cone1, m.goldTrim, 0.08, 0.34, 0.08, -0.16, 0.56, -0.22, -0.25, 0, 0.25);
+      const hornR = makePart(g.cone1, m.goldTrim, 0.08, 0.34, 0.08, -0.16, 0.56, 0.22, 0.25, 0, 0.25);
+      const halo = makePart(g.torusThin, m.goldTrim, 0.34, 0.34, 0.34, -0.04, 0.56, 0, Math.PI * 0.5, 0, 0, false);
+      bodyGroup.add(hornL, hornR, halo);
+    }
+    bodyGroup.scale.setScalar(sc);
     spinPart = core;
+    bossCoreMesh = core;
   } else if (kind === 'tank') {
-    barY = 0.68;
-    const tL = makePart(g.box1, m.darkSteel, 0.48, 0.11, 0.11, 0, 0.07, -0.18);
-    const tR = makePart(g.box1, m.darkSteel, 0.48, 0.11, 0.11, 0, 0.07, 0.18);
-    const hull = makePart(g.box1, m.enTank, 0.42, 0.16, 0.28, 0, 0.16, 0);
-    const turret = makePart(g.cyl1, m.slateArmor, 0.13, 0.10, 0.13, -0.02, 0.28, 0);
-    const barrel = makePart(g.cyl1, m.darkSteel, 0.035, 0.30, 0.035, 0.18, 0.28, 0, 0, 0, Math.PI * 0.5);
-    bodyGroup.add(tL, tR, hull, turret, barrel);
-  } else if (kind === 'shield') {
     barY = 0.70;
-    const hex = makePart(g.hex1, m.enShield, 0.26, 0.16, 0.26, 0, 0.18, 0);
-    const prow = makePart(g.box1, m.chrome, 0.20, 0.10, 0.28, 0.16, 0.18, 0);
-    const emitter = makePart(g.sphere1, m.visorCyan, 0.10, 0.12, 0.10, 0, 0.29, 0, 0, 0, 0, false);
+    const tL = makePart(g.box1, m.darkSteel, 0.52, 0.12, 0.12, 0, 0.07, -0.19);
+    const tR = makePart(g.box1, m.darkSteel, 0.52, 0.12, 0.12, 0, 0.07, 0.19);
+    const hull = makePart(g.box1, m.enTank, 0.44, 0.18, 0.30, 0, 0.17, 0);
+    const turret = makePart(g.cyl1, m.slateArmor, 0.15, 0.12, 0.15, -0.02, 0.30, 0);
+    const barrel = makePart(g.cyl1, m.darkSteel, 0.04, 0.34, 0.04, 0.20, 0.30, 0, 0, 0, Math.PI * 0.5);
+    const stack = makePart(g.cyl1, m.chrome, 0.04, 0.18, 0.04, -0.20, 0.24, 0.10);
+    bodyGroup.add(tL, tR, hull, turret, barrel, stack);
+  } else if (kind === 'shield') {
+    barY = 0.72;
+    const hex = makePart(g.hex1, m.enShield, 0.28, 0.18, 0.28, 0, 0.19, 0);
+    const prow = makePart(g.box1, m.chrome, 0.24, 0.12, 0.32, 0.16, 0.19, 0);
+    const emitter = makePart(g.octa1, m.visorCyan, 0.12, 0.16, 0.12, 0, 0.34, 0, 0, 0, 0, false);
     bodyGroup.add(hex, prow, emitter);
+    spinPart = emitter;
   } else if (kind === 'thermo') {
-    barY = 0.62;
-    const hull = makePart(g.cone1, m.enThermo, 0.19, 0.44, 0.19, 0.04, 0.19, 0, 0, 0, -Math.PI * 0.5);
-    const fin = makePart(g.box1, m.darkSteel, 0.24, 0.14, 0.05, -0.05, 0.27, 0);
-    const core = makePart(g.sphere1, m.flameOrange, 0.09, 0.09, 0.09, 0.05, 0.22, 0, 0, 0, 0, false);
-    const flame = makePart(g.cone1, m.flameOrange, 0.10, 0.28, 0.10, -0.26, 0.19, 0, 0, 0, Math.PI * 0.5, false);
+    barY = 0.64;
+    const hull = makePart(g.cone1, m.enThermo, 0.20, 0.48, 0.20, 0.04, 0.20, 0, 0, 0, -Math.PI * 0.5);
+    const fin = makePart(g.box1, m.darkSteel, 0.28, 0.18, 0.05, -0.05, 0.30, 0);
+    const core = makePart(g.sphere1, m.flameOrange, 0.10, 0.10, 0.10, 0.05, 0.22, 0, 0, 0, 0, false);
+    const flame = makePart(g.cone1, m.flameOrange, 0.11, 0.30, 0.11, -0.28, 0.20, 0, 0, 0, Math.PI * 0.5, false);
     bodyGroup.add(hull, fin, core, flame);
     flamePart = flame;
   } else if (kind === 'splitter') {
-    barY = 0.66;
-    const core = makePart(g.octa1, m.enSplitter, 0.21, 0.21, 0.21, 0, 0.24, 0);
+    barY = 0.68;
+    const core = makePart(g.octa1, m.enSplitter, 0.22, 0.22, 0.22, 0, 0.26, 0);
     spinPart = new THREE.Group();
-    spinPart.position.set(0, 0.24, 0);
-    const podA = makePart(g.sphere1, m.visorCyan, 0.07, 0.07, 0.07, 0.23, 0, 0, 0, 0, 0, false);
-    const podB = makePart(g.sphere1, m.visorCyan, 0.07, 0.07, 0.07, -0.23, 0, 0, 0, 0, 0, false);
+    spinPart.position.set(0, 0.26, 0);
+    const podA = makePart(g.sphere1, m.visorCyan, 0.075, 0.075, 0.075, 0.25, 0, 0, 0, 0, 0, false);
+    const podB = makePart(g.sphere1, m.visorCyan, 0.075, 0.075, 0.075, -0.25, 0, 0, 0, 0, 0, false);
     spinPart.add(podA, podB);
     bodyGroup.add(core, spinPart);
   } else if (kind === 'swarm') {
-    barY = 0.44;
-    const body = makePart(g.cone1, m.enSwarm, 0.11, 0.26, 0.11, 0.02, 0.16, 0, 0, 0, -Math.PI * 0.5);
-    const wing = makePart(g.box1, m.chrome, 0.08, 0.03, 0.26, -0.04, 0.16, 0);
-    const eye = makePart(g.sphere1, m.flameOrange, 0.05, 0.05, 0.05, 0.07, 0.18, 0, 0, 0, 0, false);
+    barY = 0.46;
+    const body = makePart(g.cone1, m.enSwarm, 0.12, 0.28, 0.12, 0.02, 0.16, 0, 0, 0, -Math.PI * 0.5);
+    const wing = makePart(g.box1, m.chrome, 0.09, 0.035, 0.30, -0.04, 0.16, 0);
+    const eye = makePart(g.sphere1, m.flameOrange, 0.055, 0.055, 0.055, 0.08, 0.18, 0, 0, 0, 0, false);
     bodyGroup.add(body, wing, eye);
   } else if (kind === 'fast') {
-    barY = 0.56;
-    const fuselage = makePart(g.cone1, m.enFast, 0.14, 0.42, 0.14, 0.04, 0.18, 0, 0, 0, -Math.PI * 0.5);
-    const wing = makePart(g.box1, m.enFast, 0.16, 0.035, 0.40, -0.06, 0.17, 0);
-    const visor = makePart(g.sphere1, m.visorCyan, 0.07, 0.05, 0.055, 0.08, 0.22, 0, 0, 0, 0, false);
-    const flame = makePart(g.cone1, m.flameViolet, 0.07, 0.20, 0.07, -0.22, 0.18, 0, 0, 0, Math.PI * 0.5, false);
+    barY = 0.58;
+    const fuselage = makePart(g.cone1, m.enFast, 0.15, 0.46, 0.15, 0.04, 0.19, 0, 0, 0, -Math.PI * 0.5);
+    const wing = makePart(g.box1, m.enFast, 0.18, 0.04, 0.46, -0.06, 0.18, 0);
+    const visor = makePart(g.sphere1, m.visorCyan, 0.075, 0.055, 0.06, 0.09, 0.23, 0, 0, 0, 0, false);
+    const flame = makePart(g.cone1, m.flameViolet, 0.08, 0.24, 0.08, -0.24, 0.19, 0, 0, 0, Math.PI * 0.5, false);
     bodyGroup.add(fuselage, wing, visor, flame);
     flamePart = flame;
   } else {
-    // Normal
-    barY = 0.56;
-    const hull = makePart(g.cone1, m.enNormal, 0.16, 0.36, 0.16, 0.03, 0.18, 0, 0, 0, -Math.PI * 0.5);
-    const wing = makePart(g.box1, m.enNormal, 0.14, 0.04, 0.36, -0.05, 0.17, 0);
-    const visor = makePart(g.sphere1, m.visorCyan, 0.075, 0.06, 0.065, 0.06, 0.22, 0, 0, 0, 0, false);
-    bodyGroup.add(hull, wing, visor);
+    barY = 0.58;
+    const hull = makePart(g.cone1, m.enNormal, 0.17, 0.38, 0.17, 0.03, 0.19, 0, 0, 0, -Math.PI * 0.5);
+    const nacL = makePart(g.box1, m.darkSteel, 0.22, 0.08, 0.08, -0.06, 0.17, -0.17);
+    const nacR = makePart(g.box1, m.darkSteel, 0.22, 0.08, 0.08, -0.06, 0.17, 0.17);
+    const visor = makePart(g.sphere1, m.visorCyan, 0.08, 0.06, 0.07, 0.07, 0.23, 0, 0, 0, 0, false);
+    bodyGroup.add(hull, nacL, nacR, visor);
   }
 
   // Shield dome
-  const shieldScale = kind === 'boss' ? 1.45 : (kind === 'shield' ? 0.92 : 0.78);
-  const shieldMesh = makePart(g.shieldSphere, m.shieldBubble, shieldScale, shieldScale, shieldScale, 0, 0.22, 0, 0, 0, 0, false);
+  const shieldScale = kind === 'boss' ? 1.55 : (kind === 'shield' ? 0.96 : 0.80);
+  const shieldMesh = makePart(g.shieldSphere, m.shieldBubble, shieldScale, shieldScale, shieldScale, 0, 0.24, 0, 0, 0, 0, false);
   shieldMesh.visible = false;
   root.add(shieldMesh);
 
-  // Frost / Thaw rings
-  const ringScale = kind === 'boss' ? 1.55 : (kind === 'swarm' ? 0.65 : 1.0);
-  const frostRing = makePart(g.auraRing, m.frostAura, ringScale, ringScale, 1, 0, 0.04, 0, -Math.PI * 0.5, 0, 0, false);
-  frostRing.visible = false;
-  const thawRing = makePart(g.auraRing, m.thawAura, ringScale, ringScale, 1, 0, 0.045, 0, -Math.PI * 0.5, 0, 0, false);
-  thawRing.visible = false;
-  root.add(frostRing, thawRing);
+  // Ice Root cage (shown when frozen in place by Frost Tiefen-Wurzel)
+  const rootMesh = makePart(g.octa1, m.rootCrystal, 0.34, 0.42, 0.34, 0, 0.22, 0, 0, 0, 0, false);
+  rootMesh.visible = false;
+  root.add(rootMesh);
 
-  // Billboarded 3D Health + Shield Bar (zero texture allocation!)
-  const barWidth = kind === 'boss' ? 0.92 : (kind === 'swarm' ? 0.42 : 0.58);
+  // Slimmer Frost / Thaw / Armor-Rend rings
+  const ringScale = kind === 'boss' ? 1.50 : (kind === 'swarm' ? 0.62 : 0.94);
+  const frostRing = makePart(g.auraRing, m.frostAura, ringScale, ringScale, 1, 0, 0.035, 0, -Math.PI * 0.5, 0, 0, false);
+  frostRing.visible = false;
+  const thawRing = makePart(g.auraRing, m.thawAura, ringScale, ringScale, 1, 0, 0.04, 0, -Math.PI * 0.5, 0, 0, false);
+  thawRing.visible = false;
+  const rendRing = makePart(g.auraRing, m.rendAura, ringScale * 1.12, ringScale * 1.12, 1, 0, 0.045, 0, -Math.PI * 0.5, 0, 0, false);
+  rendRing.visible = false;
+  root.add(frostRing, thawRing, rendRing);
+
+  // Billboarded 3D Health + Shield Bar
+  const barWidth = kind === 'boss' ? 0.98 : (kind === 'swarm' ? 0.42 : 0.58);
   const hpGroup = new THREE.Group();
   hpGroup.position.set(0, barY, 0);
   const hpBg = makePart(g.barPlane, m.barBg, barWidth + 0.04, 0.085, 1, 0, 0, 0, 0, 0, 0, false);
@@ -426,9 +530,12 @@ export function createEnemyMesh(kind) {
     bodyGroup,
     spinPart,
     flamePart,
+    bossCoreMesh,
     shieldMesh,
+    rootMesh,
     frostRing,
     thawRing,
+    rendRing,
     hpGroup,
     hpFill,
     shBg,
