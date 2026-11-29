@@ -1,7 +1,8 @@
 import type { VehicleSpec } from '../types';
 import { SHOWROOM_RIBS, showroomProfile, type ShowroomPoint } from './ShowroomGeometry';
+import { showroomGlass } from './ShowroomGlass';
 import { buildShowroomCabin } from './ShowroomCabin';
-import { showroomLamps } from './ShowroomTrim';
+import { BONNET_EDGE, BUMPER_CORNER, paintShowroomTrim, TRIM_HEIGHT, type TrimUV } from './ShowroomTrim';
 import type { ShowroomFace } from './ShowroomRaster';
 
 type RGB = ShowroomFace['color'];
@@ -18,12 +19,20 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
   const p = showroomProfile(vehicle);
   const L = p.halfLength;
   const W = p.halfWidth;
-  const clearance = p.tire * .68;
+  const clearance = p.clearance ?? p.tire * .68;
+  const ev6 = vehicle.id === 'kia_ev6_gtline';
+  const mg4 = vehicle.id === 'mg4_standard';
   const juniper = vehicle.id === 'tesla_model_y_lr';
   const faces: ShowroomFace[] = [];
   const face = (color: RGB, ...points: ShowroomPoint[]) => faces.push({ color, points });
   const fill = (hex: number, ...points: ShowroomPoint[]) => face(litColor(hex, 1), ...points);
   const body = (light: number, ...points: ShowroomPoint[]) => face(litColor(vehicle.primaryColor, light), ...points);
+
+  const nose = paintShowroomTrim(vehicle.id, true), tail = paintShowroomTrim(vehicle.id, false);
+  // Attach the drawing to the same vertices that carry the paint: no floating
+  // decals or depth bias at a wing, bumper seam or wheel opening.
+  const skin = (shade: number, pixels: Uint32Array, uv: TrimUV[], ...points: ShowroomPoint[]) =>
+    faces.push({ color: litColor(vehicle.primaryColor, shade), points, skin: { pixels, uv } });
 
   const axles = [p.rearAxle, p.frontAxle];
   const arch = p.tire + .034;
@@ -58,32 +67,50 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
         h = height + crown * 0.35 + swellH * eased;
       } else {
         const t = (x - crest) / Math.max(0.04, 1 - crest);
-        h = ridge - (0.04 + 0.05 * (1 - round)) * t;
+        const endBlend = Math.max(0, (Math.abs(z / L) - .76) / .24);
+        h = ridge - (.045 + .035 * (1 - round)) * (1 - .75 * endBlend) * t;
       }
-      const end = Math.max(0, (Math.abs(z / L) - taper) / Math.max(0.04, 1 - taper));
-      const setback = end * end * (0.05 + 0.12 * x * x) * wrap;
+      // Start the corner before the end station so the outer flank still advances
+      // toward the bumper at every cut, even on the short Polo.
+      const cornerLength = Math.max((1 - taper) * L, .75 * wrap);
+      const end = Math.max(0, 1 - (L - Math.abs(z)) / cornerLength);
+      const setback = end * end * (2 - end) * (.035 + .32 * x ** 3 + .12 * x ** 6) * wrap;
       return [u * width, h, z - Math.sign(z) * setback];
     }
     function flank(side: number, h: number, inset = 0): ShowroomPoint {
       const [x, high, edgeZ] = top(side);
-      return [x - side * (shoulder * Math.max(0, high - h) + inset), h, edgeZ];
+      const drop = Math.max(0, high - h);
+      const t = Math.min(1, drop / Math.max(.1, high - clearance));
+      const bulge = (.030 + round * .030) * Math.sin(Math.PI * t);
+      return [x + side * (bulge - shoulder * drop - inset), h, edgeZ];
     }
     return { z, width, top, flank };
   }
 
+  const endDistance = (z: number) => L - Math.abs(z);
+  function bumperRow(rear: boolean, top: number, h: number): number {
+    // The EV6 quarter blade follows the height of the boot, even as the
+    // shoulder rises over the axle. Using the local fender here kinks the arc.
+    const datum = ev6 && rear ? .99 : top;
+    return BONNET_EDGE + (TRIM_HEIGHT - BONNET_EDGE) * (datum - h) / (datum - clearance);
+  }
   const sections = cuts.map(section);
   const ribs = SHOWROOM_RIBS;
   const deckLight = (u0: number, u1: number) => {
     const u = (u0 + u1) / 2;
     const band = Math.abs(u);
-    const lit = band > .9 ? .76 : band > .72 ? .98 : band > .4 ? 1.14 : 1.22;
-    return u > 0 ? lit * .88 : lit;
+    const lit = band > .93 ? .90 : band > .82 ? 1.04 : band > .68 ? 1.17 : band > .42 ? 1.09 : 1.13;
+    return u > 0 ? lit * .96 : lit;
   };
   for (let i = 1; i < sections.length; i++) {
     const a = sections[i - 1], b = sections[i];
     for (let j = 1; j < ribs.length; j++) {
       const u = ribs[j - 1], v = ribs[j];
-      body(deckLight(u, v), a.top(u), a.top(v), b.top(v), b.top(u));
+      const points = [a.top(u), a.top(v), b.top(v), b.top(u)];
+      if (!(ev6 && b.z < 0) && Math.min(endDistance(a.z), endDistance(b.z)) < .52) {
+        const uv = (rib: number, z: number): TrimUV => [Math.abs(rib) * BUMPER_CORNER, BONNET_EDGE * (1 - endDistance(z) / .52)];
+        skin(deckLight(u, v), b.z > 0 ? nose : tail, [uv(u,a.z), uv(v,a.z), uv(v,b.z), uv(u,b.z)], ...points);
+      } else body(deckLight(u, v), ...points);
     }
     const insideArch = nearWheel((a.z + b.z) / 2) < arch;
     const floor: ShowroomPoint[][] = [];
@@ -93,19 +120,43 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       const band = (part: typeof a, base: number) => Math.max(base, part.top(s)[1] - .14);
       const midA = a.flank(s, band(a, baseA)), midB = b.flank(s, band(b, baseB));
       const lowA = a.flank(s, baseA), lowB = b.flank(s, baseB);
-      body(s < 0 ? 1.055 : .91, a.top(s), b.top(s), midB, midA);
-      body(s < 0 ? .87 : .72, midA, midB, lowB, lowA);
-      if (insideArch) {
-        if (juniper) {
-          // The moulding follows the tire radially, even at the ends of the arch.
-          const axle = (a.z + b.z) / 2 < (p.frontAxle + p.rearAxle) / 2 ? p.rearAxle : p.frontAxle;
-          const moulding = (z: number, h: number, radius: number) => {
-            const ratio = radius / arch;
-            return section(axle + (z - axle) * ratio).flank(s, p.tire + (h - p.tire) * ratio, -.009);
-          };
-          fill(0x414b52, moulding(a.z, baseA, arch), moulding(b.z, baseB, arch),
-            moulding(b.z, baseB, arch + .047), moulding(a.z, baseA, arch + .047));
+      const sidePaint = (shade: number, aa: ShowroomPoint, bb: ShowroomPoint, bc: ShowroomPoint, ad: ShowroomPoint) => {
+        if (L - Math.max(Math.abs(a.z), Math.abs(b.z)) >= 1.1) {
+          body(shade, aa, bb, bc, ad);
+          return;
         }
+        const uv = (part: typeof a, point: ShowroomPoint): TrimUV => {
+          const top = part.top(s)[1];
+          return [BUMPER_CORNER + endDistance(part.z) * 40, bumperRow(part.z < 0, top, point[1])];
+        };
+        skin(shade, b.z > 0 ? nose : tail, [uv(a,aa),uv(b,bb),uv(b,bc),uv(a,ad)], aa,bb,bc,ad);
+      };
+      const mgSill = mg4 && !insideArch && a.z >= p.rearAxle && b.z <= p.frontAxle;
+      const bowl = (part: typeof a, floor: number) => {
+        // The MG's lower door skin meets the rising dark sill on the same vertices.
+        const height = mgSill ? p.shape.cladding + .14 * Math.max(0, 1 - ((part.z / L + .2) / .68) ** 2)
+          : .18 + .10 * Math.abs(part.z / L);
+        return part.flank(s, Math.max(floor, clearance + height));
+      };
+      const bowlA = bowl(a, baseA), bowlB = bowl(b, baseB);
+      const edge = (Math.abs(a.z) + Math.abs(b.z)) / (2 * L);
+      const roll = (s < 0 ? 1 : .94) - .09 * edge ** 3;
+      sidePaint(1.08 * roll, a.top(s), b.top(s), midB, midA);
+      sidePaint(.94 * roll, midA, midB, bowlB, bowlA);
+      if (mgSill) fill(0x283239, bowlA, bowlB, lowB, lowA);
+      else sidePaint(.74 * roll, bowlA, bowlB, lowB, lowA);
+      if (insideArch) {
+        // A rolled arch lip follows the tire radially, including at its two ends.
+        const axle = (a.z + b.z) / 2 < (p.frontAxle + p.rearAxle) / 2 ? p.rearAxle : p.frontAxle;
+        const moulding = (z: number, h: number, radius: number) => {
+          const ratio = radius / arch;
+          return section(axle + (z - axle) * ratio).flank(s, p.tire + (h - p.tire) * ratio, -.009);
+        };
+        const clad = juniper || vehicle.id === 'xpeng_g6_lr' || vehicle.id === 'mg4_standard';
+        const radius = arch + (clad ? .042 : .022);
+        face(clad ? litColor(0x36414b, 1) : litColor(vehicle.primaryColor, 1.08),
+          moulding(a.z, baseA, arch), moulding(b.z, baseB, arch),
+          moulding(b.z, baseB, radius), moulding(a.z, baseA, radius));
         const innerA: ShowroomPoint = [s * W * .69, baseA, lowA[2]];
         const innerB: ShowroomPoint = [s * W * .69, baseB, lowB[2]];
         fill(0x263038, lowA, lowB, innerB, innerA);
@@ -130,8 +181,9 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     }
   }
 
+  const glassSurface = showroomGlass(p);
   const cabin = buildShowroomCabin(p, vehicle.id, (z, u) => section(z).top(.86 * u), body, fill,
-    (glass, hex, ...points) => faces.push({ glass, color: litColor(hex, 1), points }));
+    (glass, hex, ...points) => faces.push({ glass, skin: glassSurface(glass, points), color: litColor(hex, 1), points }));
   const [rearHeader, frontHeader] = p.headers;
   const [, quarter, pillar, glassEnd] = p.sideGlass;
 
@@ -139,8 +191,8 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     // Sill and flush handles follow the local side, including the rising hatchback waist.
     const sill = (z: number, h: number) => section(z).flank(s, h, -.011);
     const rear = p.rearAxle + arch + .02, front = p.frontAxle - arch - .02;
-    body(.55, sill(rear, clearance + .06), sill(front, clearance + .095), sill(front, clearance + .028), sill(rear, clearance + .02));
-    if (p.shape.cladding > 0) {
+    face(litColor(vehicle.accentColor, .43), sill(rear, clearance + .06), sill(front, clearance + .064), sill(front, clearance + .032), sill(rear, clearance + .02));
+    if (p.shape.cladding > 0 && !mg4) {
       const rocker = clearance + p.shape.cladding;
       fill(0x1b242c, sill(rear, rocker), sill(front, rocker + .012), sill(front, clearance), sill(rear, clearance));
     }
@@ -165,23 +217,18 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       const z = p.sideGlass[0] + .02;
       fill(0x1b242c, handle(z, .05), handle(z + .045, .05), handle(z + .04, .09), handle(z, .09));
     }
-    const seam = (z: number, h: number) => section(z * L).flank(s, h, -.013);
+    const seam = (z: number, h: number) => section(z * L).flank(s, h, -.018);
     for (const joint of quarter === null ? [pillar] : [quarter, pillar]) {
       const doorTop = section(joint * L).top(s)[1] - .025;
-      const bottomZ = joint - .03;
-      body(.62, seam(joint, doorTop), seam(joint + .012, doorTop),
-        seam(bottomZ + .014, clearance + .1), seam(bottomZ, clearance + .1));
-    }
-    if (vehicle.id === 'kia_ev6_gtline') {
-      // The rear light blade curls down the shoulder toward the rear wheel.
-      const blade = (z: number, drop: number) => {
-        const part = section(z * L);
-        return part.flank(s, part.top(s)[1] - drop, -.014);
-      };
-      for (const [a, b, da, db] of [[-1, -.86, .03, .05], [-.86, -.68, .05, .16]]) {
-        fill(0x3a242c, blade(a, da), blade(b, db), blade(b, db + .08), blade(a, da + .08));
-        fill(0xff555b, blade(a, da - .02), blade(b, db - .016), blade(b, db + .028), blade(a, da + .028));
-      }
+      const overRearArch = joint === quarter && (juniper || mg4 || vehicle.id === 'xpeng_g6_lr');
+      const bottomZ = overRearArch ? (p.rearAxle + .78 * arch) / L : joint - .03;
+      const bottomH = overRearArch ? archHeight(bottomZ * L) + .055 : clearance + .1;
+      const shoulder = doorTop - .17;
+      const waist = joint - .010;
+      body(.78, seam(joint, doorTop), seam(joint + .008, doorTop),
+        seam(waist + .008, shoulder), seam(waist, shoulder));
+      body(.76, seam(waist, shoulder), seam(waist + .008, shoulder),
+        seam(bottomZ + .008, bottomH), seam(bottomZ, bottomH));
     }
     const shoulderLine: readonly (readonly number[])[] = {
       mg4_standard: [[-.72, .055], [-.1, .09], [.5, .075]],
@@ -190,7 +237,7 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       tesla_model_3_highland: [[-.62, .04], [.15, .045], [.6, .035]],
       tesla_model_y_lr: [[-.75, .05], [0, .06], [.55, .045]],
       xpeng_g6_lr: [[-.7, .04], [.1, .045], [.6, .04]],
-      kia_ev6_gtline: [[.55, .11], [0, .08], [-.4, .05], [-.78, .03]],
+      kia_ev6_gtline: [[.55, .11], [0, .08], [-.4, .05], [-.56, .04]],
       vw_id7_tourer: [[-.88, .04], [-.15, .05], [.5, .04]],
       porsche_taycan: [[-.58, .09], [.05, .1], [.55, .08]]
     }[vehicle.id] ?? [];
@@ -202,11 +249,11 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       const a = onShoulder(shoulderLine[i - 1][0], shoulderLine[i - 1][1]);
       const b = onShoulder(shoulderLine[i][0], shoulderLine[i][1]);
       const low = (point: ShowroomPoint): ShowroomPoint => [point[0], point[1] - .032, point[2]];
-      body(s < 0 ? 1.3 : .68, a, b, low(b), low(a));
+      body(s < 0 ? 1.12 : .83, a, b, low(b), low(a));
     }
     const kick = vehicle.id === 'kia_ev6_gtline' ? .22 : vehicle.id === 'porsche_taycan' ? .16 : .12;
     const creaseZ = vehicle.id === 'kia_ev6_gtline' ? -.45 : -.25;
-    body(.76, sill(rear, clearance + kick), sill(creaseZ * L, clearance + .09),
+    if (!mg4) body(.76, sill(rear, clearance + kick), sill(creaseZ * L, clearance + .09),
       sill(front, clearance + .11), sill(creaseZ * L, clearance + .05));
     // Bonnet creases run out toward the lamps. A short Polo or G6 hood keeps a single ridge.
     const start = p.canopy[p.canopy.length - 1][0] * L;
@@ -221,7 +268,7 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       const run = [start, ...cuts.filter(z => z > start && z < end), end];
       for (let i = 1; i < run.length; i++) {
         const a = run[i - 1], b = run[i];
-        body(s < 0 ? 1.26 : 1.04, fold(a, 0), fold(a, .03), fold(b, .03), fold(b, 0));
+        body(s < 0 ? 1.18 : 1.07, fold(a, 0), fold(a, .03), fold(b, .03), fold(b, 0));
       }
     }
     const base = section((glassEnd - .09) * L).top(s * .86);
@@ -242,16 +289,26 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     const part = section(end * L);
     function fascia(u: number, t: number, offset = 0): ShowroomPoint {
       const [x, h, z] = part.top(u);
-      return [x * (.95 + .05 * t), clearance + (h - clearance) * t, z + end * (offset - .09 * (1 - t))];
+      const drop = (h - clearance) * (1 - t);
+      const bulge = Math.sin(Math.PI * t);
+      return [x + u * ((.030 + p.shape.round * .030) * bulge - p.shape.shoulder * drop), h - drop,
+        z + end * (offset + (.075 * bulge - .11 * (1 - t)) * (1 - u * u))];
     }
     for (let j = 1; j < ribs.length; j++) {
       const l = ribs[j - 1], r = ribs[j];
-      body(1.01 - .12 * Math.abs((l + r) / 2), fascia(l, 1), fascia(r, 1), fascia(r, .42), fascia(l, .42));
-      body(.79, fascia(l, .42), fascia(r, .42), fascia(r, 0), fascia(l, 0));
-    }
-    // Close the return between the sloping bumper and the sill/undertray.
-    for (const s of [-1, 1]) {
-      body(.78, fascia(s, 1), fascia(s, 0), part.flank(s, clearance));
+      const panel = (shade: number, high: number, low: number) => {
+        const uv = (u: number, t: number): TrimUV => {
+          const top = part.top(u)[1];
+          return [Math.abs(u) * BUMPER_CORNER, bumperRow(end < 0, top, clearance + t * (top - clearance))];
+        };
+        skin(shade, end > 0 ? nose : tail, [uv(l,high), uv(r,high), uv(r,low), uv(l,low)],
+          fascia(l,high), fascia(r,high), fascia(r,low), fascia(l,low));
+      };
+      const light = 1.025 - .13 * Math.abs((l + r) / 2) ** 3;
+      panel(light, 1, .72);
+      panel(.96 * light, .72, .38);
+      panel(.84 * light, .38, .14);
+      panel(.71 * light, .14, 0);
     }
     fill(0x263038, ...ribs.map(u => fascia(u, 0)), part.flank(1, clearance), part.flank(-1, clearance));
     if (end < 0 && (juniper || vehicle.id === 'vw_id3_pro')) {
@@ -265,15 +322,6 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
         }
       }
     }
-    showroomLamps(vehicle, end, (u, t, lift) => fascia(u, t, .014 + lift), (u, z, lift) => {
-      const clamped = Math.max(-1, Math.min(1, z));
-      const [x, h, d] = section(clamped * L).top(u);
-      return [x, h + .014 + lift, d];
-    }, cuts.filter(z => Math.abs(z / L) > .7).map(z => z / L), fill, (side, t, zFrac, lift) => {
-      const part = section(Math.max(-L, Math.min(L, zFrac * L)));
-      const topH = part.top(side)[1];
-      return part.flank(side, clearance + (topH - clearance) * t, -.018 - lift);
-    });
   }
 
   // The MG wing is split around the centre brake lamp. Other roofs carry a short lip.
@@ -285,7 +333,8 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     };
     for (const [l, r] of spans) {
       const top = [wing(l, false), wing(r, false), wing(r, true), wing(l, true)];
-      body(1.12, ...top);
+      if (ev6 || vehicle.id === 'mg4_standard') fill(0x35424b, ...top);
+      else body(1.12, ...top);
       const lower = ([x, h, z]: ShowroomPoint): ShowroomPoint => [x, h - .04, z];
       for (let i = 0; i < 4; i++) {
         const a = top[i], b = top[(i + 1) % 4];
@@ -295,27 +344,28 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     }
   };
   if (vehicle.id === 'mg4_standard') {
-    roofWing(.26, .02, [[-1, -.14], [.14, 1]]);
+    roofWing(.32, .025, [[-1, -.14], [.14, 1]]);
     const [cx, ch, cz] = header.top(0);
     fill(0xff555b, [cx - .045, ch + .01, cz], [cx + .045, ch + .01, cz],
       [cx + .04, ch + .02, cz - .1], [cx - .04, ch + .02, cz - .1]);
   } else if (vehicle.id === 'kia_ev6_gtline') {
     roofWing(.16, .03, [[-1, 1]]);
+  } else if (juniper) {
+    // A body-coloured lip at the foot of the rear glass overhangs the dark light bar.
+    const root = section(-.91 * L), end = section(-L);
+    const lip = (u: number): ShowroomPoint => {
+      const [x, y, z] = end.top(u);
+      const lift = 1 - Math.abs(u) ** 4;
+      return [x, y + .052 * lift, z - .065 * lift];
+    };
+    for (let i = 1; i < ribs.length; i++) {
+      const l = ribs[i - 1], r = ribs[i];
+      const a = lip(l), b = lip(r);
+      body(1.10, root.top(l), root.top(r), b, a);
+      fill(0x303c44, a, b, end.top(r), end.top(l));
+    }
   } else if (vehicle.id === 'vw_id3_pro' || vehicle.id === 'xpeng_g6_lr' || vehicle.id === 'vw_id7_tourer') {
     roofWing(.12, .018, [[-.92, .92]]);
-  } else if (vehicle.id === 'tesla_model_y_lr' || vehicle.id === 'tesla_model_3_highland' || vehicle.id === 'tesla_model_s_2015') {
-    roofWing(.08, .012, [[-.8, .8]]);
-  }
-  if (vehicle.id === 'porsche_taycan') {
-    const deckLid = section(-.7 * L);
-    const wing = (u: number, trailing: boolean): ShowroomPoint => {
-      const [x, h, z] = deckLid.top(u * .7);
-      return [x, h + (trailing ? .008 : .03), z - (trailing ? .08 : 0)];
-    };
-    const top = [wing(-1, false), wing(1, false), wing(1, true), wing(-1, true)];
-    body(1.08, ...top);
-    const lower = ([x, h, z]: ShowroomPoint): ShowroomPoint => [x, h - .028, z];
-    fill(0x25333e, ...top.map(lower));
   }
   if (vehicle.id === 'vw_id7_tourer') {
     for (const s of [-1, 1]) for (let i = rearHeader + 1; i <= frontHeader; i++) {
@@ -333,17 +383,19 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       const at = (r: number, angle: number, x: number): ShowroomPoint =>
         [side * x, p.tire + Math.cos(angle) * r, axle + Math.sin(angle) * r];
       const wheel = (r: number, x: number) => Array.from({ length: 20 }, (_, i) => at(r, i * Math.PI / 10, x));
-      const tread = wheel(p.tire, outer), back = wheel(p.tire, inner);
+      const tread = wheel(p.tire * .95, outer), shoulder = wheel(p.tire, outer - .030), back = wheel(p.tire, inner);
       fill(0x202a30, ...back);
       tread.forEach((v, i) => {
         const j = (i + 1) % tread.length;
-        fill(i < 5 || i >= 15 ? 0x36414a : 0x222b33, v, tread[j], back[j], back[i]);
+        const bright = i < 5 || i >= 15;
+        fill(bright ? 0x36414a : 0x222b33, shoulder[i], shoulder[j], back[j], back[i]);
+        fill(bright ? 0x45535b : 0x29333a, v, tread[j], shoulder[j], shoulder[i]);
       });
       fill(0x1c252c, ...tread);
       fill(0x8998a0, ...wheel(p.rim, outer + .004));
       fill(0x34414b, ...wheel(p.rim * .89, outer + .008));
       const step = Math.PI * 2 / p.spokes;
-      const metal = p.wheel === 'blade' ? 0xe4d7c2 : p.wheel === 'turbine' ? 0xd5dee2 : 0xb7c2c8;
+      const metal = p.wheel === 'blade' ? 0xabb5ba : p.wheel === 'turbine' ? 0xc3cdd1 : 0x96a4ac;
       for (let i = 0; i < p.spokes; i++) {
         const angle = i * step, x = outer + .014;
         if (p.wheel === 'aero') {
@@ -357,6 +409,8 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
         } else if (p.wheel === 'blade') {
           fill(metal, at(.04, angle + step * .08, x), at(p.rim * .95, angle - step * .04, x),
             at(p.rim * .95, angle + step * p.bladeWidth, x), at(.045, angle + step * .32, x));
+          fill(0x33404a, at(p.rim * .34, angle + step * .16, x + .002),
+            at(p.rim * .93, angle + step * .07, x + .002), at(p.rim * .93, angle + step * .20, x + .002));
         } else if (p.wheel === 'star') {
           fill(metal, at(.05, angle, x), at(p.rim * .94, angle + step * .04, x),
             at(p.rim * .94, angle + step * (.04 + p.bladeWidth), x), at(p.rim * .34, angle + step * .18, x));
@@ -365,7 +419,12 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
             at(p.rim * .93, angle + step * (.1 + p.bladeWidth), x), at(p.rim * .42, angle + step * .28, x));
         }
       }
-      fill(0xdfe6ea, ...wheel(.055, outer + .02));
+      fill(0x84929b, ...wheel(.067, outer + .02));
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * .4;
+        fill(0x38434c, at(.043,a-.11,outer+.022), at(.057,a-.13,outer+.022),
+          at(.059,a+.12,outer+.022), at(.042,a+.13,outer+.022));
+      }
       fill(p.wheel === 'blade' ? 0xc6a15a : 0x243038, ...wheel(.028, outer + .026));
     }
   }

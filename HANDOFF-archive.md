@@ -2,6 +2,19 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Bordcomputer-Ankunft mit SoC, km und Uhrzeitformat (t247u/t248u)
+
+- **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand `035c1ce`. Feat `9e525b8` · Doku `206faf3` · Fork-HEAD `206faf3`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).
+- **Erledigt** · Unter dem Halt-Namen stehen „Ankunft mit 84%“ und darunter „27km • 8:25“. SoC, Restkilometer und Fahrzeit kommen aus der Prognose für denselben Halt. Das A11y-Label des Cockpits und der Halt-Schaltfläche nennt dieselben Angaben. Bei prognostizierten null Prozent oder weniger färbt sich der SoC rot. Die aktuelle Spieluhr steht unten links. Alle Tageszeiten im Spiel zeigen die Stunde ohne führende Null und die Minuten zweistellig, etwa „8:05“ und „0:00“. Das gilt auch für die festen Uhrzeiten in Level- und Ereignistexten.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` für Bundle und geänderte JS-/MJS-Dateien, `npm test` (255/255), Versionsprüfung gegen `upstream/main`, `git diff --check` und Abgleich der Lock- und übrigen Tabellenzeilen mit `035c1ce`.
+- **Browser** · 24 PNGs in `/home/box/projects/shot/eroadtrip-ux/bordcomputer-ankunft-km-2026-11-29/` bei 390 × 844 und 1280 × 800 in Hell und Dunkel. Lokale Chromium-Vorschauen mit festen Streckenpositionen zeigen Ladestopp mit Karte, Anfahren, Auslassen mit Zwischenziel, Rückgängig, Zwischenziel und Levelziel. Beide Uhren zeigen in allen 24 Aufnahmen einstellige Stunden und zweistellige Minuten. Beide Ankunftszeilen, Halt-Name, aktuelle Uhr und Fahranzeigen passen ohne Überlappung oder horizontalen Überlauf. Externe Anfragen gesperrt, 0 Score-POSTs und 0 Seitenfehler.
+- **GitHub** · Upstream und Fork mit `gh issue list` und `gh pr list` geprüft. Upstream 0 offene Issues und 0 offene PRs. Im Fork sind Issues deaktiviert, 0 offene PRs.
+- **Offen** · Die Fahrprobe auf echten Mobilgeräten steht aus.
+- **Orchestrator-Sichtprüfung** · Zwei Codex-Läufe Codex CLI · gpt-6.2-sol xhigh, Exit 0. Lauf 1 t247u 16:18:46–16:23:15 CET, Lauf 2 t248u 16:23:42–16:28:20 CET. Log-Header ohne service_tier. PNGs selbst gelesen: `Ankunft mit 84%` / `27km • 8:25` und Uhr unten links `8:09`; ausgelassen `Ankunft mit 45%` / `199km • 9:51`, Uhr `7:35`; Levelziel Montpellier `Ankunft mit 24%` / `115km • 9:31`, Uhr `8:17`. Keine führende Null. `displaySoc` global unverändert (`91 %`, Karte `≈ 45 %`). Feste Texte ebenfalls ohne Null: Briefing `7:00`/`6:30`, Winter-Event `6:30 Uhr`, NL `6–19 Uhr`. Bei 390 stößt „Hannover Messe“ an die Tempo-Spalte, ohne Überlappung.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). Unveröffentlichte v0.7.0, Michi · Sol 6.2. Dritten der fünf Stichpunkte um „Ankunft mit“, Restkilometer, Ankunftsuhr und das Uhrzeitformat ergänzt.
+
+Ältere Einträge stehen im [Handoff-Archiv](HANDOFF-archive.md).
+
 ### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Bordcomputer „Nächster Halt“ (t243u, t244u)
 
 - **Branch und Stand** · `codex/eroadtrip-ux-quick`, Ausgangsstand `b445219`. Feat `dc6a975` · Doku `dc2a4ee` · Fork-HEAD `dc2a4ee`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).

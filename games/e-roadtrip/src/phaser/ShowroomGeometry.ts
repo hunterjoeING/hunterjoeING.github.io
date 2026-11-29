@@ -2,15 +2,16 @@ import type { VehicleSpec } from '../types';
 
 export type ShowroomPoint = readonly [x: number, height: number, z: number];
 
-export const SHOWROOM_WIDTH = 352;
-export const SHOWROOM_HEIGHT = 256;
+export const SHOWROOM_DENSITY = 3;
+export const SHOWROOM_WIDTH = 352 * SHOWROOM_DENSITY;
+export const SHOWROOM_HEIGHT = 256 * SHOWROOM_DENSITY;
 export const SHOWROOM_CAMERA = {
-  x: SHOWROOM_WIDTH / 2, y: 170, scale: 36,
-  pitch: Math.PI * 14 / 180, distance: 6.6, platformRadius: 3.14
+  x: SHOWROOM_WIDTH / 2, y: 173 * SHOWROOM_DENSITY, scale: 48 * SHOWROOM_DENSITY,
+  pitch: Math.PI * 12 / 180, distance: 8.8, platformRadius: 3.10
 };
 
-// Shared panel breaks. Lamp polygons are split on these creases before they are mapped.
-export const SHOWROOM_RIBS = [-1, -.9, -.72, -.42, 0, .42, .72, .9, 1] as const;
+// Shared transverse sections of the painted body.
+export const SHOWROOM_RIBS = [-1, -.96, -.88, -.73, -.54, -.32, 0, .32, .54, .73, .88, .96, 1] as const;
 
 // Stations run from the rear (-1) to the nose (+1), in fractions of half-length.
 // The deck carries the window sill and bonnet. The canopy traces the glass and roof above it.
@@ -33,6 +34,7 @@ interface BodyShape {
 interface Model {
   dimensions: readonly [length: number, width: number, height: number, wheelbase: number];
   frontOverhang: number; // mm, positions both axles relative to the bumpers
+  clearance?: number; // metres from the ground to the lower bumper and sill
   wheels: readonly [trackMm: number, tireRadiusMm: number, rimInches: number, spokes: number, bladeWidth: number];
   wheel: ShowroomWheel;
   deck: readonly DeckStation[];
@@ -48,74 +50,74 @@ interface Model {
 const MODELS: Record<string, Model> = {
   // Sharp compact hatch: split lamps, kicked shoulder, split roof wing.
   mg4_standard: {
-    dimensions: [4287, 1836, 1504, 2705], frontOverhang: 830, wheels: [1550, 327, 17, 5, .48], wheel: 'five',
-    deck: [[-1, .84, .96], [-.78, .99, 1.05], [-.48, 1, 1.02], [-.05, .99, .96], [.28, .98, .90], [.55, .97, .80], [.82, .90, .68], [1, .78, .58]],
-    canopy: [[-.94, 0, .82], [-.78, .88, .78], [-.64, .97, .74], [-.32, 1, .74], [.02, .995, .73], [.20, .94, .72], [.40, .62, .78], [.56, 0, .84]],
-    headers: [2, 5], sideGlass: [-.68, -.46, -.06, .50], glassRoof: false, fenderRise: .11,
+    dimensions: [4287, 1836, 1504, 2705], frontOverhang: 830, clearance: .15, wheels: [1550, 327, 17, 5, .48], wheel: 'five',
+    deck: [[-1, .83, .91], [-.78, .98, 1.00], [-.48, 1, 1.00], [-.05, .99, .94], [.28, .98, .86], [.54, .98, .77], [.82, .96, .68], [1, .87, .56]],
+    canopy: [[-.94, 0, .82], [-.79, .83, .74], [-.67, .90, .69], [-.41, .96, .68], [-.16, .975, .67], [.04, .95, .68], [.16, .90, .69], [.34, .75, .79], [.51, 0, .86]],
+    headers: [2, 6], sideGlass: [-.73, -.51, -.12, .45], glassRoof: false, fenderRise: .09,
     shape: { crest: .90, crown: .02, wrap: .9, taper: .80, round: .22, cladding: .055, shoulder: .07 }
   },
   // 2015 liftback: long bonnet, oval nose, fastback and a panoramic roof.
   tesla_model_s_2015: {
     dimensions: [4970, 1964, 1445, 2960], frontOverhang: 950, wheels: [1660, 351, 19, 10, .28], wheel: 'turbine',
-    deck: [[-1, .78, .82], [-.82, .97, .92], [-.55, 1, .96], [-.12, .96, .92], [.22, .98, .90], [.52, .99, .84], [.78, .94, .70], [1, .76, .56]],
-    canopy: [[-.86, 0, .80], [-.68, .72, .74], [-.50, .90, .70], [-.22, .985, .68], [.02, 1, .67], [.18, .94, .68], [.34, .55, .76], [.50, 0, .84]],
+    deck: [[-1, .78, .82], [-.82, .97, .92], [-.55, 1, .93], [-.12, .96, .92], [.22, .98, .90], [.52, .99, .84], [.78, .98, .78], [1, .90, .73]],
+    canopy: [[-.86, 0, .80], [-.68, .72, .74], [-.50, .90, .70], [-.22, .985, .68], [.02, 1, .67], [.18, .94, .68], [.34, .80, .79], [.50, 0, .84]],
     headers: [2, 5], sideGlass: [-.72, -.46, -.08, .44], glassRoof: true, fenderRise: .085,
-    shape: { crest: .84, crown: .045, wrap: 1.25, taper: .78, round: .72, cladding: 0, shoulder: .065 }
+    shape: { crest: .84, crown: .045, wrap: .82, taper: .78, round: .72, cladding: 0, shoulder: .065 }
   },
   // ID. Polo, not an ID.3: short bonnet, round nose, upright hatch, wide C-pillar.
   vw_id3_pro: {
-    dimensions: [4053, 1816, 1530, 2592], frontOverhang: 740, wheels: [1535, 326, 18, 5, .55], wheel: 'five',
-    deck: [[-1, .90, 1.04], [-.80, 1, 1.06], [-.42, .99, 1.01], [.05, .98, .98], [.38, .99, .94], [.62, 1, .88], [.84, .96, .80], [1, .88, .74]],
-    canopy: [[-.98, 0, .88], [-.90, .86, .84], [-.80, .975, .80], [-.46, 1, .79], [.04, .995, .78], [.26, .95, .76], [.46, .55, .82], [.64, 0, .86]],
-    headers: [2, 5], sideGlass: [-.62, null, -.02, .58], glassRoof: false, fenderRise: .045,
-    shape: { crest: .82, crown: .05, wrap: 1.2, taper: .76, round: .88, cladding: .05, shoulder: .055 }
+    dimensions: [4053, 1816, 1530, 2592], frontOverhang: 740, clearance: .16, wheels: [1535, 326, 18, 5, .55], wheel: 'five',
+    deck: [[-1, .89, .97], [-.80, 1, 1.06], [-.42, .99, 1.05], [.05, .98, 1.01], [.38, .99, .96], [.62, 1, .86], [.84, .96, .77], [1, .88, .69]],
+    canopy: [[-.95, 0, .83], [-.85, .82, .76], [-.74, .905, .73], [-.51, .95, .71], [-.23, .975, .71], [-.05, .975, .71], [.14, .93, .72], [.36, .79, .79], [.56, 0, .86]],
+    headers: [2, 6], sideGlass: [-.69, null, -.10, .50], glassRoof: false, fenderRise: .045,
+    shape: { crest: .82, crown: .032, wrap: .64, taper: .79, round: .88, cladding: .05, shoulder: .055 }
   },
   // Highland: low aero nose, thin blades, fastback and an open-C tail.
   tesla_model_3_highland: {
     dimensions: [4720, 1850, 1441, 2875], frontOverhang: 875, wheels: [1580, 334, 18, 7, .72], wheel: 'aero',
-    deck: [[-1, .82, .86], [-.80, .98, .94], [-.52, 1, .93], [-.08, .97, .88], [.28, .98, .86], [.55, .99, .80], [.80, .92, .64], [1, .74, .52]],
-    canopy: [[-.84, 0, .82], [-.66, .74, .76], [-.46, .92, .70], [-.18, .99, .69], [.02, 1, .68], [.20, .94, .69], [.38, .5, .78], [.54, 0, .84]],
+    deck: [[-1, .82, .86], [-.80, .98, .94], [-.52, 1, .93], [-.08, .97, .88], [.28, .98, .86], [.55, .99, .80], [.80, .95, .70], [1, .86, .60]],
+    canopy: [[-.84, 0, .82], [-.66, .74, .76], [-.46, .92, .70], [-.18, .99, .69], [.02, 1, .68], [.20, .94, .69], [.38, .80, .80], [.54, 0, .84]],
     headers: [2, 5], sideGlass: [-.68, -.48, -.12, .48], glassRoof: true, fenderRise: .065,
-    shape: { crest: .88, crown: .018, wrap: 1.05, taper: .84, round: .4, cladding: 0, shoulder: .06 }
+    shape: { crest: .88, crown: .018, wrap: .78, taper: .84, round: .4, cladding: 0, shoulder: .06 }
   },
-  // Juniper: taller belt than the Model 3, flat nose, light bar and a high liftgate.
+  // Juniper: domed glass sweeps down to a short rear screen and a kicked-up boot lip.
   tesla_model_y_lr: {
-    dimensions: [4790, 1921, 1624, 2890], frontOverhang: 885, wheels: [1640, 359, 19, 7, .78], wheel: 'aero',
-    deck: [[-1, .90, 1.08], [-.84, .99, 1.16], [-.58, 1, 1.12], [-.16, .99, 1.06], [.22, 1, 1.02], [.50, 1, .94], [.78, .96, .80], [1, .86, .70]],
-    canopy: [[-.96, 0, .86], [-.86, .84, .82], [-.68, .95, .76], [-.36, .99, .74], [-.04, 1, .73], [.18, .96, .73], [.42, .5, .80], [.66, 0, .86]],
-    headers: [2, 5], sideGlass: [-.80, -.52, -.08, .58], glassRoof: true, fenderRise: .07,
-    shape: { crest: .91, crown: .02, wrap: .62, taper: .88, round: .28, cladding: .065, shoulder: .08 }
+    dimensions: [4790, 1921, 1624, 2890], frontOverhang: 885, clearance: .173, wheels: [1640, 359, 19, 7, .78], wheel: 'aero',
+    deck: [[-1, .87, 1.01], [-.90, .96, 1.02], [-.70, 1, 1.085], [-.38, 1, 1.07], [-.08, .99, 1.045], [.22, .99, .99], [.52, 1, .875], [.78, .98, .78], [1, .90, .67]],
+    canopy: [[-.91, 0, .82], [-.79, .725, .77], [-.64, .817, .73], [-.42, .91, .69], [-.14, .977, .67], [.02, .99, .67], [.16, .96, .68], [.29, .89, .72], [.46, .75, .80], [.60, 0, .87]],
+    headers: [2, 7], sideGlass: [-.74, -.50, -.05, .53], glassRoof: true, fenderRise: .065,
+    shape: { crest: .91, crown: .02, wrap: .88, taper: .80, round: .42, cladding: .065, shoulder: .08 }
   },
   // Coupe-SUV: high roof that falls toward a full-width blade lamp.
   xpeng_g6_lr: {
     dimensions: [4753, 1920, 1650, 2890], frontOverhang: 890, wheels: [1635, 365, 20, 5, .5], wheel: 'five',
-    deck: [[-1, .86, 1.02], [-.82, .99, 1.10], [-.50, 1, 1.05], [-.05, .99, .99], [.32, 1, .96], [.58, 1, .90], [.82, .95, .80], [1, .84, .72]],
-    canopy: [[-.92, 0, .84], [-.76, .78, .80], [-.58, .93, .76], [-.28, .985, .74], [.06, 1, .74], [.22, .95, .73], [.44, .48, .80], [.66, 0, .84]],
-    headers: [2, 5], sideGlass: [-.78, -.52, -.12, .56], glassRoof: true, fenderRise: .05,
+    deck: [[-1, .86, 1.00], [-.85, .98, 1.065], [-.62, 1, 1.09], [-.35, 1, 1.04], [-.05, .99, 1.00], [.32, 1, .96], [.58, 1, .90], [.82, .97, .87], [1, .90, .78]],
+    canopy: [[-.92, 0, .84], [-.75, .74, .77], [-.54, .845, .72], [-.38, .91, .69], [-.22, .965, .68], [-.06, .993, .68], [.07, 1, .69], [.23, .95, .72], [.44, .81, .82], [.66, 0, .84]],
+    headers: [2, 7], sideGlass: [-.76, -.51, -.07, .56], glassRoof: true, fenderRise: .05,
     shape: { crest: .88, crown: .03, wrap: .95, taper: .82, round: .48, cladding: .05, shoulder: .065 }
   },
   // GT-line: rising belt, sharp haunch, tiger-face lamps and a blade that runs down the quarter.
   kia_ev6_gtline: {
     dimensions: [4680, 1880, 1550, 2900], frontOverhang: 830, wheels: [1620, 365, 20, 5, .36], wheel: 'star',
-    deck: [[-1, .86, 1.06], [-.84, 1, 1.14], [-.52, 1, 1.04], [-.10, .98, .95], [.32, .99, .90], [.58, 1, .84], [.82, .94, .74], [1, .78, .62]],
-    canopy: [[-.94, 0, .84], [-.78, .82, .78], [-.60, .96, .73], [-.32, .995, .73], [.04, 1, .74], [.22, .95, .73], [.44, .5, .80], [.62, 0, .84]],
+    deck: [[-1, .86, 1.06], [-.84, 1, 1.14], [-.52, 1, 1.04], [-.10, .98, .95], [.32, .99, .90], [.58, 1, .84], [.82, .97, .79], [1, .91, .70]],
+    canopy: [[-.94, 0, .84], [-.78, .82, .78], [-.60, .96, .73], [-.32, .995, .73], [.04, 1, .74], [.22, .95, .73], [.44, .81, .83], [.62, 0, .84]],
     headers: [2, 5], sideGlass: [-.76, -.50, -.06, .56], glassRoof: false, fenderRise: .13,
     shape: { crest: .93, crown: .012, wrap: .7, taper: .78, round: .16, cladding: .035, shoulder: .085 }
   },
   // Estate: roof held high to an upright tail, cargo quarter and roof rails.
   vw_id7_tourer: {
     dimensions: [4961, 1862, 1551, 2966], frontOverhang: 965, wheels: [1575, 350, 19, 10, .34], wheel: 'turbine',
-    deck: [[-1, .86, .98], [-.84, .99, 1.02], [-.48, 1, 1.00], [-.05, .985, .97], [.30, .99, .92], [.55, 1, .84], [.80, .94, .72], [1, .78, .60]],
-    canopy: [[-.985, 0, .84], [-.93, .84, .80], [-.86, .96, .76], [-.55, .995, .75], [-.08, 1, .75], [.16, .96, .73], [.36, .52, .80], [.56, 0, .84]],
+    deck: [[-1, .86, .98], [-.84, .99, 1.02], [-.48, 1, 1.00], [-.05, .985, .97], [.30, .99, .92], [.55, 1, .84], [.80, .96, .76], [1, .89, .68]],
+    canopy: [[-.985, 0, .84], [-.93, .84, .80], [-.86, .96, .76], [-.55, .995, .75], [-.08, 1, .75], [.16, .96, .73], [.36, .81, .81], [.56, 0, .84]],
     headers: [2, 5], sideGlass: [-.90, -.70, -.02, .48], glassRoof: true, fenderRise: .055,
     shape: { crest: .86, crown: .03, wrap: .85, taper: .82, round: .45, cladding: .04, shoulder: .06 }
   },
   // 2020 Turbo: lowest roof, long nose, wide haunches, four-point lamps.
   porsche_taycan: {
     dimensions: [4963, 1966, 1379, 2900], frontOverhang: 990, wheels: [1670, 357, 21, 5, .3], wheel: 'blade',
-    deck: [[-1, .84, .78], [-.82, .99, .90], [-.56, 1, .93], [-.16, .90, .82], [.20, .94, .78], [.48, .98, .72], [.72, 1, .64], [.90, .96, .56], [1, .86, .48]],
-    canopy: [[-.80, 0, .78], [-.64, .74, .70], [-.48, .93, .64], [-.24, .99, .63], [-.02, 1, .62], [.10, .94, .64], [.26, .45, .74], [.42, 0, .82]],
-    headers: [2, 5], sideGlass: [-.62, -.46, -.14, .34], glassRoof: true, fenderRise: .24,
+    deck: [[-1, .84, .78], [-.82, .99, .90], [-.56, 1, .95], [-.16, .90, .82], [.20, .94, .78], [.48, .98, .72], [.72, 1, .64], [.90, .98, .62], [1, .93, .54]],
+    canopy: [[-.80, 0, .78], [-.64, .78, .75], [-.48, .92, .72], [-.24, .99, .71], [-.02, 1, .71], [.13, .95, .72], [.30, .79, .77], [.48, 0, .86]],
+    headers: [2, 5], sideGlass: [-.68, -.46, -.12, .42], glassRoof: true, fenderRise: .14,
     shape: { crest: .95, crown: .04, wrap: .85, taper: .74, round: .18, cladding: 0, shoulder: .09 }
   }
 };
@@ -141,17 +143,17 @@ export function showroomProjection(yaw: number, heightSign = 1) {
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
-  return ([width, height, length]: ShowroomPoint) => {
+  const into = ([width, height, length]: ShowroomPoint, pixel: { x: number; y: number; depth: number }) => {
     const along = length * cosYaw - width * sinYaw;
     const z = height * heightSign;
     // Reciprocal camera distance is affine in screen space, including in the mirror.
     const depth = distance / (distance - along * cosPitch - z * sinPitch);
-    return {
-      x: x + scale * depth * (width * cosYaw + length * sinYaw),
-      y: y + scale * depth * (along * sinPitch - z * cosPitch),
-      depth
-    };
+    pixel.x = x + scale * depth * (width * cosYaw + length * sinYaw);
+    pixel.y = y + scale * depth * (along * sinPitch - z * cosPitch);
+    pixel.depth = depth;
+    return pixel;
   };
+  return Object.assign((point: ShowroomPoint) => into(point, { x: 0, y: 0, depth: 0 }), { into });
 }
 
 /** Exact screen ellipse of the ground circle under the showroom projection. */
