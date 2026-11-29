@@ -651,7 +651,7 @@ describe('Bastion TD v0.3.1 – Abilities dock only during a running wave', () =
     sim.victory = true;
     assert.equal(sim.abilitiesDockVisible(), false, 'victory overlay hides the dock');
 
-    // Existing sim clock: cooldowns keep ticking in the build phase.
+    // Build phase does not advance ability cooldowns.
     sim.victory = false;
     sim.enemies = [];
     sim.waveQueue = [];
@@ -659,7 +659,8 @@ describe('Bastion TD v0.3.1 – Abilities dock only during a running wave', () =
     sim.empCooldown = 4;
     sim.step(0.5);
     assert.equal(sim.abilitiesDockVisible(), false);
-    assert.ok(sim.empCooldown < 4 && sim.empCooldown > 3, `cooldown should keep ticking, got ${sim.empCooldown}`);
+    assert.equal(sim.isWaveOngoing(), false);
+    assert.equal(sim.empCooldown, 4, 'cooldown must not tick between waves');
   });
 
   it('shows the dock for an endless wave started from the build phase', () => {
@@ -670,5 +671,103 @@ describe('Bastion TD v0.3.1 – Abilities dock only during a running wave', () =
     assert.equal(sim.mode, 'endless');
     assert.equal(sim.wave, 1);
     assert.equal(sim.abilitiesDockVisible(), true);
+  });
+});
+
+describe('Bastion TD v0.3.1 – Ability cooldowns only while a wave is running', () => {
+  function armCooldowns(sim) {
+    sim.overdriveCooldown = 10;
+    sim.empCooldown = 11;
+    sim.mineCooldown = 12;
+    sim.beamCooldown = 13;
+    sim.overdriveTimer = 3;
+  }
+
+  function assertCooldowns(sim, overdrive, emp, mine, beam, timer) {
+    assert.equal(sim.overdriveCooldown, overdrive);
+    assert.equal(sim.empCooldown, emp);
+    assert.equal(sim.mineCooldown, mine);
+    assert.equal(sim.beamCooldown, beam);
+    if (timer !== undefined) assert.equal(sim.overdriveTimer, timer);
+  }
+
+  it('does not decrease cooldowns before wave 1, between waves, or on victory and game over', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    armCooldowns(sim);
+    sim.step(1);
+    assert.equal(sim.isWaveOngoing(), false);
+    assertCooldowns(sim, 10, 11, 12, 13);
+
+    assert.equal(sim.sendNextWave(), true);
+    sim.waveQueue = [];
+    sim.enemies = [];
+    sim.waveWasOngoing = false;
+    assert.equal(sim.isWaveOngoing(), false);
+    armCooldowns(sim);
+    sim.step(1);
+    assertCooldowns(sim, 10, 11, 12, 13);
+
+    sim.victory = true;
+    sim.step(1);
+    assertCooldowns(sim, 10, 11, 12, 13);
+
+    sim.victory = false;
+    sim.gameOver = true;
+    sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 40, shield: 0, speed: 1, reward: 5 },
+      { x: 3, y: 2, wp: 1, lane: 0, progress: 0.2 }
+    );
+    assert.equal(sim.isWaveOngoing(), true);
+    sim.step(1);
+    assertCooldowns(sim, 10, 11, 12, 13);
+  });
+
+  it('readies all four actions when a campaign or endless wave starts from the build phase and keeps placed mines', () => {
+    const campaign = new TowerSim({ rng: () => 0.5 });
+    const pathKey = Array.from(campaign.pathCells)[2];
+    const [col, row] = pathKey.split(',').map(Number);
+    assert.equal(campaign.placeMine(col, row).ok, true);
+    armCooldowns(campaign);
+    const minesBefore = campaign.mines.length;
+    assert.equal(campaign.isWaveOngoing(), false);
+    assert.equal(campaign.sendNextWave(), true);
+    assertCooldowns(campaign, 0, 0, 0, 0, 0);
+    assert.equal(campaign.mines.length, minesBefore, 'placed mines stay on the path');
+    assert.equal(campaign.mode, 'campaign');
+
+    const endless = new TowerSim({ rng: () => 0 });
+    endless.reset(0, 'endless');
+    armCooldowns(endless);
+    assert.equal(endless.sendNextWave(), true);
+    assert.equal(endless.mode, 'endless');
+    assert.equal(endless.wave, 1);
+    assertCooldowns(endless, 0, 0, 0, 0, 0);
+  });
+
+  it('keeps cooldowns and overdrive when the next wave is called while combat is still running', () => {
+    const sim = new TowerSim({ rng: () => 0.2 });
+    assert.equal(sim.sendNextWave(), true);
+    assert.equal(sim.isWaveOngoing(), true);
+    sim.earlyWaveLockTimer = 0;
+    armCooldowns(sim);
+    const minesBefore = sim.mines.length;
+    assert.equal(sim.sendNextWave(), true);
+    assert.equal(sim.wave, 2);
+    assert.equal(sim.isWaveOngoing(), true);
+    assertCooldowns(sim, 10, 11, 12, 13, 3);
+    assert.equal(sim.mines.length, minesBefore);
+  });
+
+  it('decreases all four cooldowns during a running wave', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    assert.equal(sim.sendNextWave(), true);
+    armCooldowns(sim);
+    sim.overdriveTimer = 0;
+    sim.step(0.5);
+    assert.equal(sim.isWaveOngoing(), true);
+    assert.ok(Math.abs(sim.overdriveCooldown - 9.5) < 1e-9, `overdrive ${sim.overdriveCooldown}`);
+    assert.ok(Math.abs(sim.empCooldown - 10.5) < 1e-9, `emp ${sim.empCooldown}`);
+    assert.ok(Math.abs(sim.mineCooldown - 11.5) < 1e-9, `mine ${sim.mineCooldown}`);
+    assert.ok(Math.abs(sim.beamCooldown - 12.5) < 1e-9, `beam ${sim.beamCooldown}`);
   });
 });

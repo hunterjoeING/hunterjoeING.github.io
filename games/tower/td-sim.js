@@ -126,7 +126,9 @@ export class TowerSim {
    * The four special actions are offered only while a wave is actually running
    * (including endless). The build phase — before wave 1 and between waves —
    * and the victory / game-over overlays keep the dock hidden.
-   * Cooldowns are not paused here; `step()` keeps ticking them.
+   * Ability cooldowns advance only while `isWaveOngoing()` is true. A wave
+   * started from the build phase readies them again; an early call during
+   * combat does not.
    */
   abilitiesDockVisible() {
     if (this.gameOver || this.victory) return false;
@@ -716,6 +718,14 @@ export class TowerSim {
       this.addFloatText(this.waypoints[0].x + 1.2, this.waypoints[0].y, `⚡ +${bonus}💰 VORZIEH-BONUS`, '#fde047', 1.15);
       this.emit('feedback', { text: `⚡ Welle vorgezogen! +${bonus} Gold Bonus!`, color: '#fde047' });
       this.emit('sound', { type: 'perkGood' });
+    } else {
+      // A fresh wave from the build phase readies every special action.
+      // Early-calling the next wave (isOngoing) keeps the clocks running.
+      this.overdriveCooldown = 0;
+      this.empCooldown = 0;
+      this.mineCooldown = 0;
+      this.beamCooldown = 0;
+      this.overdriveTimer = 0;
     }
 
     this.wave++;
@@ -1388,21 +1398,25 @@ export class TowerSim {
       this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
       hudTickDirty = true;
     }
-    if (this.overdriveCooldown > 0) {
-      this.overdriveCooldown = Math.max(0, this.overdriveCooldown - dt);
-      hudTickDirty = true;
-    }
-    if (this.empCooldown > 0) {
-      this.empCooldown = Math.max(0, this.empCooldown - dt);
-      hudTickDirty = true;
-    }
-    if (this.mineCooldown > 0) {
-      this.mineCooldown = Math.max(0, this.mineCooldown - dt);
-      hudTickDirty = true;
-    }
-    if (this.beamCooldown > 0) {
-      this.beamCooldown = Math.max(0, this.beamCooldown - dt);
-      hudTickDirty = true;
+    // Ability cooldowns only advance during a running wave. Build phase,
+    // the gap between waves, and the end screens (step returns early) do not.
+    if (this.isWaveOngoing()) {
+      if (this.overdriveCooldown > 0) {
+        this.overdriveCooldown = Math.max(0, this.overdriveCooldown - dt);
+        hudTickDirty = true;
+      }
+      if (this.empCooldown > 0) {
+        this.empCooldown = Math.max(0, this.empCooldown - dt);
+        hudTickDirty = true;
+      }
+      if (this.mineCooldown > 0) {
+        this.mineCooldown = Math.max(0, this.mineCooldown - dt);
+        hudTickDirty = true;
+      }
+      if (this.beamCooldown > 0) {
+        this.beamCooldown = Math.max(0, this.beamCooldown - dt);
+        hudTickDirty = true;
+      }
     }
 
     // Spawn queued enemies

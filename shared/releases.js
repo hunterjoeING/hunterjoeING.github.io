@@ -549,6 +549,7 @@ const arcadeReleases = {
       author: "Michi", model: "Grok 4.7",
       highlights: [
         "Overdrive, EMP-Stoß, Plasma-Mine und Bastion-Strahl erscheinen nur, solange eine Welle läuft.",
+        "Jede neue Welle startet mit allen vier Aktionen bereit. Die Abklingzeit läuft nur während der Welle.",
         "Vor der ersten Welle, zwischen den Wellen und auf dem Sieg- oder Niederlagenbild bleiben die vier Aktionen ausgeblendet.",
       ],
     },
