@@ -1523,6 +1523,8 @@ html[data-theme="dark"] .wg-modal-card {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    padding: 4px 2px;
+    margin: -4px -2px;
   }
   .topbar-right::-webkit-scrollbar { display: none; }
   .topbar-right .pill-stat { padding: 4px 8px; font-size: 11px; gap: 4px; flex-shrink: 0; }
@@ -1537,4 +1539,15 @@ html[data-theme="dark"] .wg-modal-card {
   }
   .arcade-nav-pill .arcade-nav-label { display: none; }
   .primary-btn { padding: 12px 22px; }
+}
+
+@media (hover: none) {
+  .icon-btn:hover,
+  .back-hub-btn:hover,
+  .primary-btn:hover:not(:disabled),
+  .secondary-btn:hover:not(:disabled),
+  .hub-action-btn:hover,
+  .arcade-feedback-btn:hover {
+    transform: none;
+  }
 }

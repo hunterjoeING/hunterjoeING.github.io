@@ -1,12 +1,12 @@
-import { weakHardware } from './wt-quality.js?v=0.2.0';
-import { wakeTurbulence } from './wt-wake.js?v=0.2.0';
-import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
-import { ROTOR, RADIUS, spinnerRadius } from './wt-rotor.js?v=0.2.0';
-import { contactFrame, orientFrame, slidePastBlades } from './wt-blade-contact.js?v=0.2.0';
-import { densityPercent } from './wt-settings.js?v=0.2.0';
-import { axialInduction } from './wt-froude.js?v=0.2.0';
-import { TOWER_Y, TOWER_TOP, towerRadius } from './wt-tower.js?v=0.2.0';
-import { OUTLET, createVolumeSeeder } from './wt-streams.js?v=0.2.0';
+import { weakHardware } from './wt-quality.js?v=0.3.0';
+import { wakeTurbulence } from './wt-wake.js?v=0.3.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
+import { ROTOR, RADIUS, spinnerRadius } from './wt-rotor.js?v=0.3.0';
+import { contactFrame, orientFrame, slidePastBlades } from './wt-blade-contact.js?v=0.3.0';
+import { densityPercent } from './wt-settings.js?v=0.3.0';
+import { axialInduction } from './wt-froude.js?v=0.3.0';
+import { TOWER_Y, TOWER_TOP, towerRadius } from './wt-tower.js?v=0.3.0';
+import { OUTLET, createVolumeSeeder } from './wt-streams.js?v=0.3.0';
 
 export const CONTACT_RADIUS = 0.085;
 export const MAX_PARTICLES = 26000, REDUCED_PARTICLES = 8000;

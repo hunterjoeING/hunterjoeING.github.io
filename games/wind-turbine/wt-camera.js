@@ -1,8 +1,8 @@
 import * as T from 'three';
-import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
-import { sampleSection } from './wt-airflow.js?v=0.2.0';
-import { TURBINE_TOUR_STEPS } from './wt-data.js?v=0.2.0';
-import { BASE_Y } from './wt-terrain.js?v=0.2.0';
+import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
+import { sampleSection } from './wt-airflow.js?v=0.3.0';
+import { TURBINE_TOUR_STEPS } from './wt-data.js?v=0.3.0';
+import { BASE_Y } from './wt-terrain.js?v=0.3.0';
 
 // A slightly upward view from the land side keeps the sea horizon below the hub.
 export const COAST_VIEW = { pos: [23, -7.65, 21.3], target: [0, -3.8, 2] };

@@ -1,17 +1,17 @@
-import { addGridConduits } from './wt-grid-conduit.js?v=0.2.0';
-import { createBrake, createCoupling } from './wt-brake.js?v=0.2.0';
-import { createBrakeControl } from './wt-brake-control.js?v=0.2.0';
-import { createPowerCables } from './wt-power-cables.js?v=0.2.0';
-import { createNacelle } from './wt-nacelle.js?v=0.2.0';
+import { addGridConduits } from './wt-grid-conduit.js?v=0.3.0';
+import { createBrake, createCoupling } from './wt-brake.js?v=0.3.0';
+import { createBrakeControl } from './wt-brake-control.js?v=0.3.0';
+import { createPowerCables } from './wt-power-cables.js?v=0.3.0';
+import { createNacelle } from './wt-nacelle.js?v=0.3.0';
 import * as THREE from 'three';
-import { BASE_Y, terrainHeight } from './wt-terrain.js?v=0.2.0';
-import { createTurbineAccident } from './wt-explosion.js?v=0.2.0';
-import { TURBINE_PARTS } from './wt-data.js?v=0.2.0';
-import { ROTOR, bladeRings, spinnerRadius } from './wt-rotor.js?v=0.2.0';
+import { BASE_Y, terrainHeight } from './wt-terrain.js?v=0.3.0';
+import { createTurbineAccident } from './wt-explosion.js?v=0.3.0';
+import { TURBINE_PARTS } from './wt-data.js?v=0.3.0';
+import { ROTOR, bladeRings, spinnerRadius } from './wt-rotor.js?v=0.3.0';
 
-import { createGearbox, createBedplate, createYaw, sleeve } from './wt-gears.js?v=0.2.0';
-import { TOWER_HEIGHT, TOWER_TOP, TOWER_Y, towerRadius, TOWER_FLANGES } from './wt-tower.js?v=0.2.0';
-import { accessInspection, createAccess, createWindInstruments } from './wt-service.js?v=0.2.0';
+import { createGearbox, createBedplate, createYaw, sleeve } from './wt-gears.js?v=0.3.0';
+import { TOWER_HEIGHT, TOWER_TOP, TOWER_Y, towerRadius, TOWER_FLANGES } from './wt-tower.js?v=0.3.0';
+import { accessInspection, createAccess, createWindInstruments } from './wt-service.js?v=0.3.0';
 
 /**
  * Erzeugt ein realistisch profiliertes, verwundenes Rotorblatt (NACA-ähnliches Profil)

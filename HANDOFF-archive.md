@@ -36,8 +36,6 @@
 - **Orchestrator-Sichtprüfung** · Zwei Codex-Läufe Codex CLI · gpt-6.2-sol xhigh, Exit 0. Lauf 1 t247u 16:18:46–16:23:15 CET, Lauf 2 t248u 16:23:42–16:28:20 CET. Log-Header ohne service_tier. PNGs selbst gelesen: `Ankunft mit 84%` / `27km • 8:25` und Uhr unten links `8:09`; ausgelassen `Ankunft mit 45%` / `199km • 9:51`, Uhr `7:35`; Levelziel Montpellier `Ankunft mit 24%` / `115km • 9:31`, Uhr `8:17`. Keine führende Null. `displaySoc` global unverändert (`91 %`, Karte `≈ 45 %`). Feste Texte ebenfalls ohne Null: Briefing `7:00`/`6:30`, Winter-Event `6:30 Uhr`, NL `6–19 Uhr`. Bei 390 stößt „Hannover Messe“ an die Tempo-Spalte, ohne Überlappung.
 - Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). Unveröffentlichte v0.7.0, Michi · Sol 6.2. Dritten der fünf Stichpunkte um „Ankunft mit“, Restkilometer, Ankunftsuhr und das Uhrzeitformat ergänzt.
 
-Ältere Einträge stehen im [Handoff-Archiv](HANDOFF-archive.md).
-
 ### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Bordcomputer „Nächster Halt“ (t243u, t244u)
 
 - **Branch und Stand** · `codex/eroadtrip-ux-quick`, Ausgangsstand `b445219`. Feat `dc6a975` · Doku `dc2a4ee` · Fork-HEAD `dc2a4ee`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).

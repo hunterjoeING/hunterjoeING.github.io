@@ -1,5 +1,5 @@
-import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
-import { applyYaw } from './wt-yaw.js?v=0.2.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
+import { applyYaw } from './wt-yaw.js?v=0.3.0';
 
 export const PARK_RPM = 2.5;
 const PRESSURE_TRAVEL_SECONDS = .42;

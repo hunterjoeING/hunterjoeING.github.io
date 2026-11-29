@@ -1,4 +1,4 @@
-import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
+import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
 
 export const INLET = 3.5 * RADIUS, OUTLET = -3 * RADIUS, INLET_RADIUS = 1.30 * RADIUS;
 const SLICES = 128, STRIDE = SLICES + 1, BANDS = 12;

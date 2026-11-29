@@ -1,11 +1,11 @@
-import { orientWind } from './wt-yaw.js?v=0.2.0';
+import { orientWind } from './wt-yaw.js?v=0.3.0';
 import * as T from 'three';
-import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
-import { sampleSection } from './wt-airflow.js?v=0.2.0';
-import { axialInduction } from './wt-froude.js?v=0.2.0';
-import { SECTION_OFFSETS } from './wt-camera.js?v=0.2.0';
+import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
+import { sampleSection } from './wt-airflow.js?v=0.3.0';
+import { axialInduction } from './wt-froude.js?v=0.3.0';
+import { SECTION_OFFSETS } from './wt-camera.js?v=0.3.0';
 // Earlier pages on the same 0.2.0 test branch import the projection from here.
-export { frameTourContent } from './wt-camera.js?v=0.2.0';
+export { frameTourContent } from './wt-camera.js?v=0.3.0';
 
 function makeLabel(text, doc) {
   const canvas = doc.createElement('canvas');

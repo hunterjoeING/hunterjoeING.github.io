@@ -1,8 +1,8 @@
 // Run directly with Node. Measures warm CPU integration and filling instance buffers.
 import './importmap.mjs';
-import { computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
-import { initialPose, particleCount, windBudget } from '../wt-airflow.js?v=0.2.0';
-const { createWindParticles } = await import('../wt-wind-particles.js?v=0.2.0');
+import { computeTurbineTelemetry } from '../wt-data.js?v=0.3.0';
+import { initialPose, particleCount, windBudget } from '../wt-airflow.js?v=0.3.0';
+const { createWindParticles } = await import('../wt-wind-particles.js?v=0.3.0');
 const { PerspectiveCamera } = await import('three');
 const camera = new PerspectiveCamera();
 camera.position.set(28, 7, 28);
@@ -27,7 +27,7 @@ for (const [width,speed,density,cores,skew] of [[1280,12,100,8,0], [1280,12,100,
 
 // Grass blade transforms are static. Measure the complete CPU-side landscape
 // update (including water, lights and GPU uniforms) in batches above timer granularity.
-const { createLandscape } = await import('../wt-landscape.js?v=0.2.0');
+const { createLandscape } = await import('../wt-landscape.js?v=0.3.0');
 const { Scene, DirectionalLight, HemisphereLight } = await import('three');
 const coast=createLandscape(new Scene(),{key:new DirectionalLight(),fill:new HemisphereLight()},false);
 for (const [low,narrow] of [[false,false],[false,true],[true,true]]) {

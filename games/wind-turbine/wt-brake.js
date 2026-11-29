@@ -1,6 +1,6 @@
 // Mechanical dimensions in the HSS frame. +Z faces the gearbox.
 import * as T from 'three';
-import { sleeve } from './wt-gears.js?v=0.2.0';
+import { sleeve } from './wt-gears.js?v=0.3.0';
 
 const FACE = .069, PAD_DEPTH = .038, GAP = .026;
 function add(parent, name, geo, material, x = 0, y = 0, z = 0) {

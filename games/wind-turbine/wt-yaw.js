@@ -4,7 +4,7 @@ export function createYawController() {
   const state = { wind: 0, heading: 0, active: false, delay: 0 };
   let beforeTour = null;
   function set(degrees) {
-    state.wind = Math.max(-90, Math.min(90, Number(degrees) || 0)) * DEG;
+    state.wind = Math.max(-180, Math.min(180, Number(degrees) || 0)) * DEG;
   }
   function tour(active) {
     if (active && beforeTour === null) {

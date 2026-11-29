@@ -1,4 +1,4 @@
-import { TOWER_TOP, TOWER_FLANGES, towerRadius } from './wt-tower.js?v=0.2.0';
+import { TOWER_TOP, TOWER_FLANGES, towerRadius } from './wt-tower.js?v=0.3.0';
 import * as T from 'three';
 
 function mesh(parent, name, geometry, mat, x, y, z) {

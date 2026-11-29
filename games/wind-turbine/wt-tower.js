@@ -1,6 +1,6 @@
 // The rotor sets the model scale. The tower coordinate origin is 4.8 units
 // above the bottom of the steel tube; service fittings use that local frame.
-import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
+import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
 
 export const ROTOR_DIAMETER_M = 126, HUB_HEIGHT_M = 114;
 export const BASE_Y = ROTOR.y - 2 * RADIUS * HUB_HEIGHT_M / ROTOR_DIAMETER_M;
