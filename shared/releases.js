@@ -545,6 +545,15 @@ const arcadeReleases = {
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
     },
     {
+      app: "tower", version: "0.3.1", date: "2026-11-29", type: "patch", title: "Spezialaktionen nur während der Welle",
+      author: "Michi", model: "Grok 4.7",
+      highlights: [
+        "Overdrive, EMP-Stoß, Plasma-Mine und Bastion-Strahl erscheinen nur, solange eine Welle läuft.",
+        "Jede neue Welle startet mit allen vier Aktionen bereit. Die Abklingzeit läuft nur während der Welle.",
+        "Vor der ersten Welle, zwischen den Wellen und auf dem Sieg- oder Niederlagenbild bleiben die vier Aktionen ausgeblendet.",
+      ],
+    },
+    {
       app: "tower", version: "0.3.0", date: "2026-11-28", type: "feature", title: "Turm-Synergien, Spezialgegner, 4 Fähigkeiten & Taktik-Karten",
       author: "Joe", model: "Neon",
       highlights: [

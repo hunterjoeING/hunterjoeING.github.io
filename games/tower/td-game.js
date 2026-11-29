@@ -1,4 +1,4 @@
-// Bastion 3D Tower Defense v0.3.0 – DOM, HUD, Abilities Bar, Synergies, Bonus Cards & Loop Controller
+// Bastion 3D Tower Defense v0.3.1 – DOM, HUD, Abilities Bar, Synergies, Bonus Cards & Loop Controller
 // Delegates pure rules/simulation to TowerSim (td-sim.js) and 3D rendering to TDScene (td-scene.js).
 
 import {
@@ -510,13 +510,41 @@ function toggleAutoWave() {
   }
 }
 
+function exitMinePlacement() {
+  if (!mineMode) return;
+  mineMode = false;
+  const el = document.getElementById('td-feedback');
+  if (el && /Minen-Modus|Plasma-Mine/.test(el.textContent || '')) showFeedback('');
+  renderShop(true);
+  renderInspector(true);
+}
+
+function syncAbilitiesDock() {
+  const bar = document.getElementById('td-abilities');
+  const visible = sim.abilitiesDockVisible();
+  if (!visible) exitMinePlacement();
+  if (!bar) return;
+  bar.classList.toggle('hidden', !visible);
+  bar.toggleAttribute('hidden', !visible);
+  bar.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  if (visible) bar.removeAttribute('inert');
+  else bar.setAttribute('inert', '');
+  if (!visible) {
+    const active = document.activeElement;
+    if (active && bar.contains(active) && typeof active.blur === 'function') active.blur();
+    bar.querySelectorAll('button').forEach((btn) => { btn.disabled = true; });
+  }
+}
+
 function triggerOverdrive() {
+  if (!sim.abilitiesDockVisible()) return;
   if (sim.triggerOverdrive()) {
     updateHUD(true);
   }
 }
 
 function triggerEmp() {
+  if (!sim.abilitiesDockVisible()) return;
   const res = sim.triggerEmp();
   if (res.ok) {
     updateHUD(true);
@@ -524,7 +552,11 @@ function triggerEmp() {
 }
 
 function toggleMineMode() {
-  if (sim.gameOver || sim.victory) return;
+  if (!sim.abilitiesDockVisible()) {
+    exitMinePlacement();
+    updateHUD(true);
+    return;
+  }
   if (mineMode) {
     mineMode = false;
     showFeedback('');
@@ -554,6 +586,7 @@ function toggleMineMode() {
 }
 
 function triggerBastionBeam() {
+  if (!sim.abilitiesDockVisible()) return;
   const res = sim.triggerBastionBeam();
   if (res.ok) {
     updateHUD(true);
@@ -590,7 +623,7 @@ function toggleEnergyGate() {
 }
 
 function sendNextWave() {
-  mineMode = false;
+  exitMinePlacement();
   if (sim.sendNextWave()) {
     renderCardModal(true);
     updateWaveBannerDOM();
@@ -799,6 +832,11 @@ function handleTileClick(col, row, pointerType) {
 
   // Mine placement mode: clicking any path tile plants a plasma mine
   if (mineMode) {
+    if (!sim.abilitiesDockVisible()) {
+      exitMinePlacement();
+      updateHUD(true);
+      return;
+    }
     const res = sim.placeMine(col, row);
     if (res.ok) {
       mineMode = false;
@@ -889,6 +927,7 @@ function updateHUD(force = false) {
   if (bLives) bLives.textContent = sim.lives;
   if (bWave) bWave.textContent = waveText;
 
+  if (!sim.abilitiesDockVisible()) exitMinePlacement();
   const ongoing = sim.isWaveOngoing();
   const locked = ongoing && sim.earlyWaveLockTimer > 0;
   const campaignEnd = sim.mode === 'campaign' && sim.wave >= CAMPAIGN_WAVES;
@@ -937,7 +976,7 @@ function updateHUD(force = false) {
       const sub = odBtn.querySelector('.ab-sub');
       odBtn.classList.toggle('is-active', sim.overdriveTimer > 0);
       odBtn.classList.toggle('is-cd', sim.overdriveTimer <= 0 && sim.overdriveCooldown > 0);
-      odBtn.disabled = ended || sim.overdriveTimer > 0 || sim.overdriveCooldown > 0;
+      odBtn.disabled = !sim.abilitiesDockVisible() || ended || sim.overdriveTimer > 0 || sim.overdriveCooldown > 0;
       if (sub) {
         sub.textContent = sim.overdriveTimer > 0
           ? `Aktiv · ${sim.overdriveTimer.toFixed(1)}s`
@@ -949,7 +988,7 @@ function updateHUD(force = false) {
     if (empBtn) {
       const sub = empBtn.querySelector('.ab-sub');
       empBtn.classList.toggle('is-cd', sim.empCooldown > 0);
-      empBtn.disabled = ended || sim.empCooldown > 0;
+      empBtn.disabled = !sim.abilitiesDockVisible() || ended || sim.empCooldown > 0;
       if (sub) {
         sub.textContent = sim.empCooldown > 0
           ? `Lädt · ${Math.ceil(sim.empCooldown)}s`
@@ -963,7 +1002,7 @@ function updateHUD(force = false) {
       const isFull = sim.mines.length >= MAX_ACTIVE_MINES;
       mineBtn.classList.toggle('is-armed', mineMode);
       mineBtn.classList.toggle('is-cd', !mineMode && (sim.mineCooldown > 0 || isFull));
-      mineBtn.disabled = ended || (!mineMode && (sim.mineCooldown > 0 || isFull));
+      mineBtn.disabled = !sim.abilitiesDockVisible() || ended || (!mineMode && (sim.mineCooldown > 0 || isFull));
       if (sub) {
         if (mineMode) sub.textContent = 'Pfadfeld wählen (ESC)';
         else if (sim.mineCooldown > 0) sub.textContent = `Lädt · ${Math.ceil(sim.mineCooldown)}s (${sim.mines.length}/${MAX_ACTIVE_MINES})`;
@@ -976,7 +1015,7 @@ function updateHUD(force = false) {
     if (beamBtn) {
       const sub = beamBtn.querySelector('.ab-sub');
       beamBtn.classList.toggle('is-cd', sim.beamCooldown > 0 || sim.enemies.length === 0);
-      beamBtn.disabled = ended || sim.beamCooldown > 0 || sim.enemies.length === 0;
+      beamBtn.disabled = !sim.abilitiesDockVisible() || ended || sim.beamCooldown > 0 || sim.enemies.length === 0;
       if (sub) {
         if (sim.beamCooldown > 0) sub.textContent = `Lädt · ${Math.ceil(sim.beamCooldown)}s`;
         else if (sim.enemies.length === 0) sub.textContent = 'Wartet auf Ziel';
@@ -998,6 +1037,7 @@ function updateHUD(force = false) {
       }
     }
   }
+  syncAbilitiesDock();
   renderShop();
 }
 
