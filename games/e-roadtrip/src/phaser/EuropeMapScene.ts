@@ -1,3 +1,4 @@
+import { NETWORK_LABELS } from '../ui/TripDisplay';
 import * as Phaser from 'phaser';
 import {
   CHARGERS,
@@ -20,6 +21,7 @@ import {
   getActiveRouteOption,
   getMapChargerLegIndex,
   getReturnRouteOption,
+  levelHasReturnRoutes,
   routeOutboundLegs,
   stopKey
 } from '../sim/RoutePlanner';
@@ -48,7 +50,6 @@ interface ChargerPinNode extends CardLayoutNode {
   cardAccent: Phaser.GameObjects.Rectangle;
   logo: Phaser.GameObjects.Image;
   icon: Phaser.GameObjects.Image;
-  titleText: Phaser.GameObjects.Text;
   priceText: Phaser.GameObjects.Text;
   noSubText: Phaser.GameObjects.Text;
   onSelectedStage: boolean;
@@ -71,22 +72,6 @@ const NET_COLORS: Record<string, number> = {
   vianeo: 0x0284c7,
   a22: 0x147d83,
   neogy: 0x638a24
-};
-
-const NET_SHORT: Record<string, string> = {
-  tesla: 'Tesla SuC',
-  enbw: 'EnBW',
-  ewego: 'EWE Go',
-  electra: 'Electra+',
-  ionity: 'IONITY',
-  ac_village: 'AC Dorf',
-  fastned: 'Fastned',
-  totalenergies: 'TotalEnergies',
-  ac_dorfladen: 'AC-Dorfladen',
-  atlante: 'Atlante',
-  vianeo: 'Vianeo',
-  a22: 'Autobrennero',
-  neogy: 'Neogy'
 };
 
 export class EuropeMapScene extends Phaser.Scene {
@@ -115,7 +100,7 @@ export class EuropeMapScene extends Phaser.Scene {
   private mapLabels!: EuropeMapLabels;
   private shieldTags: MapDecoration[] = [];
   private routeDecorations: MapDecoration[] = [];
-  private cameraView: 'route' | 'europe' | 'manual' = 'route';
+  private cameraView: 'route' | 'stage' | 'europe' | 'manual' = 'route';
   private carMarker?: Phaser.GameObjects.Image;
 
   private mapBounds = MAP_BOUNDS;
@@ -198,7 +183,7 @@ export class EuropeMapScene extends Phaser.Scene {
     this.createChargerPins();
     this.createLiveCarMarker();
 
-    this.fitCameraToRoute(true);
+    this.fitPlanningView(true);
     this.setupPanAndZoom();
     this.refreshDynamicState();
 
@@ -220,8 +205,8 @@ export class EuropeMapScene extends Phaser.Scene {
 
     this.resizeHandler = () => {
       if (!this.scene.isActive() || !this.cameras?.main) return;
-      if (this.cameraView === 'route') {
-        this.fitCameraToRoute(true);
+      if (this.cameraView === 'route' || this.cameraView === 'stage') {
+        this.fitMapView(this.cameraView, true);
         return;
       }
       if (this.cameraView === 'europe') this.zoomFullEurope();
@@ -606,37 +591,35 @@ export class EuropeMapScene extends Phaser.Scene {
       icon.setInteractive(new Phaser.Geom.Circle(14, 14, 20), Phaser.Geom.Circle.Contains);
       icon.input!.cursor = 'pointer';
 
-      const cardW = 164;
-      const cardH = 44;
-      const card = this.add.container(station.mapX, station.mapY - 26);
-      card.setDepth(16);
-
-      const cardBg = this.add.rectangle(0, 0, cardW, cardH, 0x0f172a, 0.94);
-      cardBg.setStrokeStyle(1.5, netColor, 0.95);
-      cardBg.setInteractive({ useHandCursor: true });
-
-      const cardAccent = this.add.rectangle(-cardW / 2 + 2.5, 0, 5, cardH - 2, netColor, 1);
-
-      const logo = this.add.image(-cardW / 2 + 20, 0, `logo_${station.network}`);
-      logo.setDisplaySize(22, 22);
-
-      const titleText = this.add.text(-cardW / 2 + 36, -15, '', {
+      const cardW = 184;
+      const card = this.add.container(station.mapX, station.mapY - 26).setDepth(16);
+      const left = -cardW / 2 + 36;
+      const titleText = this.add.text(left, 0, station.name, {
         fontFamily: 'Plus Jakarta Sans, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
         color: '#f8fafc',
+        wordWrap: { width: cardW - 44 },
         resolution: 4
       });
+      const cardH = titleText.height + 33;
+      titleText.y = -cardH / 2 + 4;
 
-      const priceText = this.add.text(-cardW / 2 + 36, -1, '', {
+      const cardBg = this.add.rectangle(0, 0, cardW, cardH, 0x0f172a, 0.94);
+      cardBg.setStrokeStyle(1.5, netColor, 0.95);
+      cardBg.setInteractive({ useHandCursor: true });
+      const cardAccent = this.add.rectangle(-cardW / 2 + 2.5, 0, 5, cardH - 2, netColor, 1);
+      const logo = this.add.image(-cardW / 2 + 20, 0, `logo_${station.network}`).setDisplaySize(22, 22);
+
+      const priceText = this.add.text(left, titleText.y + titleText.height + 2, '', {
         fontFamily: 'Plus Jakarta Sans, sans-serif',
-        fontSize: '10.5px',
+        fontSize: '9px',
         fontStyle: 'bold',
         color: '#4ade80',
         resolution: 4
       });
 
-      const noSubText = this.add.text(-cardW / 2 + 36, 11, '', {
+      const noSubText = this.add.text(left, priceText.y + 13, '', {
         fontFamily: 'Plus Jakarta Sans, sans-serif',
         fontSize: '8.5px',
         color: '#94a3b8',
@@ -701,7 +684,6 @@ export class EuropeMapScene extends Phaser.Scene {
         cardAccent,
         logo,
         icon,
-        titleText,
         priceText,
         noSubText,
         cardW,
@@ -783,13 +765,14 @@ export class EuropeMapScene extends Phaser.Scene {
     }
 
     // 1. Draw corridors that are neither the chosen Hinweg nor the chosen Rückweg
-    const returnRoute = getReturnRouteOption(this.bridge.level, this.bridge.plan);
-    const outboundEdgeIds = new Set(routeOutboundLegs(activeRoute).map(l => l.edgeId));
-    this.bridge.level.routeOptions.forEach(opt => {
+    const { level } = this.bridge;
+    const returnRoute = getReturnRouteOption(level, this.bridge.plan);
+    const hasReturn = levelHasReturnRoutes(level);
+    const outboundEdgeIds = new Set(routeOutboundLegs(level, activeRoute).map(l => l.edgeId));
+    level.routeOptions.forEach(opt => {
       if (opt.id === activeRoute.id || opt.id === returnRoute.id) return;
       g.lineStyle(3.5, opt.colorHex, 0.45);
-      opt.legs.forEach(leg => {
-        if (leg.reverse) return;
+      routeOutboundLegs(level, opt).forEach(leg => {
         const edge = getEdgeById(leg.edgeId);
         for (let i = 0; i < edge.waypoints.length - 1; i++) {
           this.drawDashedLine(
@@ -840,7 +823,7 @@ export class EuropeMapScene extends Phaser.Scene {
     activeLegs.forEach((leg, legIdx) => {
       const edge = getEdgeById(leg.edgeId);
       const isSelectedStage = legIdx === selectedLegIdx || (activeLegs[selectedLegIdx]?.edgeId === leg.edgeId && leg.reverse === activeLegs[selectedLegIdx]?.reverse);
-      const isReturnLeg = !!leg.reverse;
+      const isReturnLeg = hasReturn && !!leg.reverse;
       const corridorColor = isReturnLeg ? returnRoute.colorHex : activeRoute.colorHex;
       const sharesOutbound = isReturnLeg && outboundEdgeIds.has(leg.edgeId);
 
@@ -971,10 +954,7 @@ export class EuropeMapScene extends Phaser.Scene {
       node.cardAccent.setFillStyle(isSelected ? 0xfacc15 : priceIsRoaming ? 0xf87171 : netColor, 1);
       node.logo.setAlpha(1);
 
-      const icons = `${station.hasMcDonalds ? ' 🍔' : ''}${station.trailerFriendly ? ' 🚐' : ''}`;
-      const shortNet = station.fairStay ? 'Messe-AC' : NET_SHORT[station.network] || station.network.toUpperCase();
-      node.titleText.setText(`${isSelected ? '✓ ' : ''}${shortNet} · ${station.maxKw}kW (${station.stalls}x)${icons}`);
-      node.priceText.setText(`${tariff.pricePerKwh.toFixed(2)} €/kWh`);
+      node.priceText.setText(`${station.maxKw} kW · ${station.stalls}× · ${tariff.pricePerKwh.toFixed(2)} €/kWh`);
       node.priceText.setColor(priceIsRoaming ? '#f87171' : tariff.hasSubscriptionDiscount ? '#4ade80' : '#facc15');
 
       if (tariff.hasSubscriptionDiscount && isSub) {
@@ -982,9 +962,11 @@ export class EuropeMapScene extends Phaser.Scene {
       } else if (priceIsRoaming) {
         node.noSubText.setText(networkHasSubscription(station.network) ? 'Roaming / Ad-hoc' : 'Ad-hoc');
       } else {
-        node.noSubText.setText(station.cityHint.slice(0, 22));
+        node.noSubText.setText(station.fairStay ? 'Messe-AC' : NETWORK_LABELS[station.network]);
       }
 
+      const amenities = [station.hasMcDonalds ? '🍔' : '', station.trailerFriendly ? '🚐' : ''].filter(Boolean);
+      if (amenities.length) node.noSubText.setText(`${node.noSubText.text} · ${amenities.join(' ')}`);
       node.card.setAlpha(1);
     });
 
@@ -1044,16 +1026,6 @@ export class EuropeMapScene extends Phaser.Scene {
       const dotR = (node.compactIcon ? 0 : isSelected ? 11 : 10) * Math.min(1, invScale);
       node.dot.setRadius(Phaser.Math.Clamp(dotR, 7, 13));
       node.dotRing.setRadius(Phaser.Math.Clamp(iconSize * 0.72, 8, 16));
-
-      node.cardH = 44;
-      node.cardBg.setSize(164, 44);
-      node.cardAccent.setSize(5, 42);
-      node.cardAccent.setPosition(-82 + 2.5, 0);
-      node.logo.setPosition(-82 + 20, 0).setDisplaySize(22, 22);
-      node.titleText.setPosition(-82 + 36, -15);
-      node.priceText.setPosition(-82 + 36, -1);
-      node.noSubText.setVisible(true).setPosition(-82 + 36, 11);
-      node.cardW = 164;
 
       const filterOn = this.bridge.providerFilter[node.station.network] !== false;
       const pinnedTile =
@@ -1117,11 +1089,21 @@ export class EuropeMapScene extends Phaser.Scene {
   }
 
   public fitCameraToRoute(immediate = false): void {
+    this.fitMapView('route', immediate);
+  }
+
+  public fitPlanningView(immediate = false): void {
+    this.fitMapView(!this.bridge.runState && this.bridge.planningMapFocus === 'stage' ? 'stage' : 'route', immediate);
+  }
+
+  private fitMapView(view: 'route' | 'stage', immediate: boolean): void {
     const cam = this.cameras.main;
     if (!cam) return;
-    this.cameraView = 'route';
+    this.cameraView = view;
     const activeLegs = getActiveRouteLegs(this.bridge.level, this.bridge.plan);
-    const points = activeLegs.flatMap(leg => getEdgeById(leg.edgeId).waypoints);
+    const leg = activeLegs[this.bridge.selectedLegIndex];
+    const points = view === 'stage' && leg ? getEdgeById(leg.edgeId).waypoints
+      : activeLegs.flatMap(stage => getEdgeById(stage.edgeId).waypoints);
     if (points.length === 0) return;
     const { x: cx, y: cy, zoom } = routeMapView(points, cam.width, cam.height);
 

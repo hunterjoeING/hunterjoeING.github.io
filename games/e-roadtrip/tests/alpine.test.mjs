@@ -11,12 +11,12 @@ export default function register(test, game) {
   const {
     alpineLeg, ALPINE_PASS_PRESET, chainCheckOccurs, CHAIN_CHECK_CHANCE,
     BRAKE_COOLDOWN_MINUTES, BRAKE_OVERHEAT_STRESS, CHAIN_CHECK_FINE_EUR, CHAIN_CHECK_MINUTES, CHAIN_CHECK_STRESS,
-    CHAIN_FITTING_MINUTES, alpineRoadEnergy, brakesOverheat, downhillBraking, passGrip, passTravelHeading,
+    CHAIN_FITTING_MINUTES, alpineRoadEnergy, brakesOverheat, downhillBraking, drivingGrip, passGrip, passTravelHeading,
     paintDrivingPlace, passRoadContains, passRoadPosition, passOnIce, passNavigation, vehicleCapsule, capsulesOverlap,
     AlpinePassTraffic, buildPassRoad, passSample, passOffset, passVehiclePose, passOvertake, passFollowingCap,
     getLevelById, WINTER_LEVEL_ID, getActiveRouteLegs, getEdgeById, createDefaultPlan, EventModal,
     CityDriveScene, ERoadtripController, getChargerById, stopKey, predictLiveTripSoc, computeRouteSocBandSegments,
-    TRAFFIC_DEADLOCK_SEC
+    TRAFFIC_DEADLOCK_SEC, computeCityLightingProfile
   } = game;
   const { mkRun, mkScene, carImage, near, route1, route2 } = createFixtures(game);
   const level = getLevelById(WINTER_LEVEL_ID);
@@ -69,7 +69,7 @@ export default function register(test, game) {
       const scene = Object.assign(new CityDriveScene(), {
         carSpeed: 130, player: carImage(spawn.x, spawn.y, spawn.rot), place,
         worldW: place.worldW, worldH: place.worldH,
-        bridge: { paused: false, onPropertyDamage: assert.fail }
+        bridge: { paused: false, onPropertyImpact: assert.fail }
       });
       let seconds = 0;
       const dt = 1 / 60;
@@ -151,10 +151,11 @@ export default function register(test, game) {
     const scene = Object.assign(new CityDriveScene(), {
       place, passTraffic, worldW: place.worldW, worldH: place.worldH, carSpeed: 110,
       player: carImage(edge.x, edge.y, car.rotation), physics: { world: { pause() {} } },
-      bridge: { paused: false, onPropertyDamage: damage => damages.push(damage) }
+      bridge: { paused: false, onPropertyImpact: damage => damages.push(damage) }
     });
-    assert.equal(scene.movePlayer(1 / 60, 0), false);
-    assert.equal(damages[0].lossEur, 1300);
+    assert.equal(scene.movePlayer(1 / 60, 0), true);
+    assert.equal(damages[0].points, 18);
+    assert.equal(scene.bridge.paused, false);
     const bypass = passOffset(passSample(road, road.breakdown.startPx), 18);
     scene.player.setPosition(bypass.x, bypass.y);
     scene.bridge.paused = false;
@@ -173,6 +174,47 @@ export default function register(test, game) {
     const chained = passTravelHeading(0, Math.PI / 2, passGrip(true, true), 1 / 60);
     assert.ok(icy > 0 && icy < chained && chained < Math.PI / 2);
     assert.ok(passTravelHeading(Math.PI - 0.05, -Math.PI + 0.05, 0.7, 0.1) > Math.PI - 0.05);
+  });
+
+  const drivetrains = ['AWD', 'FWD', 'RWD', '4WD', 'unknown', undefined];
+
+  test('pass grip uses the exact snow and ice multipliers for both chain choices and every drivetrain', () => {
+    const weather = computeCityLightingProfile(12, 0, ALPINE_PASS_PRESET, 'snow');
+    for (const [onIce, chainsFitted, standardGrip, awdGrip] of [
+      [false, false, 0.64, 0.82],
+      [false, true, 1, 1],
+      [true, false, 0.34, 0.55],
+      [true, true, 0.78, 0.88]
+    ]) {
+      for (const drivetrain of drivetrains) {
+        const expected = drivetrain === 'AWD' ? awdGrip : standardGrip;
+        const conditions = { passRoad: true, onIce, chainsFitted, drivetrain, weather };
+        assert.equal(drivingGrip(conditions), expected, `${drivetrain}: ice=${onIce}, chains=${chainsFitted}`);
+        assert.equal(drivingGrip({ ...conditions, weather: { isRain: true, isStorm: false } }), expected);
+      }
+    }
+  });
+
+  const cityConditions = { passRoad: false, onIce: false, chainsFitted: false };
+
+  test('rain and storm use the city wet grip table and only AWD gets the bonus', () => {
+    for (const kind of ['rain', 'storm']) {
+      const weather = computeCityLightingProfile(12, 0, 'aachen_start', kind);
+      for (const drivetrain of drivetrains) {
+        const expected = drivetrain === 'AWD' ? 0.92 : 0.78;
+        assert.equal(drivingGrip({ ...cityConditions, drivetrain, weather }), expected, `${drivetrain}: ${kind}`);
+      }
+    }
+    assert.equal(drivingGrip({ ...cityConditions, drivetrain: 'AWD', weather: { isRain: false, isStorm: true } }), 0.92);
+  });
+
+  test('a dry or snowy city keeps full grip for every drivetrain', () => {
+    for (const kind of ['clear', 'snow']) {
+      const weather = computeCityLightingProfile(12, 0, 'aachen_start', kind);
+      for (const drivetrain of drivetrains) {
+        assert.equal(drivingGrip({ ...cityConditions, drivetrain, weather }), 1, `${drivetrain}: ${kind}`);
+      }
+    }
   });
 
   test('On both passes moving vehicles keep their progress through overlapping traffic and a breakdown', () => {
@@ -211,24 +253,25 @@ export default function register(test, game) {
     const position = place.spawn;
     const scene = Object.assign(new CityDriveScene(), {
       player: carImage(position.x, position.y + 12.7, Math.PI), place,
-      bridge: { paused: false, onPropertyDamage: damage => notice.push(damage) },
+      bridge: { paused: false, onPropertyImpact: damage => notice.push(damage) },
       physics: { world: { pause() {} } }
     });
-    for (const [speed, euros] of [[59.99, 0], [60, 800], [110, 1300], [200, 5000]]) {
+    for (const [speed, points] of [[59.99, 0], [60, 8], [110, 18], [200, 30]]) {
       scene.bridge.paused = false;
       scene.propertyContacts.clear();
       scene.player.setPosition(position.x, position.y + 12.7).setRotation(Math.PI);
       scene.carSpeed = speed;
-      assert.equal(scene.movePlayer(1 / 60, 0), false);
-      assert.equal(scene.carSpeed, 0);
-      if (euros) assert.equal(notice.at(-1).lossEur, euros);
+      assert.equal(scene.movePlayer(1 / 60, 0), true);
+      assert.equal(scene.bridge.paused, false);
+      assert.ok(passRoadContains(place.passRoad, vehicleCapsule(scene.player.x, scene.player.y, scene.player.rotation)));
+      if (points) assert.equal(notice.at(-1).points, points);
       else assert.equal(notice.length, 0);
     }
     assert.equal(notice.length, 3);
 
     const run = mkRun(level);
     scene.bridge = {
-      paused: false, runState: run, onPropertyDamage: assert.fail,
+      paused: false, runState: run, onPropertyImpact: assert.fail,
       onCollisionEvent: info => assert.equal(info.kind, 'car')
     };
     scene.cameras = { main: { shake() {} } };
@@ -238,6 +281,27 @@ export default function register(test, game) {
     assert.equal(scene.movePlayer(1 / 60, 0), false);
     assert.equal(scene.bridge.paused, true);
     assert.equal(run.collisionsCount, 1);
+  });
+
+  test('An oblique guard-rail impact keeps the car moving along the pass', () => {
+    const place = paintDrivingPlace(painter, { preset: ALPINE_PASS_PRESET, passName: 'Fernpass', mobile: true });
+    const road = place.passRoad;
+    const rotation = Math.PI / 2 + 0.52;
+    const start = passOffset(passSample(road, 180), 49);
+    const impacts = [];
+    const scene = Object.assign(new CityDriveScene(), {
+      player: carImage(start.x, start.y, rotation), place, carSpeed: 230,
+      worldW: place.worldW, worldH: place.worldH,
+      bridge: { paused: false, onPropertyImpact: damage => impacts.push(damage.points) },
+      physics: { world: { pause: assert.fail } }
+    });
+    for (let i = 0; i < 12; i++) {
+      assert.equal(scene.movePlayer(1 / 60, 0), true);
+      assert.ok(passRoadContains(road, vehicleCapsule(scene.player.x, scene.player.y, rotation)));
+    }
+    assert.ok(scene.player.x > start.x + 20);
+    assert.ok(scene.carSpeed > 0 && scene.carSpeed < 230);
+    assert.deepEqual(impacts, [30]);
   });
 
   test('chain fitting takes two taps and reports completion once', () => {
@@ -273,7 +337,10 @@ export default function register(test, game) {
         enterAutobahn: () => drive.push('highway'),
         eventModal: {
           showDynamicEvent(event, choose, resume) {
-            if (event.id === 'evt_chain_requirement') choose(event.choices[Number(!fit)]);
+            if (event.id === 'evt_chain_requirement') {
+              assert.match(event.description, /Schneeketten vorgeschrieben.*Vor der ersten Kehre/);
+              choose(event.choices[Number(!fit)]);
+            }
             else {
               assert.equal(event.id, 'evt_chain_check');
               assert.equal(checked, true);

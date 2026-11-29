@@ -1,14 +1,16 @@
 import { CampaignSave, EvaluationResult, LevelConfig, RunState } from '../types';
-import { VEHICLES, getVehicleById } from '../data/vehicles';
+import { getVehicleById } from '../data/vehicles';
 import { LEVELS } from '../data/levels';
-import { getResaleValue } from '../sim/SaveState';
+import { currentOwnership, tradeInValue } from '../sim/VehicleOwnership';
+import { propertyDamageMessage, propertyDamagePoints } from '../sim/PropertyDamage';
+import { wholeEuros } from './TripDisplay';
 import { shouldSubmit, SubmissionResult } from '../sim/Leaderboard';
 import { SoundFX } from '../phaser/SoundFX';
 import { formatConsumption } from './DrivingStatus';
 
 export interface ResultsCallbacks {
   onKeepCarAndReplay: (nextLevelId: string) => void;
-  onSellAndBuyCar: (newCarId: string, nextLevelId: string) => void;
+  onOpenDealer: (nextLevelId: string) => void;
 }
 
 export class ResultsUI {
@@ -35,17 +37,13 @@ export class ResultsUI {
     const currentCar = getVehicleById(run.plan.vehicleId);
     const showLeaderboard = !!level.boardId && !result.gameOver;
     const finalSoc = result.finalSocPct.toLocaleString('de-DE', { maximumFractionDigits: 2 });
-    const resaleEur = getResaleValue(currentCar.id);
-    const totalAfterResale = save.cashEur + resaleEur;
+    const damagePoints = propertyDamagePoints(run);
+    const owned = currentOwnership(save);
 
     const hrs = Math.floor(result.totalMinutes / 60);
     const mins = result.totalMinutes % 60;
     const tHrs = Math.floor(result.targetMinutes / 60);
     const tMins = result.targetMinutes % 60;
-
-    const upgradeCandidates = VEHICLES.filter(
-      v => v.id !== currentCar.id && v.unlockLevel <= save.unlockedLevelOrder
-    );
 
     const renderBar = (label: string, score: number, weight: number) => `
       <div class="res-bar-row">
@@ -67,18 +65,20 @@ export class ResultsUI {
           </div>
           <div>
             <div class="res-kicker">${level.title} ${result.gameOver ? 'abgebrochen' : 'abgeschlossen!'}</div>
-            <h2>${result.gradeLabel}${result.gameOver ? ' · Airbag ausgelöst' : ''}</h2>
+            <h2>${result.gradeLabel}</h2>
             <p class="res-summary-line">
               ⏱️ Gesamtzeit: <strong>${hrs}h ${String(mins).padStart(2, '0')}m</strong> (Ziel ${tHrs}h ${String(tMins).padStart(2, '0')}m) ·
               💶 Kosten: <strong>${result.totalCostEur.toFixed(2)} €</strong> ·
               ⚡ Verbrauch: <strong>${formatConsumption(result.avgConsumptionKwh100)}</strong> ·
               😰 Stress-Peak: <strong>${result.peakStress}%</strong>
+              ${result.gameOver ? '' : `· Rest-Akku <strong>${finalSoc} %</strong>`}
             </p>
             <p class="res-summary-line">
               Laden ${run.chargingCostEur.toFixed(2)} € · Abos ${run.subscriptionCostEur.toFixed(2)} € ·
               Maut ${run.tollsEur.toFixed(2)} € · Pausen ${run.pauseCostEur.toFixed(2)} € · Sonstige Kosten ${run.incidentalCostEur.toFixed(2)} €
             </p>
             ${run.propertyDamageEur > 0 ? `<p class="res-summary-line">Wertverlust Auto <strong>${run.propertyDamageEur.toFixed(2)} €</strong></p>` : ''}
+            ${damagePoints > 0 ? `<p class="res-summary-line">${propertyDamageMessage(damagePoints)}</p>` : ''}
             ${
               run.overnightNote
                 ? `<p class="res-overnight">🏨 Schlafpause: ${run.overnightNote}${
@@ -103,10 +103,6 @@ export class ResultsUI {
               ${renderBar('Beifahrer-Stress & Peaks', result.subScores.stress, result.weights.stress)}
               ${renderBar('Effizienz & Ladekurve', result.subScores.efficiency, result.weights.efficiency)}
               ${renderBar('Dynamische Entscheidungen & Parken', result.subScores.decisions, result.weights.decisions)}
-              <div class="res-bar-head">
-                <span>Rest-Akku ${finalSoc} %</span>
-                <strong>${result.finalSocPenalty === 0 ? '0' : `−${result.finalSocPenalty}`} Pkt</strong>
-              </div>
             </div>
           `}
 
@@ -148,27 +144,11 @@ export class ResultsUI {
         ` : ''}
 
         <div class="res-garage-box">
-          <h3>🚘 Fahrzeug-Entscheidung &amp; Kampagne</h3>
-          <p>
-            Dein aktueller Wagen (<strong>${currentCar.name}</strong>) hat einen Restwert von <strong>${resaleEur.toLocaleString('de-DE')} €</strong>
-            (${Math.round(currentCar.depreciationRate * 100)} % Wertverlust). Zusammen mit deinem Guthaben stehen dir bei Verkauf
-            <strong>${totalAfterResale.toLocaleString('de-DE')} €</strong> zur Verfügung.
-          </p>
+          <h3>Fahrzeug</h3>
+          ${owned ? `<p>${currentCar.name} · Restwert <strong>${wholeEuros(tradeInValue(owned).valueEur)}</strong></p>` : ''}
           <div class="res-car-actions">
-            <button type="button" class="er-primary-btn" id="btn-keep-car">
-              🔑 ${currentCar.name} behalten &amp; nächste Planung starten
-            </button>
-            ${upgradeCandidates
-              .map(u => {
-                const canBuy = totalAfterResale >= u.priceEur;
-                return `
-                  <button type="button" class="er-upgrade-btn" data-buy-car="${u.id}" ${canBuy ? '' : 'disabled'}>
-                    <strong>⬆️ Eintauschen gegen ${u.name}</strong>
-                    <span>${u.priceEur.toLocaleString('de-DE')} € (${u.batteryKwh} kWh · ${Math.max(...u.chargingCurve.map(c => c.kw))} kW) ${canBuy ? '· Leistbar!' : '· Zu teuer'}</span>
-                  </button>
-                `;
-              })
-              .join('')}
+            <button type="button" class="er-primary-btn" id="btn-keep-car">Auto behalten und weiterplanen</button>
+            <button type="button" class="plan-text-btn" id="btn-result-dealer">Zum Autohändler</button>
           </div>
         </div>
 
@@ -206,14 +186,9 @@ export class ResultsUI {
       this.cb.onKeepCarAndReplay(nextPlayable.id);
     });
 
-    this.root.querySelectorAll('[data-buy-car]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const carId = (btn as HTMLElement).dataset.buyCar;
-        if (!carId) return;
-        SoundFX.click();
-        this.hide();
-        this.cb.onSellAndBuyCar(carId, nextPlayable.id);
-      });
+    this.root.querySelector('#btn-result-dealer')?.addEventListener('click', () => {
+      SoundFX.click();
+      this.cb.onOpenDealer(nextPlayable.id);
     });
 
     this.root.querySelectorAll('[data-nl-id]').forEach(btn => {

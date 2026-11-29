@@ -13,6 +13,8 @@ export interface VehicleSpec {
   name: string;
   brand: string;
   year: number;
+  condition: 'new' | 'used';
+  drivetrain: 'RWD' | 'FWD' | 'AWD' | '4WD';
   chemistry: BatteryChemistry;
   batteryKwh: number;
   /** Base consumption in kWh/100km at 100 km/h, 20°C, flat terrain */
@@ -29,7 +31,6 @@ export interface VehicleSpec {
   towingCapacityKg: number;
   comfortRating: number; // 1..10
   priceEur: number;
-  depreciationRate: number; // e.g. 0.10 = 10% per level/trip resale loss
   shape: VehicleShape;
   primaryColor: number;
   accentColor: number;
@@ -258,6 +259,7 @@ export interface LevelRouteLegSpec {
   edgeId: string;
   reverse?: boolean;
   defaultTargetSpeedKmh: number;
+  suggestedTargetSpeedKmh?: number;
   weatherOverride?: WeatherKind;
   isNightLeg?: boolean;
   /** Local city drive segment mode at start or end of leg */
@@ -274,6 +276,7 @@ export type RegenMode = 'coast' | 'normal' | 'strong';
 
 export type CityDrivePreset =
   | 'aachen_start'
+  | 'koeln_start'
   | 'charger_park'
   | 'hannover_messe'
   | 'aachen_finish'
@@ -299,8 +302,10 @@ export interface RouteOption {
   chargingDensity: ChargingDensityKind;
   colorHex: number;
   legs: LevelRouteLegSpec[];
-  /** Charging stops for an internal reference plan. */
+  /** Charging stops for internal benchmarks and the default player suggestion. */
   defaultPlannedStops?: PlannedStop[];
+  /** An alternative player suggestion when the benchmark stops are too sparse. */
+  suggestedPlannedStops?: PlannedStop[];
 }
 
 export interface LevelConfig {
@@ -364,7 +369,9 @@ export interface TripPlan {
 export interface LiveSocPrediction {
   nextStopName: string;
   nextStopKind: 'charger' | 'turnaround' | 'destination';
+  nextStopKey?: string;
   distanceToNextKm: number;
+  driveMinutesToNext: number;
   predictedArrivalNextSocPct: number;
   exactArrivalNextSocPct: number;
   predictedFinalSocPct: number;
@@ -372,6 +379,12 @@ export interface LiveSocPrediction {
   isCriticalNext: boolean;
   isCriticalFinal: boolean;
   consumptionKwh100: number;
+  shortfall?: SocShortfall;
+}
+
+export interface SocShortfall {
+  targetName: string;
+  missingSocPct: number;
 }
 
 export interface IncidentLogEntry {
@@ -407,6 +420,7 @@ export interface RunState {
   paidTollLegIndices: number[];
   incidentalCostEur: number;
   propertyDamageEur: number;
+  propertyDamagePenaltyPoints?: number;
   pauseCostEur: number;
   /** Hotels and other stays. 0 when the night was free. */
   lodgingCostEur: number;
@@ -417,6 +431,7 @@ export interface RunState {
   goodReplanCount: number;
   chargingEfficiencyBonus: number;
   collisionsCount: number;
+  aachenDepartureGraceUsed?: boolean;
   completedStopKeys: string[];
   skippedStopKeys: string[];
   /** Voluntary road skip that can be undone until its exit has been passed. */
@@ -451,7 +466,6 @@ export interface RunState {
 export interface EvaluationResult {
   totalScore: number; // 0..1000
   finalSocPct: number;
-  finalSocPenalty: number;
   gameOver: boolean;
   subScores: {
     time: number;       // 0..100
@@ -476,6 +490,28 @@ export interface CampaignSave {
   ownedVehicleId: string | null;
   unlockedLevelOrder: number;
   completedLevels: Record<string, { bestScore: number; bestMinutes: number }>;
+  /** Custom stops by level, direction and corridor. An empty list is a deliberate choice. */
+  planningStops?: Record<string, PlannedStop[]>;
+  vehicleHistory?: VehicleOwnership[];
+  budgetHistory?: BudgetEntry[];
+}
+
+export interface VehicleOwnership {
+  vehicleId: string;
+  purchasePriceEur: number;
+  purchasedAtLevel: number | null;
+  distanceKm: number;
+  completedLevelIds: string[];
+}
+
+export type BudgetEntryKind = 'opening' | 'purchase' | 'trade-in' | 'prize';
+
+export interface BudgetEntry {
+  kind: BudgetEntryKind;
+  deltaEur: number;
+  balanceEur: number;
+  levelOrder?: number;
+  vehicleId?: string;
 }
 
 export type BreakActivityKind = 'eat' | 'toilet' | 'dog' | 'children' | 'shopping';
@@ -487,6 +523,9 @@ export interface CollisionInfo {
   playerAtFault: boolean;
   reason: string;
 }
+
+export type CityPoliceOffense = { kind: PoliceViolationKind } |
+  ({ kind: 'car' | 'pedestrian' | 'cyclist' } & Omit<CollisionInfo, 'kind'>);
 
 export type ProviderFilterMap = Record<ChargerNetwork, boolean>;
 

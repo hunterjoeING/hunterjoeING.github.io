@@ -1,15 +1,17 @@
 import {
   ChargerStation,
   CityDrivePreset,
+  CityPoliceOffense,
   CollisionInfo,
   LevelConfig,
-  PoliceViolationKind,
   PassName,
   ProviderFilterMap,
   RunState,
   TripPlan
 } from '../types';
 import type { PropertyDamage } from '../sim/PropertyDamage';
+import type { HighwayDisplay } from '../ui/HighwayDisplay';
+import type { cockpitReadoutLayout } from './AutobahnCockpit';
 
 export interface TouchInputState {
   left: boolean;
@@ -30,11 +32,13 @@ export interface ERoadtripBridge {
   plan: TripPlan;
   runState: RunState | null;
   selectedLegIndex: number;
+  planningMapFocus?: 'route' | 'stage';
   providerFilter: ProviderFilterMap;
   /** When true, the selected stage shows coloured/grey provider icons and a hover detail card. */
   showChargerStations: boolean;
   timeScale: number; // 1 | 5 | 15
   paused: boolean;
+  highwayDisplay?: HighwayDisplay;
   touch: TouchInputState;
   isLightTheme: () => boolean;
 
@@ -43,7 +47,10 @@ export interface ERoadtripBridge {
   onMapSelectRoute: (routeId: string) => void;
   onMapSelectLeg: (legIndex: number) => void;
   onAutobahnHudTick: (run: RunState) => void;
+  onAutobahnCockpitLayout?: (layout: ReturnType<typeof cockpitReadoutLayout>) => void;
+  onAutobahnCockpitAvailability?: (paused: boolean, overlayOpen: boolean) => void;
   onCityStressChanged: (run: RunState) => void;
+  onCityGuidanceChanged?: (guidance: string) => void;
   onTriggerChargerSegment: (station: ChargerStation) => void;
   onTriggerCitySegment: (preset: CityDrivePreset) => void;
   onCitySegmentComplete: (preset: CityDrivePreset, cleanArrival: boolean) => void;
@@ -51,9 +58,10 @@ export interface ERoadtripBridge {
   onDynamicEventTrigger: (eventId: string) => void;
   onWifeDialogueTrigger: (dialogueId: string) => void;
   onCollisionEvent: (info: CollisionInfo) => void;
-  onPropertyDamage: (damage: PropertyDamage) => void;
+  onPropertyImpact: (damage: PropertyDamage) => void;
   onDestinationArrival: () => void;
-  onPoliceViolation: (kind: PoliceViolationKind) => void;
+  onCityPoliceActive?: (active: boolean) => void;
+  onCityPoliceStop: (offense: CityPoliceOffense, onResolved: () => void) => void;
   onBatteryDepleted: () => void;
 }
 
