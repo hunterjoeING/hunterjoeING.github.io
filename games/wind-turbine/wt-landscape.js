@@ -1,8 +1,8 @@
-import { waveFns } from './wt-sea.js?v=0.2.0';
+import { waveFns } from './wt-sea.js?v=0.3.0';
 import * as T from 'three';
-import { LAND_SIZE, GRID, terrainHeight, SEA_Y } from './wt-terrain.js?v=0.2.0';
-import { createMeadow, createRockShore, GRASS_FULL, GRASS_LOW, GRASS_NARROW } from './wt-meadow.js?v=0.2.0';
-import { weatherAt, settle } from './wt-weather.js?v=0.2.0';
+import { LAND_SIZE, GRID, terrainHeight, SEA_Y } from './wt-terrain.js?v=0.3.0';
+import { createMeadow, createRockShore, GRASS_FULL, GRASS_LOW, GRASS_NARROW } from './wt-meadow.js?v=0.3.0';
+import { weatherAt, settle } from './wt-weather.js?v=0.3.0';
 
 const noise = `
   float coastHash(vec2 p) { return fract(sin(mod(dot(p,vec2(127.1,311.7)), 6.2831853))*4375.5453); }

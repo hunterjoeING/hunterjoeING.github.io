@@ -1,8 +1,8 @@
-import { BASE_Y, TOWER_FLANGES, TOWER_HEIGHT, TOWER_TOP } from '../wt-tower.js?v=0.2.0';
+import { BASE_Y, TOWER_FLANGES, TOWER_HEIGHT, TOWER_TOP } from '../wt-tower.js?v=0.3.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from './model-fixture.mjs';
-import { computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
+import { computeTurbineTelemetry } from '../wt-data.js?v=0.3.0';
 const T = await import('three');
 const eps = 1e-5;
 const near = (a, b, tol = eps) => assert.ok(Math.abs(a - b) < tol, a + ' vs ' + b);

@@ -2,6 +2,17 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Bordcomputer „Nächster Halt“ (t243u, t244u)
+
+- **Branch und Stand** · `codex/eroadtrip-ux-quick`, Ausgangsstand `b445219`. Feat `dc6a975` · Doku `dc2a4ee` · Fork-HEAD `dc2a4ee`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).
+- **Erledigt** · ⚡ beim Ladestopp, 🏁 bei Zwischen- und Levelziel. Der Halt-Name im Bordcomputer und sein A11y-Label sind gekürzt. „Ankunft“ zeigt SoC und darunter die prognostizierte Uhrzeit. Unten links steht die aktuelle Spieluhr. Die obere Karte bietet Anfahren und Auslassen ab dem ausgewählten nächsten Ladestopp. Nach Auslassen bleibt Rückgängig bis zur Ausfahrt verfügbar.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` für Bundle und geänderte JS-/MJS-Dateien, `npm test` (253/253), Versionsprüfung gegen `upstream/main`, `git diff --check` und Lock-Zeilen 10–22 gegen `origin/codex/eroadtrip-ux-quick`.
+- **Browser** · 24 PNGs in `/home/box/projects/shot/eroadtrip-ux/bordcomputer-halt-2026-11-29/` für 1280 × 800 und 390 × 844 in Hell und Dunkel. Die Spielvorschauen wurden lokal an feste Streckenpositionen gesetzt. Geprüft sind Ladestopp in 53 km, Anfahren, Auslassen, Rückgängig, Zwischenziel und Levelziel sowie die Positionen der beiden Uhren und der Bedienelemente. Externe Anfragen gesperrt, 0 POSTs und 0 Seitenfehler.
+- **GitHub** · Offene Issues und PRs in Upstream und Fork mit `gh issue list` und `gh pr list` geprüft. Upstream 0 Issues und 0 PRs. Im Fork sind Issues deaktiviert, 0 offene PRs.
+- **Offen** · Fahrprobe auf echten Mobilgeräten. Die ETA ist eine Prognose mit dem derzeit aktiven Tempodeckel für den Rest der laufenden Etappe, etwa in einer Baustelle.
+- **Orchestrator-Sichtprüfung** · Codex CLI · gpt-6.2-sol xhigh, Exit 0, 14:59:14–15:56:48 CET. Log-Header ohne service_tier. 24 PNGs selbst gelesen (390/1280, hell/dunkel): ⚡ Kamen V4 mit Ankunft 84 % und 08:25, Karte Anfahren/Auslassen schon in 53 km; nach Anfahren bleibt die Karte; nach Auslassen 🏁 Hannover Messe, Ankunft 44 %, 10:25 und Rückgängig; Zwischenziel und Levelziel 🏁 ohne Karte, Montpellier ohne „Ziel“. Aktuelle Spieluhr unten links, Ankunftsuhr direkt unter dem SoC. Kein „reicht“/„reicht nicht“. Gedrücktes Anfahren ist nur am etwas dickeren Rahmen zu erkennen. Bei 390 liegt ein dreistelliges Tempo mit Schild eng neben 1×, ohne Überlappung. ⚡ ist bei 1280 klein.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). Unveröffentlichte v0.7.0, Michi · Sol 6.2. Dritten der fünf Stichpunkte ergänzt.
+
 ### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Polizei in Stadtsequenzen (t242u, Freigabe t242s1326)
 
 - **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand und Fork-HEAD `2816d55`, Sachkollisionen `79190fd` · SHA `52eb3ca` (**Orchestrator**) · Doku `f91438e` · kein Commit durch Codex · in den Fork gepusht, HEAD `f91438e` · kein PR. [Teststand auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).

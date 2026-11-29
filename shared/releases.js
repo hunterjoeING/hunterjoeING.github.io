@@ -48,6 +48,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.7.3", date: "2026-11-29", type: "patch", title: "Mobiler Button-Abstand in der Topbar korrigiert",
+      author: "Joe", model: "Hydrogen",
+      highlights: [
+        "Oberer Rand und Fokus-Umrandung der Topbar- und Header-Buttons (z. B. Hell-/Dunkel-Schalter) werden auf schmalen Bildschirmen nach dem Antippen nicht mehr abgeschnitten.",
+      ],
+    },
+    {
       app: "arcade", version: "0.7.2", date: "2026-11-28", type: "patch", title: "Hub-Beschreibung für Bastion Tower Defense v0.2.0 aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -129,6 +136,15 @@ const arcadeReleases = {
         "Neuer 3D-Explainer „Windkraftanlage 3D“ unter Games mit Cutaway, X-Ray, Explosionsansicht und Leistungskurve",
         "Neuer 3D-Explainer „Verbrennungsmotor 3D“ mit 4-Takt-Kinematik, Prüfstandskurve und Schritt-für-Schritt-Tour",
         "Beide 3D-Explainer sind im Hub, im Burger-Menü und im Feedback-System verknüpft",
+      ],
+    },
+    {
+      app: "wind_turbine", version: "0.3.0", date: "2026-11-29", type: "feature", title: "Stufenlose 360°-Windrichtung in den Einstellungen",
+      author: "Joe", model: "Hydrogen",
+      highlights: [
+        "Neuer stufenloser Windrichtungs-Regler (−180° bis +180°) direkt im Einstellungsmenü (⚙︎) ergänzt.",
+        "Auch der Windrichtungs-Regler im Seitenpanel deckt nun den vollen 360°-Bereich stufenlos ab und bleibt synchron.",
+        "Die Gondel dreht sich über die Azimut-Ritzel auf dem festen Zahnkranz automatisch in jede gewählte Windrichtung.",
       ],
     },
     {

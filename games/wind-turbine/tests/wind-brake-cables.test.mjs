@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from './model-fixture.mjs';
-import { computeTurbineTelemetry, TURBINE_TOUR_STEPS } from '../wt-data.js?v=0.2.0';
-import { brakeStatus, createBrakeControl, PARK_RPM } from '../wt-brake-control.js?v=0.2.0';
+import { computeTurbineTelemetry, TURBINE_TOUR_STEPS } from '../wt-data.js?v=0.3.0';
+import { brakeStatus, createBrakeControl, PARK_RPM } from '../wt-brake-control.js?v=0.3.0';
 const T = await import('three');
-const { frameTourContent } = await import('../wt-camera.js?v=0.2.0');
-const { cableWaveSpeed } = await import('../wt-power-cables.js?v=0.2.0');
+const { frameTourContent } = await import('../wt-camera.js?v=0.3.0');
+const { cableWaveSpeed } = await import('../wt-power-cables.js?v=0.3.0');
 
 const all = (root, name) => root.getObjectsByProperty('name', name);
 const box = node => new T.Box3().setFromObject(node, true);
