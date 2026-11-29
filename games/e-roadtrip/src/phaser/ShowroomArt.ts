@@ -1,4 +1,4 @@
-import { showroomDeck, SHOWROOM_HEIGHT, SHOWROOM_WIDTH } from './ShowroomGeometry';
+import { showroomDeck, SHOWROOM_DENSITY, SHOWROOM_HEIGHT, SHOWROOM_WIDTH } from './ShowroomGeometry';
 
 const LETTERS: Record<string, readonly string[]> = {
   A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
@@ -49,7 +49,9 @@ export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean): vo
     ctx.fill();
   };
 
-  const width = SHOWROOM_WIDTH, height = SHOWROOM_HEIGHT;
+  ctx.save();
+  ctx.scale(SHOWROOM_DENSITY, SHOWROOM_DENSITY);
+  const width = SHOWROOM_WIDTH / SHOWROOM_DENSITY, height = SHOWROOM_HEIGHT / SHOWROOM_DENSITY;
   rect(0, 0, width, height, p.wall);
   rect(10, 42, width - 20, 91, p.sky);
   rect(10, 84, width - 20, 45, p.horizon);
@@ -119,8 +121,10 @@ export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean): vo
     rect(x + 2, 40, 18, 1, p.trim);
   }
 
-  const { x, y, rx, ry } = showroomDeck();
-  pixelEllipse(ctx, x, y + 10, rx + 8, ry + 4, p.shadow);
+  const deck = showroomDeck();
+  const x = deck.x / SHOWROOM_DENSITY, y = deck.y / SHOWROOM_DENSITY;
+  const rx = deck.rx / SHOWROOM_DENSITY, ry = deck.ry / SHOWROOM_DENSITY;
+  pixelEllipse(ctx, x, y + 10, rx + 5, ry + 4, p.shadow);
   pixelEllipse(ctx, x, y + 6, rx + 1, ry + 1, p.frame);
   pixelEllipse(ctx, x, y, rx + 1, ry + 1, p.lip);
   pixelEllipse(ctx, x, y, rx - 3, ry - 2, p.deck);
@@ -129,4 +133,5 @@ export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean): vo
     const a = i * Math.PI / 8;
     rect(Math.round(x + (rx - 5) * Math.cos(a)), Math.round(y + (ry - 3) * Math.sin(a)), 2, 1, p.edge);
   }
+  ctx.restore();
 }

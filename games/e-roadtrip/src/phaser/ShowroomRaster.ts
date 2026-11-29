@@ -1,48 +1,97 @@
+import { packedRGB, TRIM_HEIGHT, TRIM_WIDTH, type TrimUV } from './ShowroomTrim';
 import { SHOWROOM_HEIGHT, SHOWROOM_WIDTH, showroomProjection, type ShowroomPoint } from './ShowroomGeometry';
 
 export interface ShowroomFace {
   color: readonly [number, number, number];
   points: readonly ShowroomPoint[];
+  skin?: { pixels: Uint32Array; uv: readonly TrimUV[] };
   glass?: 'left' | 'right' | 'roof' | 'windscreen' | 'backlight';
 }
 
-const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+interface Vertex {
+  point: ShowroomPoint;
+  u: number;
+  v: number;
+}
+type Pixel = ReturnType<ReturnType<typeof showroomProjection>> & { u: number; v: number };
 
-type Pixel = ReturnType<ReturnType<typeof showroomProjection>>;
+function compile(faces: readonly ShowroomFace[]) {
+  const vertices: Vertex[] = [];
+  const indices = new Map<string, number>();
+  const panels = faces.map(({ color, points, skin, glass }) => {
+    const corners = points.map((point, i) => {
+      const [u, v] = skin?.uv[i] ?? [0, 0];
+      const key = [point[0],point[1],point[2],u,v].join(',');
+      const known = indices.get(key);
+      if (known !== undefined) return known;
+      const index = vertices.push({ point, u, v }) - 1;
+      indices.set(key, index);
+      return index;
+    });
+    return { corners, rgba: packedRGB(...color), atlas: skin?.pixels, glass };
+  });
+  return { vertices, panels };
+}
+const meshes = new WeakMap<readonly ShowroomFace[], ReturnType<typeof compile>>();
 
-/** Rasterise the mesh on the low-resolution pixel grid, with a depth value for each pixel. */
+/** Both passes use the same indexed mesh. Only rows touched by a car need clearing and uploading. */
 export class ShowroomRaster {
   private readonly image: ImageData;
   private readonly rgba: Uint32Array;
-  private readonly depth = new Float32Array(SHOWROOM_WIDTH * SHOWROOM_HEIGHT);
+  private readonly depth: Float32Array;
+  private readonly width: number;
+  private readonly height: number;
+  private readonly projected: Pixel[] = [];
+  private previousTop = 0;
+  private previousBottom = 0;
 
-  constructor(ctx: CanvasRenderingContext2D) {
-    this.image = ctx.createImageData(SHOWROOM_WIDTH, SHOWROOM_HEIGHT);
+  constructor(ctx: CanvasRenderingContext2D, private readonly density = 1) {
+    this.width = SHOWROOM_WIDTH * density;
+    this.height = SHOWROOM_HEIGHT * density;
+    this.image = ctx.createImageData(this.width, this.height);
+    this.depth = new Float32Array(this.width * this.height);
     this.rgba = new Uint32Array(this.image.data.buffer, this.image.data.byteOffset, this.depth.length);
   }
 
   public draw(ctx: CanvasRenderingContext2D, faces: readonly ShowroomFace[], yaw: number, reflect = false): void {
-    this.rgba.fill(0);
-    this.depth.fill(-Infinity);
+    let mesh = meshes.get(faces);
+    if (!mesh) { mesh = compile(faces); meshes.set(faces, mesh); }
     const project = showroomProjection(yaw, reflect ? -1 : 1);
-    for (const { color, points, glass } of faces) {
-      const rgba = LITTLE_ENDIAN ? (255 << 24 | color[2] << 16 | color[1] << 8 | color[0])
-        : (color[0] << 24 | color[1] << 16 | color[2] << 8 | 255);
-      const vertices = points.map(project);
-      for (let i = 1; i < vertices.length - 1; i++) {
-        const a = vertices[0], b = vertices[i], c = vertices[i + 1];
+    let top = this.height, bottom = 0;
+    const vertices = this.projected;
+    for (let i = 0; i < mesh.vertices.length; i++) {
+      const { point, u, v } = mesh.vertices[i];
+      const pixel = vertices[i] ??= { x: 0, y: 0, depth: 0, u: 0, v: 0 };
+      project.into(point, pixel);
+      pixel.x *= this.density;
+      pixel.y *= this.density;
+      pixel.u = u * pixel.depth;
+      pixel.v = v * pixel.depth;
+      top = Math.min(top, pixel.y);
+      bottom = Math.max(bottom, pixel.y);
+    }
+    top = Math.max(0, Math.floor(top));
+    bottom = Math.min(this.height, Math.ceil(bottom) + 1);
+    const from = Math.min(top, this.previousBottom ? this.previousTop : top);
+    const to = Math.max(bottom, this.previousBottom);
+    this.rgba.fill(0, from * this.width, to * this.width);
+    this.depth.fill(-Infinity, top * this.width, bottom * this.width);
+    for (const { corners, rgba, atlas, glass } of mesh.panels) {
+      for (let i = 1; i < corners.length - 1; i++) {
+        const a = vertices[corners[0]], b = vertices[corners[i]], c = vertices[corners[i + 1]];
         if (glass) {
-          // Exterior glazing has outward winding. Mirroring reverses that winding.
           const signedArea = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
           if (reflect ? signedArea <= 0 : signedArea >= 0) continue;
         }
-        this.triangle(a, b, c, rgba);
+        this.triangle(a, b, c, rgba, atlas);
       }
     }
-    ctx.putImageData(this.image, 0, 0);
+    if (to > from) ctx.putImageData(this.image, 0, 0, 0, from, this.width, to - from);
+    this.previousTop = top;
+    this.previousBottom = bottom;
   }
 
-  private triangle(a: Pixel, b: Pixel, c: Pixel, rgba: number): void {
+  private triangle(a: Pixel, b: Pixel, c: Pixel, rgba: number, atlas?: Uint32Array): void {
     if (b.y < a.y) [a, b] = [b, a];
     if (c.y < a.y) [a, c] = [c, a];
     if (c.y < b.y) [b, c] = [c, b];
@@ -51,22 +100,40 @@ export class ShowroomRaster {
     if (Math.abs(area) < .00001) return;
     const dzdx = ((b.depth - a.depth) * dy - (c.depth - a.depth) * (b.y - a.y)) / area;
     const dzdy = ((b.x - a.x) * (c.depth - a.depth) - (c.x - a.x) * (b.depth - a.depth)) / area;
+    // Interpolate u/z and v/z in screen space, using reciprocal camera depth
+    // for nearest-texel lookup. The clear texel shares this panel's shaded paint.
+    const dx = b.x - a.x, bx = c.x - a.x, by = b.y - a.y;
+    const dudx = atlas ? ((b.u-a.u)*dy - (c.u-a.u)*by) / area : 0;
+    const dudy = atlas ? (dx*(c.u-a.u) - bx*(b.u-a.u)) / area : 0;
+    const dvdx = atlas ? ((b.v-a.v)*dy - (c.v-a.v)*by) / area : 0;
+    const dvdy = atlas ? (dx*(c.v-a.v) - bx*(b.v-a.v)) / area : 0;
     const longSlope = (c.x - a.x) / dy;
     // Half-open spans sample pixel centres. Adjacent faces own each boundary exactly once.
     for (let half = 0; half < 2; half++) {
       const lo = half ? b : a, hi = half ? c : b;
       const first = Math.max(0, Math.ceil(lo.y - .5));
-      const last = Math.min(SHOWROOM_HEIGHT, Math.ceil(hi.y - .5));
+      const last = Math.min(this.height, Math.ceil(hi.y - .5));
       if (first >= last) continue;
       const shortSlope = (hi.x - lo.x) / (hi.y - lo.y);
       for (let y = first; y < last; y++) {
         const offsetY = y + .5 - a.y;
         const longX = a.x + offsetY * longSlope, shortX = lo.x + (y + .5 - lo.y) * shortSlope;
         const left = Math.max(0, Math.ceil(Math.min(longX, shortX) - .5));
-        const right = Math.min(SHOWROOM_WIDTH, Math.ceil(Math.max(longX, shortX) - .5));
+        const right = Math.min(this.width, Math.ceil(Math.max(longX, shortX) - .5));
         let z = a.depth + offsetY * dzdy + (left + .5 - a.x) * dzdx;
-        const stop = y * SHOWROOM_WIDTH + right;
-        for (let i = y * SHOWROOM_WIDTH + left; i < stop; i++, z += dzdx) {
+        const stop = y * this.width + right;
+        if (atlas) {
+          let u = a.u + offsetY * dudy + (left + .5 - a.x) * dudx;
+          let v = a.v + offsetY * dvdy + (left + .5 - a.x) * dvdx;
+          for (let i = y * this.width + left; i < stop; i++, z += dzdx, u += dudx, v += dvdx) {
+            if (z < this.depth[i] - .000001) continue;
+            this.depth[i] = z;
+            const tx = Math.floor(u / z), ty = Math.floor(v / z);
+            this.rgba[i] = (tx >= 0 && tx < TRIM_WIDTH && ty >= 0 && ty < TRIM_HEIGHT && atlas[ty * TRIM_WIDTH + tx]) || rgba;
+          }
+          continue;
+        }
+        for (let i = y * this.width + left; i < stop; i++, z += dzdx) {
           // At equal depth the later trim owns the pixel (paint on a panel).
           if (z < this.depth[i] - .000001) continue;
           this.depth[i] = z;
