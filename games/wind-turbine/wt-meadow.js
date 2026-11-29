@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { terrainHeight, beachFraction, SEA_Y } from './wt-terrain.js?v=0.3.0';
+import { terrainHeight, beachFraction, SEA_Y } from './wt-terrain.js?v=0.2.0';
 
 export const GRASS_FULL = 10000, GRASS_NARROW = 8800, GRASS_LOW = 2400;
 export function grassSite(x,z) {

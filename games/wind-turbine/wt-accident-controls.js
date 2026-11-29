@@ -1,4 +1,4 @@
-import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
 
 // The mechanical state and the normal telemetry stay frozen during the gag.
 export function createAccidentControls(doc, accident, camera, controls, restore) {

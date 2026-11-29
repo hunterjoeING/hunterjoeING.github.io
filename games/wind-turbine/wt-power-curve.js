@@ -1,4 +1,4 @@
-import { TURBINE_SPECS, computeTurbineTelemetry } from './wt-data.js?v=0.3.0';
+import { TURBINE_SPECS, computeTurbineTelemetry } from './wt-data.js?v=0.2.0';
 
 export function createPowerCurve(doc, setWindSpeed) {
   const chartSvg = doc.getElementById('wt-power-chart');

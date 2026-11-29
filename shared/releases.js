@@ -139,15 +139,6 @@ const arcadeReleases = {
       ],
     },
     {
-      app: "wind_turbine", version: "0.3.0", date: "2026-11-29", type: "feature", title: "Stufenlose 360°-Windrichtung in den Einstellungen",
-      author: "Joe", model: "Hydrogen",
-      highlights: [
-        "Neuer stufenloser Windrichtungs-Regler (−180° bis +180°) direkt im Einstellungsmenü (⚙︎) ergänzt.",
-        "Auch der Windrichtungs-Regler im Seitenpanel deckt nun den vollen 360°-Bereich stufenlos ab und bleibt synchron.",
-        "Die Gondel dreht sich über die Azimut-Ritzel auf dem festen Zahnkranz automatisch in jede gewählte Windrichtung.",
-      ],
-    },
-    {
       app: "wind_turbine", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Wind am Rotor sichtbar machen",
       author: "Michi", model: "Astra 6.2",
       highlights: [

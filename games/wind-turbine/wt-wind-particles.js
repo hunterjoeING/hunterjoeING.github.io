@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { CONTACT_RADIUS, MAX_PARTICLES, REDUCED_PARTICLES, sampleDisplayField, setOperatingPoint, excludeSolids, createAirflow, particleCount, windBudget } from './wt-airflow.js?v=0.3.0';
-import { INLET_RADIUS } from './wt-streams.js?v=0.3.0';
-import { createTipWake, vortexCount } from './wt-wake.js?v=0.3.0';
-import { orientWind } from './wt-yaw.js?v=0.3.0';
-import { contactFrame, orientFrame, slidePastBlades } from './wt-blade-contact.js?v=0.3.0';
-import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
+import { CONTACT_RADIUS, MAX_PARTICLES, REDUCED_PARTICLES, sampleDisplayField, setOperatingPoint, excludeSolids, createAirflow, particleCount, windBudget } from './wt-airflow.js?v=0.2.0';
+import { INLET_RADIUS } from './wt-streams.js?v=0.2.0';
+import { createTipWake, vortexCount } from './wt-wake.js?v=0.2.0';
+import { orientWind } from './wt-yaw.js?v=0.2.0';
+import { contactFrame, orientFrame, slidePastBlades } from './wt-blade-contact.js?v=0.2.0';
+import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
 
 const contactLength = CONTACT_RADIUS * .89;
 const clamp = value => Math.max(0, Math.min(1, value));

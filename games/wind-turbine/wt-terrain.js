@@ -1,5 +1,5 @@
 // Both landscape resolutions and debris sample the very same triangles.
-import { BASE_Y } from './wt-tower.js?v=0.3.0';
+import { BASE_Y } from './wt-tower.js?v=0.2.0';
 export { BASE_Y };
 export const LAND_SIZE = 192, GRID = 4, SEA_Y = BASE_Y - 4.04;
 const cells = LAND_SIZE / GRID, stride = cells + 1;

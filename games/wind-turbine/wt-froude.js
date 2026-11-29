@@ -1,4 +1,4 @@
-import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
 
 export const betzCp = x => (1 + x) * (1 - x * x) / 2;
 export const BETZ = betzCp(1 / 3);

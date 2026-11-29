@@ -1,6 +1,6 @@
 // Windkraftanlage 3D – Physik-Modell, Bauteile-Katalog & 9-Schritte-Tour
-import { BASE_Y, TOWER_Y, ROTOR_DIAMETER_M, HUB_HEIGHT_M } from './wt-tower.js?v=0.3.0';
-import { applyYaw } from './wt-yaw.js?v=0.3.0';
+import { BASE_Y, TOWER_Y, ROTOR_DIAMETER_M, HUB_HEIGHT_M } from './wt-tower.js?v=0.2.0';
+import { applyYaw } from './wt-yaw.js?v=0.2.0';
 
 export const TURBINE_SPECS = {
   ratedPowerMW: 3.6,

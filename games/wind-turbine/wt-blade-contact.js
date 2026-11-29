@@ -1,4 +1,4 @@
-import { ROTOR, RADIUS, bladeRings } from './wt-rotor.js?v=0.3.0';
+import { ROTOR, RADIUS, bladeRings } from './wt-rotor.js?v=0.2.0';
 
 // Konvexe Hülle aus 24 Tangentialebenen je Profilring.
 // Die lineare Interpolation der Stützwerte umschließt auch beide Dreiecke
