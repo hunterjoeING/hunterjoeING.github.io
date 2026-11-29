@@ -1,9 +1,9 @@
 // Cables are drawn in the neutral yaw frame. The upper end follows the
 // generator, the lower end is fixed. Only the free loop distributes the twist.
 import * as T from 'three';
-import { BASE_Y } from './wt-tower.js?v=0.3.0';
-import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
-import { sleeve } from './wt-gears.js?v=0.3.0';
+import { BASE_Y } from './wt-tower.js?v=0.2.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
+import { sleeve } from './wt-gears.js?v=0.2.0';
 
 const RADIUS = .028, BONES = 13, BOX_X = .936;
 const OUTLET_Z = .61;

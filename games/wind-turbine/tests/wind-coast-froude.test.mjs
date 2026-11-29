@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from './model-fixture.mjs';
-import { TURBINE_TOUR_STEPS, computeTurbineTelemetry } from '../wt-data.js?v=0.3.0';
-import { BETZ, betzCp, froudeValues } from '../wt-froude.js?v=0.3.0';
-import { sampleSection, setOperatingPoint, initialPose } from '../wt-airflow.js?v=0.3.0';
-import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.3.0';
-import { INLET_RADIUS } from '../wt-streams.js?v=0.3.0';
-import { beachFraction, terrainHeight, BASE_Y, SEA_Y } from '../wt-terrain.js?v=0.3.0';
-import { weatherAt, settle } from '../wt-weather.js?v=0.3.0';
+import { TURBINE_TOUR_STEPS, computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
+import { BETZ, betzCp, froudeValues } from '../wt-froude.js?v=0.2.0';
+import { sampleSection, setOperatingPoint, initialPose } from '../wt-airflow.js?v=0.2.0';
+import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.2.0';
+import { INLET_RADIUS } from '../wt-streams.js?v=0.2.0';
+import { beachFraction, terrainHeight, BASE_Y, SEA_Y } from '../wt-terrain.js?v=0.2.0';
+import { weatherAt, settle } from '../wt-weather.js?v=0.2.0';
 
 const T = await import('three');
-const { createMeasurements } = await import('../wt-measurements.js?v=0.3.0');
-const { frameTourContent, fitOverview, COAST_VIEW } = await import('../wt-camera.js?v=0.3.0');
-const { createLandscape, createTerrainGeometry } = await import('../wt-landscape.js?v=0.3.0');
-const { createWindParticles } = await import('../wt-wind-particles.js?v=0.3.0');
+const { createMeasurements } = await import('../wt-measurements.js?v=0.2.0');
+const { frameTourContent, fitOverview, COAST_VIEW } = await import('../wt-camera.js?v=0.2.0');
+const { createLandscape, createTerrainGeometry } = await import('../wt-landscape.js?v=0.2.0');
+const { createWindParticles } = await import('../wt-wind-particles.js?v=0.2.0');
 const near = (x, y, eps = 1e-8) => assert.ok(Math.abs(x - y) < eps, `${x} vs ${y}`);
 const doc = { createElement: () => ({ getContext: () => ({ fillRect() { }, fillText() { } }) }) };
 

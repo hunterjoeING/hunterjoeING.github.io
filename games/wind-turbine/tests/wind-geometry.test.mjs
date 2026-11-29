@@ -1,16 +1,16 @@
-import { TOWER_HEIGHT, TOWER_Y, BASE_Y } from '../wt-tower.js?v=0.3.0';
-import { wakeTurbulence } from '../wt-wake.js?v=0.3.0';
+import { TOWER_HEIGHT, TOWER_Y, BASE_Y } from '../wt-tower.js?v=0.2.0';
+import { wakeTurbulence } from '../wt-wake.js?v=0.2.0';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import './importmap.mjs';
-import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.3.0';
-import { terrainHeight } from '../wt-terrain.js?v=0.3.0';
+import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.2.0';
+import { terrainHeight } from '../wt-terrain.js?v=0.2.0';
 const T = await import('three');
 import { build } from './model-fixture.mjs';
-const { COAST_VIEW, frameTourContent, fitOverview } = await import('../wt-camera.js?v=0.3.0');
-const { createWindParticles } = await import('../wt-wind-particles.js?v=0.3.0');
-import { createAirflow, CONTACT_RADIUS, initialPose, sampleDisplayField, setOperatingPoint } from '../wt-airflow.js?v=0.3.0';
-import { TURBINE_SPECS, computeTurbineTelemetry } from '../wt-data.js?v=0.3.0';
+const { COAST_VIEW, frameTourContent, fitOverview } = await import('../wt-camera.js?v=0.2.0');
+const { createWindParticles } = await import('../wt-wind-particles.js?v=0.2.0');
+import { createAirflow, CONTACT_RADIUS, initialPose, sampleDisplayField, setOperatingPoint } from '../wt-airflow.js?v=0.2.0';
+import { TURBINE_SPECS, computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
 
 // Intersect the DRAWN triangles at this span station. Each quad gives two
 // edges (a-b to b-d, then b-d to d-c), including the actual mesh diagonal.

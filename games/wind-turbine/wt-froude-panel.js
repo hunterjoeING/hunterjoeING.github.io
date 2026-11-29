@@ -1,5 +1,5 @@
-import { froudeValues } from './wt-froude.js?v=0.3.0';
-import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
+import { froudeValues } from './wt-froude.js?v=0.2.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
 
 const format = digits => new Intl.NumberFormat('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format;
 const num = format(1), power = format(2), precise = format(3), whole = format(0);

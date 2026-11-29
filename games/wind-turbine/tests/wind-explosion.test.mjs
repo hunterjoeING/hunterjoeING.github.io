@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createPowerCurve } from '../wt-power-curve.js?v=0.3.0';
-import { brakeStatus } from '../wt-brake-control.js?v=0.3.0';
-import * as yawLogic from '../wt-yaw.js?v=0.3.0';
+import { createPowerCurve } from '../wt-power-curve.js?v=0.2.0';
+import { brakeStatus } from '../wt-brake-control.js?v=0.2.0';
+import * as yawLogic from '../wt-yaw.js?v=0.2.0';
 import { runInNewContext } from 'node:vm';
 import { html } from './importmap.mjs';
 import { build } from './model-fixture.mjs';
-import { terrainHeight, highestGround } from '../wt-terrain.js?v=0.3.0';
-import { froudePanel, updateFroudePanel } from '../wt-froude-panel.js?v=0.3.0';
-import * as data from '../wt-data.js?v=0.3.0';
-import { createAccidentControls } from '../wt-accident-controls.js?v=0.3.0';
+import { terrainHeight, highestGround } from '../wt-terrain.js?v=0.2.0';
+import { froudePanel, updateFroudePanel } from '../wt-froude-panel.js?v=0.2.0';
+import * as data from '../wt-data.js?v=0.2.0';
+import { createAccidentControls } from '../wt-accident-controls.js?v=0.2.0';
 const T = await import('three');
-const { frameTourContent, fitOverview, COAST_VIEW } = await import('../wt-camera.js?v=0.3.0');
+const { frameTourContent, fitOverview, COAST_VIEW } = await import('../wt-camera.js?v=0.2.0');
 
 function record(root) {
   const result = new Map();

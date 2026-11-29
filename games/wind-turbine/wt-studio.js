@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createLandscape } from './wt-landscape.js?v=0.3.0';
-import { createMeasurements } from './wt-measurements.js?v=0.3.0';
-import { grassEnabled } from './wt-quality.js?v=0.3.0';
-import { windBudget, MAX_PARTICLES } from './wt-airflow.js?v=0.3.0';
-import { createWindRenderer } from './wt-ao.js?v=0.3.0';
+import { createLandscape } from './wt-landscape.js?v=0.2.0';
+import { createMeasurements } from './wt-measurements.js?v=0.2.0';
+import { grassEnabled } from './wt-quality.js?v=0.2.0';
+import { windBudget, MAX_PARTICLES } from './wt-airflow.js?v=0.2.0';
+import { createWindRenderer } from './wt-ao.js?v=0.2.0';
 
 export function createStudio(canvas, camera, turbine, wind) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

@@ -1,4 +1,4 @@
-import { weakHardware, createFrameMeter } from './wt-quality.js?v=0.3.0';
+import { weakHardware, createFrameMeter } from './wt-quality.js?v=0.2.0';
 import { AdditiveBlending } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

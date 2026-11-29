@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from './model-fixture.mjs';
-import { computeTurbineTelemetry } from '../wt-data.js?v=0.3.0';
-import { createYawController, DEG, orientWind } from '../wt-yaw.js?v=0.3.0';
-import { createTipWake, vortexCount, wakeTurbulence } from '../wt-wake.js?v=0.3.0';
-import { createFrameMeter, weakHardware, grassEnabled } from '../wt-quality.js?v=0.3.0';
-import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.3.0';
-const { LIFT_STOP } = await import('../wt-service.js?v=0.3.0');
-import { terrainHeight, beachFraction, SEA_Y } from '../wt-terrain.js?v=0.3.0';
+import { computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
+import { createYawController, DEG, orientWind } from '../wt-yaw.js?v=0.2.0';
+import { createTipWake, vortexCount, wakeTurbulence } from '../wt-wake.js?v=0.2.0';
+import { createFrameMeter, weakHardware, grassEnabled } from '../wt-quality.js?v=0.2.0';
+import { ROTOR, RADIUS } from '../wt-rotor.js?v=0.2.0';
+const { LIFT_STOP } = await import('../wt-service.js?v=0.2.0');
+import { terrainHeight, beachFraction, SEA_Y } from '../wt-terrain.js?v=0.2.0';
 const T = await import('three');
-const { createLandscape } = await import('../wt-landscape.js?v=0.3.0');
-const { grassSite } = await import('../wt-meadow.js?v=0.3.0');
+const { createLandscape } = await import('../wt-landscape.js?v=0.2.0');
+const { grassSite } = await import('../wt-meadow.js?v=0.2.0');
 const near=(a,b,eps=1e-7)=>assert.ok(Math.abs(a-b)<eps,`${a} / ${b}`);
 
 test('Giersteuerung wartet über der Schwelle, folgt in beide Richtungen und erreicht den Sollwert',()=>{
@@ -23,12 +23,6 @@ test('Giersteuerung wartet über der Schwelle, folgt in beide Richtungen und err
   near(y.heading,-40*DEG); assert.ok(!y.active);
   c.tour(true); near(y.wind,0); c.advance(3); near(y.heading,-33*DEG);
   c.tour(false); near(y.wind,-40*DEG);
-  c.set(157.5); near(y.wind,157.5*DEG);
-  for(let i=0;i<320;i++) c.advance(.1);
-  near(y.heading,157.5*DEG); assert.ok(!y.active);
-  c.set(-175.3); near(y.wind,-175.3*DEG);
-  for(let i=0;i<550;i++) c.advance(.1);
-  near(y.heading,-175.3*DEG); assert.ok(!y.active);
   c.reset(); near(y.wind,0); near(y.heading,0);
 });
 

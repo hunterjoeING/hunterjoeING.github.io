@@ -1,6 +1,6 @@
 // Both conduits are built in the transformer's local frame.
 import * as T from 'three';
-import { terrainHeight } from './wt-terrain.js?v=0.3.0';
+import { terrainHeight } from './wt-terrain.js?v=0.2.0';
 
 export function addGridConduits(transformer, mats, foundation) {
   const ground = terrainHeight(transformer.position.x + 1.48, transformer.position.z) - transformer.position.y;

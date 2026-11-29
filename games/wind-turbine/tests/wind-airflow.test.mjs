@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeTurbineTelemetry } from '../wt-data.js?v=0.3.0';
-import { RADIUS, ROTOR } from '../wt-rotor.js?v=0.3.0';
+import { computeTurbineTelemetry } from '../wt-data.js?v=0.2.0';
+import { RADIUS, ROTOR } from '../wt-rotor.js?v=0.2.0';
 import {
   setOperatingPoint, sampleDisplayField, sampleField, sampleSection, windBudget, particleCount,
   createAirflow, initialPose
-} from '../wt-airflow.js?v=0.3.0';
-import { orientFrame, contactFrame, slidePastBlades } from '../wt-blade-contact.js?v=0.3.0';
+} from '../wt-airflow.js?v=0.2.0';
+import { orientFrame, contactFrame, slidePastBlades } from '../wt-blade-contact.js?v=0.2.0';
 
-import { INLET, OUTLET, INLET_RADIUS, createVolumeSeeder } from '../wt-streams.js?v=0.3.0';
+import { INLET, OUTLET, INLET_RADIUS, createVolumeSeeder } from '../wt-streams.js?v=0.2.0';
 
 const operating = wind => setOperatingPoint({}, computeTurbineTelemetry(wind));
 const near = (a, b, tolerance) => assert.ok(Math.abs(a - b) < tolerance, `${a} vs ${b}`);
