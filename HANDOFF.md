@@ -16,6 +16,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
 - 🔒 in Arbeit: games/e-roadtrip (e-Roadtrip v0.7.0 · UX-Quick-Wins + Phase 2: Autohändler, Drei-Schritte-Planer, Bordcomputer, Puffer-Poker) · Michi / Codex CLI · gpt-6.2-sol xhigh · codex/eroadtrip-ux-quick · 2026-11-29
+- 🔒 in Arbeit: games/tower (Bastion TD · Spezialaktionsbuttons in der Bauphase ausblenden) · Michi / Cursor · Grok 4.7 · cursor/tower-hide-abilities-build · 2026-11-29
 
 ---
 
