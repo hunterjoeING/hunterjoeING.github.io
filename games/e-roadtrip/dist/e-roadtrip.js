@@ -9517,7 +9517,7 @@ var ERoadtripApp = (() => {
   }
 
   // src/sim/Leaderboard.ts
-  var EROADTRIP_VERSION = true ? "0.7.0" : "0.0.0";
+  var EROADTRIP_VERSION = true ? "0.7.1" : "0.0.0";
   function shouldSubmit(location) {
     const query = new URLSearchParams(location.search);
     return location.hostname === "hunterjoeing.github.io" && !query.has("erpreview") && !query.getAll("lbdebug").includes("1");

@@ -2,6 +2,18 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Level 2 startet in Köln, neue Elsass-Route
+
+- **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand `cf0960e`. Feat `df51ffa` · Doku `799a8d4` · Fork-HEAD `799a8d4`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [Test-URL auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).
+- **Erledigt** · Abfahrt um 12:00 Uhr in Köln-Südstadt. Lux–Lyon und Reims–Nevers fahren über A4 Aachen weiter und behalten ihre Hotelorte nach der jetzt vierten Etappe. Frankfurt–Elsass ersetzt die Paris-Route und führt über A3 Frankfurt, Straßburg und Mulhouse zur dritten Etappe mit Hotel in Lyon. Die Anfahrt nach Montpellier erfolgt aus Osten. Gespeicherte Stopps der beiden bisherigen Korridore werden der passenden Etappe zugeordnet. Die Architektur dokumentiert Karte, Stadtfahrt, Planung und Zielzeit.
+- **Zielzeit** · Geladene MG4-Referenzpläne 1.714, 1.777 und 1.837 Minuten. 1.837 × 1,12 ergibt gerundet 2.057 Minuten. Der Worker übernimmt 2.057 Zielminuten und `legacyMaxMinutes` 41.140.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` für Bundle und geänderte JS-/MJS-Dateien, `npm test` (255 → 257 Tests, alle bestanden) und `git diff --check`. Der Diff betrifft e-Roadtrip, den Worker, die Release-Notiz und die Übergabe.
+- **Browser** · 44 PNGs in `/home/box/projects/shot/eroadtrip-ux/l2-koeln-elsass-2026-11-29/`. Headless Chrome bei 390 × 844 und 1280 × 800 in Hell und Dunkel. Die Aufnahmen zeigen die Planerschritte, den Start in Köln-Südstadt, die beiden ausgeschilderten Auffahrten und die erste Autobahnetappe im Navi. Der lokale Treiber folgte der Stadtnavigation, prüfte den Wechsel zur Autobahn um 12:09 und blendete für die Navi-Aufnahmen den ersten Ladestopp der Etappe aus. Externe Anfragen gesperrt, Fetch und Scores gemockt, 0 Score-POSTs, 0 JavaScript- und Konsolenfehler.
+- **GitHub** · `gh issue list` und `gh pr list` für `hunterjoeING/hunterjoeING.github.io` und `mic4rd/hunterjoeING.github.io` ausgeführt. Upstream 0 offene Issues und 0 offene PRs. Fork-Issues deaktiviert, 0 offene PRs.
+- **Offen** · Keine Worker-Bereitstellung. Die Fahrprobe auf echten Mobilgeräten steht aus.
+- **Orchestrator-Sichtprüfung** · Ein Codex-Lauf Codex CLI · gpt-6.2-sol xhigh, Exit 0, 17:35:42–17:49:48 CET. Log-Header ohne service_tier. Typecheck, Build, node --check, git diff --check, npm test 257/257. Lock-Zeilen 18–19 unverändert. releases.js v0.7.0 weiter genau fünf Stichpunkte. Gelesen u. a. Planer Route 390/1280, Stopps Lux/Reims/Elsass, Auto & Abo, Stadtfahrt Zuhause Südstadt, A4 Aachen, A3 Frankfurt, Autobahn Navi A4 Köln → Aachen und A3 Köln → Frankfurt. Paris-Route ist weg. Level 1 startet weiter in Aachen. Worker nur im Fork geändert, nicht deployt.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). v0.7.0 · Michi · Sol 6.2 · fünf Stichpunkte. Der zweite nennt den Start in Köln und die neue Strecke.
+
 ### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Planer nur Schritt für Schritt (t249u)
 
 - **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand `fcbf1fe`. Feat `276bff2` · Doku `ca73a9b` · Fork-HEAD `ca73a9b`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).

@@ -141,13 +141,22 @@ export default function register(test) {
     });
     const { badgeHtml, latest, markSeen } = window.ArcadeUpdates;
     const release = latest('eroadtrip');
-    assert.equal(release.version, '0.7.0');
-    assert.equal(release.type, 'feature');
+    assert.equal(release.version, '0.7.1');
+    assert.equal(release.type, 'patch');
     assert.equal(release.date, '2026-11-29');
     assert.equal(release.author, 'Michi');
-    assert.equal(release.model, 'Sol 6.2');
-    assert.equal(release.highlights.length, 5);
-    assert.match(release.highlights[2], /⚡.*🏁.*Anfahren.*Auslassen.*Ankunft mit.*Akkustand.*Restkilometer.*Ankunftsuhrzeit.*27km • 8:25.*unten links.*ohne führende Null/u);
+    assert.equal(release.model, 'Astra 6.2');
+    assert.deepEqual(Array.from(release.highlights), [
+      'Im Pixel-Autohaus sind die neun Autos schärfer gezeichnet. Scheinwerfer und Rückleuchten folgen den Originalen, das Model Y Juniper steht höher und hat eine kürzere C-Säule.'
+    ]);
+    const feature = releases.find(entry => entry.app === 'eroadtrip' && entry.version === '0.7.0');
+    assert.ok(feature);
+    assert.equal(feature.type, 'feature');
+    assert.equal(feature.date, '2026-11-29');
+    assert.equal(feature.author, 'Michi');
+    assert.equal(feature.model, 'Sol 6.2');
+    assert.equal(feature.highlights.length, 5);
+    assert.match(feature.highlights[2], /⚡.*🏁.*Anfahren.*Auslassen.*Ankunft mit.*Akkustand.*Restkilometer.*Ankunftsuhrzeit.*27km • 8:25.*unten links.*ohne führende Null/u);
     assert.match(badgeHtml('eroadtrip'), /arcade-update-dot.*Neues Update v0\.7/s);
     now = new Date(2026, 11, 13, 12).getTime();
     assert.match(badgeHtml('eroadtrip'), /arcade-update-dot/);
