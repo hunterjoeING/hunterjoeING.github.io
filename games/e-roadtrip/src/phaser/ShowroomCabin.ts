@@ -49,7 +49,8 @@ export function buildShowroomCabin(
     breadth: juniper ? .85 : .67, kind: 'roof'
   });
   const [start, quarter, pillar, end] = sideGlass;
-  const rearWindowRake = polo ? .115 : 0;
+  // The Polo's C-pillar is the wide painted sail of the first Golf, raked over the arch.
+  const rearWindowRake = polo ? .16 : 0;
   const cuts = new Set([start, pillar - .018, pillar + .018, end]);
   if (quarter !== null) {
     cuts.add(quarter - .014);
@@ -147,7 +148,8 @@ export function buildShowroomCabin(
       const seal = belt(wa, wa + .035, wb, wb + .035);
       const inner = belt(0, wa, 0, wb);
       if (pane) {
-        trim(0x364b58, ...seal);
+        // Chrome on the 2015 Model S. Every other car here wears a black glass surround.
+        trim(id === 'tesla_model_s_2015' ? 0xc5ced2 : 0x1c2830, ...seal);
         const atHeader = mid < pane.from + .047;
         const tint = pane.kind === 'windscreen' ? (atHeader ? 0x63828e : 0x496b7d)
           : pane.kind === 'backlight' ? 0x344e5f : 0x344b59;

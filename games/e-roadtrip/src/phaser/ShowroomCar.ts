@@ -1,5 +1,5 @@
 import type { VehicleSpec } from '../types';
-import { showroomProfile, type ShowroomPoint } from './ShowroomGeometry';
+import { SHOWROOM_RIBS, showroomProfile, type ShowroomPoint } from './ShowroomGeometry';
 import { buildShowroomCabin } from './ShowroomCabin';
 import { showroomLamps } from './ShowroomTrim';
 import type { ShowroomFace } from './ShowroomRaster';
@@ -41,30 +41,49 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     const height = a[2] + t * (b[2] - a[2]);
     const swell = Math.max(0, 1 - (nearWheel(z) / (arch * 1.55)) ** 2);
     const ridge = Math.max(height + p.fenderRise * swell, archHeight(z) + .085);
-    const wrap = Math.max(0, (Math.abs(z / L) - .84) / .16) * Math.sign(z);
-    // Cross-section from bonnet crown to wing crest to the outside edge.
+    const { crest, crown, wrap, taper, round, shoulder } = p.shape;
+    // Crown, fender crest and corner wrap are per model, so the same loft can
+    // read as a flat Juniper nose, a round Polo or a Taycan haunch.
     function top(u: number): ShowroomPoint {
       const x = Math.abs(u);
-      const h = x <= .52 ? height + .025 - .018 * x / .52
-        : x <= .86 ? height + .007 + (ridge - height - .007) * (x - .52) / .34 : ridge - .064 * (x - .86) / .14;
-      const setback = x <= .52 ? .022 * x / .52 : x <= .86 ? .022 + .069 * (x - .52) / .34 : .091 + .095 * (x - .86) / .14;
-      return [u * width, h, z - wrap * setback];
+      const mid = crest * (0.55 + 0.1 * round);
+      const swellH = Math.max(0, ridge - height);
+      let h: number;
+      if (x <= mid) {
+        const t = mid === 0 ? 0 : x / mid;
+        h = height + crown * (1 - t * (0.65 - 0.25 * round));
+      } else if (x <= crest) {
+        const t = (x - mid) / (crest - mid);
+        const eased = t * t * (3 - 2 * t) * round + t * (1 - round);
+        h = height + crown * 0.35 + swellH * eased;
+      } else {
+        const t = (x - crest) / Math.max(0.04, 1 - crest);
+        h = ridge - (0.04 + 0.05 * (1 - round)) * t;
+      }
+      const end = Math.max(0, (Math.abs(z / L) - taper) / Math.max(0.04, 1 - taper));
+      const setback = end * end * (0.05 + 0.12 * x * x) * wrap;
+      return [u * width, h, z - Math.sign(z) * setback];
     }
     function flank(side: number, h: number, inset = 0): ShowroomPoint {
       const [x, high, edgeZ] = top(side);
-      return [x - side * (.075 * Math.max(0, high - h) + inset), h, edgeZ];
+      return [x - side * (shoulder * Math.max(0, high - h) + inset), h, edgeZ];
     }
     return { z, width, top, flank };
   }
 
   const sections = cuts.map(section);
-  const ribs = [-1, -.86, -.52, 0, .52, .86, 1];
-  const deckShades = [1.10, 1.22, 1.16, 1.16, 1.10, .88];
+  const ribs = SHOWROOM_RIBS;
+  const deckLight = (u0: number, u1: number) => {
+    const u = (u0 + u1) / 2;
+    const band = Math.abs(u);
+    const lit = band > .9 ? .76 : band > .72 ? .98 : band > .4 ? 1.14 : 1.22;
+    return u > 0 ? lit * .88 : lit;
+  };
   for (let i = 1; i < sections.length; i++) {
     const a = sections[i - 1], b = sections[i];
     for (let j = 1; j < ribs.length; j++) {
       const u = ribs[j - 1], v = ribs[j];
-      body(deckShades[j - 1], a.top(u), a.top(v), b.top(v), b.top(u));
+      body(deckLight(u, v), a.top(u), a.top(v), b.top(v), b.top(u));
     }
     const insideArch = nearWheel((a.z + b.z) / 2) < arch;
     const floor: ShowroomPoint[][] = [];
@@ -120,52 +139,90 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
     // Sill and flush handles follow the local side, including the rising hatchback waist.
     const sill = (z: number, h: number) => section(z).flank(s, h, -.011);
     const rear = p.rearAxle + arch + .02, front = p.frontAxle - arch - .02;
-    if (juniper) {
-      fill(0x414b52, sill(rear, clearance + .087), sill(front, clearance + .105), sill(front, clearance), sill(rear, clearance));
-    } else {
-      body(.53, sill(rear, clearance + .055), sill(front, clearance + .095), sill(front, clearance), sill(rear, clearance));
+    body(.55, sill(rear, clearance + .06), sill(front, clearance + .095), sill(front, clearance + .028), sill(rear, clearance + .02));
+    if (p.shape.cladding > 0) {
+      const rocker = clearance + p.shape.cladding;
+      fill(0x1b242c, sill(rear, rocker), sill(front, rocker + .012), sill(front, clearance), sill(rear, clearance));
     }
-    // The Polo's rear handle is concealed at the C-pillar.
-    const handles = quarter === null ? [pillar + .095] : [quarter + .09, pillar + .095];
+    const flush = vehicle.id !== 'mg4_standard' && vehicle.id !== 'vw_id3_pro';
+    const handles = quarter === null ? [pillar + .08] : [quarter + .07, pillar + .08];
     for (const z of handles) {
       const handle = (pos: number, drop: number) => {
         const part = section(pos * L);
         return part.flank(s, part.top(s)[1] - drop, -.01);
       };
-      body(.52, handle(z, .083), handle(z + .071, .083), handle(z + .065, .115), handle(z + .004, .115));
+      const length = flush ? .05 : .068;
+      const high = flush ? .062 : .08;
+      const low = flush ? .09 : .115;
+      body(flush ? .42 : .52, handle(z, high), handle(z + length, high), handle(z + length * .9, low), handle(z + .004, low));
+    }
+    if (vehicle.id === 'vw_id3_pro') {
+      // The rear handle sits in the C-pillar instead of the door skin.
+      const handle = (pos: number, drop: number) => {
+        const part = section(pos * L);
+        return part.flank(s, part.top(s)[1] - drop, -.012);
+      };
+      const z = p.sideGlass[0] + .02;
+      fill(0x1b242c, handle(z, .05), handle(z + .045, .05), handle(z + .04, .09), handle(z, .09));
     }
     const seam = (z: number, h: number) => section(z * L).flank(s, h, -.013);
-    const doorTop = section(pillar * L).top(s)[1] - .025;
-    const bottomZ = pillar - .034;
-    body(.63, seam(pillar, doorTop), seam(pillar + .010, doorTop),
-      seam(bottomZ + .013, clearance + .10), seam(bottomZ, clearance + .10));
+    for (const joint of quarter === null ? [pillar] : [quarter, pillar]) {
+      const doorTop = section(joint * L).top(s)[1] - .025;
+      const bottomZ = joint - .03;
+      body(.62, seam(joint, doorTop), seam(joint + .012, doorTop),
+        seam(bottomZ + .014, clearance + .1), seam(bottomZ, clearance + .1));
+    }
     if (vehicle.id === 'kia_ev6_gtline') {
       // The rear light blade curls down the shoulder toward the rear wheel.
       const blade = (z: number, drop: number) => {
         const part = section(z * L);
         return part.flank(s, part.top(s)[1] - drop, -.014);
       };
-      for (const [a, b, da, db] of [[-1, -.86, .037, .064], [-.86, -.71, .064, .17]]) {
-        fill(0x44343b, blade(a, da), blade(b, db), blade(b, db + .074), blade(a, da + .074));
-        fill(0xff5960, blade(a, da - .018), blade(b, db - .018), blade(b, db + .025), blade(a, da + .025));
+      for (const [a, b, da, db] of [[-1, -.86, .03, .05], [-.86, -.68, .05, .16]]) {
+        fill(0x3a242c, blade(a, da), blade(b, db), blade(b, db + .08), blade(a, da + .08));
+        fill(0xff555b, blade(a, da - .02), blade(b, db - .016), blade(b, db + .028), blade(a, da + .028));
       }
     }
-    const creaseZ = vehicle.id === 'kia_ev6_gtline' ? -.40 : -.27;
-    const kick = vehicle.id === 'kia_ev6_gtline' ? .24 : .13;
-    body(.76, sill(rear, clearance + kick), sill(creaseZ * L, clearance + .10),
-      sill(front, clearance + .12), sill(creaseZ * L, clearance + .06));
-    // Two fine bonnet folds lead from the windscreen to the lamp housings.
-    const start = p.canopy[p.canopy.length - 1][0] * L;
-    const end = .87 * L;
-    const fold = (z: number, d: number): ShowroomPoint => {
-      const u = .71 - .18 * (z - start) / (end - start) + d;
-      const [x, h, depth] = section(z).top(s * u);
-      return [x, h + .006, depth];
+    const shoulderLine: readonly (readonly number[])[] = {
+      mg4_standard: [[-.72, .055], [-.1, .09], [.5, .075]],
+      tesla_model_s_2015: [[-.7, .05], [.05, .06], [.55, .05]],
+      vw_id3_pro: [[-.65, .04], [.05, .05], [.55, .04]],
+      tesla_model_3_highland: [[-.62, .04], [.15, .045], [.6, .035]],
+      tesla_model_y_lr: [[-.75, .05], [0, .06], [.55, .045]],
+      xpeng_g6_lr: [[-.7, .04], [.1, .045], [.6, .04]],
+      kia_ev6_gtline: [[.55, .11], [0, .08], [-.4, .05], [-.78, .03]],
+      vw_id7_tourer: [[-.88, .04], [-.15, .05], [.5, .04]],
+      porsche_taycan: [[-.58, .09], [.05, .1], [.55, .08]]
+    }[vehicle.id] ?? [];
+    const onShoulder = (z: number, drop: number) => {
+      const part = section(z * L);
+      return part.flank(s, part.top(s)[1] - drop, -.012);
     };
-    const run = [start, ...cuts.filter(z => z > start && z < end), end];
-    for (let i = 1; i < run.length; i++) {
-      const a = run[i - 1], b = run[i];
-      body(s < 0 ? 1.24 : 1.028, fold(a, 0), fold(a, .028), fold(b, .028), fold(b, 0));
+    for (let i = 1; i < shoulderLine.length; i++) {
+      const a = onShoulder(shoulderLine[i - 1][0], shoulderLine[i - 1][1]);
+      const b = onShoulder(shoulderLine[i][0], shoulderLine[i][1]);
+      const low = (point: ShowroomPoint): ShowroomPoint => [point[0], point[1] - .032, point[2]];
+      body(s < 0 ? 1.3 : .68, a, b, low(b), low(a));
+    }
+    const kick = vehicle.id === 'kia_ev6_gtline' ? .22 : vehicle.id === 'porsche_taycan' ? .16 : .12;
+    const creaseZ = vehicle.id === 'kia_ev6_gtline' ? -.45 : -.25;
+    body(.76, sill(rear, clearance + kick), sill(creaseZ * L, clearance + .09),
+      sill(front, clearance + .11), sill(creaseZ * L, clearance + .05));
+    // Bonnet creases run out toward the lamps. A short Polo or G6 hood keeps a single ridge.
+    const start = p.canopy[p.canopy.length - 1][0] * L;
+    const end = .9 * L;
+    if (end - start > .18) {
+      const spread = vehicle.id === 'kia_ev6_gtline' || vehicle.id === 'porsche_taycan' ? .24 : .14;
+      const fold = (z: number, d: number): ShowroomPoint => {
+        const u = Math.min(.9, .4 + spread * (z - start) / (end - start) + d);
+        const [x, h, depth] = section(z).top(s * u);
+        return [x, h + .008, depth];
+      };
+      const run = [start, ...cuts.filter(z => z > start && z < end), end];
+      for (let i = 1; i < run.length; i++) {
+        const a = run[i - 1], b = run[i];
+        body(s < 0 ? 1.26 : 1.04, fold(a, 0), fold(a, .03), fold(b, .03), fold(b, 0));
+      }
     }
     const base = section((glassEnd - .09) * L).top(s * .86);
     const [x, y, z] = base;
@@ -209,40 +266,56 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       }
     }
     showroomLamps(vehicle, end, (u, t, lift) => fascia(u, t, .014 + lift), (u, z, lift) => {
-      const [x, h, d] = section(z * L).top(u);
+      const clamped = Math.max(-1, Math.min(1, z));
+      const [x, h, d] = section(clamped * L).top(u);
       return [x, h + .014 + lift, d];
-    }, cuts.filter(z => Math.abs(z / L) > .73).map(z => z / L), fill);
-    if (juniper || vehicle.id === 'vw_id3_pro') {
-      // Wrap the outer lens onto the wing so its tip also reads in profile.
-      const front = end > 0;
-      const tip = section(end * L * (front ? .855 : .87));
-      for (const s of [-1, 1]) {
-        const lens = (t: number) => tip.flank(s, clearance + (tip.top(s)[1] - clearance) * t, -.012);
-        fill(0x263641, fascia(s, .95, .019), lens(.96), lens(.87), fascia(s, .74, .019));
-        fill(front ? 0xc2d9e0 : 0xb5414d, fascia(s, front ? .92 : .85, .027),
-          lens(.94), lens(.906), fascia(s, front ? .86 : .80, .027));
-      }
-    }
+    }, cuts.filter(z => Math.abs(z / L) > .7).map(z => z / L), fill, (side, t, zFrac, lift) => {
+      const part = section(Math.max(-L, Math.min(L, zFrac * L)));
+      const topH = part.top(side)[1];
+      return part.flank(side, clearance + (topH - clearance) * t, -.018 - lift);
+    });
   }
 
-  // Low tailgate wing on the EV6; the MG's roof spoiler splits above the rear screen.
-  if (vehicle.id === 'kia_ev6_gtline' || vehicle.id === 'mg4_standard') {
-    const mg = vehicle.id === 'mg4_standard';
-    const header = cabin[rearHeader];
+  // The MG wing is split around the centre brake lamp. Other roofs carry a short lip.
+  const header = cabin[rearHeader];
+  const roofWing = (reach: number, rise: number, spans: readonly (readonly [number, number])[]) => {
     const wing = (u: number, trailing: boolean): ShowroomPoint => {
       const [x, h, z] = header.top(u);
-      return [x * (trailing ? 1.13 : 1), h + (trailing ? .015 : 0), z - (trailing ? (mg ? .29 : .24) : 0)];
+      return [x * (trailing ? 1.06 : 1), h + (trailing ? rise * .3 : rise), z - (trailing ? reach : 0)];
     };
-    for (const [l, r] of mg ? [[-1, -.12], [.12, 1]] : [[-1, 1]]) {
+    for (const [l, r] of spans) {
       const top = [wing(l, false), wing(r, false), wing(r, true), wing(l, true)];
-      body(1.10, ...top);
-      const lower = ([x, h, z]: ShowroomPoint): ShowroomPoint => [x, h - .043, z];
+      body(1.12, ...top);
+      const lower = ([x, h, z]: ShowroomPoint): ShowroomPoint => [x, h - .04, z];
       for (let i = 0; i < 4; i++) {
         const a = top[i], b = top[(i + 1) % 4];
         fill(0x25333e, a, b, lower(b), lower(a));
       }
       fill(0x25333e, ...top.map(lower));
     }
+  };
+  if (vehicle.id === 'mg4_standard') {
+    roofWing(.26, .02, [[-1, -.14], [.14, 1]]);
+    const [cx, ch, cz] = header.top(0);
+    fill(0xff555b, [cx - .045, ch + .01, cz], [cx + .045, ch + .01, cz],
+      [cx + .04, ch + .02, cz - .1], [cx - .04, ch + .02, cz - .1]);
+  } else if (vehicle.id === 'kia_ev6_gtline') {
+    roofWing(.16, .03, [[-1, 1]]);
+  } else if (vehicle.id === 'vw_id3_pro' || vehicle.id === 'xpeng_g6_lr' || vehicle.id === 'vw_id7_tourer') {
+    roofWing(.12, .018, [[-.92, .92]]);
+  } else if (vehicle.id === 'tesla_model_y_lr' || vehicle.id === 'tesla_model_3_highland' || vehicle.id === 'tesla_model_s_2015') {
+    roofWing(.08, .012, [[-.8, .8]]);
+  }
+  if (vehicle.id === 'porsche_taycan') {
+    const deckLid = section(-.7 * L);
+    const wing = (u: number, trailing: boolean): ShowroomPoint => {
+      const [x, h, z] = deckLid.top(u * .7);
+      return [x, h + (trailing ? .008 : .03), z - (trailing ? .08 : 0)];
+    };
+    const top = [wing(-1, false), wing(1, false), wing(1, true), wing(-1, true)];
+    body(1.08, ...top);
+    const lower = ([x, h, z]: ShowroomPoint): ShowroomPoint => [x, h - .028, z];
+    fill(0x25333e, ...top.map(lower));
   }
   if (vehicle.id === 'vw_id7_tourer') {
     for (const s of [-1, 1]) for (let i = rearHeader + 1; i <= frontHeader; i++) {
@@ -270,12 +343,30 @@ export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
       fill(0x8998a0, ...wheel(p.rim, outer + .004));
       fill(0x34414b, ...wheel(p.rim * .89, outer + .008));
       const step = Math.PI * 2 / p.spokes;
+      const metal = p.wheel === 'blade' ? 0xe4d7c2 : p.wheel === 'turbine' ? 0xd5dee2 : 0xb7c2c8;
       for (let i = 0; i < p.spokes; i++) {
         const angle = i * step, x = outer + .014;
-        fill(0xb1bcc1, at(.04, angle, x), at(p.rim * .93, angle + step * .13, x),
-          at(p.rim * .93, angle + step * (.13 + p.bladeWidth), x), at(p.rim * .50, angle + step * .32, x));
+        if (p.wheel === 'aero') {
+          fill(metal, at(.05, angle, x), at(p.rim * .97, angle + step * .02, x),
+            at(p.rim * .97, angle + step * (.02 + Math.min(.82, p.bladeWidth)), x), at(.06, angle + step * .5, x));
+          fill(0x1e2830, at(p.rim * .22, angle + step * .35, x), at(p.rim * .8, angle + step * .16, x),
+            at(p.rim * .8, angle + step * .3, x), at(p.rim * .3, angle + step * .58, x));
+        } else if (p.wheel === 'turbine') {
+          fill(metal, at(.045, angle, x), at(p.rim * .96, angle + step * .12, x),
+            at(p.rim * .96, angle + step * (.12 + p.bladeWidth), x), at(p.rim * .22, angle + step * .7, x));
+        } else if (p.wheel === 'blade') {
+          fill(metal, at(.04, angle + step * .08, x), at(p.rim * .95, angle - step * .04, x),
+            at(p.rim * .95, angle + step * p.bladeWidth, x), at(.045, angle + step * .32, x));
+        } else if (p.wheel === 'star') {
+          fill(metal, at(.05, angle, x), at(p.rim * .94, angle + step * .04, x),
+            at(p.rim * .94, angle + step * (.04 + p.bladeWidth), x), at(p.rim * .34, angle + step * .18, x));
+        } else {
+          fill(metal, at(.04, angle, x), at(p.rim * .93, angle + step * .1, x),
+            at(p.rim * .93, angle + step * (.1 + p.bladeWidth), x), at(p.rim * .42, angle + step * .28, x));
+        }
       }
-      fill(0xbac7ca, ...wheel(.052, outer + .018));
+      fill(0xdfe6ea, ...wheel(.055, outer + .02));
+      fill(p.wheel === 'blade' ? 0xc6a15a : 0x243038, ...wheel(.028, outer + .026));
     }
   }
   return faces;

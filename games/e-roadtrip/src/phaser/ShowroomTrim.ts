@@ -1,14 +1,16 @@
-import type { ShowroomPoint } from './ShowroomGeometry';
+import { SHOWROOM_RIBS, type ShowroomPoint } from './ShowroomGeometry';
 import type { VehicleSpec } from '../types';
 
 type UV = readonly [number, number];
 type Surface = (u: number, v: number, lift: number) => ShowroomPoint;
+type Flank = (side: number, t: number, z: number, lift: number) => ShowroomPoint;
 type Paint = (color: number, ...points: ShowroomPoint[]) => void;
 
 // Clip the lamp artwork at creases in its supporting panel before mapping it to 3D.
 // A single flat polygon across a wing crest would sink into the paint or float above it.
 function splitPolygons(polygons: UV[][], axis: 0 | 1, cut: number): UV[][] {
   return polygons.flatMap(poly => {
+    if (poly.length < 3) return [];
     if (!poly.some(v => v[axis] < cut) || !poly.some(v => v[axis] > cut)) return [poly];
     const left: UV[] = [], right: UV[] = [];
     for (let i = 0; i < poly.length; i++) {
@@ -22,20 +24,26 @@ function splitPolygons(polygons: UV[][], axis: 0 | 1, cut: number): UV[][] {
         right.push(cross);
       }
     }
-    return [left, right];
+    return [left, right].filter(part => part.length >= 3);
   });
 }
 
-export function showroomLamps(vehicle: VehicleSpec, end: number, fascia: Surface, deck: Surface, deckCuts: readonly number[], fill: Paint): void {
+export function showroomLamps(
+  vehicle: VehicleSpec, end: number, fascia: Surface, deck: Surface,
+  deckCuts: readonly number[], fill: Paint, flank: Flank
+): void {
   const id = vehicle.id;
-  const ink = 0x263641, white = 0xecfffb, red = 0xff555b, ruby = 0x9d2637;
+  const ink = 0x1a242c, white = 0xecfffb, red = 0xff555b, ruby = 0x9d2637;
+  const amber = 0xff9a2a, glass = 0x9fd0dc, cool = 0xb7d4dc, chrome = 0xc5ced2;
+  // Fender returns sit one channel off the counted lens colour so an edge-on
+  // pixel cannot split a head-on cluster, and they still read as the same lamp.
+  const sideWhite = 0xdff8f4, sideRed = 0xff6369;
   const paint = (surface: Surface, color: number, outline: UV[], lift = 0) => {
     let polygons = [outline];
-    for (const cut of [-.86, -.52, 0, .52, .86]) polygons = splitPolygons(polygons, 0, cut);
+    for (const cut of SHOWROOM_RIBS.slice(1, -1)) polygons = splitPolygons(polygons, 0, cut);
     if (surface !== fascia) {
       for (const cut of deckCuts) polygons = splitPolygons(polygons, 1, cut);
     }
-    // Raised lenses and the core of the nose cone clear the underlying inset and its triangulation.
     for (const polygon of polygons) fill(color, ...polygon.map(([u, v]) => surface(u, v, lift)));
   };
   const plate = (surface: Surface, color: number, left: number, right: number, bottom: number, top: number, lift = 0) =>
@@ -43,117 +51,220 @@ export function showroomLamps(vehicle: VehicleSpec, end: number, fascia: Surface
   const band = (color: number, inner: number, outer: number, a: number, b: number, thickness: number, lift = 0) => {
     for (const side of [-1, 1]) {
       paint(fascia, color, [[side * inner, a], [side * outer, b],
-      [side * outer, b - thickness], [side * inner, a - thickness]], lift);
+        [side * outer, b - thickness], [side * inner, a - thickness]], lift);
     }
   };
-  if (id === 'vw_id3_pro') {
-    if (end > 0) {
-      band(ink, 0, .80, .245, .29, .14);
-      band(ink, 0, .98, .903, .931, .105);
-      band(white, .07, .94, .877, .909, .052, .021);
-      for (const s of [-1, 1]) {
-        const lamp: Surface = (u, h, lift) => fascia(s * u, h, lift);
-        paint(lamp, ink, [[.53, .91], [.985, .98], [.93, .765], [.76, .697], [.57, .727]], .012);
-        paint(lamp, white, [[.56, .885], [.965, .955], [.95, .902], [.58, .842]], .033);
-        paint(lamp, 0xb4d6dd, [[.58, .766], [.78, .746], [.94, .849], [.87, .748], [.76, .708], [.60, .724]], .03);
-        plate(lamp, ink, .89, .95, .25, .51);
-      }
-    } else {
-      band(ink, 0, 1, .955, .925, .225);
-      band(ruby, 0, .98, .846, .82, .043, .016);
-      // Two small rectangular LED loops at each end of the dark tailgate panel.
-      for (const s of [-1, 1]) {
-        const lamp: Surface = (u, h, lift) => fascia(s * u, h, lift);
-        for (const x of [.52, .75]) {
-          plate(lamp, red, x, x + .17, .755, .894, .022);
-          plate(lamp, ink, x + .041, x + .13, .79, .851, .034);
-        }
-      }
-      band(ink, 0, .92, .42, .31, .29);
-    }
-    const badgeY = end > 0 ? .845 : .85;
-    paint(fascia, 0xc3d1d6, [[-.058, badgeY], [-.035, badgeY + .061], [.035, badgeY + .061],
-      [.058, badgeY], [.035, badgeY - .061], [-.035, badgeY - .061]], .036);
-  } else if (id === 'tesla_model_y_lr') {
-    if (end > 0) {
-      // A slim daytime light at the hood edge, with the projectors down in the bumper.
-      band(ink, 0, .99, .94, .976, .137);
-      band(white, 0, .975, .907, .942, .057, .019);
-      for (const s of [-1, 1]) {
-        const lamp: Surface = (u, h, lift) => fascia(s * u, h, lift);
-        paint(lamp, ink, [[.63, .625], [.97, .685], [.93, .452], [.75, .474]]);
-        plate(lamp, 0xb8cdd3, .79, .92, .53, .594, .018);
-      }
-      band(ink, 0, .80, .235, .258, .155);
-    } else {
-      // The red light reflects off the recessed face below the black lip of the hatch.
-      band(ink, 0, 1, .96, .935, .226);
-      band(ruby, 0, .977, .868, .847, .111, .018);
-      band(red, 0, .956, .851, .831, .051, .033);
-      band(ink, 0, .92, .19, .27, .15);
-    }
-  } else if (end > 0) {
-    const inlet = id === 'porsche_taycan' ? .49 : id === 'tesla_model_s_2015' ? .58 : .78;
-    band(ink, 0, inlet, .21, .26, .15);
-    if (id === 'tesla_model_s_2015') {
-      paint(fascia, 0x99a6ad, [[-.54, .86], [.54, .86], [.48, .59], [.28, .47], [-.28, .47], [-.48, .59]]);
-      paint(fascia, 0x1d2932, [[-.49, .81], [.49, .81], [.43, .61], [.26, .53], [-.26, .53], [-.43, .61]], .021);
-    }
-    if (id === 'xpeng_g6_lr' || id === 'vw_id7_tourer') {
-      band(white, id === 'xpeng_g6_lr' ? 0 : .07, .98, .82, .90, .092);
-    }
-    for (const side of [-1, 1]) {
-      const hood: Surface = (u, z, lift) => deck(side * u, z, lift);
-      const bumper: Surface = (u, h, lift) => fascia(side * u, h, lift);
-      if (id === 'porsche_taycan') {
-        // The lamp sits on the high wing, above the dark vertical air curtain.
-        paint(hood, ink, [[.55, .89], [.69, .975], [.935, .945], [.95, .825], [.73, .82]]);
-        for (const x of [.65, .84]) for (const z of [.849, .916]) plate(hood, white, x, x + .092, z, z + .041, .024);
-        paint(bumper, ink, [[.72, .86], [.98, .91], [.90, .26], [.79, .32]]);
-      } else if (id === 'xpeng_g6_lr') {
-        paint(bumper, ink, [[.70, .68], [.99, .74], [.94, .39], [.72, .42]]);
-        plate(bumper, 0xbcd7dc, .76, .90, .51, .60, .021);
-      } else if (id === 'vw_id7_tourer') {
-        paint(hood, ink, [[.42, .97], [.66, .992], [.97, .916], [.88, .84], [.65, .89]]);
-        paint(hood, white, [[.48, .968], [.67, .966], [.91, .888], [.85, .874], [.65, .941]], .021);
-      } else if (id === 'mg4_standard' || id === 'kia_ev6_gtline') {
-        paint(hood, ink, [[.35, .987], [.82, .975], [.987, .802], [.78, .864]]);
-        paint(hood, white, [[.39, .978], [.79, .960], [.961, .824], [.76, .907]], .024);
-        paint(bumper, ink, [[.57, .36], [.98, .66], [.91, .16], [.76, .15]]);
-        if (id === 'kia_ev6_gtline') paint(hood, white, [[.78, .92], [.89, .89], [.86, .924], [.76, .945]], .021);
-      } else {
-        // Highland's narrow blades and the old S swept lamp.
-        const tip = id === 'tesla_model_3_highland' ? .78 : .82;
-        paint(hood, ink, [[.46, .97], [.72, .983], [.96, .89], [.93, .81], [tip, .875]]);
-        paint(hood, white, [[.49, .962], [.71, .972], [.93, .856], [.88, .838], [.70, .909]], .024);
-      }
-    }
-  } else {
-    if (id === 'porsche_taycan' || id === 'xpeng_g6_lr' || id === 'vw_id7_tourer' || id === 'kia_ev6_gtline') {
-      const kia = id === 'kia_ev6_gtline';
-      band(ink, 0, 1, .91, kia ? .99 : .90, .16);
-      band(red, 0, 1, .89, kia ? .98 : .89, .075, .021);
-      if (kia) band(0xb9aaa2, .69, 1, .38, .66, .045);
-    } else if (id === 'mg4_standard') {
-      band(ruby, 0, 1, .80, .96, .12);
-      band(red, .44, 1, .82, .965, .07, .021);
+  // The outer lens has to be readable in the three-quarter view, not only head-on.
+  const wrap = (color: number, side: number, z0: number, z1: number, t0: number, t1: number, lift = .02) => {
+    fill(color, flank(side, t1, z0, lift), flank(side, t1, z1, lift), flank(side, t0, z1, lift), flank(side, t0, z0, lift));
+  };
+  const both = (draw: (side: number, lamp: Surface) => void) => {
+    for (const side of [-1, 1]) draw(side, (u, v, lift) => fascia(side * u, v, lift));
+  };
+  const badge = (y: number, r: number, ring: number, face: number) => {
+    const poly = (rad: number, lift: number) => paint(fascia, lift === 0 ? ring : face,
+      Array.from({ length: 8 }, (_, i) => {
+        const a = i * Math.PI / 4;
+        return [Math.cos(a) * rad, y + Math.sin(a) * rad * .85] as UV;
+      }), .03 + lift);
+    poly(r, 0);
+    poly(r * .58, .012);
+  };
+
+  if (end > 0) paintFront();
+  else paintRear();
+  plate(fascia, 0xd6dfda, -.2, .2, .30, .46);
+  plate(fascia, 0x3d6d82, -.2, -.145, .30, .46, .02);
+
+  function paintFront(): void {
+    if (id === 'mg4_standard') {
+      // Slim upper squint, then the vertical fibre lamps and the tilted indicators below.
+      both((side, lamp) => {
+        paint(lamp, ink, [[.22, .78], [.55, .86], [.98, .98], [.98, .86], [.52, .74], [.22, .70]]);
+        paint(lamp, white, [[.28, .80], [.58, .86], [.96, .95], [.94, .88], [.54, .80], [.28, .74]], .028);
+        paint(lamp, ink, [[.36, .30], [.78, .36], [.86, .64], [.48, .58]]);
+        for (const x of [.44, .56, .68]) plate(lamp, cool, x, x + .07, .38, .58, .03);
+        paint(lamp, amber, [[.82, .34], [.98, .48], [.96, .66], [.80, .50]], .02);
+        wrap(sideWhite, side, .9, .78, .78, .92);
+        wrap(amber, side, .9, .8, .4, .58, .01);
+      });
+      plate(fascia, ink, -.32, .32, .08, .24);
     } else if (id === 'tesla_model_s_2015') {
-      band(0xb4bfc4, 0, .64, .81, .86, .06);
-      band(ruby, .48, 1, .86, .96, .21);
-      band(red, .52, 1, .85, .94, .075, .021);
-    } else {
-      // The Highland's open C returns inwards below the top blade.
-      band(ink, .41, 1, .81, .945, .23);
-      band(red, .41, 1, .81, .925, .084, .021);
-      band(red, .89, 1, .81, .89, .20, .021);
-      band(red, .55, .96, .60, .71, .079, .021);
+      // Almond lamps sit outside the black nose cone of the pre-facelift car.
+      paint(fascia, chrome, [[-.46, .78], [.46, .78], [.40, .34], [.22, .22], [-.22, .22], [-.40, .34]]);
+      paint(fascia, ink, [[-.40, .72], [.40, .72], [.34, .38], [.18, .28], [-.18, .28], [-.34, .38]], .02);
+      both((side, lamp) => {
+        paint(lamp, ink, [[.46, .58], [.62, .86], [.98, .94], [.98, .62], [.70, .48]]);
+        paint(lamp, white, [[.50, .62], [.66, .82], [.94, .88], [.94, .68], [.68, .54]], .03);
+        paint(lamp, cool, [[.72, .66], [.88, .78], [.90, .70], [.74, .60]], .042);
+        wrap(sideWhite, side, .92, .76, .62, .86);
+      });
+      plate(fascia, ink, -.55, .55, .08, .2);
+    } else if (id === 'vw_id3_pro') {
+      // Pupil lamps and a glass bar that stops at the roundel, so the strips stay paired.
+      plate(fascia, ink, -.78, .78, .7, .98);
+      plate(fascia, glass, -.16, .16, .78, .9, .02);
+      both((side, lamp) => {
+        paint(lamp, white, [[.18, .76], [.48, .82], [.9, .94], [.86, .84], [.46, .74], [.18, .7]], .03);
+        plate(lamp, ink, .7, .84, .22, .5);
+        wrap(sideWhite, side, .92, .78, .8, .92);
+      });
+      badge(.84, .09, chrome, 0x163a66);
+      // Upturned intake: the Polo's smile, with an air-curtain dimple at each end.
+      plate(fascia, ink, -.62, .62, .06, .18);
+      both((_, lamp) => paint(lamp, ink, [[.5, .18], [.7, .28], [.78, .16], [.58, .08]]));
+    } else if (id === 'tesla_model_3_highland') {
+      both((side, lamp) => {
+        paint(lamp, ink, [[.2, .74], [.52, .84], [.99, .94], [.99, .76], [.48, .68], [.2, .66]]);
+        paint(lamp, white, [[.24, .78], [.56, .86], [.97, .92], [.95, .82], [.5, .76], [.24, .72]], .03);
+        paint(lamp, cool, [[.7, .82], [.88, .855], [.86, .825], [.68, .795]], .042);
+        wrap(sideWhite, side, .94, .8, .78, .88);
+        plate(lamp, ink, .62, .78, .16, .32);
+      });
+      plate(fascia, ink, -.48, .48, .08, .2);
+    } else if (id === 'tesla_model_y_lr') {
+      // One dark slot so the light bar still reads on the white nose. Projectors stay off that white.
+      band(ink, 0, 1, .98, .98, .18);
+      plate(fascia, white, -.98, .98, .86, .94, .03);
+      both((side, lamp) => {
+        paint(lamp, ink, [[.58, .58], [.96, .64], [.92, .4], [.66, .42]]);
+        plate(lamp, cool, .74, .9, .46, .56, .02);
+        plate(lamp, ink, .78, .96, .14, .32);
+        wrap(0xd7f3ee, side, .96, .82, .84, .94);
+      });
+    } else if (id === 'xpeng_g6_lr') {
+      // Star-blade: one unbroken bar, thicker at the lamps on the corners.
+      band(ink, 0, 1, .95, .99, .22);
+      plate(fascia, white, -.97, .97, .84, .93, .03);
+      both((side, lamp) => {
+        plate(lamp, cool, .78, .92, .48, .58, .02);
+        plate(lamp, ink, .55, .9, .16, .36);
+        wrap(sideWhite, side, .96, .82, .82, .94);
+      });
+    } else if (id === 'kia_ev6_gtline') {
+      // Tiger face: the slit kicks up at the outside over a black nose panel.
+      plate(fascia, ink, -.42, .42, .52, .8);
+      both((side, lamp) => {
+        paint(lamp, ink, [[.4, .7], [.62, .8], [.98, .96], [.98, .78], [.58, .64], [.36, .62]]);
+        paint(lamp, white, [[.44, .74], [.66, .82], [.96, .92], [.94, .84], [.6, .74], [.44, .68]], .03);
+        paint(lamp, cool, [[.78, .8], [.9, .86], [.88, .8], [.74, .76]], .042);
+        paint(lamp, ink, [[.4, .14], [.78, .22], [.86, .42], [.5, .34]]);
+        wrap(sideWhite, side, .94, .78, .76, .9);
+      });
+      plate(fascia, 0xb9aaa2, -.36, .36, .46, .5, .02);
+    } else if (id === 'vw_id7_tourer') {
+      // IQ.Light slit with a hooked outer lamp, and the GTX's deeper corner intakes.
+      band(ink, 0, 1, .94, .98, .16);
+      plate(fascia, white, -.96, .96, .86, .93, .03);
+      both((side, lamp) => {
+        paint(lamp, white, [[.55, .84], [.82, .9], [.98, .96], [.96, .86], [.7, .8]], .04);
+        paint(lamp, ink, [[.48, .16], [.86, .24], [.8, .48], [.46, .38]]);
+        wrap(sideWhite, side, .94, .8, .82, .94);
+      });
+      badge(.84, .075, chrome, 0x163a66);
+    } else if (id === 'porsche_taycan') {
+      // Four separated LEDs in each housing. The air curtains drop below them.
+      both((side, lamp) => {
+        const hood: Surface = (u, z, lift) => deck(side * u, z, lift);
+        paint(hood, ink, [[.5, .8], [.66, .98], [.98, .96], [.99, .78], [.7, .74]]);
+        for (const x of [.62, .82]) for (const z of [.84, .92]) plate(hood, white, x, x + .09, z, z + .04, .03);
+        paint(lamp, ink, [[.55, .78], [.98, .86], [.9, .18], [.62, .22]]);
+        paint(lamp, 0x10161c, [[.6, .7], [.86, .76], [.78, .24], [.58, .28]], .02);
+        wrap(0xd7f3ee, side, .9, .74, .7, .86);
+      });
+      plate(fascia, ink, -.42, .42, .06, .22);
+      const crest: Surface = (u, z, lift) => deck(u, z, lift);
+      paint(crest, 0xc6a15a, [[0, .74], [-.06, .7], [-.055, .64], [0, .61], [.055, .64], [.06, .7]], .04);
+      paint(crest, 0x6e1420, [[0, .71], [-.03, .68], [0, .65], [.03, .68]], .05);
     }
-    for (const side of [-1, 1]) {
-      paint(deck, ruby, [[side * .74, -.984], [side * .99, -.917], [side * .99, -.78], [side * .93, -.842]]);
-      paint(deck, red, [[side * .78, -.98], [side * .98, -.925], [side * .98, -.808], [side * .95, -.858]], .021);
-    }
-    band(ink, 0, .92, .17, .22, .12);
   }
-  plate(fascia, 0xd6dfda, -.19, .19, .295, .445);
-  plate(fascia, 0x45788d, -.19, -.145, .295, .445, .021);
+
+  function paintRear(): void {
+    if (id === 'mg4_standard') {
+      // Full-width constellation bar, broken by the octagon, with the Y dropping to the corners.
+      band(ink, 0, 1, .96, .9, .28);
+      band(ruby, .12, 1, .9, .86, .16, .02);
+      band(red, .16, .96, .88, .84, .07, .034);
+      both((side, lamp) => {
+        paint(lamp, red, [[.55, .86], [.9, .9], [.98, .7], [.78, .74]], .04);
+        wrap(sideRed, side, -.9, -.76, .7, .88);
+      });
+      badge(.78, .08, chrome, ink);
+      plate(fascia, red, -.06, .06, .16, .26, .03);
+    } else if (id === 'tesla_model_s_2015') {
+      // Separate clusters. The chrome strip between them is the 2012–2016 trunk, not a light bar.
+      plate(fascia, chrome, -.42, .42, .7, .8, .02);
+      both((side, lamp) => {
+        paint(lamp, ink, [[.4, .62], [.58, .9], [.98, .96], [.98, .66], [.62, .56]]);
+        paint(lamp, ruby, [[.46, .66], [.62, .86], [.94, .9], [.94, .7], [.64, .62]], .02);
+        paint(lamp, red, [[.52, .7], [.66, .82], [.88, .84], [.86, .72], [.64, .66]], .036);
+        wrap(sideRed, side, -.92, -.76, .66, .86);
+      });
+    } else if (id === 'vw_id3_pro') {
+      // Glass crossbar in a darker red, plus two rectangular LEDs at each end.
+      band(ink, 0, 1, .96, .9, .34);
+      plate(fascia, 0x7a2430, -.4, .4, .7, .8, .02);
+      both((side, lamp) => {
+        for (const x of [.46, .72]) {
+          plate(lamp, ruby, x, x + .18, .66, .88, .02);
+          plate(lamp, red, x + .03, x + .15, .7, .84, .036);
+        }
+        wrap(ruby, side, -.92, -.78, .68, .84);
+      });
+      badge(.9, .07, chrome, 0x163a66);
+    } else if (id === 'tesla_model_3_highland') {
+      // Thin bar across the deck lid. Each end is an open C that hooks inward.
+      band(ink, 0, 1, .94, .88, .16);
+      band(red, 0, .98, .9, .86, .07, .03);
+      both((side, lamp) => {
+        paint(lamp, ink, [[.62, .86], [.98, .9], [.98, .4], [.78, .4], [.84, .7], [.62, .74]]);
+        paint(lamp, red, [[.7, .84], [.94, .86], [.94, .48], [.84, .48], [.88, .72], [.72, .74]], .03);
+        wrap(sideRed, side, -.9, -.76, .5, .84);
+      });
+    } else if (id === 'tesla_model_y_lr') {
+      // The lamp is hidden. One reflected red band sits under the dark lip of the hatch.
+      band(ink, 0, 1, .98, .94, .3);
+      band(ruby, 0, .98, .86, .82, .16, .02);
+      band(red, 0, .96, .82, .78, .07, .036);
+      both((side) => wrap(ruby, side, -.94, -.8, .7, .84));
+      plate(fascia, ink, -.7, .7, .16, .28);
+    } else if (id === 'xpeng_g6_lr') {
+      band(ink, 0, 1, .94, .88, .2);
+      plate(fascia, red, -.96, .96, .74, .84, .03);
+      both((side, lamp) => {
+        paint(lamp, red, [[.6, .74], [.96, .84], [.98, .62], [.72, .6]], .04);
+        wrap(sideRed, side, -.92, -.76, .64, .84);
+      });
+    } else if (id === 'kia_ev6_gtline') {
+      // The bar is the start of the blade that continues down the rear haunch.
+      band(ink, 0, 1, .96, .99, .18);
+      band(red, 0, .98, .93, .97, .07, .03);
+      both((side, lamp) => {
+        paint(lamp, red, [[.7, .9], [.98, .98], [.98, .7], [.82, .78]], .04);
+        wrap(sideRed, side, -.96, -.7, .55, .92);
+      });
+      plate(fascia, 0xb9aaa2, -.7, .7, .34, .4, .02);
+      plate(fascia, ink, -.55, .55, .1, .28);
+    } else if (id === 'vw_id7_tourer') {
+      band(ink, 0, 1, .9, .84, .16);
+      plate(fascia, red, -.97, .97, .74, .82, .03);
+      both((side, lamp) => {
+        paint(lamp, red, [[.62, .74], [.96, .82], [.94, .6], [.7, .58]], .04);
+        wrap(sideRed, side, -.94, -.8, .62, .8);
+      });
+      plate(fascia, chrome, -.6, .6, .16, .22, .02);
+      badge(.86, .07, chrome, 0x163a66);
+    } else if (id === 'porsche_taycan') {
+      // Dark glass panel, a thin bar, and a low diffuser between the haunches.
+      band(ink, 0, 1, .86, .8, .2);
+      plate(fascia, red, -.9, -.14, .7, .76, .03);
+      plate(fascia, red, .14, .9, .7, .76, .03);
+      plate(fascia, chrome, -.12, .12, .7, .76, .034);
+      both((side, lamp) => {
+        wrap(sideRed, side, -.9, -.74, .62, .78);
+        paint(lamp, ink, [[.35, .16], [.42, .42], [.5, .42], [.46, .16]], .02);
+      });
+      plate(fascia, ink, -.7, .7, .06, .2);
+    }
+  }
 }
