@@ -122,6 +122,17 @@ export class TowerSim {
     return this.wave > 0 && (this.waveQueue.length > 0 || this.enemies.length > 0);
   }
 
+  /**
+   * The four special actions are offered only while a wave is actually running
+   * (including endless). The build phase — before wave 1 and between waves —
+   * and the victory / game-over overlays keep the dock hidden.
+   * Cooldowns are not paused here; `step()` keeps ticking them.
+   */
+  abilitiesDockVisible() {
+    if (this.gameOver || this.victory) return false;
+    return this.isWaveOngoing();
+  }
+
   getNextWaveNumber() {
     return this.wave + 1;
   }

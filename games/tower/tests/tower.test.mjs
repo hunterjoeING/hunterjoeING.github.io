@@ -618,3 +618,57 @@ describe('Bastion TD v0.3.0 – Capped Wave Interest & Tactical Bonus Cards', ()
     assert.equal(getBonusCardChoices(16, ['optics', 'fortify'], () => 0.5).every(c => c.id !== 'optics' && c.id !== 'fortify'), true);
   });
 });
+
+describe('Bastion TD v0.3.1 – Abilities dock only during a running wave', () => {
+  it('hides the dock before the first wave, between waves, and on end overlays; shows it during campaign and endless waves', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    assert.equal(sim.isWaveOngoing(), false);
+    assert.equal(sim.abilitiesDockVisible(), false, 'build phase before wave 1');
+
+    assert.equal(sim.sendNextWave(), true);
+    assert.equal(sim.isWaveOngoing(), true);
+    assert.equal(sim.abilitiesDockVisible(), true, 'campaign wave in progress');
+
+    sim.mode = 'endless';
+    assert.equal(sim.abilitiesDockVisible(), true, 'endless wave in progress');
+
+    sim.waveQueue = [];
+    sim.enemies = [];
+    assert.equal(sim.isWaveOngoing(), false);
+    assert.equal(sim.abilitiesDockVisible(), false, 'build phase between waves');
+
+    sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 40, shield: 0, speed: 1, reward: 5, delay: 0.2 },
+      { x: 3, y: 2, wp: 1, lane: 0, progress: 0.2 }
+    );
+    assert.equal(sim.abilitiesDockVisible(), true, 'enemies still on the field keep the wave running');
+
+    sim.gameOver = true;
+    assert.equal(sim.isWaveOngoing(), true);
+    assert.equal(sim.abilitiesDockVisible(), false, 'game-over overlay hides the dock');
+
+    sim.gameOver = false;
+    sim.victory = true;
+    assert.equal(sim.abilitiesDockVisible(), false, 'victory overlay hides the dock');
+
+    // Existing sim clock: cooldowns keep ticking in the build phase.
+    sim.victory = false;
+    sim.enemies = [];
+    sim.waveQueue = [];
+    sim.waveWasOngoing = false;
+    sim.empCooldown = 4;
+    sim.step(0.5);
+    assert.equal(sim.abilitiesDockVisible(), false);
+    assert.ok(sim.empCooldown < 4 && sim.empCooldown > 3, `cooldown should keep ticking, got ${sim.empCooldown}`);
+  });
+
+  it('shows the dock for an endless wave started from the build phase', () => {
+    const sim = new TowerSim({ rng: () => 0 });
+    sim.reset(0, 'endless');
+    assert.equal(sim.abilitiesDockVisible(), false);
+    assert.equal(sim.sendNextWave(), true);
+    assert.equal(sim.mode, 'endless');
+    assert.equal(sim.wave, 1);
+    assert.equal(sim.abilitiesDockVisible(), true);
+  });
+});

@@ -782,7 +782,7 @@
       transition: opacity 0.16s ease;
     }
 
-    /* 4 Active Abilities Bar (Desktop 4-col, Mobile 2x2 big thumb targets) */
+    /* 4 Active Abilities Bar (Desktop 4-col, Mobile 2x2). Hidden outside a running wave via .hidden (display:none) so the column keeps no empty slot. */
     .td-abilities-bar {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1357,7 +1357,7 @@
           </div>
         </div>
 
-        <div class="td-abilities-bar" role="group" aria-label="Aktive Taktik-Fähigkeiten">
+        <div id="td-abilities" class="td-abilities-bar hidden" hidden inert role="group" aria-hidden="true" aria-label="Aktive Taktik-Fähigkeiten">
           <button type="button" id="btn-overdrive" class="ability-btn ab-od" onclick="triggerOverdrive()" title="Alle Türme 4,5 Sek. lang auf +65 % Feuerrate &amp; +20 % Schaden überladen!">
             <span class="ab-title">⚡ Overdrive</span>
             <span class="ab-sub">+65% Tempo · Bereit</span>
