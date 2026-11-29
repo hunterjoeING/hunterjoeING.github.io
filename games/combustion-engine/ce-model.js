@@ -5,21 +5,21 @@ import {
   getCylinderStroke,
   ignitionWindow, SPARK_SECONDS,
   IGNITION_WINDOW_DEG
-} from './ce-data.js?v=0.5.2';
-import { createExplosionSystem } from './ce-explosion.js?v=0.5.2';
+} from './ce-data.js?v=0.6.0';
+import { createExplosionSystem } from './ce-explosion.js?v=0.6.0';
 
 import { BASE_RADIUS, BUCKET_TOP, CAM_Y, CAM_Z, MAX_LIFT, SEAT_Y as LOCAL_Y_ROOF,
   CRANK_RADIUS as R_CRANK, ROD_LENGTH as L_ROD, CROWN_OFFSET as PISTON_CROWN_OFFSET,
   BLOCK_END_MARGIN, CAM_OVERHANG, END_WALL_WIDTH, NOSE_RADIUS, WHEEL_WIDTH,
-  WRIST_PIN_RADIUS, camOutline, displayCrankSpeed, intakeSign, timingMounts } from './ce-mechanics.js?v=0.5.2';
-import { buildConrods, installCrankshaft } from './ce-crankshaft.js?v=0.5.2';
-import { createFlame, createSpark, PLUG_TIP_Y, updateIgnition, updateSpark } from './ce-ignition.js?v=0.5.2';
-import { installBelts } from './ce-belt.js?v=0.5.2';
-import { installOilPan } from './ce-oil-pan.js?v=0.5.2';
-import { buildPlumbing, DIESEL_NOZZLE_Y } from './ce-plumbing.js?v=0.5.2';
-import { installDucts } from './ce-ducts.js?v=0.5.2';
-import { createTracers, tracerBudget } from './ce-tracers.js?v=0.5.2';
-import { throttleAngle } from './ce-throttle.js?v=0.5.2';
+  WRIST_PIN_RADIUS, camOutline, displayCrankSpeed, intakeSign, timingMounts } from './ce-mechanics.js?v=0.6.0';
+import { buildConrods, installCrankshaft } from './ce-crankshaft.js?v=0.6.0';
+import { createFlame, createSpark, PLUG_TIP_Y, updateIgnition, updateSpark } from './ce-ignition.js?v=0.6.0';
+import { installBelts } from './ce-belt.js?v=0.6.0';
+import { installOilPan } from './ce-oil-pan.js?v=0.6.0';
+import { buildPlumbing, DIESEL_NOZZLE_Y } from './ce-plumbing.js?v=0.6.0';
+import { installDucts } from './ce-ducts.js?v=0.6.0';
+import { createTracers, tracerBudget } from './ce-tracers.js?v=0.6.0';
+import { throttleAngle } from './ce-throttle.js?v=0.6.0';
 
 const R_BORE = 0.54;
 const BOWL_EDGE_RADIUS = 0.055;
@@ -220,8 +220,11 @@ export function createCombustionEngineModel(initialProfile = DEFAULT_PROFILE, en
 
     const { layout, concept } = profile;
     const isBoxer = layout.id === 'boxer4';
-    const isV = layout.id === 'v6' || layout.id === 'v8';
+    const isV = layout.bankAnglesDeg.length > 1 && !isBoxer;
     const isDiesel = concept.directInjection;
+    const plateScale = layout.id === 'v16' ? 1.48 : layout.id === 'w16' ? 1.40 : layout.id === 'r6' ? 1.20 : 1.0;
+    basePlate.scale.set(plateScale, 1, plateScale);
+    ringAccent.scale.set(plateScale, plateScale, 1);
     const plumbing = buildPlumbing(profile);
     const yCrank = plumbing.y0;
     const cylSpecs = layout.cylinderSpecs;
@@ -350,7 +353,8 @@ export function createCombustionEngineModel(initialProfile = DEFAULT_PROFILE, en
         // Bank -90°: +Z zeigt nach oben (+Y); Bank +90°: -Z zeigt nach oben (+Y)
         return bankAngleDeg < 0 ? 1 : -1;
       }
-      // Für R4 & V6/V8 zeigt +Z nach vorne zum Betrachter
+      if (bankAngleDeg > 55) return -1;
+      // Für R4, R6, V6, V8, V16 & innere W16-Bänke zeigt +Z nach vorne zum Betrachter
       return 1;
     }
 
@@ -746,8 +750,9 @@ export function createCombustionEngineModel(initialProfile = DEFAULT_PROFILE, en
     // The part anchors, housings, ducts and tracer strands share named ports.
     const anchors = {
       intakeManifold: 'in0', exhaustManifold: 'out0', portInjectors: 'nozzle0',
-      turbocharger: 'compressorOut', intercooler: 'coolerOut', dpf: 'dpfIn',
-      hpEgr: 'hpCoolOut', lpEgr: 'lpCoolOut'
+      turbocharger: plumbing.isQuadTurbo ? 'compressorOut2' : 'compressorOut',
+      intercooler: plumbing.isQuadTurbo ? 'coolerOut2' : 'coolerOut',
+      dpf: 'dpfIn', hpEgr: 'hpCoolOut', lpEgr: 'lpCoolOut'
     };
     for (const [part, port] of Object.entries(anchors)) {
       if (plumbing.nodes[port] && !(part === 'portInjectors' && isDiesel)) {
@@ -1046,14 +1051,19 @@ export function createCombustionEngineModel(initialProfile = DEFAULT_PROFILE, en
     built.flywheelSpin.rotation.x = crankRad;
     built.belts.update(crankRad);
     for (const cam of built.camSpins) cam.rotation.x = crankRad * 0.5;
-    const { throttle, compressor, turbine, hpEgr, lpEgr } = built.moving;
+    const { throttle, compressors, turbines, turboActuators, hpEgr, lpEgr } = built.moving;
     if (throttle) throttle.rotation.x = throttleAngle(telemetry.load);
-    if (compressor && turbine && !isBlown) {
+    if (compressors.length && turbines.length && !isBlown) {
       const speed = effectiveRpm > 0 ? 6 + telemetry.boostBar * 18 : 0;
       state.turboSpinRad = (state.turboSpinRad + speed * clampedDt * effectiveScale / 0.16) % (Math.PI * 2);
-      compressor.rotation.x = turbine.rotation.x = -state.turboSpinRad;
-      hpEgr.rotation.x = (1 - telemetry.load) * 1.35;
-      lpEgr.rotation.x = 0.35 + telemetry.load * 0.94;
+      for (const comp of compressors) comp.rotation.x = -state.turboSpinRad;
+      for (const turb of turbines) turb.rotation.x = -state.turboSpinRad;
+      if (hpEgr) hpEgr.rotation.x = (1 - telemetry.load) * 1.35;
+      if (lpEgr) lpEgr.rotation.x = 0.35 + telemetry.load * 0.94;
+    }
+    if (turboActuators.length && !isBlown) {
+      const actVal = built.profile.isVtg ? (telemetry.vtgVaneOpen ?? 0.5) : (telemetry.wastegateOpen ?? 0);
+      for (const act of turboActuators) act.update(actVal);
     }
 
     // Abgaskrümmer-Glühen (bei Overrev glüht der Krümmer weiß-orange!)

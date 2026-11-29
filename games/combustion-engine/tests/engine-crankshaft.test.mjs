@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { buildEngineProfile, computeEngineTelemetry } from '../ce-data.js';
+import { allowedConceptsForLayout, buildEngineProfile, computeEngineTelemetry } from '../ce-data.js';
 import { CRANK_RADIUS, ROD_GEOMETRY, ROD_LENGTH, ROD_SIDE_CLEARANCE } from '../ce-mechanics.js';
 
 const three = new URL('../../../shared/vendor/three-0.170.0/build/three.module.min.js', import.meta.url).href;
@@ -70,7 +70,7 @@ function checkAxialStack(root, layout, pins, mains, webs) {
   }
 }
 
-for (const layoutId of ['r4', 'boxer4', 'v6', 'v8']) for (const concept of ['otto', 'diesel']) {
+for (const layoutId of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) for (const concept of allowedConceptsForLayout(layoutId)) {
   test(`${concept}/${layoutId} keeps both rod eyes on their pins and the beam clear through 720°`, () => {
     const profile = buildEngineProfile(layoutId, concept);
     const saved = globalThis.document;
@@ -90,15 +90,17 @@ for (const layoutId of ['r4', 'boxer4', 'v6', 'v8']) for (const concept of ['ott
     model.update(5 / speed, telemetry); // Initial crank angle 25° → first sample at 30°.
     root.updateMatrixWorld(true);
     const pins = sorted(root, 'crankPin'), mains = sorted(root, 'mainJournal'), webs = sorted(root, 'crankWeb');
-    assert.equal(pins.length, layoutId === 'v8' ? 4 : layout.cylinders);
-    assert.equal(mains.length, layoutId === 'v6' ? 4 : 5);
-    assert.equal(webs.length, layoutId === 'v6' ? 9 : 8);
+    const perPin = layout.rodsPerPin || 1;
+    const expectedPins = layout.cylinders / perPin;
+    assert.equal(pins.length, expectedPins);
+    assert.equal(mains.length, layoutId === 'v6' ? 4 : expectedPins + 1);
+    assert.equal(webs.length, layoutId === 'v6' ? 9 : expectedPins * 2);
     checkAxialStack(root, layout, pins, mains, webs);
     const forbidden = [...mains, ...webs, ...sorted(root, 'mainBearing')].map(bounds);
     const eyes = sorted(root, 'bigEnd'), wrists = sorted(root, 'wristPin');
     const axis = centre(mains[0]);
     const rods = eyes.map((eye, i) => {
-      const pin = pins[layoutId === 'v8' ? Math.floor(i / 2) : i];
+      const pin = pins[Math.floor(i / perPin)];
       const small = eye.parent.getObjectByName('smallEnd');
       const beam = eye.parent.getObjectByName('rodBeam');
       checkBore(eye, pin.geometry.parameters.radiusTop);

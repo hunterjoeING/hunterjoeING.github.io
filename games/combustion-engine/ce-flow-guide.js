@@ -1,5 +1,5 @@
-import { bankPoint, buildPlumbing } from './ce-plumbing.js?v=0.5.2';
-import { SEAT_Y } from './ce-mechanics.js?v=0.5.2';
+import { bankPoint, buildPlumbing } from './ce-plumbing.js?v=0.6.0';
+import { SEAT_Y } from './ce-mechanics.js?v=0.6.0';
 
 const topics = {
   legend: {
@@ -36,19 +36,89 @@ const topics = {
   }
 };
 
-export function flowParts(diesel) {
-  const ids = diesel ? ['turbocharger', 'intercooler', 'dpf', 'hpEgr', 'lpEgr'] : ['portInjectors'];
-  return ids.map((id, i) => ({
-    ...topics[id], id, number: String(13 + i), category: 'Stoffwege',
-    energyStage: topics[id].shortLabel
-  }));
+function turboTopicFor(profile) {
+  const isVtg = Boolean(profile?.isVtg ?? profile?.concept?.isVtg);
+  const quad = (profile?.turboCount || profile?.concept?.turboCount || 1) === 4;
+  if (isVtg) {
+    return {
+      ...topics.turbocharger,
+      name: quad ? 'Quad-Turbo mit VTG-Leitschaufeln' : 'VTG-Turbolader (Variable Geometrie)',
+      shortLabel: quad ? '4× VTG-Turbo' : 'VTG-Lader',
+      spec: quad
+        ? '4× VTG-Turbine · 11 Leitschaufeln je Lader · Verstellring'
+        : '11 schwenkbare Leitschaufeln · Verstellring · Aktuator',
+      description: quad
+        ? 'Alle vier Turbolader besitzen je elf verstellbare Leitschaufeln. Bei niedriger Drehzahl schließt der Verstellring den Spalt für blitzschnellen Ladedruckaufbau ohne Turboloch; bei hoher Drehzahl öffnen die Schaufeln weit für maximalen Abgasdurchsatz.'
+        : 'Elf schwenkbare Leitschaufeln rund um das Turbinenrad verändern den Strömungsquerschnitt laufend. Bei niedriger Drehzahl und Last schließt der Aktuator über den Verstellring den Spalt und beschleunigt den Abgasstrahl – bei hoher Drehzahl öffnen die Schaufeln weit, um Abgasgegendruck und Überdruck zu vermeiden.'
+    };
+  }
+  return {
+    ...topics.turbocharger,
+    name: quad ? 'Bugatti Quad-Turbo (4× Wastegate)' : 'Standard-Turbolader (Wastegate)',
+    shortLabel: quad ? '4× Turbolader' : 'Turbolader (WG)',
+    spec: quad
+      ? '4× Festgeometrie-Lader · Bypass-Wastegate · Druckdose'
+      : 'Feste Turbinengeometrie · Wastegate-Bypass-Klappe · Druckdose',
+    description: quad
+      ? 'Vier klassische Abgasturbolader mit fester Turbinengeometrie versorgen die vier Zylinderbänke. Sobald der Soll-Ladedruck erreicht ist, öffnen die Druckdosen die Wastegate-Klappen und leiten überschüssiges Abgas an der Turbine vorbei.'
+      : 'Ein klassischer Turbolader mit fester Turbinengeometrie baut erst bei höherem Abgasstrom vollen Ladedruck auf (spürbares Turboloch). Erreicht der Druck sein Maximum, öffnet die Druckdose die Wastegate-Klappe und leitet überschüssiges Abgas im Bypass an der Turbine vorbei.'
+  };
+}
+
+export function flowParts(profileOrDiesel) {
+  const isProfile = typeof profileOrDiesel === 'object' && profileOrDiesel !== null;
+  const diesel = isProfile ? Boolean(profileOrDiesel.concept?.directInjection) : Boolean(profileOrDiesel);
+  const hasTurbo = isProfile ? Boolean(profileOrDiesel.hasTurbo ?? profileOrDiesel.concept?.hasTurbo) : diesel;
+  const ids = diesel
+    ? ['turbocharger', 'intercooler', 'dpf', 'hpEgr', 'lpEgr']
+    : hasTurbo
+      ? ['portInjectors', 'turbocharger', 'intercooler']
+      : ['portInjectors'];
+  return ids.map((id, i) => {
+    const base = id === 'turbocharger' && isProfile ? turboTopicFor(profileOrDiesel) : topics[id];
+    return {
+      ...base, id, number: String(13 + i), category: 'Stoffwege',
+      energyStage: base.shortLabel
+    };
+  });
+}
+
+export function turboDetailCamera(profile) {
+  const graph = buildPlumbing(profile);
+  const isQuad = graph.isQuadTurbo;
+  // Auf W16 zeigen wir den vorderen rechten Lader (Index 2, gut von vorne/oben sichtbar)
+  const portKey = isQuad ? 'turbineOut2' : 'turbineOut';
+  const out = graph.nodes[portKey] || graph.nodes.turbineOut;
+  const cx = out[0] - 0.25;
+  const cy = out[1];
+  const cz = out[2];
+  return {
+    target: [cx - 0.08, cy - 0.06, cz],
+    pos: [cx - 1.55, cy + 0.58, cz + 1.95]
+  };
 }
 
 export function flowTour(profile, strokesAndDrive) {
   const graph = buildPlumbing(profile);
+  const isQuad = graph.isQuadTurbo;
   function station(id, demoLoad) {
-    const topic = topics[id], part = topic.part ?? id;
-    const target = graph.nodes[topic.port];
+    const topic = id === 'turbocharger' ? turboTopicFor(profile) : topics[id];
+    const part = topic.part ?? id;
+    const portKey = isQuad && topic.port === 'turbineIn'
+      ? 'turbineIn2'
+      : isQuad && topic.port === 'coolerIn'
+        ? 'coolerIn2'
+        : topic.port;
+    const target = graph.nodes[portKey];
+    if (id === 'turbocharger') {
+      const detail = turboDetailCamera(profile);
+      return {
+        id, title: topic.name, body: topic.description, focusPart: part, badge: topic.spec,
+        viewMode: 'cutaway', demoRpm: profile.isVtg ? 1650 : 2600, demoTimeScale: 0.08, demoLoad,
+        cameraTarget: [detail.target[0], detail.target[1] - 0.22, detail.target[2]],
+        cameraPos: [detail.pos[0] - 0.45, detail.pos[1] + 0.35, detail.pos[2] + 0.65]
+      };
+    }
     const intakeSide = topic.port === 'in0' || topic.port === 'nozzle0' || topic.port === 'rail0';
     const dx = intakeSide ? -3.2 : 5.6;
     const dz = target[2] < 0 ? -4.0 : intakeSide ? 4.0 : 5.4;
@@ -61,20 +131,25 @@ export function flowTour(profile, strokesAndDrive) {
     };
   }
   const intro = [station('legend', 0.48), station(graph.diesel ? 'commonRail' : 'portInjectors', 0.6)];
-  const exhaust = graph.diesel ? [
-    station('turbocharger', 0.76), station('intercooler', 0.82),
-    station('dpf', 0.6), station('hpEgr', 0.18), station('lpEgr', 0.72)
-  ] : [];
-  // Look into the open near bank, from above on the flat boxer.
+  const exhaust = graph.diesel
+    ? [
+      station('turbocharger', 0.76), station('intercooler', 0.82),
+      station('dpf', 0.6), station('hpEgr', 0.18), station('lpEgr', 0.72)
+    ]
+    : graph.hasTurbo
+      ? [station('turbocharger', 0.82), station('intercooler', 0.82)]
+      : [];
+  // Look into the open near bank, from above on the flat boxer and steep outer W16 bank.
   const angle = Math.max(...profile.layout.bankAnglesDeg);
   const spec = profile.layout.cylinderSpecs.find(c => c.bankAngleDeg === angle);
   const [x, y, z] = bankPoint(angle, graph.y0, spec.x, SEAT_Y - 0.14, 0);
   const boxer = profile.layout.id === 'boxer4';
+  const steepW16 = profile.layout.id === 'w16';
   const strokes = strokesAndDrive.slice(0, 4);
   strokes[2] = {
     ...strokes[2],
-    cameraPos: [x + 0.8, y + (boxer ? 5.1 : 0.55), z + (boxer ? 2.0 : 5.3)],
-    cameraTarget: [x, y - 0.52, z + (boxer ? 0.66 : 0)]
+    cameraPos: [x + 0.8, y + (boxer ? 5.1 : steepW16 ? 4.6 : 0.55), z + (boxer ? 2.0 : steepW16 ? 2.2 : 5.3)],
+    cameraTarget: [x, y - 0.52, z + (boxer ? 0.66 : steepW16 ? 0.35 : 0)]
   };
   return [...intro, ...strokes, ...exhaust, ...strokesAndDrive.slice(4)]
     .map((s, i) => ({ ...s, step: i + 1 }));

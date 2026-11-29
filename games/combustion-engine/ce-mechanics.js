@@ -35,15 +35,15 @@ export function displayCrankSpeed(degreesPerSecond) {
 }
 
 export function crankThrows(layout) {
-  const paired = layout.id === 'v8';
+  const perPin = layout.rodsPerPin || (layout.id === 'v8' ? 2 : 1);
   const specs = layout.cylinderSpecs;
   const throws = [];
   const halfSeat = ROD_GEOMETRY.bigEnd.width / 2 + ROD_SIDE_CLEARANCE;
-  for (let i = 0; i < specs.length; i += paired ? 2 : 1) {
+  for (let i = 0; i < specs.length; i += perPin) {
     const angle = specs[i].crankPinAngleDeg * Math.PI / 180;
     throws.push({
       minX: specs[i].x - halfSeat,
-      maxX: specs[paired ? i + 1 : i].x + halfSeat,
+      maxX: specs[i + perPin - 1].x + halfSeat,
       y: CRANK_RADIUS * Math.cos(angle), z: CRANK_RADIUS * Math.sin(angle)
     });
   }

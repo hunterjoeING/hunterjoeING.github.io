@@ -7,6 +7,8 @@ import * as engine from '../ce-data.js';
 const {
   ENGINE_LAYOUTS,
   ENGINE_CONCEPTS,
+  allowedConceptsForLayout,
+  allowedTurboModesFor,
   buildEngineProfile,
   computeBsfcContours,
   computeDriveTourDemos,
@@ -19,7 +21,7 @@ const {
 const mod360 = deg => ((deg % 360) + 360) % 360;
 const mod720 = deg => ((deg % 720) + 720) % 720;
 
-test('Alle vier Bauformen erfüllen exakte Kurbelwellen-Phasenmathematik und gleichmäßige Zündabstände', () => {
+test('Alle sieben Bauformen erfüllen exakte Kurbelwellen-Phasenmathematik und gleichmäßige Zündabstände', () => {
   for (const layout of Object.values(ENGINE_LAYOUTS)) {
     const { cylinders, cylinderSpecs } = layout;
     assert.equal(cylinderSpecs.length, cylinders);
@@ -67,6 +69,59 @@ test('V8 nutzt vier gemeinsame 90°-Crossplane-Hubzapfen je Zylinderpaar', () =>
   assert.deepEqual([...pairPins].sort((a, b) => a - b), [45, 135, 225, 315]);
 });
 
+test('R6, Bugatti 8,0 l W16 Quad-Turbo (nur Otto) und 8,3 l V16 Tourbillon (nur Otto) erfüllen ihre Eckdaten', () => {
+  const r6Otto = buildEngineProfile('r6', 'otto');
+  assert.equal(r6Otto.specs.cylinders, 6);
+  assert.equal(r6Otto.specs.displacementL, 3.0);
+  assert.equal(r6Otto.layout.firingOrder, '1 – 5 – 3 – 6 – 2 – 4');
+  assert.deepEqual(allowedConceptsForLayout('r6'), ['otto', 'diesel']);
+
+  // W16: nur Otto, 8,0 l, Quad-Turbo (Wastegate & VTG), ~1.600 Nm / ~1.100 kW
+  assert.deepEqual(allowedConceptsForLayout('w16'), ['otto']);
+  const w16Forced = buildEngineProfile('w16', 'diesel');
+  assert.equal(w16Forced.concept.id, 'otto');
+  assert.equal(w16Forced.turboCount, 4);
+  assert.equal(w16Forced.specs.displacementL, 8.0);
+  assert.ok(w16Forced.specs.maxTorqueNm >= 1580 && w16Forced.specs.maxTorqueNm <= 1640);
+  assert.ok(w16Forced.specs.maxPowerKW >= 1070 && w16Forced.specs.maxPowerKW <= 1140);
+  assert.deepEqual(allowedTurboModesFor('w16', 'otto'), ['wastegate', 'vtg']);
+
+  // V16 Tourbillon: nur Otto, 8,3 l Saugmotor, 9.000 U/min Redline, ~900 Nm / ~735 kW
+  assert.deepEqual(allowedConceptsForLayout('v16'), ['otto']);
+  const v16Forced = buildEngineProfile('v16', 'diesel', 'vtg');
+  assert.equal(v16Forced.concept.id, 'otto');
+  assert.equal(v16Forced.hasTurbo, false);
+  assert.equal(v16Forced.specs.displacementL, 8.3);
+  assert.equal(v16Forced.specs.redlineRpm, 9000);
+  assert.ok(v16Forced.specs.maxTorqueNm >= 880 && v16Forced.specs.maxTorqueNm <= 920);
+  assert.ok(v16Forced.specs.maxPowerKW >= 720 && v16Forced.specs.maxPowerKW <= 760);
+  assert.deepEqual(allowedTurboModesFor('v16', 'otto'), ['none']);
+});
+
+test('VTG-Lader reduziert Turboloch und verstellt Leitschaufeln vs. Wastegate-Klappe am Standard-Turbo', () => {
+  for (const [layoutId, conceptId, lowRpm, highRpm] of [
+    ['r4', 'diesel', 1500, 4100],
+    ['r6', 'otto', 1900, 5800],
+    ['w16', 'otto', 1900, 6200]
+  ]) {
+    const wg = buildEngineProfile(layoutId, conceptId, 'wastegate');
+    const vtg = buildEngineProfile(layoutId, conceptId, 'vtg');
+    assert.equal(wg.isVtg, false);
+    assert.equal(vtg.isVtg, true);
+
+    const wgLow = computeEngineTelemetry(lowRpm, 1, undefined, wg);
+    const vtgLow = computeEngineTelemetry(lowRpm, 1, undefined, vtg);
+    assert.ok(vtgLow.boostBar > wgLow.boostBar + 0.12, `${layoutId}/${conceptId} VTG muss früher Ladedruck aufbauen`);
+    assert.ok(vtgLow.torqueNm > wgLow.torqueNm, `${layoutId}/${conceptId} VTG muss untenrum mehr Drehmoment liefern`);
+
+    const vtgHigh = computeEngineTelemetry(highRpm, 1, undefined, vtg);
+    assert.ok(vtgLow.vtgVaneOpen < 0.35 && vtgHigh.vtgVaneOpen > 0.78, 'VTG öffnet Leitschaufeln mit steigender Drehzahl');
+
+    const wgHigh = computeEngineTelemetry(highRpm, 1, undefined, wg);
+    assert.ok(wgLow.wastegateOpen < 0.15 && wgHigh.wastegateOpen > 0.45, 'Wastegate öffnet bei hohem Druck & Drehzahl');
+  }
+});
+
 test('Turbodiesel liefert Ladedruck, Direkteinspritzung, mehr Drehmoment und besseres BSFC-Optimum als Otto-Sauger', () => {
   const r4Otto = buildEngineProfile('r4', 'otto');
   const r4Diesel = buildEngineProfile('r4', 'diesel');
@@ -97,31 +152,38 @@ test('Turbodiesel liefert Ladedruck, Direkteinspritzung, mehr Drehmoment und bes
   assert.equal(strokeOtto.injectionIntensity, 0);
 });
 
-test('Alle 8 Motorkombinationen erzeugen gültige Konturen, Tour-Beispiele und Baugruppen-Metadaten', () => {
+test('Alle 28 gültigen Motorkombinationen erzeugen gültige Konturen, Tour-Beispiele und Baugruppen-Metadaten', () => {
+  let testedCount = 0;
   for (const layoutId of Object.keys(ENGINE_LAYOUTS)) {
-    for (const conceptId of Object.keys(ENGINE_CONCEPTS)) {
-      const profile = buildEngineProfile(layoutId, conceptId);
-      const { contours, optimum } = computeBsfcContours(undefined, profile);
-      assert.ok(Number.isFinite(optimum.bsfc) && optimum.bsfc > 170 && optimum.bsfc < 260, profile.key);
-      assert.equal(contours.length, 6, profile.key);
-      assert.ok(contours.every(c => c.polylines.length > 0), profile.key);
+    for (const conceptId of allowedConceptsForLayout(layoutId)) {
+      for (const turboMode of allowedTurboModesFor(layoutId, conceptId)) {
+        testedCount++;
+        const profile = buildEngineProfile(layoutId, conceptId, turboMode);
+        const { contours, optimum } = computeBsfcContours(undefined, profile);
+        assert.ok(Number.isFinite(optimum.bsfc) && optimum.bsfc > 170 && optimum.bsfc < 260, profile.key);
+        assert.equal(contours.length, 6, profile.key);
+        assert.ok(contours.every(c => c.polylines.length > 0), profile.key);
 
-      const demos = computeDriveTourDemos(optimum, profile);
-      assert.ok(demos.pedal.frames.length > 2, profile.key);
-      assert.ok(demos.equilibrium.frames.length > 10, profile.key);
-      assert.ok(demos.gearing.frames.length >= 2, profile.key);
-      assert.equal(demos.map.frames.length, 3, profile.key);
+        const demos = computeDriveTourDemos(optimum, profile);
+        assert.ok(demos.pedal.frames.length > 2, profile.key);
+        assert.ok(demos.equilibrium.frames.length > 10, profile.key);
+        assert.ok(demos.gearing.frames.length >= 2, profile.key);
+        assert.equal(demos.map.frames.length, 3, profile.key);
 
-      const parts = getEnginePartsForProfile(profile);
-      assert.equal(parts.length, conceptId === 'diesel' ? 17 : 13);
-      const steps = getTourStepsForProfile(profile);
-      assert.equal(steps.length, conceptId === 'diesel' ? 16 : 11);
+        const parts = getEnginePartsForProfile(profile);
+        const expectedParts = conceptId === 'diesel' ? 17 : profile.hasTurbo ? 15 : 13;
+        assert.equal(parts.length, expectedParts, profile.key);
+        const steps = getTourStepsForProfile(profile);
+        const expectedSteps = conceptId === 'diesel' ? 16 : profile.hasTurbo ? 13 : 11;
+        assert.equal(steps.length, expectedSteps, profile.key);
 
-      // Zündungen/Sek. skalieren mit Zylinderzahl
-      const tel = computeEngineTelemetry(2400, 0.5, undefined, profile);
-      assert.equal(tel.ignitionsPerSec, (2400 / 60) * (profile.specs.cylinders / 2));
+        // Zündungen/Sek. skalieren mit Zylinderzahl
+        const tel = computeEngineTelemetry(2400, 0.5, undefined, profile);
+        assert.equal(tel.ignitionsPerSec, (2400 / 60) * (profile.specs.cylinders / 2));
+      }
     }
   }
+  assert.equal(testedCount, 28);
 });
 
 test('UI schaltet auf Turbodiesel, Boxer/V6/V8 um und steuert das Explosions-Easter-Egg samt Reparatur', () => {
@@ -350,6 +412,39 @@ test('UI schaltet auf Turbodiesel, Boxer/V6/V8 um und steuert das Explosions-Eas
   assert.equal(currentProfile.layout.id, 'v8');
   assert.equal(byId('ce-cyl-grid').getAttribute('data-cyls'), '8');
   assert.equal(byId('ce-cyl-grid').querySelectorAll('.ce-cyl-pill').length, 8);
+
+  // Wechsel auf R6 (Diesel) und Umschalten VTG <-> Standard-Turbo
+  page.querySelector('[data-layout="r6"]').emit('click');
+  assert.equal(currentProfile.layout.id, 'r6');
+  assert.equal(currentProfile.concept.id, 'diesel');
+  assert.equal(currentProfile.isVtg, true);
+  assert.match(byId('ce-cyl-title').textContent, /1 – 5 – 3 – 6 – 2 – 4/);
+  page.querySelector('[data-turbo="wastegate"]').emit('click');
+  assert.equal(currentProfile.isVtg, false);
+  assert.match(byId('ce-tel-boost-note').textContent, /Wastegate-Klappe/);
+  page.querySelector('[data-turbo="vtg"]').emit('click');
+  assert.equal(currentProfile.isVtg, true);
+  assert.match(byId('ce-tel-boost-note').textContent, /VTG-Leitschaufeln/);
+  byId('ce-btn-turbo-focus').emit('click');
+
+  // Wechsel auf Bugatti 8,0 l W16 Quad-Turbo (erzwingt Otto, deaktiviert Diesel & Sauger)
+  page.querySelector('[data-layout="w16"]').emit('click');
+  assert.equal(currentProfile.layout.id, 'w16');
+  assert.equal(currentProfile.concept.id, 'otto');
+  assert.equal(currentProfile.turboCount, 4);
+  assert.equal(page.querySelector('[data-concept="diesel"]').disabled, true);
+  assert.equal(page.querySelector('[data-turbo="none"]').disabled, true);
+  assert.equal(byId('ce-cyl-grid').getAttribute('data-cyls'), '16');
+  assert.equal(byId('ce-cyl-grid').querySelectorAll('.ce-cyl-pill').length, 16);
+
+  // Wechsel auf Bugatti Tourbillon 8,3 l V16 Sauger (erzwingt Otto & Sauger, 9.500 max)
+  page.querySelector('[data-layout="v16"]').emit('click');
+  assert.equal(currentProfile.layout.id, 'v16');
+  assert.equal(currentProfile.concept.id, 'otto');
+  assert.equal(currentProfile.hasTurbo, false);
+  assert.equal(byId('ce-metric-boost').hidden, true);
+  assert.equal(byId('ce-rpm-slider').getAttribute('max'), '9500');
+  assert.equal(page.querySelector('[data-turbo="vtg"]').disabled, true);
 
   // Explosions-Easter-Egg auslösen -> Overrev -> Motorschaden -> Reparatur
   page.querySelector('[data-view-mode="exploded"]').emit('click');

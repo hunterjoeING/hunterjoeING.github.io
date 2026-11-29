@@ -177,6 +177,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "combustion_engine", version: "0.6.0", date: "2026-11-29", type: "feature", title: "VTG-Lader im Detail, R6 sowie Bugatti W16 & V16",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Wähle zwischen Sauger, Standard-Turbolader (Wastegate) und VTG-Lader mit animierten 3D-Leitschaufeln, Verstellring und Druckdose – inklusive eigener „VTG-Detail“-Nahaufnahme.",
+        "Neuer 3,0-Liter-Reihensechszylinder (R6) als Otto oder Turbodiesel mit klassischer 1-5-3-6-2-4-Zündfolge.",
+        "Neu als Otto-Motor: 8,0-Liter-W16 Quad-Turbo mit vier synchron laufenden Turboladern (Standard oder 4× VTG) und bis zu 1.600 Nm.",
+        "Neu als Otto-Motor: 8,3-Liter-V16-Hochdrehzahl-Sauger aus dem Tourbillon mit 9.000 U/min Nenndrehzahl und 64 Ventilen.",
+      ],
+    },
+    {
       app: "combustion_engine", version: "0.5.2", date: "2026-11-27", type: "patch", title: "Vom Zündfunken zur Flammenfront",
       author: "Michi", model: "Astra 6.2", banner: false,
       highlights: [

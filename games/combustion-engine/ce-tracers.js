@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { passage } from './ce-plumbing.js?v=0.5.2';
-import { SEAT_Y } from './ce-mechanics.js?v=0.5.2';
-import { TRACER_SIZE, passThrottle, setThrottleOpening } from './ce-throttle.js?v=0.5.2';
+import { passage } from './ce-plumbing.js?v=0.6.0';
+import { SEAT_Y } from './ce-mechanics.js?v=0.6.0';
+import { TRACER_SIZE, passThrottle, setThrottleOpening } from './ce-throttle.js?v=0.6.0';
 
-import { buildLanes, LANE_RADIUS, sampleLane } from './ce-lanes.js?v=0.5.2';
-import { gasDensityPercent } from './ce-settings.js?v=0.5.2';
+import { buildLanes, LANE_RADIUS, sampleLane } from './ce-lanes.js?v=0.6.0';
+import { gasDensityPercent } from './ce-settings.js?v=0.6.0';
 
 const AIR = 0, FUEL = 1, BURNT = 2;
 const colors = [0x389cff, 0xf03137, 0x75422c].map(c => new THREE.Color(c));
