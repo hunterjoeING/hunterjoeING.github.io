@@ -16,6 +16,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
 - 🔒 in Arbeit: games/e-roadtrip (e-Roadtrip v0.7.0 · UX-Quick-Wins + Phase 2: Autohändler, Drei-Schritte-Planer, Bordcomputer, Puffer-Poker) · Michi / Codex CLI · gpt-6.2-sol xhigh · codex/eroadtrip-ux-quick · 2026-11-29
+- 🔒 in Arbeit: games/combustion-engine (Verbrennungsmotor 3D v0.6.0 · VTG-/Standard-Lader mit 3D-Leitschaufel-Mechanik, R6, Bugatti 8,0 l W16 Quad-Turbo & 8,3 l V16 Tourbillon) · Joe / Antigravity · feat/combustion-v0.6.0 · 2026-11-29
 
 ---
 
