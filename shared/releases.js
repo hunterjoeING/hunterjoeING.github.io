@@ -360,6 +360,13 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "eroadtrip", version: "0.7.1", date: "2026-11-29", type: "patch", title: "Schärfere Autos im Pixel-Autohaus",
+      author: "Michi", model: "Astra 6.2",
+      highlights: [
+        "Im Pixel-Autohaus sind die neun Autos schärfer gezeichnet. Scheinwerfer und Rückleuchten folgen den Originalen, das Model Y Juniper steht höher und hat eine kürzere C-Säule.",
+      ],
+    },
+    {
       app: "eroadtrip", version: "0.7.0", date: "2026-11-29", type: "feature", title: "Autohändler, Reiseplaner und Bordcomputer",
       author: "Michi", model: "Sol 6.2",
       highlights: [
