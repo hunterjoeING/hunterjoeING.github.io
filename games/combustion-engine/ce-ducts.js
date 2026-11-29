@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { volute } from './ce-volute.js?v=0.5.2';
-import { junctionGeometry } from './ce-junctions.js?v=0.5.2';
-import { DISC_RADIUS, DISC_THICKNESS, DUCT_SIDES as SIDES } from './ce-throttle.js?v=0.5.2';
+import { volute } from './ce-volute.js?v=0.6.0';
+import { junctionGeometry } from './ce-junctions.js?v=0.6.0';
+import { DISC_RADIUS, DISC_THICKNESS, DUCT_SIDES as SIDES } from './ce-throttle.js?v=0.6.0';
+import { buildVtgAssembly, buildWastegateAssembly } from './ce-turbo.js?v=0.6.0';
 
 // Fillet the design polyline without spline overshoot. Both the wall and the
 // tracer lookup use these same equally spaced cross sections.
@@ -110,7 +111,7 @@ export function preparePassages(graph) {
 
 export function installDucts(graph, getGroup, getMat, ghost, impeller) {
   const { ports, joints } = preparePassages(graph);
-  const moving = {};
+  const moving = { compressors: [], turbines: [], turboActuators: [], turbineCenters: [] };
   const pos = key => new THREE.Vector3(...graph.nodes[key]);
   const up = new THREE.Vector3(0, 1, 0);
   function mesh(part, geometry, key, center, direction, translucent = false) {
@@ -151,6 +152,8 @@ export function installDucts(graph, getGroup, getMat, ghost, impeller) {
   mesh(graph.diesel ? 'commonRail' : 'portInjectors', new THREE.BoxGeometry(0.38, 0.34, 0.38),
     'darkMetal', pos('pump'));
 
+  const bearingSpan = graph.isQuadTurbo ? 0.90 : 0.80;
+
   for (const d of graph.devices) {
     const start = pos(d.from), end = pos(d.to);
     const length = start.distanceTo(end);
@@ -175,11 +178,21 @@ export function installDucts(graph, getGroup, getMat, ghost, impeller) {
       const wheel = impeller(11, 0.214, 0.066, 0.11, getMat(d.part, cold ? 'intakeValve' : 'exhaustValve'));
       wheel.position.copy(center);
       getGroup(d.part).add(wheel);
-      moving[d.type] = wheel;
       if (cold) {
+        if (!moving.compressor) moving.compressor = wheel;
+        moving.compressors.push(wheel);
         const bearing = center.clone();
-        bearing.x += 0.40;
-        mesh(d.part, new THREE.CylinderGeometry(0.095, 0.095, 0.80, 16), metal, bearing, axis);
+        bearing.x += bearingSpan * 0.5;
+        mesh(d.part, new THREE.CylinderGeometry(0.095, 0.095, bearingSpan, 16), metal, bearing, axis);
+      } else {
+        if (!moving.turbine) moving.turbine = wheel;
+        moving.turbines.push(wheel);
+        moving.turbineCenters.push(center.clone());
+        const actuator = d.isVtg
+          ? buildVtgAssembly(center, d.part, getMat)
+          : buildWastegateAssembly(center, d.part, getMat);
+        getGroup(d.part).add(actuator.group);
+        moving.turboActuators.push(actuator);
       }
     } else if (d.type === 'valve' || d.type === 'throttle') {
       const pivot = new THREE.Group();

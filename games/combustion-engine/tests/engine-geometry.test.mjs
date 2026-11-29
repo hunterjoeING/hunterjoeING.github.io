@@ -826,3 +826,110 @@ for (const concept of ['otto', 'diesel']) {
     assert.ok(counts[1].fraction > counts[0].fraction);
   });
 }
+
+test('VTG builds 11 animated guide vanes, unison ring and pushrod per turbine; Standard-Turbo builds animated Wastegate flap', () => {
+  const saved = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) };
+  try {
+    for (const [layoutId, conceptId, expectedTurbos] of [['r4', 'diesel', 1], ['r6', 'otto', 1], ['w16', 'otto', 4]]) {
+      // 1) VTG-Lader
+      const vtgProfile = buildEngineProfile(layoutId, conceptId, 'vtg');
+      const vtgModel = createCombustionEngineModel(vtgProfile);
+      vtgModel.setFlowVisible(false);
+      const vtgAssemblies = vtgModel.root.getObjectsByProperty('name', 'vtgAssembly');
+      const vtgVanes = vtgModel.root.getObjectsByProperty('name', 'vtgVanePivot');
+      const vtgRings = vtgModel.root.getObjectsByProperty('name', 'vtgUnisonRing');
+      const vtgRods = vtgModel.root.getObjectsByProperty('name', 'vtgPushrod');
+      assert.equal(vtgAssemblies.length, expectedTurbos, `${layoutId} VTG assemblies`);
+      assert.equal(vtgVanes.length, expectedTurbos * 11, `${layoutId} VTG guide vanes`);
+      assert.equal(vtgRings.length, expectedTurbos);
+      assert.equal(vtgRods.length, expectedTurbos);
+      assert.equal(vtgModel.root.getObjectsByProperty('name', 'wastegateAssembly').length, 0);
+
+      const lowTel = computeEngineTelemetry(vtgProfile.specs.idleRpm + 550, 1, undefined, vtgProfile);
+      const highTel = computeEngineTelemetry(vtgProfile.specs.redlineRpm - 300, 1, undefined, vtgProfile);
+      vtgModel.update(0.02, lowTel);
+      const vaneLo = vtgVanes[0].rotation.x;
+      const ringLo = vtgRings[0].rotation.x;
+      const rodLo = vtgRods[0].position.z;
+
+      vtgModel.update(0.02, highTel);
+      const vaneHi = vtgVanes[0].rotation.x;
+      const ringHi = vtgRings[0].rotation.x;
+      const rodHi = vtgRods[0].position.z;
+
+      assert.ok(Math.abs(vaneHi - vaneLo) > 0.45, `${layoutId} VTG vanes must pivot clearly (${vaneLo} -> ${vaneHi})`);
+      assert.ok(Math.abs(ringHi - ringLo) > 0.08, `${layoutId} VTG unison ring must rotate`);
+      assert.ok(Math.abs(rodHi - rodLo) > 0.03, `${layoutId} VTG pushrod must translate`);
+
+      // 2) Standard-Turbo (Wastegate)
+      const wgProfile = buildEngineProfile(layoutId, conceptId, 'wastegate');
+      const wgModel = createCombustionEngineModel(wgProfile);
+      wgModel.setFlowVisible(false);
+      const wgAssemblies = wgModel.root.getObjectsByProperty('name', 'wastegateAssembly');
+      const wgPivots = wgModel.root.getObjectsByProperty('name', 'wastegatePivot');
+      const wgRods = wgModel.root.getObjectsByProperty('name', 'wastegateRod');
+      assert.equal(wgAssemblies.length, expectedTurbos, `${layoutId} Wastegate assemblies`);
+      assert.equal(wgPivots.length, expectedTurbos);
+      assert.equal(wgRods.length, expectedTurbos);
+      assert.equal(wgModel.root.getObjectsByProperty('name', 'vtgAssembly').length, 0);
+
+      wgModel.update(0.02, computeEngineTelemetry(wgProfile.specs.idleRpm + 400, 0.2, undefined, wgProfile));
+      const flapClosed = wgPivots[0].rotation.x;
+      const wgRodClosed = wgRods[0].position.y;
+      wgModel.update(0.02, computeEngineTelemetry(wgProfile.specs.redlineRpm - 300, 1, undefined, wgProfile));
+      const flapOpen = wgPivots[0].rotation.x;
+      const wgRodOpen = wgRods[0].position.y;
+      assert.ok(Math.abs(flapOpen - flapClosed) > 0.45, `${layoutId} Wastegate flap must swing open`);
+      assert.ok(wgRodOpen > wgRodClosed + 0.04, `${layoutId} Wastegate rod must extend`);
+    }
+  } finally {
+    if (saved) globalThis.document = saved;
+    else delete globalThis.document;
+  }
+});
+
+for (const [layoutId, conceptId, turboMode] of [
+  ['r6', 'otto', 'none'],
+  ['r6', 'otto', 'vtg'],
+  ['r6', 'diesel', 'wastegate'],
+  ['r6', 'diesel', 'vtg'],
+  ['w16', 'otto', 'wastegate'],
+  ['w16', 'otto', 'vtg'],
+  ['v16', 'otto', 'none']
+]) {
+  test(`${layoutId}_${conceptId}_${turboMode} builds complete 3D geometry, timing drives, throttle clearance and pipe separation`, () => {
+    const profile = buildEngineProfile(layoutId, conceptId, turboMode);
+    const graph = buildPlumbing(profile);
+    const { joints } = preparePassages(graph);
+    for (const joint of joints.values()) if (joint.rings) checkFitting(joint.rings);
+    for (const [i, a] of graph.edges.entries()) {
+      for (const p of a.centers) {
+        if (Math.abs(p.x - profile.layout.flywheelX) < 0.16 + a.radius) {
+          assert.ok(Math.hypot(p.y - graph.y0, p.z) > 1.49 + a.radius, a.from + ' crosses flywheel');
+        }
+      }
+      for (const b of graph.edges.slice(0, i)) {
+        if ([a.from, a.to].some(k => k === b.from || k === b.to)) continue;
+        const min = (a.radius + b.radius) ** 2;
+        for (const p of a.centers) for (const q of b.centers) {
+          if (p.distanceToSquared(q) < min) assert.fail(a.from + '→' + a.to + ' intersects ' + b.from + '→' + b.to);
+        }
+      }
+    }
+    const saved = globalThis.document;
+    globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) };
+    try {
+      const model = createCombustionEngineModel(profile);
+      const telemetry = computeEngineTelemetry(2400, 0.7, undefined, profile);
+      for (let j = 0; j < 20; j++) model.update(1 / 45, telemetry);
+      checkMountedDrive(model, profile.layout);
+      let cloud;
+      model.root.traverse(n => { if (n.isPoints) cloud = n; });
+      checkThrottleClearance(model, profile, graph, cloud);
+    } finally {
+      if (saved) globalThis.document = saved;
+      else delete globalThis.document;
+    }
+  });
+}

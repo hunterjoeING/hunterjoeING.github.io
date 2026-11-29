@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { buildEngineProfile, computeEngineTelemetry } from '../ce-data.js';
+import { allowedConceptsForLayout, buildEngineProfile, computeEngineTelemetry } from '../ce-data.js';
 
 const three = new URL('../../../shared/vendor/three-0.170.0/build/three.module.min.js', import.meta.url).href;
 registerHooks({ resolve(id, context, next) {
@@ -52,7 +52,7 @@ function crankLowerBound(root, layout) {
   return spin.getWorldPosition(new Vector3()).y - Math.max(sweep, throwRadius + rodMargin);
 }
 
-for (const layout of ['r4', 'boxer4', 'v6', 'v8']) for (const concept of ['otto', 'diesel']) {
+for (const layout of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) for (const concept of allowedConceptsForLayout(layout)) {
   test(`${concept}/${layout} contains the entire oil volume and clears the continuous crank and rod sweep`, () => {
     const { model, profile, root, oil, telemetry } = fixture(layout, concept);
     const back = root.getObjectByName('oilPanBack'), front = root.getObjectByName('oilPanFront');

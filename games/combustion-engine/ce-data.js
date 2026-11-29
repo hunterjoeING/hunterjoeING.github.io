@@ -1,17 +1,33 @@
-// Verbrennungsmotor 3D – Physik, 4-Takt-Zyklus, Kennfelder (Otto-Sauger & Turbodiesel DI), Bauformen & Tour
+// Verbrennungsmotor 3D – Physik, 4-Takt-Zyklus, Kennfelder (Otto, Turbo, VTG & Turbodiesel DI), Bauformen & Tour
 import {
   ENGINE_LAYOUTS,
   ENGINE_CONCEPTS,
+  TURBO_MODES,
   DEFAULT_ENGINE_CONFIG,
+  allowedConceptsForLayout,
+  allowedTurboModesFor,
+  defaultTurboModeFor,
+  resolveEngineConfig,
   buildEngineProfile
-} from './ce-variants.js?v=0.5.2';
+} from './ce-variants.js?v=0.6.0';
 
-import { MAX_LIFT, camLift } from './ce-mechanics.js?v=0.5.2';
-import { flowParts, flowTour } from './ce-flow-guide.js?v=0.5.2';
+import { MAX_LIFT, camLift } from './ce-mechanics.js?v=0.6.0';
+import { flowParts, flowTour, turboDetailCamera } from './ce-flow-guide.js?v=0.6.0';
 
-export { ENGINE_LAYOUTS, ENGINE_CONCEPTS, DEFAULT_ENGINE_CONFIG, buildEngineProfile };
+export {
+  ENGINE_LAYOUTS,
+  ENGINE_CONCEPTS,
+  TURBO_MODES,
+  DEFAULT_ENGINE_CONFIG,
+  allowedConceptsForLayout,
+  allowedTurboModesFor,
+  defaultTurboModeFor,
+  resolveEngineConfig,
+  buildEngineProfile,
+  turboDetailCamera
+};
 
-export const DEFAULT_PROFILE = buildEngineProfile(DEFAULT_ENGINE_CONFIG.layout, DEFAULT_ENGINE_CONFIG.concept);
+export const DEFAULT_PROFILE = buildEngineProfile(DEFAULT_ENGINE_CONFIG.layout, DEFAULT_ENGINE_CONFIG.concept, DEFAULT_ENGINE_CONFIG.turboMode);
 
 export const ENGINE_SPECS = DEFAULT_PROFILE.specs;
 
@@ -126,6 +142,7 @@ export function computeEngineTelemetry(rpmInput, loadInput = 1, driveFrame, prof
   const bsfc = bsfcMap(rpm, load, profile);
   const [status, statusLabel] = operatingStatus(rpm, load, profile);
   const boostBar = profile.boostBar(rpm, load);
+  const actuator = profile.turboActuator ? profile.turboActuator(rpm, load) : { vaneOpen: 0, wastegateOpen: 0, label: '' };
 
   return {
     rpm,
@@ -140,6 +157,12 @@ export function computeEngineTelemetry(rpmInput, loadInput = 1, driveFrame, prof
     thermalEff: thermalEfficiencyFromBsfc(bsfc, profile),
     boostBar,
     hasTurbo: profile.concept.hasTurbo,
+    isVtg: Boolean(profile.isVtg ?? profile.concept.isVtg),
+    turboMode: profile.turboMode ?? profile.concept.turboMode ?? 'none',
+    turboCount: profile.turboCount ?? profile.concept.turboCount ?? 0,
+    vtgVaneOpen: actuator.vaneOpen,
+    wastegateOpen: actuator.wastegateOpen,
+    turboActuatorLabel: actuator.label,
     fuelLabel: profile.concept.fuelLabel,
     noUsefulPower: powerKW === 0,
     status,
@@ -427,7 +450,8 @@ export function computeDriveTourDemos(optimum, profile = DEFAULT_PROFILE) {
     .map(gear => constantSpeedPoint(comparisonSpeedKmh, gear, profile))
     .filter(Boolean);
   const lowSpeed = constantSpeedPoint(lowSpeedKmh, lowSpeedGear, profile)
-    || constantSpeedPoint(lowSpeedKmh, 3, profile);
+    || constantSpeedPoint(lowSpeedKmh, 3, profile)
+    || constantSpeedPoint(lowSpeedKmh, 2, profile);
   const optimumPoint = computeEngineTelemetry(activeOptimum.rpm, activeOptimum.load, undefined, profile);
   const optimumMode = optimumPoint.powerKW > optimumPoint.roadLoadKw ? 'accelerate' : optimumPoint.driveMode;
   const optimumFrame = {
@@ -450,10 +474,12 @@ export function computeDriveTourDemos(optimum, profile = DEFAULT_PROFILE) {
   const first = comparisons[0];
   const last = comparisons.at(-1);
 
-  const pedalMechanism = profile.concept.hasTurbo
+  const pedalMechanism = profile.concept.directInjection
     ? 'Die Common-Rail-Direkteinspritzung dosiert mehr Diesel direkt in den Brennraum, und der Turbolader baut zusätzlichen Ladedruck auf.'
-    : 'Die Drosselklappe lässt mehr Luft durch, und die Saugrohreinspritzung dosiert mehr Kraftstoff.';
-  const lowSpeedReason = profile.concept.hasTurbo
+    : profile.concept.hasTurbo
+      ? 'Die Drosselklappe öffnet weiter, die Saugrohreinspritzung dosiert mehr Benzin, und die Aufladung baut zusätzlichen Ladedruck auf.'
+      : 'Die Drosselklappe lässt mehr Luft durch, und die Saugrohreinspritzung dosiert mehr Kraftstoff.';
+  const lowSpeedReason = profile.concept.directInjection
     ? 'arbeiten Reibung und Nebenverluste gegen sehr wenig Nutzleistung, sodass der Wirkungsgrad sinkt'
     : 'ist die Drosselklappe nur wenig geöffnet und der Wirkungsgrad geringer';
 
@@ -880,12 +906,25 @@ export function getEnginePartsForProfile(profile = DEFAULT_PROFILE) {
   const cyl = layout.cylinders;
   const valves = layout.valves;
   const isDiesel = concept.directInjection;
+  const hasTurbo = Boolean(profile.hasTurbo ?? concept.hasTurbo);
+  const isVtg = Boolean(profile.isVtg ?? concept.isVtg);
+  const quad = (profile.turboCount || concept.turboCount || 0) === 4;
+  const turboShort = quad
+    ? (isVtg ? '4× VTG-Quad-Turbo' : '4× Quad-Turbo (Wastegate)')
+    : (isVtg ? 'VTG-Turbolader' : 'Standard-Turbolader (Wastegate)');
+
   const layoutNotes = {
     r4: {
       blockName: 'Zylinderblock & Laufbuchsen (R4)',
       blockSpec: 'Aluminium-Druckguss · 4× 500 cm³ · Reihenanordnung',
       crankSpec: '5 Hauptlager · 180°-Flat-Plane · Ausgleichsmassen',
       crankDesc: 'Die vier um 180° versetzten Hubzapfen (0°–180°–180°–0°) wandeln die Arbeitstakte in eine gleichmäßige Drehbewegung um.'
+    },
+    r6: {
+      blockName: 'Zylinderblock & Laufbuchsen (R6)',
+      blockSpec: 'Aluminium-Druckguss · 6× 500 cm³ · 3,0 l Reihensechszylinder',
+      crankSpec: '7 Hauptlager · Spiegelsymmetrische 120°-Kurbelwelle · 0 freie Massenkräfte',
+      crankDesc: 'Sechs um 120° versetzte Hubzapfen in Spiegelsymmetrie (1&6, 2&5, 3&4) gleichen freie Massenkräfte und -momente 1. und 2. Ordnung von Natur aus vollständig aus – der Maßstab für seidenweiche Laufruhe.'
     },
     boxer4: {
       blockName: 'Boxer-Motorblock (180° geteilt)',
@@ -904,6 +943,18 @@ export function getEnginePartsForProfile(profile = DEFAULT_PROFILE) {
       blockSpec: 'Aluminium-V-Block (90°) · 8× 500 cm³ · 4,0 l Hubraum',
       crankSpec: '5 Hauptlager · 90°-Crossplane-Kurbelwelle · 4 geteilte Hubzapfen',
       crankDesc: 'Vier um 90° gekreuzte Hubzapfen (Crossplane) tragen je zwei Pleuel nebeneinander und erzeugen den seidenweichen Lauf und charakteristischen V8-Takt mit 90° Zündabstand.'
+    },
+    w16: {
+      blockName: 'Bugatti 8,0 l W16-Zylinderblock (4 Bänke)',
+      blockSpec: 'Kompakter W16-Block · 16× 500 cm³ · 8,0 l Hubraum · 64V Quad-Turbo',
+      crankSpec: '5 Hauptlager · 4 gemeinsame Hubzapfen (je 4 Pleuel) · Zündabstand 45°',
+      crankDesc: 'Im Bugatti W16 (im Original zwei 15°-VR8-Blöcke im 90°-V, hier zur klaren Einsicht in vier W-Bänke aufgefächert) treiben 16 Kolben eine erstaunlich kurze Kurbelwelle – alle 45° zündet ein Zylinder für bis zu 1.600 Nm und 1.500 PS.'
+    },
+    v16: {
+      blockName: 'Bugatti Tourbillon 8,3 l V16-Block (90°)',
+      blockSpec: 'Hochdrehzahl-V16 (90°) · 16× 519 cm³ · 8,3 l Saugmotor · bis 9.000 U/min',
+      crankSpec: '9 Hauptlager · 8 Hubzapfen in 45°-Schritten · Zündabstand 45°',
+      crankDesc: 'Acht um jeweils 45° versetzte Hubzapfen tragen je zwei gegenüberliegende Pleuel der 90°-Zylinderbänke. Ganz ohne Turbolader dreht der 8,3-Liter-Saugmotor bis 9.000 U/min und liefert rund 1.000 PS.'
     }
   }[layout.id];
 
@@ -918,7 +969,7 @@ export function getEnginePartsForProfile(profile = DEFAULT_PROFILE) {
       copy.shortLabel = `Kolben (${cyl}×)`;
       copy.spec = isDiesel
         ? `Verstärkter Diesel-Muldenkolben · Verdichtung ${concept.compressionRatio} · über 160 bar Spitzendruck`
-        : `Leichtmetall-Alu · ${cyl}× Kolben · 2 Verdichtungs- + 1 Ölabstreifring`;
+        : `Leichtmetall-Alu · ${cyl}× Kolben · Verdichtung ${concept.compressionRatio}`;
     } else if (part.id === 'conrods') {
       copy.name = `Pleuelstangen (${cyl}×)`;
     } else if (part.id === 'crankshaft') {
@@ -954,20 +1005,32 @@ export function getEnginePartsForProfile(profile = DEFAULT_PROFILE) {
       copy.shortLabel = 'Saugrohr';
       copy.category = 'Aufladung';
       copy.energyStage = 'Vorverdichtete Frischluft (bis +1,8 bar)';
-      copy.spec = 'VTG-Turbolader · Verdichterrad · Ladeluftrohr · keine Drosselklappe';
+      copy.spec = `${turboShort} · Verdichterrad · Ladeluftrohr · keine Drosselklappe`;
       copy.description =
         'Das vom Abgas angetriebene Verdichterrad presst deutlich mehr Sauerstoff in die Zylinder als ein Saugmotor ansaugen könnte. Die Last wird ohne Drosselklappe rein über die eingespritzte Dieselmenge geregelt – das vermeidet Drosselverluste.';
-    } else if (part.id === 'exhaustManifold' && isDiesel) {
-      copy.name = 'Abgaskrümmer und Sammler';
+    } else if (part.id === 'intakeManifold' && hasTurbo) {
+      copy.name = quad ? 'Quad-Turbo-Ladeluft & Drosselklappe' : 'Ladeluft-Saugrohr & Drosselklappe';
+      copy.shortLabel = 'Ansaugtrakt';
+      copy.category = 'Aufladung';
+      copy.energyStage = 'Vorverdichtete Frischluft + Benzin-Gemisch';
+      copy.spec = `${turboShort} · Ladeluftkühler · Drosselklappe · Saugrohreinspritzung`;
+      copy.description = quad
+        ? 'Vier Verdichter pressen Frischluft durch vier Ladeluftkühler in die vier Zylinderbänke des W16. Die Drosselklappe regelt den Luftstrom, während 16 Einspritzventile das Benzin exakt vor den Einlassventilen dosieren.'
+        : 'Der Turbolader verdichtet die Frischluft und führt sie über den Ladeluftkühler zur Drosselklappe. Vor den Einlassventilen dosieren die Einspritzventile den Kraftstoff für ein zündfähiges Gemisch.';
+    } else if (part.id === 'exhaustManifold' && hasTurbo) {
+      copy.name = quad ? '4-fach-Abgaskrümmer & Quad-Turbinen' : 'Abgaskrümmer und Sammler';
       copy.shortLabel = 'Abgaskrümmer';
       copy.category = 'Aufladung';
       copy.energyStage = 'Abgasenergie → Turbolader-Antrieb';
-      copy.spec = 'Krümmer + Abgasturbine mit variabler Geometrie (VTG)';
-      copy.description =
-        'Die heißen Abgase treiben das Turbinenrad des Turboladers mit bis zu 200.000 U/min an. Über eine gemeinsame Welle treibt die Turbine das Verdichterrad auf der Frischluftseite an und nutzt so sonst verlorene Abgasenergie.';
+      copy.spec = isVtg
+        ? `Krümmer + ${quad ? '4× ' : ''}Abgasturbine mit variabler Geometrie (VTG)`
+        : `Krümmer + ${quad ? '4× ' : ''}Abgasturbine mit Wastegate-Bypass`;
+      copy.description = isVtg
+        ? 'Die heißen Abgase strömen durch schwenkbare VTG-Leitschaufeln auf das Turbinenrad. Durch den verstellbaren Querschnitt spricht der Lader schon bei niedrigen Drehzahlen blitzschnell an.'
+        : 'Die heißen Abgase treiben das Turbinenrad mit bis zu 200.000 U/min an. Bei Erreichen des maximalen Ladedrucks öffnet die Wastegate-Klappe einen Bypass, um die Turbine vor Überdrehzahl zu schützen.';
     }
     return copy;
-  }).concat(flowParts(isDiesel));
+  }).concat(flowParts(profile));
 }
 
 /**
@@ -976,6 +1039,7 @@ export function getEnginePartsForProfile(profile = DEFAULT_PROFILE) {
 export function getTourStepsForProfile(profile = DEFAULT_PROFILE) {
   const { layout, concept } = profile;
   const isDiesel = concept.directInjection;
+  const hasTurbo = Boolean(profile.hasTurbo ?? concept.hasTurbo);
   const scale = layout.cameraScale;
   const scaledCam = pos => pos.map(v => Number((v * scale).toFixed(2)));
 
@@ -1011,8 +1075,19 @@ export function getTourStepsForProfile(profile = DEFAULT_PROFILE) {
         s.title = 'Gas geben: Mehr Diesel & Ladedruck';
         s.badge = 'Last, Einspritzmenge und Ladedruck';
       }
-    } else if (step.step === 5) {
-      s.badge = `Synchronisation · ${layout.valves} Ventile · ${layout.shortName}`;
+    } else {
+      if (step.step === 2) {
+        s.badge = `180°–360° · Verdichtung ${concept.compressionRatio}`;
+      } else if (step.step === 4 && hasTurbo) {
+        s.badge = profile.turboCount === 4
+          ? '540°–720° · Abgas treibt 4 Turbolader'
+          : '540°–720° · Abgas treibt den Turbolader';
+      } else if (step.step === 5) {
+        s.badge = `Synchronisation · ${layout.valves} Ventile · ${layout.shortName}`;
+      } else if (step.step === 6 && hasTurbo) {
+        s.title = 'Gas geben: Drosselklappe & Ladedruck';
+        s.badge = 'Last, Ladedruck und Nutzmoment';
+      }
     }
     return s;
   });

@@ -1373,27 +1373,46 @@ html[data-theme="dark"] .ce-engine-spec-tag {
 
 .ce-layout-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ce-turbo-wrap {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.ce-turbo-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
 
 .ce-variant-btn {
-  padding: 7px 6px;
+  padding: 7px 5px;
   border-radius: 9px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-muted);
   font-family: var(--font-ui);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.18s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.12s ease;
 }
 
-.ce-variant-btn:hover {
+.ce-variant-btn:hover:not(:disabled):not(.active) {
   border-color: #c2410c;
   color: var(--text-main);
+}
+
+.ce-variant-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 .ce-variant-btn.active {
@@ -1407,6 +1426,18 @@ html[data-theme="dark"] .ce-engine-spec-tag {
   border-color: #1d4ed8;
   background: #1d4ed8;
   box-shadow: 0 3px 10px rgba(29, 78, 216, 0.30);
+}
+
+.ce-variant-btn[data-turbo="vtg"].active {
+  border-color: #0284c7;
+  background: #0284c7;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.30);
+}
+
+.ce-variant-btn[data-turbo="wastegate"].active {
+  border-color: #b45309;
+  background: #b45309;
+  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.28);
 }
 
 .ce-engine-subtitle {
@@ -1436,16 +1467,34 @@ html[data-theme="dark"] .ce-engine-chip.is-diesel {
   color: #60a5fa;
 }
 
-/* 6-Zylinder (3x2) & 8-Zylinder (4x2) Raster */
+/* 6-Zylinder (3x2), 8-Zylinder (4x2) & 16-Zylinder (4x4) Raster */
 .ce-cyl-grid[data-cyls="6"] {
   grid-template-columns: repeat(3, 1fr);
 }
 
-.ce-cyl-grid[data-cyls="8"] {
+.ce-cyl-grid[data-cyls="8"],
+.ce-cyl-grid[data-cyls="16"] {
   grid-template-columns: repeat(4, 1fr);
 }
 
-/* Ladedruck-Kachel (Turbodiesel) */
+.ce-cyl-grid[data-cyls="16"] {
+  gap: 4px;
+}
+
+.ce-cyl-grid[data-cyls="16"] .ce-cyl-pill {
+  padding: 4px 2px;
+  border-radius: 7px;
+}
+
+.ce-cyl-grid[data-cyls="16"] .ce-cyl-num {
+  font-size: 9px;
+}
+
+.ce-cyl-grid[data-cyls="16"] .ce-cyl-stroke {
+  font-size: 9.5px;
+}
+
+/* Ladedruck- & VTG-/Wastegate-Kachel */
 .ce-metric-boost {
   grid-column: 1 / -1;
   border-color: rgba(37, 99, 235, 0.32);
@@ -1454,6 +1503,59 @@ html[data-theme="dark"] .ce-engine-chip.is-diesel {
 
 html[data-theme="dark"] .ce-metric-boost {
   background: rgba(37, 99, 235, 0.12);
+}
+
+.ce-boost-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ce-turbo-focus-btn {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(2, 132, 199, 0.42);
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.ce-turbo-focus-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .ce-turbo-focus-btn {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+html[data-theme="dark"] .ce-turbo-focus-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.ce-turbo-meter {
+  height: 5px;
+  margin: 5px 0 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  overflow: hidden;
+}
+
+.ce-turbo-meter-fill {
+  height: 100%;
+  width: 50%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #f59e0b);
+  transition: width 0.14s ease;
 }
 
 .ce-metric-val.boost {

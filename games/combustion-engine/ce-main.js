@@ -10,6 +10,8 @@ import {
   ENGINE_PARTS,
   ENGINE_TOUR_STEPS,
   TORQUE_NM_PER_BAR,
+  allowedConceptsForLayout,
+  allowedTurboModesFor,
   buildEngineProfile,
   clampOperatingRpm,
   computeEngineTelemetry,
@@ -18,12 +20,14 @@ import {
   fullTorqueNm,
   getEnginePartsForProfile,
   getTourStepsForProfile,
+  resolveEngineConfig,
   roadLoadTorqueNm,
-  speedKmh
-} from './ce-data.js?v=0.5.2';
-import { createEngineRenderer } from './ce-ao.js?v=0.5.2';
-import { createGraphicsSettings } from './ce-settings.js?v=0.5.2';
-import { createCombustionEngineModel } from './ce-model.js?v=0.5.2';
+  speedKmh,
+  turboDetailCamera
+} from './ce-data.js?v=0.6.0';
+import { createEngineRenderer } from './ce-ao.js?v=0.6.0';
+import { createGraphicsSettings } from './ce-settings.js?v=0.6.0';
+import { createCombustionEngineModel } from './ce-model.js?v=0.6.0';
 
 const DEFAULT_CAMERA = {
   normal: { pos: [-8.2, 4.5, 9.6], target: [0.85, 0.55, 0.30] },
@@ -51,8 +55,8 @@ function cameraForLayout(mode, profile, aspect) {
 
 function niceStep(maxValue, targetTicks) {
   const raw = maxValue / targetTicks;
-  const steps = [25, 30, 40, 50, 75, 100, 150, 200];
-  return steps.find(s => s >= raw) || 200;
+  const steps = [25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500];
+  return steps.find(s => s >= raw) || 500;
 }
 
 function init() {
@@ -79,14 +83,14 @@ function init() {
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
 
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 140);
   camera.position.set(...DEFAULT_CAMERA.cutaway.pos);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 3.0;
-  controls.maxDistance = 34;
+  controls.minDistance = 1.6;
+  controls.maxDistance = 46;
   controls.maxPolarAngle = Math.PI * 0.72;
   controls.target.set(...DEFAULT_CAMERA.cutaway.target);
 
@@ -99,8 +103,8 @@ function init() {
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 42;
-  const d = 11;
+  keyLight.shadow.camera.far = 48;
+  const d = 14;
   keyLight.shadow.camera.left = -d;
   keyLight.shadow.camera.right = d;
   keyLight.shadow.camera.top = d;
@@ -131,7 +135,7 @@ function init() {
     lastTheme = theme;
     const isDark = theme === 'dark';
     scene.background = new THREE.Color(isDark ? 0x0b1220 : 0xeef3fa);
-    scene.fog = new THREE.Fog(isDark ? 0x0b1220 : 0xeef3fa, 24, 62);
+    scene.fog = new THREE.Fog(isDark ? 0x0b1220 : 0xeef3fa, 32, 85);
     hemiLight.intensity = isDark ? 0.85 : 1.15;
     keyLight.intensity = isDark ? 2.0 : 2.2;
     rimLight.intensity = isDark ? 1.0 : 0.6;
@@ -166,6 +170,7 @@ function init() {
   const appState = {
     layout: DEFAULT_ENGINE_CONFIG.layout,
     concept: DEFAULT_ENGINE_CONFIG.concept,
+    turboMode: DEFAULT_ENGINE_CONFIG.turboMode,
     viewMode: 'cutaway',
     rpm: DRIVE_TOUR_EXAMPLE.cruiseRpm,
     load: DRIVE_TOUR_EXAMPLE.cruiseLoad,
@@ -294,7 +299,9 @@ function init() {
   function rpmTickLabels(y) {
     const { idleRpm, maxRpm } = activeProfile.specs;
     const ticks = [idleRpm];
-    for (let rpm = 2000; rpm <= maxRpm; rpm += 1000) ticks.push(rpm);
+    const step = maxRpm > 7500 ? 2000 : 1000;
+    for (let rpm = 2000; rpm <= maxRpm; rpm += step) ticks.push(rpm);
+    if (maxRpm > 7500 && ticks.at(-1) < 9000) ticks.push(9000);
     return ticks.map(rpm => {
       const label = rpm === idleRpm ? rpm : rpm / 1000 + 'k';
       return `<text x="${xForRpm(rpm).toFixed(1)}" y="${y}" text-anchor="middle" class="chart-axis-text">${label}</text>`;
@@ -591,7 +598,11 @@ function init() {
   const elTelFuel = document.getElementById('ce-tel-fuel');
   const elTelFuelNote = document.getElementById('ce-tel-fuel-note');
   const elMetricBoost = document.getElementById('ce-metric-boost');
+  const elBoostTitle = document.getElementById('ce-boost-title');
   const elTelBoost = document.getElementById('ce-tel-boost');
+  const elTelBoostNote = document.getElementById('ce-tel-boost-note');
+  const elTurboMeterFill = document.getElementById('ce-turbo-meter-fill');
+  const elTurboFocusBtn = document.getElementById('ce-btn-turbo-focus');
   const elDrivetrainNote = document.getElementById('ce-drivetrain-note');
   const fuelFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const elMapEff = document.getElementById('ce-map-eff');
@@ -635,15 +646,34 @@ function init() {
   }
 
   function syncVariantButtons() {
+    const allowedConcepts = allowedConceptsForLayout(appState.layout);
+    const allowedTurbos = allowedTurboModesFor(appState.layout, appState.concept);
+    const isQuad = activeProfile.turboCount === 4;
+
     document.querySelectorAll('[data-concept]').forEach(btn => {
-      const active = btn.dataset.concept === appState.concept;
+      const conceptId = btn.dataset.concept;
+      const active = conceptId === appState.concept;
+      const allowed = allowedConcepts.includes(conceptId);
+      btn.disabled = !allowed;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
+      if (!allowed) btn.setAttribute('title', `${activeProfile.layout.shortName} ist nur als Otto-Motor verfügbar`);
+      else btn.removeAttribute('title');
     });
     document.querySelectorAll('[data-layout]').forEach(btn => {
       const active = btn.dataset.layout === appState.layout;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
+    });
+    document.querySelectorAll('[data-turbo]').forEach(btn => {
+      const mode = btn.dataset.turbo;
+      const active = mode === appState.turboMode;
+      const allowed = allowedTurbos.includes(mode);
+      btn.disabled = !allowed;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      if (mode === 'wastegate') btn.textContent = isQuad ? '4× Standard' : 'Standard-Turbo';
+      if (mode === 'vtg') btn.textContent = isQuad ? '4× VTG-Lader' : 'VTG-Lader';
     });
     if (elEngineChip) {
       elEngineChip.textContent = activeProfile.badgeLabel;
@@ -655,13 +685,23 @@ function init() {
     }
     if (elEngineSubtitle) {
       const fuelText = activeProfile.concept.id === 'diesel'
-        ? 'Common-Rail DI · VTG-Turbo'
-        : 'Saugrohreinspritzung';
+        ? `Common-Rail DI · ${activeProfile.isVtg ? 'VTG-Turbo' : 'Standard-Turbo'}`
+        : activeProfile.hasTurbo
+          ? `Saugrohreinspritzung · ${activeProfile.concept.turboLabel}`
+          : 'Saugrohreinspritzung';
       elEngineSubtitle.textContent = `${activeProfile.subtitle} · ${fuelText}`;
     }
     if (elLoadHelp) elLoadHelp.textContent = activeProfile.concept.loadHelp;
     if (elMapNote) elMapNote.textContent = activeProfile.mapNote;
     if (elMetricBoost) elMetricBoost.hidden = !activeProfile.concept.hasTurbo;
+    if (elBoostTitle && activeProfile.concept.hasTurbo) {
+      elBoostTitle.textContent = isQuad
+        ? (activeProfile.isVtg ? 'Ladedruck (4× VTG-Quad-Turbo)' : 'Ladedruck (4× Quad-Turbo)')
+        : (activeProfile.isVtg ? 'Ladedruck (VTG-Lader)' : 'Ladedruck (Standard-Turbo)');
+    }
+    if (elTurboFocusBtn && activeProfile.concept.hasTurbo) {
+      elTurboFocusBtn.textContent = activeProfile.isVtg ? '🔍 VTG-Detail' : '🔍 Lader-Detail';
+    }
     if (elDrivetrainNote) {
       const axle = ratioFormat.format(activeProfile.finalDrive);
       elDrivetrainNote.textContent = `Beispielwerte: 6-Gang-Automatik (4,04 … 0,69), Achsantrieb ${axle}, Reifen 225/45 R17, Kompaktklasse 1500 kg, cw·A 0,65 m².`;
@@ -680,15 +720,22 @@ function init() {
     });
   }
 
-  function switchEngineVariant(nextLayout, nextConcept) {
-    if (nextLayout === appState.layout && nextConcept === appState.concept) return;
+  function switchEngineVariant(nextLayout, nextConcept, nextTurboMode) {
+    const resolved = resolveEngineConfig(nextLayout, nextConcept, nextTurboMode);
+    if (
+      resolved.layout === appState.layout &&
+      resolved.concept === appState.concept &&
+      resolved.turboMode === appState.turboMode
+    ) return;
     if (appState.tourActive) stopTour();
     if (appState.explosionPhase !== 'idle') repairEngine(false);
 
-    appState.layout = nextLayout;
-    appState.concept = nextConcept;
+    const onlyTurboChanged = resolved.layout === appState.layout && resolved.concept === appState.concept;
+    appState.layout = resolved.layout;
+    appState.concept = resolved.concept;
+    appState.turboMode = resolved.turboMode;
     const wasIdle = appState.rpm === activeProfile.specs.idleRpm && appState.load === 0;
-    activeProfile = buildEngineProfile(nextLayout, nextConcept);
+    activeProfile = buildEngineProfile(resolved.layout, resolved.concept, resolved.turboMode);
     activeParts = getEnginePartsForProfile(activeProfile);
     activeTourSteps = getTourStepsForProfile(activeProfile);
     tourDemos = undefined;
@@ -704,8 +751,10 @@ function init() {
     updateTelemetryUI();
     selectPart(activeParts.some(p => p.id === appState.selectedPart) ? appState.selectedPart : null, false);
 
-    const cam = cameraForLayout(appState.viewMode, activeProfile, camera.aspect);
-    flyCamera(cam.pos, cam.target, 0.9);
+    if (!onlyTurboChanged) {
+      const cam = cameraForLayout(appState.viewMode, activeProfile, camera.aspect);
+      flyCamera(cam.pos, cam.target, 0.9);
+    }
     if (window.ArcadeAudio) window.ArcadeAudio.click();
   }
 
@@ -740,7 +789,13 @@ function init() {
     if (elTelEffNote) elTelEffNote.hidden = !telemetry.noUsefulPower;
     if (elTelBsfc) elTelBsfc.textContent = bsfcText;
     if (elTelBoost && activeProfile.concept.hasTurbo) {
-      elTelBoost.textContent = `${boostFormat.format(telemetry.boostBar)} bar`;
+      elTelBoost.textContent = `+${boostFormat.format(telemetry.boostBar)} bar`;
+      const pct = Math.round((activeProfile.isVtg ? telemetry.vtgVaneOpen : telemetry.wastegateOpen) * 100);
+      if (elTurboMeterFill) elTurboMeterFill.style.width = `${pct}%`;
+      if (elTelBoostNote) {
+        const prefix = activeProfile.isVtg ? 'VTG-Leitschaufeln' : 'Wastegate-Klappe';
+        elTelBoostNote.textContent = `${prefix}: ${pct} % · ${telemetry.turboActuatorLabel}`;
+      }
     }
     const { gear, gearLabel, driveMode, driveModeLabel, fuelL100Instant } = telemetry;
     if (elGearSelector && !gearPositions[gear]?.classList.contains('active')) {
@@ -1084,11 +1139,32 @@ function init() {
   });
 
   document.querySelectorAll('[data-concept]').forEach(btn => {
-    btn.addEventListener('click', () => switchEngineVariant(appState.layout, btn.dataset.concept));
+    btn.addEventListener('click', () => {
+      const nextConcept = btn.dataset.concept;
+      const keepTurbo = nextConcept === 'diesel'
+        ? (appState.turboMode === 'wastegate' ? 'wastegate' : 'vtg')
+        : 'none';
+      switchEngineVariant(appState.layout, nextConcept, keepTurbo);
+    });
   });
 
   document.querySelectorAll('[data-layout]').forEach(btn => {
-    btn.addEventListener('click', () => switchEngineVariant(btn.dataset.layout, appState.concept));
+    btn.addEventListener('click', () => switchEngineVariant(btn.dataset.layout, appState.concept, appState.turboMode));
+  });
+
+  document.querySelectorAll('[data-turbo]').forEach(btn => {
+    btn.addEventListener('click', () => switchEngineVariant(appState.layout, appState.concept, btn.dataset.turbo));
+  });
+
+  elTurboFocusBtn?.addEventListener('click', () => {
+    if (!activeProfile.hasTurbo) return;
+    if (appState.tourActive) stopTour();
+    setDrawerOpen(false);
+    if (appState.viewMode !== 'cutaway') setViewMode('cutaway', false);
+    selectPart('turbocharger', false);
+    const detail = turboDetailCamera(activeProfile);
+    flyCamera(detail.pos, detail.target, 0.85);
+    if (window.ArcadeAudio) window.ArcadeAudio.click();
   });
 
   elEngineChip?.addEventListener('click', () => {

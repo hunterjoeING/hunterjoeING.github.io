@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { buildEngineProfile } from '../ce-data.js';
+import { allowedConceptsForLayout, buildEngineProfile } from '../ce-data.js';
 import { DUCT_SIDES, TRACER_SIZE, setThrottleOpening } from '../ce-throttle.js';
 import { buildPlumbing } from '../ce-plumbing.js';
 
@@ -31,9 +31,17 @@ function fittingPlanes({ geometry, rings }) {
   return planes;
 }
 
-for (const layout of ['r4', 'boxer4', 'v6', 'v8']) for (const concept of ['otto', 'diesel']) {
-  test(layout + ' ' + concept + ' carries separated lanes inside every cast junction and coupling', () => {
-    const graph = buildPlumbing(buildEngineProfile(layout, concept));
+const laneCases = [];
+for (const layout of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) {
+  for (const concept of allowedConceptsForLayout(layout)) {
+    laneCases.push([layout, concept, undefined]);
+    if (concept === 'otto' && layout !== 'w16' && layout !== 'v16') laneCases.push([layout, concept, 'vtg']);
+  }
+}
+
+for (const [layout, concept, turboMode] of laneCases) {
+  test(`${layout} ${concept}${turboMode ? ' ' + turboMode : ''} carries separated lanes inside every cast junction and coupling`, () => {
+    const graph = buildPlumbing(buildEngineProfile(layout, concept, turboMode));
     if (graph.throttle) setThrottleOpening(graph.throttle, 1);
     const { joints, ports } = preparePassages(graph);
     const expected = new Set(), visited = new Set();
