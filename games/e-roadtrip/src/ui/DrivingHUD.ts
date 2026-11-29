@@ -1,13 +1,16 @@
-import { HighwayEdge, LevelConfig, RunState } from '../types';
-import { getCityById, getEdgeById } from '../data/europeMap';
+import { LevelConfig, RunState } from '../types';
+import { getEdgeById } from '../data/europeMap';
 import { getVehicleById } from '../data/vehicles';
 import { alpineLeg } from '../sim/AlpineDriving';
+import { PROPERTY_DAMAGE_TOAST_MS } from '../sim/PropertyDamage';
 import { REGEN_MODES } from '../sim/AlpineDescent';
 import { buildRemainingRoute } from '../sim/RouteNavigation';
-import { getActiveRouteLegs, highwaySection, predictLiveTripSoc, snapSpeedKmh } from '../sim/RoutePlanner';
-import { formatClock, formatConsumption, formatDrivingCosts } from './DrivingStatus';
+import { defaultLegSpeedKmh, getActiveRouteLegs, highwaySection, predictLiveTripSoc, snapSpeedKmh } from '../sim/RoutePlanner';
 import { StopSkipCard, stopSkipCardHtml } from './StopSkipCard';
-import { speedSignHtml } from './speedSign';
+import { HighwayControls, renderStageComputer, type HighwayActions } from './HighwayControls';
+import type { cockpitReadoutLayout } from '../phaser/AutobahnCockpit';
+import { highwayDisplay, type HighwayDisplay } from './HighwayDisplay';
+import { displayLiveSoc } from './TripDisplay';
 import {
   TouchControlKey,
   isTouchKeyHeld,
@@ -15,57 +18,10 @@ import {
   releaseAllTouchPointers,
   releaseTouchPointer
 } from '../phaser/GameBridge';
-import { SoundFX } from '../phaser/SoundFX';
-import { getEdgeWaypoints, getPointAlongEdge } from '../phaser/MapLayout';
 
-function renderStageComputer(
-  edge: HighwayEdge,
-  progress: number,
-  reverse: boolean,
-  tollsEur: number,
-  pauseCostEur: number
-): string {
-  const pts = getEdgeWaypoints(edge, reverse);
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  pts.forEach(p => {
-    minX = Math.min(minX, p.x);
-    minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x);
-    maxY = Math.max(maxY, p.y);
-  });
-  const w = 210;
-  const h = 96;
-  const pad = 10;
-  const sx = Math.max(1, maxX - minX);
-  const sy = Math.max(1, maxY - minY);
-  const scale = Math.min((w - pad * 2) / sx, (h - pad * 2) / sy);
-  const ox = (w - sx * scale) / 2;
-  const oy = (h - sy * scale) / 2;
-  const project = (p: { x: number; y: number }) => ({ x: ox + (p.x - minX) * scale, y: oy + (p.y - minY) * scale });
-  const mapped = pts.map(project);
-  const d = mapped.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-  const dot = project(getPointAlongEdge(edge, progress, reverse));
-  return `
-    ${edge.tollEur > 0 || tollsEur > 0 ? `<div class="trip-road">Maut bisher ${tollsEur.toFixed(2)} € · Etappe ${edge.tollEur.toFixed(2)} €</div>` : ''}
-    ${pauseCostEur > 0 ? `<div class="trip-road">Pausen bisher ${pauseCostEur.toFixed(2)} €</div>` : ''}
-    <svg viewBox="0 0 ${w} ${h}" class="stage-map" aria-hidden="true">
-      <path d="${d}" fill="none" stroke="rgba(148,163,184,0.85)" stroke-width="4" stroke-linecap="round" />
-      <circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="5.5" fill="#38bdf8" stroke="#f8fafc" stroke-width="2" />
-    </svg>
-  `;
-}
-
-export interface DrivingHUDCallbacks {
-  onSpeedChange: (speedKmh: number) => void;
-  onTimeScaleChange: (scale: number) => void;
-  onForceEarlierStop: () => void;
+export interface DrivingHUDCallbacks extends HighwayActions {
+  onHighwayDisplay?: (display: HighwayDisplay) => void;
   onStopSkipDecision: (key: string, action: 'skip' | 'undo') => void;
-  onUnplannedToiletStop: () => void;
-  onToggleMapPreview: () => void;
-  onTailgate: () => void;
 }
 
 export class DrivingHUD {
@@ -75,15 +31,25 @@ export class DrivingHUD {
   private mode: 'hidden' | 'autobahn' | 'city' = 'hidden';
   private forceTouchVisible = false;
   private shellKey = '';
-  private readonly compactLayout = window.matchMedia('(max-width: 920px)');
   private replanFeedback = '';
+  private readonly compactSoc = document.getElementById?.('er-compact-soc');
+  private readonly compactGuide = document.getElementById?.('er-compact-guide');
+  private readonly compactDistance = document.getElementById?.('er-compact-distance');
+  private readonly policeStar = document.getElementById?.('er-city-police-star');
+  private readonly propertyDamageToast = document.getElementById?.('er-property-damage-toast');
+  private propertyDamageToastTimer?: number;
   private replanFeedbackTimer?: number;
   private stopSkipCard?: StopSkipCard;
+  private readonly highwayControls?: HighwayControls;
 
-  constructor(hudEl: HTMLElement, touchEl: HTMLElement, cb: DrivingHUDCallbacks) {
+  constructor(
+    hudEl: HTMLElement, touchEl: HTMLElement, cb: DrivingHUDCallbacks,
+    cockpitEl = document.getElementById?.('er-highway-cockpit')
+  ) {
     this.hudEl = hudEl;
     this.touchEl = touchEl;
     this.cb = cb;
+    if (cockpitEl) this.highwayControls = new HighwayControls(cockpitEl, cb);
 
     try {
       this.forceTouchVisible =
@@ -93,52 +59,8 @@ export class DrivingHUD {
     } catch (_) {
       this.forceTouchVisible = false;
     }
+    this.hudEl.classList.toggle('touch-device', this.forceTouchVisible);
     this.renderTouchControls();
-    this.hudEl.addEventListener('pointerdown', ev => this.onHudPointer(ev));
-    this.hudEl.addEventListener('click', ev => {
-      if (ev.detail === 0) this.onHudPointer(ev);
-    });
-    this.compactLayout.addEventListener('change', () => {
-      const map = this.hudEl.querySelector<HTMLDetailsElement>('.er-trip-computer');
-      if (map) map.open = !this.compactLayout.matches;
-    });
-    this.hudEl.addEventListener('input', ev => {
-      const target = ev.target as HTMLInputElement | null;
-      if (!target || !target.classList.contains('dhud-speed-slider')) return;
-      const snapped = snapSpeedKmh(Number(target.value), Number(target.max), Number(target.min));
-      if (target.value !== String(snapped)) target.value = String(snapped);
-      this.cb.onSpeedChange(snapped);
-    });
-  }
-
-  private onHudPointer(ev: Event): void {
-    const target = ev.target as HTMLElement | null;
-    const btn = target?.closest('button');
-    if (!btn || btn.hasAttribute('data-stop-action') || !this.hudEl.contains(btn)) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (btn.hasAttribute('disabled')) return;
-    const spd = btn.getAttribute('data-spd');
-    const scale = btn.getAttribute('data-scale');
-    if (spd) {
-      SoundFX.click();
-      this.cb.onSpeedChange(Number(spd));
-    } else if (scale) {
-      SoundFX.click();
-      this.cb.onTimeScaleChange(Number(scale));
-    } else if (btn.id === 'btn-force-stop') {
-      SoundFX.click();
-      this.cb.onForceEarlierStop();
-    } else if (btn.id === 'btn-wc-stop') {
-      SoundFX.click();
-      this.cb.onUnplannedToiletStop();
-    } else if (btn.id === 'btn-peek-map') {
-      SoundFX.click();
-      this.cb.onToggleMapPreview();
-    } else if (btn.id === 'btn-tailgate') {
-      SoundFX.click();
-      this.cb.onTailgate();
-    }
   }
 
   public isTouchVisible(): boolean {
@@ -160,8 +82,22 @@ export class DrivingHUD {
     }, 7000);
   }
 
+  public showPropertyDamageToast(message: string): void {
+    const toast = this.propertyDamageToast;
+    if (this.mode !== 'city' || !toast) return;
+    window.clearTimeout(this.propertyDamageToastTimer);
+    toast.textContent = message;
+    this.propertyDamageToastTimer = window.setTimeout(() => {
+      toast.textContent = '';
+    }, PROPERTY_DAMAGE_TOAST_MS);
+  }
+
   public setMode(mode: 'hidden' | 'autobahn' | 'city'): void {
     this.mode = mode;
+    this.setCityPoliceActive(false);
+    this.highwayControls?.setActive(mode === 'autobahn');
+    this.hudEl.classList.toggle('city-hud', mode === 'city');
+    this.setPaused(false);
     if (mode === 'hidden') {
       window.clearTimeout(this.replanFeedbackTimer);
       this.replanFeedback = '';
@@ -169,9 +105,44 @@ export class DrivingHUD {
     }
     this.hudEl.classList.toggle('hidden', mode === 'hidden');
     if (mode !== 'city') {
+      window.clearTimeout(this.propertyDamageToastTimer);
+      if (this.propertyDamageToast) this.propertyDamageToast.textContent = '';
       this.clearTouchStates();
     }
     this.updateTouchVisibility();
+  }
+
+  public setPaused(paused: boolean): void {
+    this.hudEl.inert = paused;
+    this.touchEl.inert = paused;
+    this.setCockpitAvailability(paused, false);
+    if (paused) this.clearTouchStates();
+  }
+
+  public setCockpitLayout(layout: ReturnType<typeof cockpitReadoutLayout>): void {
+    this.highwayControls?.setLayout(layout);
+  }
+
+  public setCockpitAvailability(paused: boolean, overlayOpen: boolean): void {
+    this.highwayControls?.setAvailability(paused, overlayOpen);
+  }
+
+  public updateCityGuidance(text: string): void {
+    if (this.mode !== 'city') return;
+    this.setText('route', text);
+    this.setCompactGuide(text);
+  }
+
+  public setCityPoliceActive(active: boolean): void {
+    if (this.policeStar) this.policeStar.hidden = this.mode !== 'city' || !active;
+  }
+
+  private setCompactGuide(text: string): void {
+    if (!this.compactGuide || !this.compactDistance || this.compactGuide.title === text) return;
+    const distance = text.match(/ · (\d+ k?m)$/);
+    this.compactGuide.textContent = distance ? text.slice(0, distance.index) : text;
+    this.compactDistance.textContent = distance ? distance[1] : '';
+    this.compactGuide.title = text;
   }
 
   public toggleTouchOverlay(): boolean {
@@ -184,6 +155,7 @@ export class DrivingHUD {
   private updateTouchVisibility(): void {
     const showTouch = this.mode === 'city' && this.forceTouchVisible;
     this.touchEl.classList.toggle('hidden', !showTouch);
+    this.hudEl.classList.toggle('touch-active', this.forceTouchVisible);
   }
 
   public update(level: LevelConfig, run: RunState, timeScale: number, citySubtitle?: string): void {
@@ -191,89 +163,20 @@ export class DrivingHUD {
     const activeLegs = getActiveRouteLegs(level, run.plan);
     const leg = activeLegs[run.currentLegIndex] || activeLegs[0];
     const edge = getEdgeById(leg.edgeId);
-    const from = getCityById(leg.reverse ? edge.toCityId : edge.fromCityId);
-    const to = getCityById(leg.reverse ? edge.fromCityId : edge.toCityId);
     const vehicle = getVehicleById(run.plan.vehicleId);
-
     const pred = predictLiveTripSoc(level, run);
-    const socRound = Math.round(run.socPct);
-    const rangeEstKm = Math.round(
-      ((run.socPct / 100) * vehicle.batteryKwh) / (Math.max(10, pred.consumptionKwh100) / 100)
-    );
 
-    const nextSocClass =
-      pred.predictedArrivalNextSocPct <= 5
-        ? 'low'
-        : pred.predictedArrivalNextSocPct < 15
-          ? 'warn'
-          : 'ok';
-
-    const weatherBadge =
-      run.activeWeather === 'rain' ? '🌧️ Regen' : run.activeWeather === 'snow' ? '❄️ Schnee' : run.isNight ? '🌙 Nacht' : '☀️ Klar';
-
-    const sliderMax = snapSpeedKmh(vehicle.maxSpeedKmh, vehicle.maxSpeedKmh);
-    const signLimit = run.highwaySignLegIndex === run.currentLegIndex && run.highwaySignKmh !== undefined
-      ? run.highwaySignKmh
-      : highwaySection(edge, !!leg.reverse, run.legProgressKm, run.activeWeather, run.countryLimitKmh).signKmh;
-    const catalog = [70, 80, 100, 110, 120, 130, 150, 175];
-    const speeds = [...catalog.filter(s => s < sliderMax), sliderMax];
     const onPass = this.mode === 'city' && run.alpinePass && !run.alpinePass.complete;
-    const shellKey = `${onPass ? 'pass' : this.mode}|${sliderMax}`;
+    const shellKey = onPass ? 'pass' : this.mode;
     if (this.shellKey !== shellKey) {
       this.shellKey = shellKey;
-      const speedButtons = speeds
-        .map(s => {
-          const value = s;
-          return `<button type="button" class="dhud-btn" data-spd="${value}">${value}</button>`;
-        })
-        .join('');
       this.hudEl.innerHTML =
         this.mode === 'autobahn'
-          ? `
-      <div class="dhud-row">
-        <div class="dhud-pill soc" data-pill="soc">🔋 <span data-field="soc"></span></div>
-        <div class="dhud-pill soc-pred" data-pill="pred">🎯 <span data-field="pred"></span></div>
-        <div class="dhud-pill">🛣️ <span data-field="route"></span></div>
-        <div class="dhud-pill">🕒 <span data-field="clock"></span></div>
-        <div class="dhud-pill" data-pill="stress"><span data-field="stress"></span></div>
-        <div class="dhud-pill">💶 <span data-field="cost"></span></div>
-      </div>
-      <div class="dhud-controls">
-        <div class="dhud-group dhud-speed">
-          <span data-field="speed-sign"></span>
-          <span class="dhud-tempo"><span data-field="tempo"></span><small data-field="tempo-cap"></small></span>
-          <input type="range" class="dhud-speed-slider" min="40" max="${sliderMax}" step="5" value="${sliderMax}" aria-label="Zieltempo" />
-          <span class="dhud-max">max. ${sliderMax} km/h</span>
-          <div class="dhud-presets">${speedButtons}</div>
-        </div>
-        <div class="dhud-group">
-          <span>Zeitraffer:</span>
-          <button type="button" class="dhud-btn" data-scale="1">1×</button>
-          <button type="button" class="dhud-btn" data-scale="5">5×</button>
-          <button type="button" class="dhud-btn" data-scale="15">15×</button>
-        </div>
-        <div class="dhud-group">
-          <button type="button" class="dhud-action" id="btn-force-stop">⚡ Früher laden</button>
-          <button type="button" class="dhud-action" id="btn-wc-stop">🚻 WC (+8 Min)</button>
-          <button type="button" class="dhud-action" id="btn-peek-map">🗺️ Reiseplan</button>
-          <button type="button" class="dhud-action tailgate-btn hidden" id="btn-tailgate">Lichthupe</button>
-        </div>
-      </div>
-      <div class="dhud-replan-feedback" data-field="replan-feedback" role="status"></div>
-      ${stopSkipCardHtml}
-      <details class="er-trip-computer" ${this.compactLayout.matches ? '' : 'open'}>
-        <summary>Navi · <span data-field="nav-summary"></span></summary>
-        <ol class="trip-segments" data-field="nav-segments" aria-label="Verbleibende Etappen" tabindex="0"></ol>
-        <div id="er-trip-computer"></div>
-      </details>`
+          ? `<div class="dhud-replan-feedback" data-field="replan-feedback" role="status"></div>${stopSkipCardHtml}`
           : `
       <div class="dhud-row">
         <div class="dhud-pill soc" data-pill="soc">🔋 <span data-field="soc"></span></div>
-        <div class="dhud-pill soc-pred" data-pill="pred">🎯 <span data-field="pred"></span></div>
-        <div class="dhud-pill">🛣️ <span data-field="route"></span></div>
-        <div class="dhud-pill">🕒 <span data-field="clock"></span></div>
-        <div class="dhud-pill" data-pill="stress"><span data-field="stress"></span></div>
-        <div class="dhud-pill">💶 <span data-field="cost"></span></div>
+        <div class="dhud-pill"><span data-field="route"></span></div>
       </div>
       <div class="dhud-controls">
         <div class="dhud-city-hint">
@@ -284,78 +187,55 @@ export class DrivingHUD {
       const stopCard = this.mode === 'autobahn' ? this.hudEl.querySelector<HTMLElement>('.dhud-stop-card') : null;
       this.stopSkipCard = stopCard ? new StopSkipCard(stopCard, this.cb.onStopSkipDecision) : undefined;
     }
-    this.stopSkipCard?.update(level, run);
-
-    const chosen = snapSpeedKmh(
-      run.plan.legPlans.find(x => x.legIndex === run.currentLegIndex)?.targetSpeedKmh ?? sliderMax,
-      sliderMax
-    );
-    const overSign = signLimit > 0 && chosen > signLimit;
-    const speedSlider = this.hudEl.querySelector('.dhud-speed-slider') as HTMLInputElement | null;
-    if (speedSlider) {
-      speedSlider.classList.toggle('over-limit', overSign);
-      speedSlider.setAttribute('aria-valuetext', `${chosen} km/h`);
-      if (document.activeElement !== speedSlider && speedSlider.value !== String(chosen)) {
-        speedSlider.value = String(chosen);
-      }
+    if (this.mode === 'city') {
+      const rangeEstKm = Math.max(0, Math.round(run.socPct * vehicle.batteryKwh / Math.max(10, pred.consumptionKwh100)));
+      const compactSoc = `🔋 ${displayLiveSoc(run.socPct)} · ${rangeEstKm} km`;
+      if (this.compactSoc && this.compactSoc.textContent !== compactSoc) this.compactSoc.textContent = compactSoc;
+      this.setHtml('soc', `<strong>${displayLiveSoc(run.socPct)}</strong> (~${rangeEstKm} km)`);
+      this.hudEl.querySelector('[data-pill="soc"]')?.classList.toggle('low', Math.round(run.socPct) < 15);
+      if (citySubtitle) this.updateCityGuidance(citySubtitle);
+      return;
     }
-    this.setHtml('soc', `<strong>${socRound}%</strong> (~${rangeEstKm} km · ${formatConsumption(pred.consumptionKwh100, 'kWh/100')})`);
-    this.setHtml(
-      'pred',
-      `<span>${pred.nextStopName} (${pred.distanceToNextKm} km):</span> <strong>Ankunft ${pred.predictedArrivalNextSocPct}%</strong>${
-        pred.nextStopKind !== 'destination' ? ` · 🏁 Ziel: <strong>${pred.predictedFinalSocPct}%</strong>` : ''
-      }`
-    );
-    this.setText(
-      'route',
-      citySubtitle || `${from.name} → ${to.name} (${Math.round(run.legProgressKm)}/${edge.distanceKm} km)`
-    );
-    this.setText('clock', `${formatClock(level, run.elapsedMinutes)} · ${weatherBadge}`);
-    this.updateStress(run);
-    this.setText('cost', formatDrivingCosts(run));
+
+    const display = highwayDisplay(level, run, pred, timeScale);
+    this.cb.onHighwayDisplay?.(display);
+    this.stopSkipCard?.update(level, run, pred);
+
     this.setText('replan-feedback', this.replanFeedback);
-    this.setHtml('speed-sign', speedSignHtml(signLimit));
-    this.setText('tempo', `Ist ${Math.round(run.currentSpeedKmh)} · Ziel ${chosen}`);
+    if (!this.highwayControls) return;
+
+    const max = vehicle.maxSpeedKmh;
+    const target = snapSpeedKmh(
+      run.plan.legPlans.find(x => x.legIndex === run.currentLegIndex)?.targetSpeedKmh
+        ?? defaultLegSpeedKmh(edge, max, run.activeWeather),
+      max
+    );
+    const section = (weather: RunState['activeWeather']) =>
+      highwaySection(edge, !!leg.reverse, run.legProgressKm, weather, run.countryLimitKmh);
+    const sign = run.highwaySignLegIndex === run.currentLegIndex && run.highwaySignKmh !== undefined
+      ? run.highwaySignKmh : section(run.activeWeather).signKmh;
+    const rainLimit = (run.activeWeather === 'rain' || run.activeWeather === 'storm') &&
+      sign === section(run.activeWeather).signKmh && sign < section('clear').signKmh
+      ? `Regenlimit ${sign}` : '';
     const descent = alpineLeg(level.id, edge, leg)?.descent;
     const regen = run.alpineDescent?.legIndex === run.currentLegIndex ? run.alpineDescent : undefined;
     const regenLabel = descent && regen && run.legProgressKm >= descent.startKm && run.legProgressKm <= descent.endKm
       ? `${REGEN_MODES[regen.mode].label} · +${regen.recoveredKwh.toFixed(1)} kWh` : '';
-    this.setText('tempo-cap', [run.speedCapLabel, regenLabel].filter(Boolean).join(' · '));
-    this.hudEl.querySelector('[data-pill="soc"]')?.classList.toggle('low', socRound < 15);
-    const predPill = this.hudEl.querySelector('[data-pill="pred"]');
-    predPill?.classList.remove('low', 'warn', 'ok');
-    predPill?.classList.add(nextSocClass);
-    this.hudEl.querySelectorAll<HTMLButtonElement>('[data-spd]').forEach(btn => {
-      const active = chosen === Number(btn.dataset.spd);
-      btn.classList.toggle('active', active);
-      btn.classList.toggle('over-limit', active && overSign);
-    });
-    this.hudEl.querySelectorAll<HTMLButtonElement>('[data-scale]').forEach(btn => {
-      btn.classList.toggle('active', timeScale === Number(btn.dataset.scale));
-    });
-    this.hudEl.querySelector('#btn-tailgate')?.classList.toggle('hidden', !run.tailgateReady);
-    const computer = this.hudEl.querySelector('#er-trip-computer');
-    if (computer && this.mode === 'autobahn') {
-      const route = buildRemainingRoute(level, run);
-      this.setText('nav-summary', `${route.destination} · ${Math.round(route.remainingKm)} km · ca. ${Math.ceil(route.etaMinutes)} Min`);
-      this.setHtml('nav-segments', route.segments.map(segment => `
+    this.highwayControls.update(display, {
+      current: Math.round(run.currentSpeedKmh), target, max, sign,
+      cap: [run.speedCapLabel, rainLimit, regenLabel].filter(Boolean).join(' · ')
+    }, timeScale, !!run.tailgateReady);
+
+    const route = buildRemainingRoute(level, run);
+    const summary = `${route.destination} · ${Math.round(route.remainingKm)} km · ca. ${Math.ceil(route.etaMinutes)} Min`;
+    const segments = route.segments.map(segment => `
         <li${segment.current ? ' aria-current="step"' : ''}>
           <div><b>${segment.highwayName}</b> · ${segment.from} → ${segment.to}</div>
           <span>${Math.round(segment.remainingKm)} km</span>
-        </li>`).join(''));
-      const progress = Math.max(0, Math.min(1, run.legProgressKm / Math.max(1, edge.distanceKm)));
-      computer.innerHTML = renderStageComputer(edge, progress, !!leg.reverse, run.tollsEur, run.pauseCostEur);
-    }
-  }
-
-  public updateStress(run: RunState): void {
-    const moodEmoji =
-      run.stress < 25 ? '😌' : run.stress < 50 ? '😐' : run.stress < 75 ? '😟' : '😤';
-    this.setHtml(
-      'stress',
-      `${moodEmoji} Stress: <strong>${Math.round(run.stress)}%</strong> · 🚻 ${Math.round(run.bladderNeed)}% · Hunger ${Math.round(run.hungerNeed)}%`
-    );
-    this.hudEl.querySelector('[data-pill="stress"]')?.classList.toggle('warn', run.stress > 60);
+        </li>`).join('');
+    const progress = Math.max(0, Math.min(1, run.legProgressKm / Math.max(1, edge.distanceKm)));
+    this.highwayControls.updateNav(summary, segments,
+      renderStageComputer(edge, progress, !!leg.reverse, run.tollsEur, run.pauseCostEur));
   }
 
   private setText(field: string, text: string): void {

@@ -12,9 +12,9 @@ const bundle = join(tempDir, 'game.mjs');
 const modules = [
   'main', 'data/events', 'data/europeMap', 'data/levels', 'data/vehicles',
   'data/europeCityCoordinates', 'data/europeGeoData.generated', 'data/europeGeography', 'data/routes/northCoast500', 'data/routes/alpsToGarda',
-  'phaser/EuropeMapLabelLayout', 'phaser/EuropeMapLabels', 'phaser/EuropePixelMap',
-  'sim/RoutePlanner', 'sim/EnergyModel', 'sim/ScoringEngine', 'sim/Leaderboard',
-  'sim/ChargingBay', 'sim/RouteNavigation', 'sim/PropertyDamage', 'sim/CoastalLight',
+  'phaser/EuropeMapLabelLayout', 'phaser/EuropeMapLabels', 'phaser/EuropeMapScene', 'phaser/EuropePixelMap',
+  'sim/RoutePlanner', 'sim/SaveState', 'sim/VehicleOwnership', 'sim/EnergyModel', 'sim/ScoringEngine', 'sim/Leaderboard',
+  'sim/ChargingBay', 'sim/RouteNavigation', 'sim/PropertyDamage', 'sim/CoastalLight', 'sim/PauseEffects',
   'sim/AlpineDriving', 'sim/AlpineDescent', 'data/alpineEvents', 'phaser/AlpinePass', 'sim/AlpineRoad', 'sim/AlpineHazards',
   'sim/WinterDriving', 'sim/WinterCharging', 'data/winterEvents',
   'sim/WinterTunnel', 'phaser/DestinationFinale', 'phaser/InnsbruckFinaleScene', 'phaser/SirmioneFinaleScene', 'phaser/AlpinePassTraffic',
@@ -22,9 +22,11 @@ const modules = [
   'sim/AachenCity', 'sim/MappedCity', 'data/cityLayouts/aachen', 'phaser/AachenLandmarks',
   'sim/RegionalCity', 'data/cityLayouts/hannover', 'data/cityLayouts/koeln', 'data/cityLayouts/hirtshals',
   'data/cityLayouts/montpellier', 'sim/BeachArrival', 'phaser/MontpellierBeachArrivalScene',
-  'phaser/GameBridge', 'phaser/CityCollision', 'phaser/CityCollisionRecovery', 'phaser/MapLayout', 'phaser/AutobahnTraffic',
+  'phaser/GameBridge', 'phaser/CityCollision', 'phaser/CityCollisionRecovery', 'phaser/CityPolicePursuit', 'phaser/MapLayout', 'phaser/AutobahnTraffic',
   'phaser/ChargerBadges', 'phaser/CityDriveScene', 'phaser/PlacePainter', 'phaser/AutobahnScene', 'phaser/MontpellierFinaleScene',
-  'ui/EventModal', 'ui/DrivingHUD', 'ui/DrivingStatus', 'ui/PlanningUI', 'ui/ResultsUI'
+  'phaser/AutobahnCockpit', 'phaser/ShowroomGeometry', 'phaser/ShowroomCar', 'phaser/ShowroomRaster',
+  'ui/DealerUI', 'ui/EventModal', 'ui/DrivingHUD', 'ui/HighwayDisplay', 'ui/DrivingStatus', 'ui/PlanningUI', 'ui/PlanningStops', 'ui/TripDisplay',
+  'ui/GameControls', 'ui/ResultsUI', 'ui/PlanningView', 'ui/PlanningAdvice', 'ui/PlanningForecast'
 ];
 
 try {
@@ -62,6 +64,7 @@ try {
       location: { search: '' },
       ArcadeAudio: { isMuted: () => true, click: noOp },
       addEventListener: noOp,
+      requestAnimationFrame: noOp,
       setInterval, clearInterval, setTimeout, clearTimeout,
       matchMedia: () => ({ matches: false, addEventListener: noOp })
     },
@@ -70,7 +73,7 @@ try {
 
   const game = await import(pathToFileURL(bundle).href);
   for (const name of ['simulation', 'traffic', 'controller', 'interactions', 'finale', 'winter', 'winter-city', 'aachen-city',
-    'regional-city', 'montpellier', 'winter-tunnel', 'alpine', 'europe-map', 'releases', 'worker-validation', 'arcade-scores', 'leaderboard', 'charger-badges', 'formatting']) {
+    'regional-city', 'montpellier', 'winter-tunnel', 'alpine', 'europe-map', 'releases', 'worker-validation', 'arcade-scores', 'leaderboard', 'charger-badges', 'formatting', 'ux-quick-wins', 'dealer', 'planner-steps', 'cockpit-showroom']) {
     const { default: register } = await import(`./${name}.test.mjs`);
     register(test, game);
   }

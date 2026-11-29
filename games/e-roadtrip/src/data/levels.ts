@@ -1,4 +1,4 @@
-import { LevelConfig, ScoringWeights } from '../types';
+import { LevelConfig, LevelRouteLegSpec, PlannedStop, ScoringWeights } from '../types';
 import { HOTEL_AC, REST_AREA_STAY_MINUTES } from './events';
 import { ALPS_TO_GARDA_ROUTES } from './routes/alpsToGarda';
 import { TUNNEL_CLOSURE_EVENT_ID } from '../sim/WinterTunnel';
@@ -10,6 +10,54 @@ export const DEFAULT_SCORING_WEIGHTS: ScoringWeights = {
   efficiency: 0.15,
   decisions: 0.10
 };
+
+const SAUERLAND_STOPS: PlannedStop[] = [
+  { chargerId: 'chg_olpe_enbw', legIndex: 1, targetSocPct: 82 },
+  { chargerId: 'chg_kassel_ewego', legIndex: 2, targetSocPct: 85 },
+  { chargerId: 'chg_goettingen_ionity', legIndex: 4, targetSocPct: 80 },
+  { chargerId: 'chg_diemelstadt_ionity', legIndex: 5, targetSocPct: 78 },
+  { chargerId: 'chg_olpe_enbw', legIndex: 6, targetSocPct: 65 }
+];
+
+const KOELN_TO_AACHEN: LevelRouteLegSpec = {
+  edgeId: 'edge_aachen_koeln', reverse: true, defaultTargetSpeedKmh: 130,
+  weatherOverride: 'clear', citySegmentAtStart: 'koeln_start'
+};
+
+const LUX_LYON_LEGS: LevelRouteLegSpec[] = [
+  KOELN_TO_AACHEN,
+  { edgeId: 'edge_aachen_luxemburg', defaultTargetSpeedKmh: 120, weatherOverride: 'clear' },
+  { edgeId: 'edge_luxemburg_dijon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
+  { edgeId: 'edge_dijon_lyon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', overnightAtEnd: true },
+  { edgeId: 'edge_lyon_montpellier', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
+];
+
+const LUX_LYON_STOPS: PlannedStop[] = [
+  { chargerId: 'chg_eschweiler_tesla', legIndex: 0, targetSocPct: 95 },
+  { chargerId: 'chg_lux_ionity', legIndex: 1, targetSocPct: 85 },
+  { chargerId: 'chg_nancy_tesla', legIndex: 2, targetSocPct: 97 },
+  { chargerId: 'chg_beaune_ionity', legIndex: 3, targetSocPct: 50 },
+  { chargerId: 'chg_macon_electra', legIndex: 3, targetSocPct: 85 },
+  { chargerId: 'chg_orange_tesla', legIndex: 4, targetSocPct: 53 }
+];
+
+const REIMS_NEVERS_STOPS: PlannedStop[] = [
+  { chargerId: 'chg_eschweiler_tesla', legIndex: 0, targetSocPct: 95 },
+  { chargerId: 'chg_charleville_atlante', legIndex: 1, targetSocPct: 100 },
+  { chargerId: 'chg_troyes_vianeo', legIndex: 2, targetSocPct: 70 },
+  { chargerId: 'chg_nevers_atlante', legIndex: 2, targetSocPct: 60 },
+  { chargerId: 'chg_moulins_vianeo', legIndex: 3, targetSocPct: 100 },
+  { chargerId: 'chg_millau_electra', legIndex: 4, targetSocPct: 75 }
+];
+
+const ALSACE_STOPS: PlannedStop[] = [
+  { chargerId: 'chg_limburg_ionity', legIndex: 0, targetSocPct: 90 },
+  { chargerId: 'chg_bruchsal_ionity', legIndex: 1, targetSocPct: 95 },
+  { chargerId: 'chg_mulhouse_electra', legIndex: 2, targetSocPct: 87 },
+  { chargerId: 'chg_besancon_tesla', legIndex: 2, targetSocPct: 85 },
+  { chargerId: 'chg_bresse_tesla', legIndex: 2, targetSocPct: 94 },
+  { chargerId: 'chg_valence_ionity', legIndex: 3, targetSocPct: 85 }
+];
 
 export const LEVELS: LevelConfig[] = [
   {
@@ -103,13 +151,8 @@ export const LEVELS: LevelConfig[] = [
           { edgeId: 'edge_koeln_olpe', reverse: true, defaultTargetSpeedKmh: 120, weatherOverride: 'clear', isNightLeg: true },
           { edgeId: 'edge_aachen_koeln', reverse: true, defaultTargetSpeedKmh: 130, weatherOverride: 'clear', isNightLeg: true, citySegmentAtEnd: 'aachen_finish' }
         ],
-        defaultPlannedStops: [
-          { chargerId: 'chg_olpe_enbw', legIndex: 1, targetSocPct: 82 },
-          { chargerId: 'chg_kassel_ewego', legIndex: 2, targetSocPct: 85 },
-          { chargerId: 'chg_goettingen_ionity', legIndex: 4, targetSocPct: 80 },
-          { chargerId: 'chg_diemelstadt_ionity', legIndex: 5, targetSocPct: 78 },
-          { chargerId: 'chg_olpe_enbw', legIndex: 6, targetSocPct: 65 }
-        ]
+        defaultPlannedStops: SAUERLAND_STOPS,
+        suggestedPlannedStops: SAUERLAND_STOPS.map(stop => stop.legIndex === 6 ? { ...stop, targetSocPct: 62 } : stop)
       }
     ],
     routeLegs: [
@@ -143,13 +186,13 @@ export const LEVELS: LevelConfig[] = [
       'porsche_taycan'
     ],
     specialRulesSummary: [
-      'Startbudget: 26.000 € – wähle MG4 Standard (LFP) oder den gebrauchten Tesla Model S 85 (2015)',
+      'Fahrzeugwahl zum Einstieg: MG4 Standard (LFP) oder gebrauchter Tesla Model S 85 (2015)',
       '3 wählbare Routen: Ruhr-Klassik (Stau/Top-Lader), Nord-Flachland (Eco) oder Sauerland-Süd (Berge/frei)',
       'Rückfahrt am Abend mit Regenfront & Nachtfahrt-Finale nach Aachen',
-      'Immer im Blick: Prognose-SoC am nächsten geplanten Ziel & Endziel'
+      'Planer und Autobahn zeigen den voraussichtlichen Akku am nächsten Halt und am Ziel.'
     ],
     briefingText:
-      'Um 07:00 Uhr startest du am Aachener Dom zur Hannover Messe. Wähle eine der drei alternativen Routen und plane Ladestopps, Abos und Reisetempo so, dass Zeit, Kosten, Effizienz und Nerven perfekt balanciert sind!',
+      'Um 7:00 Uhr startest du am Aachener Dom zur Hannover Messe. Wähle eine der drei alternativen Routen und plane Ladestopps, Abos und Reisetempo so, dass Zeit, Kosten, Effizienz und Nerven perfekt balanciert sind!',
     eventPoolIds: ['evt_stau_kamen', 'evt_accident_help', 'evt_rain_front', 'evt_wc_coffee', 'evt_speed_trap', 'evt_charger_defect'],
     wifeDialogueIds: ['dlg_diesel_remark', 'dlg_tight_buffer']
   },
@@ -159,90 +202,73 @@ export const LEVELS: LevelConfig[] = [
     boardId: 'eroadtrip_l2',
     order: 2,
     title: 'Level 2: Familien-Sommerurlaub',
-    subtitle: 'Ehefrau, 2 Kinder & Hund · Aachen → Montpellier',
+    subtitle: 'Ehefrau, 2 Kinder & Hund · Köln → Montpellier',
     badge: 'Spielbar · Vollversion',
     playable: true,
-    regionLabel: 'Aachen → Montpellier (3 Korridore)',
+    regionLabel: 'Köln → Montpellier (3 Korridore)',
     startBudgetEur: 32000,
     rewardBaseEur: 8000,
     departureTimeHour: 12,
-    targetArrivalMinutes: 1882,
+    targetArrivalMinutes: 2057,
     costBenchmarkEurPerKm: 0.3,
-    startCityId: 'aachen',
+    startCityId: 'koeln',
     destinationCityId: 'montpellier',
     defaultRouteId: 'l2_route_a_lyon',
     routeOptions: [
       {
         id: 'l2_route_a_lyon',
-        name: 'Route A · Luxemburg & Lyon (A31 → A6 → A7/A9)',
+        name: 'Route A · Luxemburg & Lyon (A4 → A31 → A6 → A7/A9)',
         shortLabel: 'Lux–Lyon',
-        highwaySummary: 'Luxemburg → Dijon → Lyon → Montpellier',
-        description: 'Durch Lothringen und das Rhonetal bis Lyon. Abends übernachten, am nächsten Morgen über A7 und A9 ans Mittelmeer. Maut etwa 75 €.',
+        highwaySummary: 'Köln → Aachen → Luxemburg → Dijon → Lyon → Montpellier',
+        description: 'Von Köln auf der A4 nach Aachen, dann durch Lothringen bis Lyon. Nach der Hotelnacht geht es über A7 und A9 ans Mittelmeer. Maut etwa 75 €.',
         elevationProfile: 'Hügelig',
         trafficRisk: 'Mittel',
         chargingDensity: 'Ausgewogen',
         colorHex: 0x3b82f6,
-        legs: [
-          { edgeId: 'edge_aachen_luxemburg', defaultTargetSpeedKmh: 120, weatherOverride: 'clear', citySegmentAtStart: 'aachen_start' },
-          { edgeId: 'edge_luxemburg_dijon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
-          { edgeId: 'edge_dijon_lyon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', overnightAtEnd: true },
-          { edgeId: 'edge_lyon_montpellier', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
-        ],
-        defaultPlannedStops: [
-          { chargerId: 'chg_nancy_tesla', legIndex: 1, targetSocPct: 80 },
-          { chargerId: 'chg_orange_tesla', legIndex: 3, targetSocPct: 70 }
-        ]
+        legs: LUX_LYON_LEGS,
+        defaultPlannedStops: LUX_LYON_STOPS
       },
       {
         id: 'l2_route_mid_reims',
-        name: 'Route Mitte · Reims & Nevers (A4 → A77 → A71)',
+        name: 'Route Mitte · Reims & Nevers (A4 → A77 → A71 → A75)',
         shortLabel: 'Reims–Nevers',
-        highwaySummary: 'Reims → Nevers → Clermont-Ferrand → Millau → Montpellier',
+        highwaySummary: 'Köln → Aachen → Reims → Nevers → Clermont-Ferrand → Montpellier',
         description:
-          'Zwischen Luxemburg und Paris. Über Reims und Nevers auf die A71, abends Übernachtung in Clermont-Ferrand. Am nächsten Morgen über die A75 ans Meer. Tempolimit 130, bei Regen 110. Maut etwa 90 €.',
+          'Von Köln über Aachen durch Belgien nach Reims, dann über Nevers nach Clermont-Ferrand zur Hotelnacht. Am nächsten Morgen über die A75 und das Millau-Viadukt ans Meer. Maut etwa 94 €.',
         elevationProfile: 'Hügelig',
         trafficRisk: 'Niedrig',
         chargingDensity: 'Ausgewogen',
         colorHex: 0x14b8a6,
         legs: [
-          { edgeId: 'edge_aachen_reims', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtStart: 'aachen_start' },
+          KOELN_TO_AACHEN,
+          { edgeId: 'edge_aachen_reims', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
           { edgeId: 'edge_reims_nevers', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
           { edgeId: 'edge_nevers_clermont', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', overnightAtEnd: true },
-          { edgeId: 'edge_clermont_montpellier', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
+          { edgeId: 'edge_clermont_montpellier', defaultTargetSpeedKmh: 130, suggestedTargetSpeedKmh: 115, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
         ],
-        defaultPlannedStops: [
-          { chargerId: 'chg_troyes_vianeo', legIndex: 1, targetSocPct: 75 },
-          { chargerId: 'chg_millau_electra', legIndex: 3, targetSocPct: 70 }
-        ]
+        defaultPlannedStops: REIMS_NEVERS_STOPS
       },
       {
-        id: 'l2_route_b_clermont',
-        name: 'Route B · Paris & Clermont-Ferrand (A1 → A71 → A75)',
-        shortLabel: 'Paris–Clermont',
-        highwaySummary: 'Lüttich → Paris → Clermont → Millau → Montpellier',
-        description: 'Über die A1 nach Paris, dann quer durch die Auvergne. Abends übernachtet ihr in Clermont-Ferrand, am nächsten Tag geht es über das Millau-Viadukt ans Meer. Maut etwa 100 €.',
-        elevationProfile: 'Bergig / Pässe',
+        id: 'l2_route_b_alsace',
+        name: 'Route B · Frankfurt & Elsass (A3 → A5 → A35)',
+        shortLabel: 'Frankfurt–Elsass',
+        highwaySummary: 'Köln → Frankfurt → Straßburg → Lyon → Montpellier',
+        description: 'Über Frankfurt und Straßburg durchs Elsass bis Mulhouse. Über A36, A39 und A6 geht es zur Hotelnacht nach Lyon, dann über A7 und A9 ans Meer. Maut etwa 60 €.',
+        elevationProfile: 'Hügelig',
         trafficRisk: 'Mittel',
         chargingDensity: 'Ausgewogen',
         colorHex: 0xf59e0b,
         legs: [
-          { edgeId: 'edge_aachen_luettich', defaultTargetSpeedKmh: 120, weatherOverride: 'clear', citySegmentAtStart: 'aachen_start' },
-          { edgeId: 'edge_luettich_paris', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
-          { edgeId: 'edge_paris_clermont', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', overnightAtEnd: true },
-          { edgeId: 'edge_clermont_montpellier', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
+          { edgeId: 'edge_koeln_frankfurt', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtStart: 'koeln_start' },
+          { edgeId: 'edge_frankfurt_strasbourg', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
+          { edgeId: 'edge_strasbourg_lyon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', overnightAtEnd: true },
+          { edgeId: 'edge_lyon_montpellier', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
         ],
-        defaultPlannedStops: [
-          { chargerId: 'chg_orleans_tesla', legIndex: 2, targetSocPct: 80 },
-          { chargerId: 'chg_millau_electra', legIndex: 3, targetSocPct: 70 }
-        ]
+        defaultPlannedStops: ALSACE_STOPS,
+        suggestedPlannedStops: ALSACE_STOPS
       }
     ],
-    routeLegs: [
-      { edgeId: 'edge_aachen_luxemburg', defaultTargetSpeedKmh: 120, weatherOverride: 'clear', citySegmentAtStart: 'aachen_start' },
-      { edgeId: 'edge_luxemburg_dijon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear' },
-      { edgeId: 'edge_dijon_lyon', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', overnightAtEnd: true },
-      { edgeId: 'edge_lyon_montpellier', defaultTargetSpeedKmh: 130, weatherOverride: 'clear', citySegmentAtEnd: 'montpellier_finish', destinationAtEnd: true }
-    ],
+    routeLegs: LUX_LYON_LEGS,
     passengers: {
       label: 'Ehefrau + 2 kleine Kinder + Hund',
       hasWife: true,
@@ -254,15 +280,15 @@ export const LEVELS: LevelConfig[] = [
     scoringWeights: { time: 0.20, cost: 0.20, stress: 0.35, efficiency: 0.15, decisions: 0.10 },
     specialRulesSummary: [
       'Starke Stress-Gewichtung (35 %) durch Kinder, Hund & Ehefrau',
-      'Korridore: Luxemburg/Lyon, Mitte über Reims und Nevers (ab Clermont mit der Paris-Route), Paris/Clermont-Ferrand',
-      'In Frankreich: Atlante und ENGIE Vianeo statt EnBW und EWE Go',
-      'Frankreich: 130 km/h, bei Regen 110. Maut auf den Autoroutes',
+      'Drei Korridore ab Köln: Lux–Lyon und Reims–Nevers über Aachen, Frankfurt–Elsass über Straßburg',
+      'In Frankreich gibt es Ladepunkte von Atlante und ENGIE Vianeo.',
+      'Frankreich: 130 km/h, bei Regen 110. Einige Autoroutes sind mautpflichtig.',
       'Blitzer nach dem gefahrenen Tempo gegen das Schild. In Frankreich: Radar automatique',
-      `Übernachtung nach Etappe 3: ${HOTEL_AC.stayMinutes / 60} Stunden im Hotel, ${REST_AREA_STAY_MINUTES / 60} Stunden am Rastplatz im Auto`,
+      `Eine Übernachtung in Lyon oder Clermont-Ferrand: ${HOTEL_AC.stayMinutes / 60} Stunden im Hotel, ${REST_AREA_STAY_MINUTES / 60} Stunden am Rastplatz im Auto`,
       'AC-Dorfladen: 0,29 €/kWh Atomstrom, aber nur 22 kW'
     ],
     briefingText:
-      'Mit Frau, zwei Kindern und Hund geht es von Aachen ans Mittelmeer. Ihr fahrt mittags los und übernachtet unterwegs. Nach der Hotelnacht erreicht ihr Montpellier am frühen Nachmittag. Wer am Rastplatz im Auto schläft, kommt schon um die Mittagszeit an.',
+      'Mit Frau, zwei Kindern und Hund geht es von Köln ans Mittelmeer. Ihr fahrt um 12:00 Uhr von Zuhause los und übernachtet unterwegs. Nach der Hotelnacht erreicht ihr Montpellier am Nachmittag. Wer am Rastplatz im Auto schläft, ist früher am Ziel.',
     eventPoolIds: ['evt_dirty_toilets', 'evt_hotel_overnight', 'evt_rest_area_robbery', 'evt_charger_defect', 'evt_speed_trap'],
     wifeDialogueIds: ['dlg_diesel_remark', 'dlg_tight_buffer']
   },
@@ -297,16 +323,16 @@ export const LEVELS: LevelConfig[] = [
     requiresWinterTires: true,
     scoringWeights: { time: 0.25, cost: 0.20, stress: 0.25, efficiency: 0.20, decisions: 0.10 },
     specialRulesSummary: [
-      'Vorwärmen kostet Zeit und Akku. Beim Kaltstart steigt zunächst der Verbrauch, und die Familie friert.',
-      'Bei Kettenpflicht kannst du vor den Kehren in der Bucht Schneeketten anlegen. Ohne Ketten droht eine Kontrolle.',
+      'Start in München: Winterreifen sind montiert. Vorwärmen kostet Zeit und Akku. Beim Kaltstart steigt der Verbrauch, und die Familie friert.',
+      'Fernpass und Jaufenpass: In der Bucht vor den Kehren kannst du Schneeketten anlegen. Ohne Ketten droht eine Kontrolle.',
       'Glatteis liegt auch in den Kehren. Überhole Lkw nur bei freier Sicht und gestrichelter Mittellinie. Achte auf Warndreiecke.',
       'Bergab bestimmst du die Rekuperation. Ein voller Akku nimmt wenig Energie auf, und die Bremsen können heiß werden.',
       'Am Berglader kannst du bei einer Schlange warten, weiterfahren oder einen langsameren Ladepunkt wählen.',
-      'Die Abschnittskontrolle im Inntal-Tunnel misst das Durchschnittstempo. Bei Sperrung kannst du warten oder ausweichen.',
-      'Stau, Schneepflüge und Lawinensperren können die Route verzögern. Für die Inntal-Autobahn brauchst du eine Vignette.'
+      'Inntal-Tunnel: Licht an. Die Abschnittskontrolle misst das Durchschnittstempo. Bei Sperrung kannst du warten oder ausweichen.',
+      'Vor Kufstein: Für die Inntal-Autobahn brauchst du eine Vignette. Stau, Schneepflüge und Lawinensperren können Zeit kosten.'
     ],
     briefingText:
-      'Um 06:30 Uhr startet ihr bei −8 °C am Marienplatz. Fahrt über den Brenner, über Fernpass und Reschen oder über den Jaufenpass. Oben warten Schnee und Kehren, unten die Wintersonne am Gardasee. Euer Ziel ist die Scaligerburg in Sirmione.',
+      'Um 6:30 Uhr startet ihr bei −8 °C am Marienplatz. Fahrt über den Brenner, über Fernpass und Reschen oder über den Jaufenpass. Oben warten Schnee und Kehren, unten die Wintersonne am Gardasee. Euer Ziel ist die Scaligerburg in Sirmione.',
     eventPoolIds: ['evt_child_cold', 'evt_inntal_ski_jam', 'evt_vignette_check', 'evt_snowplough_convoy', 'evt_avalanche_closure', TUNNEL_CLOSURE_EVENT_ID],
     wifeDialogueIds: ['dlg_diesel_remark']
   },

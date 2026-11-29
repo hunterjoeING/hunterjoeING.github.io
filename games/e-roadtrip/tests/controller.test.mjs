@@ -5,76 +5,81 @@ import { createFixtures } from './fixtures.mjs';
 export default function register(test, game) {
   const {
     ERoadtripController, DrivingHUD, EventModal, PlanningUI, evaluatePropertyDamage, getVehicleById, createDefaultPlan,
-    getActiveRouteLegs, getChargerById, getEdgeById, getLevelById, stopKey, getApproachingRoadStop, buildRemainingRoute,
-    DEFAULT_SHOW_ALL_CHARGERS, WINTER_LEVEL_ID
+    getActiveRouteLegs, getChargerById, getEdgeById, getLevelById, stopKey, getRoadStopDecision, buildRemainingRoute, predictLiveTripSoc,
+    DEFAULT_SHOW_ALL_CHARGERS, WINTER_LEVEL_ID, buyVehicle, evaluateTripPlan, migrateCampaignSave
   } = game;
   const { route1: level, route2: l2, mkRun, mkScene } = createFixtures(game);
+  const roadStopDecision = run => getRoadStopDecision(level, run, predictLiveTripSoc(level, run));
 
-  test('Neu clears Level 3 charges from the planner and the forecast sent to the map', t => {
-    const winter = getLevelById(WINTER_LEVEL_ID);
-    const plan = createDefaultPlan(winter, 'mg4_standard');
-    const route = winter.routeOptions.find(option => option.id === plan.selectedRouteId);
-    plan.plannedStops.push({ ...route.defaultPlannedStops[0] });
-    const reset = new DomStub();
-    const root = new DomStub();
-    const getElementById = document.getElementById;
-    const requestAnimationFrame = window.requestAnimationFrame;
-    document.getElementById = id => id === 'btn-reset-campaign' ? reset : null;
-    window.requestAnimationFrame = () => {};
-    t.after(() => {
-      document.getElementById = getElementById;
-      window.requestAnimationFrame = requestAnimationFrame;
-    });
-
-    const bridge = { plan, level: winter };
-    let mapForecast;
-    const map = { scene: { isActive: () => true }, refreshDynamicState(forecast) { mapForecast = forecast; } };
-    const planner = new PlanningUI(root, {});
-    planner.activeTab = 'route';
-    const controller = Object.assign(Object.create(ERoadtripController.prototype), {
-      level: winter, plan, bridge, save: { cashEur: 26000, ownedVehicleId: plan.vehicleId, unlockedLevelOrder: 3 },
-      eventModal: { close() {} }, resultsUI: { hide() {} }, drivingHUD: { setMode() {} },
-      stageWrapEl: new DomStub(), plannerEl: root, planningUI: planner, stopAllGameplayScenes() {},
-      game: { scene: { getScene: () => map, start() {} } }
-    });
-    controller.bindTopbarButtons();
-    controller.renderPlanning();
-    assert.match(root.innerHTML, /class="planned-stop-pill"/);
-    const arrivalWithCharge = mapForecast.finalArrivalSocPct;
-
-    reset.click();
-
-    assert.equal(bridge.level, winter);
-    assert.equal(bridge.plan, controller.plan);
-    assert.deepEqual(bridge.plan.plannedStops, []);
-    assert.doesNotMatch(root.innerHTML, /class="planned-stop-pill"/);
-    assert.ok(mapForecast.finalArrivalSocPct < Math.min(0, arrivalWithCharge));
-    assert.match(root.innerHTML, new RegExp(`Ziel-SoC / Budget</span>\\s*<strong>${mapForecast.finalArrivalSocPct}%`));
-  });
-
-  test('City property damage refreshes the stress pill while the notice pauses the drive', () => {
+  test('City damage shows a buttonless toast, leaves driving active and clears itself', t => {
     const run = mkRun(level);
     const hudRoot = new DomStub();
     const modalRoot = new DomStub();
+    const toast = new DomStub();
     const hud = new DrivingHUD(hudRoot, new DomStub(), {});
+    hud.propertyDamageToast = toast;
     const controller = Object.assign(Object.create(ERoadtripController.prototype), {
-      level, bridge: { runState: run, paused: true }, drivingHUD: hud, eventModal: new EventModal(modalRoot)
+      level, bridge: { runState: run, paused: false }, drivingHUD: hud, eventModal: new EventModal(modalRoot)
     });
     hud.setMode('city');
     hud.update(level, run, 1, 'Stadtfahrt Aachen');
-    const stress = hudRoot.querySelector('[data-field="stress"]');
-    assert.match(stress.innerHTML, /😌 Stress: <strong>20%/);
+    assert.doesNotMatch(hudRoot.innerHTML, /data-field="stress"|data-field="pred"/);
+    let dismiss;
+    t.mock.method(window, 'setTimeout', (callback, delay) => {
+      assert.equal(delay, 1800);
+      dismiss = callback;
+      return 42;
+    });
+    t.mock.method(window, 'clearTimeout');
+    t.mock.method(hud, 'clearTouchStates', assert.fail);
+    controller.recordPropertyImpact(evaluatePropertyDamage(60));
 
-    assert.equal(evaluatePropertyDamage(50), null);
-    controller.handlePropertyDamage(evaluatePropertyDamage(60));
-
-    assert.match(stress.innerHTML, /😐 Stress: <strong>30%<\/strong> · 🚻 70% · Hunger 90%/);
+    assert.equal(run.stress, 20);
+    assert.equal(run.peakStress, 20);
     assert.equal(hudRoot.querySelector('[data-field="route"]').textContent, 'Stadtfahrt Aachen');
     assert.match(hudRoot.innerHTML, /<b>H<\/b>&nbsp;hupen/);
-    assert.match(modalRoot.innerHTML, /Ein paar Kratzer am Auto/);
-    assert.equal(controller.bridge.paused, true);
-    modalRoot.querySelector('#er-damage-ok').click();
+    assert.equal(modalRoot.innerHTML, '');
+    assert.equal(toast.innerHTML, '');
+    assert.equal(toast.textContent, 'Schäden am Fahrzeug −8');
     assert.equal(controller.bridge.paused, false);
+    dismiss();
+    assert.equal(toast.textContent, '');
+  });
+
+  test('Property damage cooldown is global within the level and only booked hits reach the log', t => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const run = mkRun(level);
+    const messages = [];
+    const bridge = { runState: run, paused: false };
+    const controller = Object.assign(Object.create(ERoadtripController.prototype), {
+      level, bridge, drivingHUD: { showPropertyDamageToast: message => messages.push(message) }
+    });
+    const hit = (speed, time) => {
+      now = time;
+      controller.recordPropertyImpact(evaluatePropertyDamage(speed));
+    };
+    hit(60, 0);
+    hit(200, 1199);
+    assert.equal(run.propertyDamagePenaltyPoints, 8);
+    hit(110, 1200);
+    hit(200, 2400);
+    hit(200, 3600);
+    hit(200, 4800);
+    assert.equal(run.propertyDamagePenaltyPoints, 80);
+    assert.deepEqual(messages, [8, 18, 30, 30].map(points => `Schäden am Fahrzeug −${points}`));
+    assert.deepEqual(run.incidentLog.map(entry => [entry.title, entry.detail, entry.impact]), [
+      ['Kratzer am Auto', messages[0], 'negative'], ['Beule am Auto', messages[1], 'negative'],
+      ['Harter Stoß am Auto', messages[2], 'negative'], ['Harter Stoß am Auto', messages[3], 'negative']
+    ]);
+    assert.equal(run.propertyDamageEur, 0);
+    assert.equal(run.elapsedMinutes, 0);
+    assert.equal(run.stress, 20);
+    assert.equal(run.collisionsCount, 0);
+    assert.equal(run.completed, undefined);
+    bridge.runState = mkRun(level);
+    hit(60, 3700);
+    assert.equal(bridge.runState.propertyDamagePenaltyPoints, 8);
   });
 
   test('The Messe dialog respects the plan, opt-in, and occupancy and settles once', (t) => {
@@ -114,32 +119,42 @@ export default function register(test, game) {
     }
   });
 
-  test('Switching cars preserves the paid pass only after booking and shows the free Model S tariff', () => {
-    const plan = createDefaultPlan(level, 'mg4_standard');
+  test('Dealer exchanges preserve the paid pass only after booking and show the free Model S tariff', () => {
     const ui = Object.create(PlanningUI.prototype);
     const root = new DomStub();
     const modelS = getVehicleById('tesla_model_s_2015');
     const mg4 = getVehicleById('mg4_standard');
-    const [modelSCard, mg4Card] = [modelS, mg4].map(({ id: carId }) =>
-      Object.assign(new DomStub(), { dataset: { carId } })
-    );
+    const save = buyVehicle(migrateCampaignSave({ cashEur: 40000 }), level, mg4.id);
+    const controller = Object.assign(Object.create(ERoadtripController.prototype), {
+      level, save, plan: createDefaultPlan(level, mg4.id), bridge: {},
+      eventModal: { close() {} }, resultsUI: { hide() {} }, game: { scene: { start() {} } },
+      stageWrapEl: new DomStub(), plannerEl: new DomStub(),
+      setDrivingMode() {}, stopAllGameplayScenes() {}, renderPlanning() {}, persistCampaign() {}
+    });
+    const exchange = vehicle => {
+      controller.dealerLevel = level;
+      controller.dealerReturnPlan = controller.plan;
+      controller.purchaseFromDealer(vehicle.id);
+      return controller.plan;
+    };
     const paidPass = Object.assign(new DomStub(), { dataset: { subId: 'tesla_suc' }, checked: true });
     root.querySelector = () => null;
-    const selectors = { '.vehicle-card': [modelSCard, mg4Card], '.sub-toggle': [paidPass] };
-    root.querySelectorAll = selector => selectors[selector] ?? [];
+    root.querySelectorAll = selector => selector === '.sub-toggle' ? [paidPass] : [];
     Object.assign(ui, { root, cb: { onPlanChanged() {} } });
-    ui.bindEvents(level, plan, { unlockedLevelOrder: 1 }, 0);
-    modelSCard.click();
+
+    let plan = exchange(modelS);
     assert.equal(plan.vehicleId, modelS.id);
     assert.deepEqual(plan.subscriptionIds, []);
     assert.match(ui.renderSubsTab(level, plan, modelS), /Eigenes Netz: <b>0\.00 €\/kWh/);
-    mg4Card.click();
+    plan = exchange(mg4);
     assert.equal(plan.vehicleId, mg4.id);
     assert.deepEqual(plan.subscriptionIds, []);
+    ui.bindEvents(level, plan, controller.save, evaluateTripPlan(level, plan), 0);
     paidPass.dispatch('change');
     assert.deepEqual(plan.subscriptionIds, ['tesla_suc']);
-    modelSCard.click();
-    mg4Card.click();
+    assert.equal(exchange(modelS).vehicleId, modelS.id);
+    plan = exchange(mg4);
+    assert.equal(plan.vehicleId, mg4.id);
     assert.deepEqual(plan.subscriptionIds, ['tesla_suc']);
   });
 
@@ -216,7 +231,7 @@ export default function register(test, game) {
       run.socPct = 80;
       controller.changeRoadStopSkip(key, 'skip');
       assert.deepEqual(run.skippedStopKeys, [key]);
-      assert.equal(getApproachingRoadStop(level, run).skipped, true);
+      assert.equal(roadStopDecision(run).skipped, true);
       assert.equal(buildRemainingRoute(level, run).destination, next.name);
       assert.ok(buildRemainingRoute(level, run).segments.every(segment => segment.to !== station.name));
       assert.match(feedback.at(-1), /^Ladestopp ausgelassen:/);
@@ -224,7 +239,7 @@ export default function register(test, game) {
       assert.equal(run.incidentLog.at(-1).impact, 'neutral');
 
       if (undoBeforeExit) {
-        run.legProgressKm = exitKm;
+        run.legProgressKm = exitKm - 0.01;
         controller.changeRoadStopSkip(key, 'undo');
         assert.deepEqual(run.skippedStopKeys, []);
         assert.equal(buildRemainingRoute(level, run).destination, station.name);
@@ -237,7 +252,7 @@ export default function register(test, game) {
         assert.deepEqual(fired, []);
         controller.changeRoadStopSkip(key, 'undo');
         assert.deepEqual(run.skippedStopKeys, [key]);
-        assert.equal(getApproachingRoadStop(level, run).key, stopKey(0, next.id));
+        assert.equal(roadStopDecision(run).key, stopKey(0, next.id));
         assert.match(run.incidentLog.at(-1).title, /^Ladestopp ausgelassen:/);
       }
       assert.deepEqual([run.replanCount, run.goodReplanCount], [1, 1]);
@@ -267,7 +282,7 @@ export default function register(test, game) {
     controller.handleCitySegmentComplete('charger_park', true);
     assert.ok(resumed);
     assert.deepEqual(run.skippedStopKeys, [key]);
-    assert.equal(getApproachingRoadStop(level, run).skipped, false);
+    assert.equal(roadStopDecision(run).skipped, false);
     assert.match(buildRemainingRoute(level, run).destination, /Aachener Land/);
     controller.changeRoadStopSkip(key, 'undo');
     assert.deepEqual(run.skippedStopKeys, [key]);

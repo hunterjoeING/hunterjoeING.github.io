@@ -1,15 +1,18 @@
 import * as Phaser from 'phaser';
-import { ChargerStation, CityDrivePreset, PoliceViolationKind } from '../types';
-import { passGrip, passTravelHeading } from '../sim/AlpineDriving';
+import { ChargerStation, CityDrivePreset, CityPoliceOffense } from '../types';
+import { drivingGrip, passTravelHeading } from '../sim/AlpineDriving';
 import { PASS_FOLLOW_MIN_PER_SECOND, PASS_NEAR_MISS_STRESS, passOnIce } from '../sim/AlpineHazards';
 import { applyStress } from '../sim/PauseEffects';
 import { AlpinePassTraffic } from './AlpinePassTraffic';
-import { passNavigation, passRoadContains } from './AlpinePass';
+import { passEdgeNormal, passNavigation, passRoadContains } from './AlpinePass';
 import { getChargerById } from '../data/europeMap';
+import { getVehicleById } from '../data/vehicles';
 import { MONTPELLIER_HOTEL_GOAL, MONTPELLIER_SEA } from '../data/cityLayouts/montpellier';
 import { isRearParked } from '../sim/ChargingBay';
 import { applyMontpellierWeather, MONTPELLIER_LIGHTING } from '../sim/CoastalLight';
-import { evaluatePropertyDamage, MIN_DAMAGE_IMPACT_PX_PER_SEC, recordConeHit, STATIC_CONTACT_CLEARANCE_PX } from '../sim/PropertyDamage';
+import {
+  evaluatePropertyDamage, MIN_DAMAGE_IMPACT_PX_PER_SEC, recordConeHit, STATIC_CONTACT_CLEARANCE_PX, useAachenDepartureGrace
+} from '../sim/PropertyDamage';
 import { pointInCityRect } from '../sim/WinterCity';
 import { createCityMinimap } from './MappedCityPainter';
 import { COASTAL_BACKGROUND, createSeaGlitter, followCoastalShadow } from './CoastalEffects';
@@ -28,22 +31,27 @@ import {
   trafficShape
 } from './CityTraffic';
 import {
-  CAR_FOOTPRINT, Capsule, capsuleInsideWorld, capsuleOverlapsRect, capsulesOverlap, circleAt, rotatedCarBounds,
-  vehicleCapsule
+  CAR_FOOTPRINT, Capsule, Point, capsuleInsideWorld, capsuleObstacleNormal, capsuleOverlapsRect, capsulesOverlap, circleAt,
+  rotatedCarBounds, slideAlongProperty, vehicleCapsule, worldEdgeNormal
 } from './CityCollision';
 import {
   capsuleOnRoad, COLLISION_GRACE_SEC, findCollisionRecoveryPoint, RECOVERY_TRAFFIC_CLEARANCE_PX, TRAFFIC_RECOVERY_RADIUS_PX
 } from './CityCollisionRecovery';
+import { brakeForPolice, CityPolicePursuit, POLICE_COOLDOWN_SEC, visiblePatrols } from './CityPolicePursuit';
 import { Rect } from './PlaceStyles';
 import { SoundFX } from './SoundFX';
 import { paintDrivingPlace, PaintedChargingBay, PlacePaint, setBayOccupied } from './PlacePainter';
 import { isGrassSurface, SurfaceFx } from './SurfaceFx';
 
 type PropertyContact = Rect | Capsule | 'worldEdge' | 'passEdge' | 'water';
+type PropertyBlock = { contact: 'worldEdge' | 'passEdge' } |
+  { contact: Rect | Capsule | 'water'; footprint: Rect | Capsule };
 type TurnSignal = -1 | 0 | 1;
 export const CITY_STOP_SPEED_PX_PER_SEC = 8;
 export const CITY_TURN_SIGNAL_HZ = 1.5;
 const CITY_PARKING_DWELL_SEC = 0.6;
+const AACHEN_IMPACT_NOTICE_MS = 4000;
+const AACHEN_IDLE_GUIDE_SCALE = 1.75;
 const SIGNAL_COLOR: Record<SignalPhase, number> = { green: 0x22c55e, amber: 0xfacc15, red: 0xef4444 };
 
 export class CityDriveScene extends Phaser.Scene {
@@ -62,6 +70,7 @@ export class CityDriveScene extends Phaser.Scene {
   private worldH = 1480;
   private carSpeed = 0;
   private travelHeading?: number;
+  private slidingOnProperty = false;
 
   private trafficTimer = 0;
   private intersections: SignalIntersection[] = [];
@@ -90,7 +99,6 @@ export class CityDriveScene extends Phaser.Scene {
   private reverseHintText!: Phaser.GameObjects.Text;
   private navArrow!: Phaser.GameObjects.Triangle;
   private moveMinimap?: ReturnType<typeof createCityMinimap>;
-  private distText!: Phaser.GameObjects.Text;
 
   private cableGfx!: Phaser.GameObjects.Graphics;
   private nightOverlay!: Phaser.GameObjects.Rectangle;
@@ -128,8 +136,10 @@ export class CityDriveScene extends Phaser.Scene {
     reflection: Phaser.GameObjects.Image;
     headlight?: Phaser.GameObjects.Image;
     taillight?: Phaser.GameObjects.Image;
-    sirenGlow?: Phaser.GameObjects.Image;
   }> = [];
+  private sirenGlows = new Map<TrafficCarAgent, Phaser.GameObjects.Image>();
+  private renderedPatrols: TrafficCarAgent[] = [];
+  private police?: CityPolicePursuit;
   private isMobilePerf = false;
   private place!: PlacePaint;
   private surface!: SurfaceFx;
@@ -148,6 +158,7 @@ export class CityDriveScene extends Phaser.Scene {
   private collisionGraceSec = 0;
   private collisionRecoveryHeading?: number;
   private bumpFeedbackSec = 0;
+  private departureImpact?: Phaser.GameObjects.Arc;
   private violationCooldownSec = 0;
   private stormFlashTimer = 4;
   private completed = false;
@@ -167,6 +178,7 @@ export class CityDriveScene extends Phaser.Scene {
     this.station = data.chargerId ? getChargerById(data.chargerId) : undefined;
     this.previewFx = !!data.previewFx;
     this.previewDriveSec = 0;
+    this.previewLock = false;
     this.roadWet = false;
     this.updateCoastalLight = undefined;
     this.passThrough = false;
@@ -179,14 +191,19 @@ export class CityDriveScene extends Phaser.Scene {
     this.turnSignalPhase = 0;
     this.turnLamps = undefined;
     this.travelHeading = undefined;
+    this.slidingOnProperty = false;
     this.dwellInTargetSec = 0;
     this.collisionGraceSec = 0;
     this.collisionRecoveryHeading = undefined;
     this.bumpFeedbackSec = 0;
+    this.departureImpact = undefined;
     this.propertyContacts.clear();
     this.cones = [];
     this.hitCones.clear();
-    this.violationCooldownSec = 1.2;
+    this.violationCooldownSec = 0;
+    this.police = undefined;
+    this.renderedPatrols = [];
+    this.sirenGlows.clear();
     this.completed = false;
     this.cleanRun = true;
     this.trafficCars = [];
@@ -267,6 +284,9 @@ export class CityDriveScene extends Phaser.Scene {
     }
     this.spawnEnvironmentAndProps();
     this.spawnTrafficAndPedestrians();
+    const camera = this.cameras.main;
+    const capturePatrols = () => { this.renderedPatrols = visiblePatrols(camera, this.trafficCars); };
+    if (this.sirenGlows.size) camera.on(Phaser.Cameras.Scene2D.Events.POST_RENDER, capturePatrols);
     if (this.place.passRoad) this.passTraffic = new AlpinePassTraffic(this.place.passRoad, this);
     this.spawnPlayer();
     this.setupLightingAndWeather();
@@ -330,6 +350,8 @@ export class CityDriveScene extends Phaser.Scene {
     };
     this.events.on(Phaser.Scenes.Events.PRE_UPDATE, syncPhysicsPause);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      camera.off(Phaser.Cameras.Scene2D.Events.POST_RENDER, capturePatrols);
+      if (this.police?.active) this.bridge.onCityPoliceActive?.(false);
       this.events.off(Phaser.Scenes.Events.PRE_UPDATE, syncPhysicsPause);
       if (this.resizeHandler) {
         this.scale.off('resize', this.resizeHandler);
@@ -455,9 +477,15 @@ export class CityDriveScene extends Phaser.Scene {
       const next = route.path[route.startIndex + 1];
       const rotation = Math.atan2(next.y - start.y, next.x - start.x) + Math.PI / 2;
       const sprite = this.add.image(start.x, start.y, route.tex).setDepth(7).setRotation(rotation);
-      this.trafficCars.push({
+      const agent = {
         sprite, route, wpIndex: route.startIndex + 1, currentSpeed: 0, holdLeft: 0, blockedSec: 0, ghostSec: 0, vx: 0, vy: 0
-      });
+      };
+      this.trafficCars.push(agent);
+      if (route.isPolice) {
+        const glow = this.add.image(start.x, start.y, 'light_glow_soft').setTint(0x38bdf8)
+          .setScale(0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(14.6).setVisible(false);
+        this.sirenGlows.set(agent, glow);
+      }
     }
 
     for (const { tex, wps, speed, zebraLink } of this.place.litePeds ?? []) {
@@ -512,22 +540,40 @@ export class CityDriveScene extends Phaser.Scene {
     return this.place.parkedVehicles?.some(rect => capsuleOverlapsRect(shape, rect)) ?? false;
   }
 
-  private hitProperty(contact: PropertyContact): void {
-    const impactSpeed = Math.abs(this.carSpeed);
-    this.carSpeed = 0;
-    if (this.propertyContacts.has(contact) || this.collisionGraceSec > 0 || this.completed || this.bridge.paused) return;
+  private findPropertyBlock(shape: Capsule): PropertyBlock | undefined {
+    if (this.place.passRoad && !passRoadContains(this.place.passRoad, shape)) return { contact: 'passEdge' };
+    if (!capsuleInsideWorld(shape, this.worldW, this.worldH)) return { contact: 'worldEdge' };
+    const parked = this.passTraffic?.parked;
+    const footprint = this.obstacleRects.find(rect => capsuleOverlapsRect(shape, rect)) ??
+      this.obstacleCircles.find(circle => capsulesOverlap(shape, circle)) ??
+      this.place.parkedVehicles?.find(rect => capsuleOverlapsRect(shape, rect)) ??
+      (parked && capsulesOverlap(shape, parked) ? parked : undefined);
+    if (footprint) return { contact: footprint, footprint };
+    const water = this.place.water?.find(rect => capsuleOverlapsRect(shape, rect));
+    if (water) return { contact: 'water', footprint: water };
+  }
 
-    const damage = evaluatePropertyDamage(impactSpeed);
-    if (!damage) {
-      if (impactSpeed > 0) this.bumpFeedback();
-      return;
-    }
+  private hitProperty(contact: PropertyContact, impactSpeed: number, at: Point = this.player): void {
+    if (impactSpeed === 0 || this.propertyContacts.has(contact) || this.collisionGraceSec > 0 ||
+        this.completed || this.bridge.paused) return;
     this.propertyContacts.add(contact);
-    if (this.place.passRoad || this.place.cityGuide) this.cleanRun = false;
+    if (this.protectDepartureImpact(impactSpeed, at)) return;
+    this.bumpFeedback();
+    const damage = evaluatePropertyDamage(impactSpeed);
+    if (damage) this.bridge.onPropertyImpact(damage);
+  }
+
+  private protectDepartureImpact(speed: number, at: { x: number; y: number }): boolean {
+    if (!useAachenDepartureGrace(this.bridge.runState, this.preset, speed)) return false;
     SoundFX.bump();
-    this.bridge.paused = true;
-    this.physics.world.pause();
-    this.bridge.onPropertyDamage(damage);
+    this.cameras.main.shake(160, 0.005);
+    const marker = this.add.circle(at.x, at.y, 18, 0xfacc15, 0.24).setStrokeStyle(3, 0xfacc15).setDepth(18);
+    this.departureImpact = marker;
+    this.activeTimers.push(this.time.delayedCall(AACHEN_IMPACT_NOTICE_MS, () => {
+      marker.destroy();
+      this.departureImpact = undefined;
+    }));
+    return true;
   }
 
   private releasePropertyContacts(shape: Capsule): void {
@@ -609,37 +655,41 @@ export class CityDriveScene extends Phaser.Scene {
 
   private movePlayer(dt: number, turn: number, grip = 1): boolean {
     const moving = this.carSpeed !== 0 || turn !== 0;
-    const rotation = this.player.rotation + turn * dt;
-    const travel = grip < 1 ? passTravelHeading(this.travelHeading ?? this.player.rotation, rotation, grip, dt) : rotation;
-    const x = this.player.x + Math.sin(travel) * this.carSpeed * dt;
-    const y = this.player.y - Math.cos(travel) * this.carSpeed * dt;
-    const shape = vehicleCapsule(x, y, rotation);
+    let { x, y, rotation } = this.player;
+    const targetRotation = rotation + turn * dt;
+    let travel = grip < 1 || this.slidingOnProperty
+      ? passTravelHeading(this.travelHeading ?? rotation, targetRotation, grip, dt) : targetRotation;
     if (moving) {
-      if (this.place.passRoad && !passRoadContains(this.place.passRoad, shape)) {
-        this.travelHeading = undefined;
-        this.hitProperty('passEdge');
-        return false;
+      const speed = this.carSpeed;
+      const rotationBlocked = turn && this.findPropertyBlock(vehicleCapsule(x, y, targetRotation));
+      if (!rotationBlocked) rotation = targetRotation;
+
+      const step = { x: Math.sin(travel) * speed * dt, y: -Math.cos(travel) * speed * dt };
+      const slide = slideAlongProperty(this.player, rotation, step, shape => this.findPropertyBlock(shape),
+        (block, at, safe, blocked) => {
+          this.hitProperty(block.contact, speed, at);
+          if ('footprint' in block) return capsuleObstacleNormal(safe, block.footprint);
+          return block.contact === 'worldEdge'
+            ? worldEdgeNormal(blocked, this.worldW, this.worldH)
+            : passEdgeNormal(this.place.passRoad!, blocked);
+        });
+      ({ x, y } = slide);
+      if (rotationBlocked) {
+        const block = this.findPropertyBlock(vehicleCapsule(x, y, targetRotation));
+        if (block) this.hitProperty(block.contact, speed, { x, y });
+        else rotation = targetRotation;
       }
-      if (!capsuleInsideWorld(shape, this.worldW, this.worldH)) {
-        this.hitProperty('worldEdge');
-        return false;
-      }
-      const contact = this.obstacleRects.find(rect => capsuleOverlapsRect(shape, rect)) ??
-        this.obstacleCircles.find(circle => capsulesOverlap(shape, circle)) ??
-        (this.passTraffic && capsulesOverlap(shape, this.passTraffic.parked) ? this.passTraffic.parked : undefined);
-      if (contact) {
-        this.hitProperty(contact);
-        return false;
-      }
-      if (this.hitsWater(shape)) {
-        this.hitProperty('water');
-        return false;
-      }
-      if (this.hitsParkedVehicle(shape)) {
-        this.handleCollision('obstacle', x, y, 0, travel);
-        return false;
+      if (slide.clipped) {
+        const sign = Math.sign(speed);
+        const tangentSpeed = Math.hypot(slide.velocity.x, slide.velocity.y) / dt;
+        this.carSpeed = tangentSpeed < 1e-6 ? 0 : sign * tangentSpeed;
+        this.slidingOnProperty = this.carSpeed !== 0;
+        if (this.slidingOnProperty) travel = Math.atan2(slide.velocity.x * sign, -slide.velocity.y * sign);
+      } else if (Math.cos(travel - rotation) > 0.9999) {
+        this.slidingOnProperty = false;
       }
     }
+    const shape = vehicleCapsule(x, y, rotation);
     if (this.collisionGraceSec <= 0) {
       const passCollision = this.passTraffic?.collision(shape);
       if (passCollision) {
@@ -647,7 +697,7 @@ export class CityDriveScene extends Phaser.Scene {
         return false;
       }
       for (const car of this.trafficCars) {
-        if (car.ghostSec > 0 || !capsulesOverlap(shape, trafficShape(car))) continue;
+        if ((car === this.police?.patrol && !this.police.active) || car.ghostSec > 0 || !capsulesOverlap(shape, trafficShape(car))) continue;
         this.handleCollision(car.route.isCyclist ? 'cyclist' : 'car', car.sprite.x, car.sprite.y, car.currentSpeed, travel);
         return false;
       }
@@ -691,6 +741,7 @@ export class CityDriveScene extends Phaser.Scene {
   private stepTraffic(dt: number): void {
     stepCityTraffic(dt, {
       cars: this.trafficCars,
+      controlledCar: this.police?.patrol,
       pedestrians: this.pedestrians,
       intersections: this.intersections,
       zebras: this.zebras,
@@ -712,13 +763,12 @@ export class CityDriveScene extends Phaser.Scene {
     otherSpeed: number,
     travel = this.travelHeading ?? this.player.rotation
   ): void {
-    if (this.collisionGraceSec > 0 || this.completed || this.bridge.paused) return;
+    if (this.collisionGraceSec > 0 || this.collisionRecoveryHeading !== undefined || this.completed || this.bridge.paused) return;
     if (Math.abs(this.carSpeed) < MIN_DAMAGE_IMPACT_PX_PER_SEC) {
       if (this.carSpeed !== 0) this.bumpFeedback();
       this.carSpeed = kind === 'obstacle' ? -this.carSpeed * 0.4 : 0;
       return;
     }
-
     const fault = evaluateCollisionFault(
       kind,
       this.player.x,
@@ -731,16 +781,19 @@ export class CityDriveScene extends Phaser.Scene {
     );
 
     this.collisionRecoveryHeading = this.carSpeed < 0 ? travel + Math.PI : travel;
-    this.carSpeed = 0;
-    this.travelHeading = undefined;
-    if (fault.playerAtFault) {
+    const cityAccident = this.place?.cityGuide && kind !== 'obstacle';
+    if (cityAccident || fault.playerAtFault) {
       this.cleanRun = false;
       if (this.bridge.runState) this.bridge.runState.collisionsCount += 1;
-      this.cameras.main.shake(180, 0.008);
-    } else {
-      this.cameras.main.shake(90, 0.003);
     }
+    this.cameras.main.shake(fault.playerAtFault ? 180 : 90, fault.playerAtFault ? 0.008 : 0.003);
     SoundFX.bump();
+    if (cityAccident && (this.police?.active || this.startPolicePursuit({ kind, ...fault }))) return;
+
+    this.carSpeed = 0;
+    this.travelHeading = undefined;
+    this.slidingOnProperty = false;
+    if (cityAccident) return;
     this.bridge.paused = true;
     this.physics.world.pause();
     this.bridge.onCollisionEvent({
@@ -757,16 +810,53 @@ export class CityDriveScene extends Phaser.Scene {
     this.cameras?.main?.shake(90, 0.002);
   }
 
-  private triggerPoliceStop(kind: PoliceViolationKind): void {
-    if (this.violationCooldownSec > 0 || this.completed || this.bridge.paused) return;
-    this.violationCooldownSec = 6.0;
-    this.carSpeed = 0;
+  private startPolicePursuit(offense: CityPoliceOffense): boolean {
+    if (!this.place?.cityGuide || this.violationCooldownSec > 0 || this.police || this.completed || this.bridge.paused) return false;
+    const patrol = this.renderedPatrols.reduce<TrafficCarAgent | undefined>((nearest, car) => {
+      const distance = (candidate: TrafficCarAgent) => Math.hypot(candidate.sprite.x - this.player.x, candidate.sprite.y - this.player.y);
+      return !nearest || distance(car) < distance(nearest) ? car : nearest;
+    }, undefined);
+    if (!patrol) return false;
+    this.police = new CityPolicePursuit(this, patrol, offense);
     this.cleanRun = false;
+    this.dwellInTargetSec = 0;
     SoundFX.alert();
-    this.cameras.main.flash(180, 30, 64, 175, true);
+    this.bridge.onCityPoliceActive?.(true);
+    this.updatePoliceLights();
+    return true;
+  }
+
+  private updatePoliceLights(): void {
+    for (const [patrol, glow] of this.sirenGlows) {
+      const lit = !!this.police?.active && this.police.patrol === patrol;
+      glow.setVisible(lit);
+      if (lit) glow.setPosition(patrol.sprite.x, patrol.sprite.y)
+        .setAlpha(Math.floor(this.trafficTimer * 7.5) % 2 === 0 ? 0.95 : 0.48);
+    }
+  }
+
+  private updatePolicePursuit(dt: number): void {
+    const pursuit = this.police;
+    if (!pursuit) return;
+    if (!pursuit.active) {
+      if (pursuit.returnToRoute(dt)) this.police = undefined;
+      return;
+    }
+
+    const confronted = pursuit.step(dt, this.player, this.carSpeed === 0,
+      shape => !!this.findPropertyBlock(shape), shape => this.trafficCars.some(car =>
+        car !== pursuit.patrol && car.ghostSec <= 0 && capsulesOverlap(shape, trafficShape(car))));
+    this.updatePoliceLights();
+    if (!confronted) return;
     this.bridge.paused = true;
     this.physics.world.pause();
-    this.bridge.onPoliceViolation(kind);
+    this.bridge.onCityPoliceStop(pursuit.offense, () => {
+      if (this.police !== pursuit) return;
+      pursuit.release();
+      this.violationCooldownSec = POLICE_COOLDOWN_SEC;
+      this.updatePoliceLights();
+      this.bridge.onCityPoliceActive?.(false);
+    });
   }
 
   private setupLightingAndWeather(): void {
@@ -856,7 +946,7 @@ export class CityDriveScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(13.1);
 
-    // NPC mirrored wet-road reflections + additive headlights / taillights / police siren lightbar
+    // NPC mirrored wet-road reflections and additive headlights and taillights
     this.npcVisuals = this.trafficCars.map(agent => {
       const reflection = this.add
         .image(agent.sprite.x, agent.sprite.y + 7, agent.sprite.texture.key)
@@ -866,7 +956,6 @@ export class CityDriveScene extends Phaser.Scene {
         .setDepth(2.4);
       let headlight: Phaser.GameObjects.Image | undefined;
       let taillight: Phaser.GameObjects.Image | undefined;
-      let sirenGlow: Phaser.GameObjects.Image | undefined;
       if (!agent.route.isCyclist) {
         headlight = this.add
           .image(agent.sprite.x, agent.sprite.y, 'headlight_cone')
@@ -883,16 +972,7 @@ export class CityDriveScene extends Phaser.Scene {
           .setBlendMode(Phaser.BlendModes.ADD)
           .setDepth(13);
       }
-      if (agent.route.isPolice) {
-        sirenGlow = this.add
-          .image(agent.sprite.x, agent.sprite.y, 'light_glow_soft')
-          .setTint(0x38bdf8)
-          .setScale(0.75)
-          .setAlpha(0.55)
-          .setBlendMode(Phaser.BlendModes.ADD)
-          .setDepth(14.6);
-      }
-      return { agent, reflection, headlight, taillight, sirenGlow };
+      return { agent, reflection, headlight, taillight };
     });
 
     // Camera-local rain streaks & wet-asphalt splash rings (mobile-aware counts)
@@ -950,18 +1030,6 @@ export class CityDriveScene extends Phaser.Scene {
       .setStrokeStyle(1.5, 0x0f172a)
       .setDepth(22)
       .setScrollFactor(0);
-    this.distText = this.add
-      .text(0, 0, '', {
-        fontFamily: 'Plus Jakarta Sans, sans-serif',
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#facc15',
-        backgroundColor: 'rgba(15, 23, 42, 0.88)',
-        padding: { x: 7, y: 3 }
-      })
-      .setOrigin(0.5)
-      .setDepth(22)
-      .setScrollFactor(0);
     this.reverseHintText = this.add
       .text(0, 0, '', {
         fontFamily: 'Plus Jakarta Sans, sans-serif',
@@ -980,9 +1048,10 @@ export class CityDriveScene extends Phaser.Scene {
   private updateLightingVisuals(dt: number, profile: CityLightingProfile): void {
     const t = this.trafficTimer;
     // Keep additive lights and street reflections visible in the ambient palette.
-    const aachenDeparture = this.preset === 'aachen_start' && this.bridge.level.order === 2 && !profile.isRain;
-    const visualAmbientAlpha = profile.isNight
-      ? aachenDeparture ? 0.44 : Math.max(0.56, profile.ambientAlpha)
+    const koelnDeparture = this.preset === 'koeln_start' && this.bridge.level.order === 2 && !profile.isRain;
+    const koelnDaylight = koelnDeparture && !profile.headlightsOn;
+    const visualAmbientAlpha = koelnDaylight ? profile.ambientAlpha : profile.isNight
+      ? koelnDeparture ? 0.44 : Math.max(0.56, profile.ambientAlpha)
       : profile.isDuskOrDawn
         ? Math.max(0.32, profile.ambientAlpha + 0.14)
         : profile.isRain || profile.isStorm
@@ -1001,7 +1070,7 @@ export class CityDriveScene extends Phaser.Scene {
     this.fogOverlay.setAlpha(profile.isFog ? 0.22 + Math.sin(t * 0.8) * 0.05 : 0);
 
     // Wetness drives wet-asphalt reflections & shimmer (strongest in rain/storm, damp neo-noir sheen otherwise)
-    const wetness = profile.isStorm
+    const wetness = koelnDaylight ? 0 : profile.isStorm
       ? 1.0
       : profile.isRain
         ? 0.92
@@ -1022,7 +1091,7 @@ export class CityDriveScene extends Phaser.Scene {
     }
 
     // Streetlamp additive pools & wet-asphalt specular shimmer
-    const lampStrength = profile.isNight
+    const lampStrength = koelnDaylight ? 0 : profile.isNight
       ? 0.95
       : profile.streetlampsOn || profile.isDuskOrDawn || profile.isRain
         ? 0.72
@@ -1082,8 +1151,7 @@ export class CityDriveScene extends Phaser.Scene {
       this.playerTaillight.setAlpha(braking ? 0.75 : 0.42);
     }
 
-    // NPC mirrored wet-road reflections, additive headlights, taillights & police siren lightbar
-    const sirenRed = Math.floor(t * 7.5) % 2 === 0;
+    // NPC mirrored wet-road reflections, additive headlights and taillights
     for (const nv of this.npcVisuals) {
       const sp = nv.agent.sprite;
       const fx = Math.sin(sp.rotation);
@@ -1102,11 +1170,6 @@ export class CityDriveScene extends Phaser.Scene {
         nv.taillight.setPosition(sp.x - fx * 20, sp.y - fy * 20);
         nv.taillight.setScale(stopped ? 0.52 : 0.36);
         nv.taillight.setAlpha(stopped ? 0.65 : 0.34);
-      }
-      if (nv.sirenGlow) {
-        nv.sirenGlow.setPosition(sp.x, sp.y);
-        nv.sirenGlow.setTint(sirenRed ? 0xef4444 : 0x38bdf8);
-        nv.sirenGlow.setAlpha(0.62);
       }
     }
 
@@ -1189,7 +1252,7 @@ export class CityDriveScene extends Phaser.Scene {
       return;
     }
     if (dt <= 0) return;
-    this.updateCollisionRecovery(dt);
+    if (!this.police?.active) this.updateCollisionRecovery(dt);
     this.bumpFeedbackSec = Math.max(0, this.bumpFeedbackSec - dt);
     this.violationCooldownSec = Math.max(0, this.violationCooldownSec - dt);
 
@@ -1241,8 +1304,8 @@ export class CityDriveScene extends Phaser.Scene {
     if (autoDrive) this.previewDriveSec -= dt;
     const up = this.cursors.up.isDown || this.wasd.W.isDown || touch.up || autoDrive;
     const down = this.cursors.down.isDown || this.wasd.S.isDown || touch.down;
-    const left = this.cursors.left.isDown || this.wasd.A.isDown || touch.left;
-    const right = this.cursors.right.isDown || this.wasd.D.isDown || touch.right;
+    const left = !this.police?.active && (this.cursors.left.isDown || this.wasd.A.isDown || touch.left);
+    const right = !this.police?.active && (this.cursors.right.isDown || this.wasd.D.isDown || touch.right);
     const brake = this.wasd.SPACE.isDown || touch.brake;
 
     if (Phaser.Input.Keyboard.JustDown(this.wasd.H) || touch.hornPressed) {
@@ -1252,11 +1315,21 @@ export class CityDriveScene extends Phaser.Scene {
 
     const road = this.place.passRoad;
     const onIce = road ? passOnIce(road, this.player) : false;
-    const grip = road ? passGrip(onIce, !!this.bridge.runState?.alpinePass?.chainsFitted) : 1;
+    const vehicle = run && getVehicleById(run.plan.vehicleId);
+    const grip = drivingGrip({
+      passRoad: !!road,
+      onIce,
+      chainsFitted: !!run?.alpinePass?.chainsFitted,
+      drivetrain: vehicle?.drivetrain,
+      weather: profile
+    });
     const passSituation = this.passTraffic?.situation(this.player);
     const maxFwd = this.place.slowZone?.(this.player) ? 125 : 230;
     const maxRev = -115;
-    if (!brake && up) {
+    const previousSpeed = this.carSpeed;
+    if (this.police?.active) {
+      this.carSpeed = brakeForPolice(this.carSpeed, dt);
+    } else if (!brake && up) {
       this.carSpeed = this.carSpeed > maxFwd
         ? Math.max(maxFwd, this.carSpeed - 640 * grip * dt)
         : Math.min(maxFwd, this.carSpeed + 320 * grip * dt);
@@ -1267,6 +1340,10 @@ export class CityDriveScene extends Phaser.Scene {
       this.carSpeed = this.carSpeed > 0 ? Math.max(0, this.carSpeed - decel) : Math.min(0, this.carSpeed + decel);
     }
     if (Math.abs(this.carSpeed) < CITY_STOP_SPEED_PX_PER_SEC && (brake || (!up && !down))) this.carSpeed = 0;
+    if (this.slidingOnProperty && Math.sign(this.carSpeed) !== Math.sign(previousSpeed)) {
+      this.slidingOnProperty = false;
+      this.travelHeading = undefined;
+    }
 
     if (passSituation && run) {
       const { cap, unsafe } = passSituation;
@@ -1328,11 +1405,7 @@ export class CityDriveScene extends Phaser.Scene {
       this.wasInInter,
       this.wasInZebra
     );
-    if (violation) {
-      this.triggerPoliceStop(violation);
-      this.updateTurnSignal(0, 0);
-      return;
-    }
+    if (violation) this.startPolicePursuit({ kind: violation });
 
     // Positionsdaten für die Verkehrs-Vorschau.
     if (new URLSearchParams(window.location.search).has('erpreview')) {
@@ -1435,6 +1508,11 @@ export class CityDriveScene extends Phaser.Scene {
     }
 
     this.updateCoastalLight?.(this.trafficTimer);
+    this.updatePolicePursuit(dt);
+    if (this.police?.active) {
+      this.updateTurnSignal(0, 0);
+      return;
+    }
     this.updateNavigationAndArrival(dt, onIce);
     const stopped = Math.abs(this.carSpeed) < CITY_STOP_SPEED_PX_PER_SEC;
     this.updateTurnSignal(stopped && !this.completed && !this.bridge.paused && !this.previewFx ? steering : 0, dt);
@@ -1464,8 +1542,10 @@ export class CityDriveScene extends Phaser.Scene {
     const distToTarget = Phaser.Math.Distance.Between(this.player.x, this.player.y, targetX, targetY);
     this.navArrow.setPosition(this.scale.width / 2, 62);
     this.navArrow.setRotation(angleToTarget + Math.PI / 2);
-    this.distText.setPosition(this.scale.width / 2, 84);
-    this.reverseHintText.setPosition(this.scale.width / 2, 108);
+    const leavingAachen = this.preset === 'aachen_start' && this.bridge.level.order === 1;
+    const stopped = Math.abs(this.carSpeed) < CITY_STOP_SPEED_PX_PER_SEC;
+    this.navArrow.setScale(leavingAachen && stopped ? AACHEN_IDLE_GUIDE_SCALE : 1);
+    this.reverseHintText.setPosition(this.scale.width / 2, 86).setWordWrapWidth(this.scale.width - 24);
 
     // Parking / Completion Check
     const inZone = Phaser.Geom.Rectangle.Contains(this.targetZone, this.player.x, this.player.y);
@@ -1492,13 +1572,13 @@ export class CityDriveScene extends Phaser.Scene {
       if (inZone) {
         this.completed = true;
         this.reverseHintText.setVisible(false);
-        this.distText.setText(doneLabel);
+        this.bridge.onCityGuidanceChanged?.(doneLabel);
         this.bridge.onCitySegmentComplete(this.preset, this.cleanRun);
       } else {
         const remaining = passNav?.distance ?? cityNav?.distance ?? distToTarget;
-        this.distText.setText(`${rampLabel} · ${Math.max(0, Math.round(remaining / 6))} m`);
+        this.bridge.onCityGuidanceChanged?.(`${rampLabel} · ${Math.max(0, Math.round(remaining / 6))} m`);
         const hint = this.passTraffic?.situation(this.player).hint;
-        if (onIce || hint) this.reverseHintText.setText([onIce ? 'Glatteis' : '', hint].filter(Boolean).join(' · '))
+        if (onIce || hint) this.reverseHintText.setText([onIce ? 'Glatteis · sanft lenken und bremsen' : '', hint].filter(Boolean).join(' · '))
           .setVisible(true);
       }
     } else if (parked) {
@@ -1508,7 +1588,7 @@ export class CityDriveScene extends Phaser.Scene {
     } else if (parkingReady) {
       this.dwellInTargetSec += dt;
       const holdPct = Math.min(100, Math.round(this.dwellInTargetSec / CITY_PARKING_DWELL_SEC * 100));
-      this.distText.setText(`✓ Perfekt! Halten… (${holdPct}%)`);
+      this.bridge.onCityGuidanceChanged?.(`✓ Perfekt! Halten… (${holdPct}%)`);
       if (this.dwellInTargetSec >= CITY_PARKING_DWELL_SEC) {
         this.completed = true;
         this.reverseHintText.setVisible(false);
@@ -1523,7 +1603,7 @@ export class CityDriveScene extends Phaser.Scene {
       const goalHint = chargingBay ? 'Zu einer freien Ladebucht'
         : approach && !this.cityApproachReached ? approach.label
           : cityGuide?.label ?? 'Ins Ziel einparken';
-      this.distText.setText(chargingBay && !nearest
+      this.bridge.onCityGuidanceChanged?.(chargingBay && !nearest
         ? 'Alle Ladebuchten belegt'
         : `${goalHint} · ${Math.max(0, Math.round((cityNav?.distance ?? distToTarget) / 6))} m`);
     }
@@ -1531,6 +1611,7 @@ export class CityDriveScene extends Phaser.Scene {
     if (!this.completed && cityGuide?.wrongExits.some(exit => pointInCityRect(this.player, exit.zone))) {
       this.reverseHintText.setText(cityGuide.wrongExitHint ?? 'Falsche Auffahrt · bitte wenden').setVisible(true);
     }
+    if (this.departureImpact) this.reverseHintText.setText('Zurück auf die Fahrspur').setVisible(true);
   }
 
   private playDriverPlugInSequence({ x: pillarX, y: pillarY }: PaintedChargingBay['pillar']): void {
@@ -1540,7 +1621,7 @@ export class CityDriveScene extends Phaser.Scene {
     const portX = carX - Math.sin(this.player.rotation) * rear;
     const portY = carY + Math.cos(this.player.rotation) * rear;
 
-    this.distText.setText('🚶 Fahrer steigt aus & steckt Ladekabel an…');
+    this.bridge.onCityGuidanceChanged?.('🚶 Fahrer steigt aus & steckt Ladekabel an…');
     const driver = this.add.image(carX - 18, carY, 'ped_driver').setDepth(18);
 
     const statusTag = this.add

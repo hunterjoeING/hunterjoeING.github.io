@@ -40,7 +40,7 @@ export interface ArcadeScoresApi {
     top: { playerName: string; score: number; label: string }[];
   }>;
   getPlayerName(): string;
-  openPlayerNameModal(onSave: () => void, options: { dryRun: boolean }): void;
+  openPlayerNameModal(onSave?: () => void, options?: { dryRun: boolean }): void;
   openLeaderboardModal(boardId: string): void;
 }
 
@@ -53,8 +53,8 @@ declare global {
 type LeaderboardLocation = Pick<Location, 'hostname' | 'search'>;
 
 export function shouldSubmit(location: LeaderboardLocation): boolean {
-  return location.hostname === 'hunterjoeing.github.io' &&
-    !new URLSearchParams(location.search).getAll('lbdebug').includes('1');
+  const query = new URLSearchParams(location.search);
+  return location.hostname === 'hunterjoeing.github.io' && !query.has('erpreview') && !query.getAll('lbdebug').includes('1');
 }
 
 export function newRunId(boardId: string | undefined, api?: ArcadeScoresApi): string | undefined {

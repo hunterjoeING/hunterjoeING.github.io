@@ -23,7 +23,7 @@ export default function register(test, game) {
   });
 
   test('leaderboard payloads carry the short label and validate on the level and overall worker boards', () => {
-    const durations = ['13h17m', '31h22m', '9h24m'];
+    const durations = ['13h17m', '34h17m', '9h24m'];
     for (const level of LEVELS.filter(level => level.playable)) {
       const run = mockRun(level);
       const result = mockResult(level, run);
@@ -72,6 +72,7 @@ export default function register(test, game) {
   test('only the live hostname allows writes and every debug or off-host run uses dryRun', async () => {
     const cases = [
       [live, true], [{ ...live, search: '?lbdebug=0' }, true], [{ ...live, search: '?lbdebug=1' }, false],
+      [{ ...live, search: '?erpreview=dealer-tradein' }, false], [{ ...live, search: '?erpreview=plan' }, false],
       [{ hostname: 'mic4rd.github.io', search: '?lbdebug=0' }, false],
       [{ hostname: 'localhost', search: '' }, false], [{ hostname: '', search: '' }, false],
       [{ hostname: 'hunterjoeing.github.io.example.test', search: '' }, false]
@@ -109,8 +110,8 @@ export default function register(test, game) {
       assert.equal(validateEroadtripScore(gameId, { score, meta }), null);
       return [gameId, score, label, lower, meta.board, runId];
     }), [
-      ['eroadtrip', 812, '812 Pkt · A-Rang · 31h22m · Model 3', false, 'eroadtrip_l2', 'level-two-run_all'],
-      ['eroadtrip_l2', 812, '812 Pkt · A-Rang · 31h22m · Model 3', false, 'eroadtrip_l2', 'level-two-run']
+      ['eroadtrip', 812, '812 Pkt · A-Rang · 34h17m · Model 3', false, 'eroadtrip_l2', 'level-two-run_all'],
+      ['eroadtrip_l2', 812, '812 Pkt · A-Rang · 34h17m · Model 3', false, 'eroadtrip_l2', 'level-two-run']
     ]);
   });
 

@@ -171,7 +171,6 @@ export class EuropeMapLabels {
       if (hitTarget?.input) hitTarget.input.enabled = false;
       if (zoom < (decoration.minZoom ?? 0)) continue;
       decorationById.set(id, decoration);
-      // The stage badge can shift around its anchor to keep city names readable.
       candidates.push({
         id, x, y, width: width * decorationScale * zoom, height: height * decorationScale * zoom,
         priority: kind === 'stage' ? 345 : kind === 'route' ? 320 : 200,

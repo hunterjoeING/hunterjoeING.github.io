@@ -32,11 +32,15 @@ export default function register(test, game) {
     assert.ok(!card.hidden);
     assert.match(title.textContent, /^Ladestopp .* in 2 km$/);
     assert.match(card.querySelector('[data-field="skip-forecast"]').textContent, /^Ohne Laden: Ankunft IONITY Aachener Land/);
-    assert.match(warning.textContent, /^Reicht nicht – nur noch ≈ /);
+    assert.match(warning.textContent, /^Reicht nicht – nur noch ≈ .* bei IONITY Aachener Land/);
     assert.ok(skip.disabled && !warning.hidden);
     skip.click();
     assert.deepEqual(calls, []);
     assert.deepEqual(run.skippedStopKeys, [], 'driving toward the charger is the default');
+    run.socPct = 0;
+    hud.update(route1, run, 1);
+    assert.match(card.querySelector('[data-field="skip-forecast"]').textContent, /≈ −\d+ %/);
+    assert.ok(skip.disabled);
     run.socPct = 80;
     hud.update(route1, run, 1);
     assert.equal(root.innerHTML, shell);
@@ -56,7 +60,8 @@ export default function register(test, game) {
     hud.update(route1, run, 1);
     keep.click();
     hud.update(route1, run, 1);
-    assert.ok(card.hidden);
+    assert.ok(!card.hidden && !skip.hidden);
+    assert.equal(keep.getAttribute('aria-pressed'), 'true');
     assert.equal(calls.length, 2);
     assert.deepEqual(run.skippedStopKeys, []);
   });
@@ -88,12 +93,71 @@ export default function register(test, game) {
     city.carSpeed = 100;
     city.update(0, 50);
     near(city.carSpeed, 47.5);
-    city.physics = { world: { pause() { this.isPaused = true; } } };
-    city.cameras = { main: { flash() {} } };
-    city.bridge.paused = false;
-    city.bridge.onPoliceViolation = () => assert.equal(city.physics.world.isPaused, true);
-    city.triggerPoliceStop('red_light');
-    assert.equal(city.bridge.paused, true);
+  });
+
+  test('The city police modal shows three choices and immediately settles the selected controls', () => {
+    const modal = new DomStub();
+    const outcomes = [];
+    const controller = Object.create(m.ERoadtripController.prototype);
+    const run = mkRun(route1);
+    controller.level = route1;
+    controller.bridge = { runState: run, paused: true };
+    controller.drivingHUD = { clearTouchStates() {} };
+    controller.eventModal = new m.EventModal(modal, () => '<p>Reisewerte</p>');
+    const choices = [
+      [{ kind: 'red_light' }, 'pol-admit', 0, [90, 8, 8, 4]],
+      [{ kind: 'zebra_crossing' }, 'pol-admit', 0, [80, 8, 8, 4]],
+      [{ kind: 'zebra_crossing' }, 'pol-plead', 0.44, [35, 10, 10, 8]],
+      [{ kind: 'red_light' }, 'pol-plead', 0.45, [110, 10, 10, 0]],
+      [{ kind: 'red_light' }, 'pol-argue', 0.74, [165, 14, 18, -8]],
+      [{ kind: 'zebra_crossing' }, 'pol-argue', 0.75, [55, 14, 18, -8]],
+      [{ kind: 'car', playerAtFault: true, reason: 'Unfallursache Auto' }, 'pol-admit', 0, [45, 10, 5, 6]],
+      [{ kind: 'pedestrian', playerAtFault: true, reason: 'Unfallursache Fußgänger' }, 'pol-plead', 0.49, [20, 7, 8, 8]],
+      [{ kind: 'cyclist', playerAtFault: true, reason: 'Unfallursache Radfahrer' }, 'pol-plead', 0.5, [95, 7, 8, 2]],
+      [{ kind: 'car', playerAtFault: false, reason: 'Aufgefahren' }, 'pol-argue', 0, [0, 1, 2, 4]]
+    ];
+    const originalRandom = Math.random;
+    const totals = () => [run.incidentalCostEur, run.elapsedMinutes, run.stress, run.decisionScoreAccum];
+    try {
+      for (const [offense, id, random, expected] of choices) {
+        run.stress = 0;
+        const before = totals();
+        Math.random = () => random;
+        controller.bridge.paused = true;
+        controller.handleCityPoliceStop(offense, () => outcomes.push(offense));
+        assert.equal((modal.innerHTML.match(/class="er-choice-btn"/g) ?? []).length, 3);
+        assert.match(modal.innerHTML, /Polizeikontrolle/);
+        if (offense.reason) assert.ok(modal.innerHTML.includes(offense.reason));
+        modal.querySelector('#' + id).click();
+        assert.equal(modal.innerHTML, '');
+        assert.equal(controller.bridge.paused, false);
+        assert.deepEqual(totals().map((value, index) => value - before[index]), expected);
+        assert.match(run.incidentLog.at(-1).title, /^Polizei/);
+      }
+    } finally {
+      Math.random = originalRandom;
+    }
+    assert.equal(outcomes.length, choices.length);
+  });
+
+  test('The compact city HUD exposes one police star and clears it outside a control', () => {
+    const previous = document.getElementById;
+    const star = { hidden: true };
+    document.getElementById = id => id === 'er-city-police-star' ? star : undefined;
+    try {
+      const hud = new m.DrivingHUD(new DomStub(), new DomStub(), {});
+      hud.setMode('city');
+      hud.setCityPoliceActive(true);
+      assert.equal(star.hidden, false);
+      hud.setCityPoliceActive(true);
+      hud.setCityPoliceActive(false);
+      assert.equal(star.hidden, true);
+      hud.setCityPoliceActive(true);
+      hud.setMode('autobahn');
+      assert.equal(star.hidden, true);
+    } finally {
+      document.getElementById = previous;
+    }
   });
 
   test('Driving decisions show hunger and other trip values inside the modal', () => {
@@ -106,7 +170,7 @@ export default function register(test, game) {
     assert.match(modal.innerHTML, /Akku <b>80 %<\/b>/);
     assert.match(modal.innerHTML, /Stress <b>20 %<\/b>/);
     assert.match(modal.innerHTML, /Ausgaben <b>12\.50 €<\/b>/);
-    assert.match(modal.innerHTML, /<time>\d{2}:\d{2}<\/time>/);
+    assert.match(modal.innerHTML, /<time>7:00<\/time>/);
   });
 
   test('Headlight flash targets the actual lead car and radar uses the work-zone sign', (t) => {
@@ -216,7 +280,7 @@ export default function register(test, game) {
     run.highwaySignKmh = 0;
     const { scene } = mkScene(route1, run);
     const updates = [];
-    scene.bridge.onAutobahnHudTick = state => updates.push(m.getApproachingRoadStop(route1, state));
+    scene.bridge.onAutobahnHudTick = state => updates.push(m.getRoadStopDecision(route1, state, m.predictLiveTripSoc(route1, state)));
     scene.update(16, 16);
     assert.equal(updates.length, 1);
     assert.equal(updates[0].station.id, station.id);
@@ -250,8 +314,9 @@ export default function register(test, game) {
     assert.match(run.overnightNote, /Einbruch −500 €, \+2 h/);
     const taycan = m.getVehicleById('porsche_taycan');
     const sim = m.estimateHotelCharge(taycan, 0.25);
-    assert.ok(sim.departSoc >= 94.5 && sim.departSoc <= 95);
-    assert.ok(sim.durationMinutes > 480 && sim.durationMinutes <= 960);
+    assert.equal(taycan.acMaxKw, 22);
+    assert.equal(sim.departSoc, 95);
+    assert.equal(sim.durationMinutes, 411);
 
     const routePlan = m.createDefaultPlan(route2, 'tesla_model_s_2015');
     m.getActiveRouteLegs(route2, routePlan).forEach((leg, legIndex) => {
@@ -293,7 +358,10 @@ export default function register(test, game) {
     assert.equal(m.getChargingPowerKw(modelS, suc, 98), 2);
     assert.equal(m.getChargingPowerKw(modelS, suc, 100), 0);
     assert.ok(Number.isFinite(m.estimateChargeSession(modelS, suc, 98, 100, []).durationMinutes));
-    assert.ok(m.getChargingPowerKw(m.getVehicleById('porsche_taycan'), suc, 30) <= 150);
+    const taycan = m.getVehicleById('porsche_taycan');
+    assert.equal(taycan.packVoltage, 800);
+    assert.equal(m.getChargingPowerKw(taycan, suc, 30), 150);
+    assert.ok(m.getChargingPowerKw(taycan, m.getChargerById('chg_aachener_land_ionity'), 30) > 260);
 
     const root = new DomStub();
     const run = mkRun();
@@ -332,7 +400,7 @@ export default function register(test, game) {
     assert.equal(result.activities[0].hungerDelta, -60);
   });
 
-  test('The return HUD map starts at the right waypoint and keeps a focused slider', (t) => {
+  test('The return Navi map starts at the right waypoint and the tempo button stays mounted through sign changes', (t) => {
     t.mock.method(window, 'matchMedia', query => ({
       matches: query.includes('max-width'),
       addEventListener() {}
@@ -343,27 +411,26 @@ export default function register(test, game) {
     const run = mkRun(route1, 'tesla_model_3_highland');
     run.currentLegIndex = m.getActiveRouteLegs(route1, run.plan).length - 1;
     const compact = new DomStub();
-    const hud = new m.DrivingHUD(compact, new DomStub(), {});
+    const cockpit = new DomStub();
+    const hud = new m.DrivingHUD(compact, new DomStub(), {}, cockpit);
     hud.setMode('autobahn');
     hud.update(route1, run, 1);
-    assert.match(compact.innerHTML, /max="200" step="5"/);
-    assert.match(compact.innerHTML, /class="er-trip-computer"\s*>/);
-    const markup = compact.innerHTML;
-    const slider = compact.querySelector('.dhud-speed-slider');
+    const markup = cockpit.innerHTML;
+    const speed = cockpit.querySelector('#cockpit-speed');
     t.after(() => { document.activeElement = null; });
-    document.activeElement = slider;
-    slider.value = '165';
+    document.activeElement = speed;
     run.speedCapLabel = 'Baustelle';
     run.highwaySignKmh = 80;
     run.highwaySignLegIndex = run.currentLegIndex;
     hud.update(route1, run, 1);
-    assert.equal(compact.innerHTML, markup);
-    assert.equal(slider.value, '165');
-    assert.match(compact.querySelector('[data-field="speed-sign"]').innerHTML, /80 km\/h/);
-    const map = compact.querySelector('#er-trip-computer').innerHTML;
-    const segments = compact.querySelector('[data-field="nav-segments"]').innerHTML;
+    assert.equal(cockpit.innerHTML, markup);
+    assert.equal(document.activeElement, speed);
+    assert.match(cockpit.querySelector('[data-field="speed-sign"]').innerHTML, /80 km\/h/);
+    assert.equal(cockpit.querySelector('[data-field="tempo-cap"]').textContent, 'Baustelle');
+    const map = cockpit.querySelector('#er-trip-computer').innerHTML;
+    const segments = cockpit.querySelector('[data-field="nav-segments"]').innerHTML;
     assert.match(segments, /aria-current="step"[\s\S]*Köln → Aachen/);
-    assert.match(compact.querySelector('[data-field="nav-summary"]').textContent, /^Aachen · \d+ km · ca\. \d+ Min$/);
+    assert.match(cockpit.querySelector('[data-field="nav-summary"]').textContent, /^Aachen · \d+ km · ca\. \d+ Min$/);
     const match = map.match(/<path d="M([\d.]+) ([\d.]+)[^"]+"[\s\S]*?<circle cx="([\d.]+)" cy="([\d.]+)"/);
     assert.deepEqual(match.slice(1, 3), match.slice(3, 5));
     assert.equal(m.snapSpeedKmh(188, 188), 185);

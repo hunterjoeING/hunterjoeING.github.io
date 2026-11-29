@@ -7,13 +7,15 @@ export default function register(test, game) {
     createDefaultPlan, switchRouteInPlan, switchReturnRouteInPlan, getActiveRouteLegs, getMapChargerLegIndex, evaluateTripPlan,
     stopKey, isPendingStop, predictLiveTripSoc, plannedRoadStopsOnLeg, getMesseChargerForVisit,
     estimateMesseCharge, evaluateRun, findReachableAdditionalStop, getBestPriceForStation,
-    computeSubscriptionTripCost, buildRemainingRoute, levelHasReturnRoutes, LEVELS, finalSocPenalty,
-    evaluateStopSkip, getApproachingRoadStop, isSkippableRoadStop, SKIP_PROMPT_KM, SKIP_RESERVE_SOC_PCT
+    computeSubscriptionTripCost, buildRemainingRoute, levelHasReturnRoutes, LEVELS,
+    evaluateStopSkip, getRoadStopDecision, isSkippableRoadStop, SKIP_PROMPT_KM, SKIP_RESERVE_SOC_PCT,
+    CITY_TRANSITION_MINUTES, congestedCruiseKmh, highwaySection
   } = game;
   const l1 = getLevelById('level_1_aachen_hannover');
   const l2 = getLevelById('level_2_family_summer');
   const mg = getVehicleById('mg4_standard');
   const tesla = getChargerById('chg_eschweiler_tesla');
+  const roadStopDecision = (level, run) => getRoadStopDecision(level, run, predictLiveTripSoc(level, run));
   const baseRun = (plan2) => ({
     plan: plan2,
     currentLegIndex: 0,
@@ -55,27 +57,47 @@ export default function register(test, game) {
     }
   });
 
-  test('Final SoC penalties use the unrounded end-of-run percentage and half-open tiers', () => {
-    const cases = [[0, 0], [4.99, 0], [5, 50], [9.99, 50], [10, 75],
-      [12, 75], [15, 100], [19.99, 100], [20, 150], [100, 150]];
-    for (const [soc, points] of cases) assert.equal(finalSocPenalty(soc), points);
-
+  test('Completed runs with different arrival SoC get the same score, prize and grade', () => {
     const { mkRun } = createFixtures(game);
     for (const level of LEVELS) {
-      const run = mkRun(level);
-      run.socPct = 4.99;
-      const base = evaluateRun(level, run, true).totalScore;
-      for (const [socPct, points] of cases) {
-        const result = evaluateRun(level, { ...run, socPct }, true);
-        assert.equal(result.finalSocPct, socPct);
-        assert.equal(result.finalSocPenalty, points);
-        assert.equal(result.totalScore, Math.max(0, base - points));
-      }
+      const run = {
+        ...mkRun(level), completed: true, elapsedMinutes: level.targetArrivalMinutes,
+        distanceDrivenKm: 650, energyUsedKwh: 120, chargingCostEur: 60
+      };
+      const low = evaluateRun(level, { ...run, socPct: 3 }, true);
+      const high = evaluateRun(level, { ...run, socPct: 80 }, true);
+      assert.equal(low.finalSocPct, 3);
+      assert.equal(high.finalSocPct, 80);
+      assert.equal(high.totalScore, low.totalScore);
+      assert.equal(high.prizeMoneyEur, low.prizeMoneyEur);
+      assert.equal(high.gradeLabel, low.gradeLabel);
+      assert.ok(Number.isInteger(high.totalScore) && high.totalScore >= 100 && high.totalScore <= 1000);
     }
-    const poorRun = { ...mkRun(l2), elapsedMinutes: 2000, propertyDamageEur: 5000,
+
+    const poorRun = { ...mkRun(l2), elapsedMinutes: 2000, propertyDamagePenaltyPoints: 80,
       stress: 100, peakStress: 100, energyUsedKwh: 200, collisionsCount: 10 };
-    assert.equal(evaluateRun(l2, poorRun, false).totalScore, 0);
+    assert.ok(evaluateRun(l2, poorRun, false).totalScore >= 100);
     assert.equal(evaluateRun(l2, poorRun, false).gameOver, false);
+    assert.equal(evaluateRun(l2, poorRun, false, true).totalScore, 0);
+  });
+
+  test('Vehicle damage is subtracted after weighting and before the score clamp and prize', () => {
+    const level = { ...l1, scoringWeights: { time: 1, cost: 0, stress: 0, efficiency: 0, decisions: 0 } };
+    const { mkRun } = createFixtures(game);
+    const run = { ...mkRun(level), elapsedMinutes: level.targetArrivalMinutes };
+    const undamaged = evaluateRun(level, run, true);
+    assert.equal(undamaged.totalScore, 1000);
+    for (const [points, score] of [[8, 992], [18, 982], [30, 970], [90, 920]]) {
+      const result = evaluateRun(level, { ...run, propertyDamagePenaltyPoints: points }, true);
+      assert.equal(result.totalScore, score);
+      assert.equal(result.prizeMoneyEur, Math.round(level.rewardBaseEur * (0.55 + 0.95 * score / 1000)));
+      assert.deepEqual(result.subScores, undamaged.subScores);
+      assert.equal(result.totalCostEur, undamaged.totalCostEur);
+      assert.equal(result.cleanArrival, true);
+    }
+    const late = { ...run, elapsedMinutes: level.targetArrivalMinutes + 100, propertyDamagePenaltyPoints: 80 };
+    assert.equal(evaluateRun(level, late, false).totalScore, 100);
+    assert.equal(evaluateRun(level, late, false, true).totalScore, 0);
   });
 
   test('Road skips use the exact 10% arrival reserve at the next pending charger', () => {
@@ -105,7 +127,7 @@ export default function register(test, game) {
     assert.deepEqual(run.skippedStopKeys, []);
   });
 
-  test('Approaches are limited to the next road exit within 15 km on the active leg', () => {
+  test('Road stop decisions have no approach cutoff and exclude fixed halts and reached exits', () => {
     const { mkRun } = createFixtures(game);
     const run = mkRun(l1);
     run.currentLegIndex = 3;
@@ -117,26 +139,78 @@ export default function register(test, game) {
     const exitKm = road.edgeProgress * getEdgeById(road.edgeId).distanceKm;
     assert.equal(SKIP_PROMPT_KM, 15);
     run.legProgressKm = exitKm - 15.01;
-    assert.equal(getApproachingRoadStop(l1, run), undefined);
+    assert.equal(roadStopDecision(l1, run).stop, stop);
+    assert.ok(roadStopDecision(l1, run).distanceKm > 15);
     run.legProgressKm = exitKm - 15;
-    assert.equal(getApproachingRoadStop(l1, run).stop, stop);
-    assert.equal(getApproachingRoadStop(l1, run).distanceKm, 15);
+    assert.equal(roadStopDecision(l1, run).stop, stop);
+    assert.equal(roadStopDecision(l1, run).distanceKm, 15);
     assert.equal(evaluateStopSkip(l1, run, stop).nextTargetName, 'Hannover Messe');
-    assert.equal(isSkippableRoadStop(l1, run, run.plan.plannedStops[0]), false);
+    run.legProgressKm = exitKm;
+    assert.equal(roadStopDecision(l1, run), undefined);
+    assert.equal(isSkippableRoadStop(l1, run, stop), true, 'the winter queue may still evaluate a skip at the exit');
     run.legProgressKm = fair.edgeProgress * getEdgeById(fair.edgeId).distanceKm - 1;
     assert.equal(evaluateStopSkip(l1, run, stop).reason, 'not-skippable');
     assert.equal(evaluateStopSkip(l1, run, fairStop).reason, 'not-skippable');
-    assert.equal(getApproachingRoadStop(l1, run), undefined);
+    assert.equal(roadStopDecision(l1, run), undefined);
 
     const hotelRun = mkRun(l2);
     const legs = getActiveRouteLegs(l2, hotelRun.plan);
     hotelRun.currentLegIndex = legs.findIndex(leg => leg.overnightAtEnd);
     hotelRun.legProgressKm = getEdgeById(legs[hotelRun.currentLegIndex].edgeId).distanceKm - 1;
     assert.match(buildRemainingRoute(l2, hotelRun).destination, /^Schlafpause · /);
-    assert.equal(getApproachingRoadStop(l2, hotelRun), undefined);
+    assert.equal(roadStopDecision(l2, hotelRun), undefined);
     assert.equal(evaluateStopSkip(l2, hotelRun, {
       legIndex: hotelRun.currentLegIndex, chargerId: 'evt_hotel_overnight', targetSocPct: 95
     }).reason, 'not-skippable');
+  });
+
+  test('The next charger ETA spans stages, ends at its exit, and changes with the stop decision', () => {
+    const { mkRun, near } = createFixtures(game);
+    const run = mkRun(l1);
+    const legs = getActiveRouteLegs(l1, run.plan);
+    const first = getEdgeById(legs[1].edgeId);
+    const second = getEdgeById(legs[2].edgeId);
+    const charger = getChargerById('chg_kamen_tesla');
+    const stop = { legIndex: 2, chargerId: charger.id, targetSocPct: 100 };
+    run.plan.plannedStops = [stop];
+    run.plan.legPlans[2].targetSpeedKmh = 95;
+    run.currentLegIndex = 1;
+    run.legProgressKm = first.distanceKm - 20;
+    run.speedCapKmh = 75;
+    const prediction = predictLiveTripSoc(l1, run);
+    assert.equal(prediction.nextStopName, charger.name);
+    const remainingKm = charger.edgeProgress * second.distanceKm;
+    const expected = 20 / 75 * 60 + remainingKm / congestedCruiseKmh(95, second.baseTrafficRisk) * 60;
+    near(prediction.driveMinutesToNext, expected);
+    near(prediction.driveMinutesToNext, buildRemainingRoute(l1, run).etaMinutes);
+    assert.equal(roadStopDecision(l1, run).stop, stop);
+    near(roadStopDecision(l1, run).distanceKm, 20 + remainingKm);
+    stop.targetSocPct = 35;
+    near(predictLiveTripSoc(l1, run).driveMinutesToNext, expected);
+
+    const key = stopKey(2, charger.id);
+    run.skippedStopKeys.push(key);
+    run.undoableRoadStopKey = key;
+    assert.equal(roadStopDecision(l1, run).skipped, true);
+    const skipped = predictLiveTripSoc(l1, run);
+    assert.equal(skipped.nextStopKind, 'turnaround');
+    assert.ok(skipped.driveMinutesToNext > expected);
+    near(skipped.driveMinutesToNext, buildRemainingRoute(l1, run).etaMinutes);
+  });
+
+  test('The Level 2 destination ETA includes its city drive and excludes past hotel or charge time', () => {
+    const { mkRun, near } = createFixtures(game);
+    const run = mkRun(l2);
+    const legs = getActiveRouteLegs(l2, run.plan);
+    run.currentLegIndex = legs.length - 1;
+    const edge = getEdgeById(legs.at(-1).edgeId);
+    run.legProgressKm = edge.distanceKm - 25;
+    run.speedCapKmh = 60;
+    run.elapsedMinutes = 22 * 60;
+    const prediction = predictLiveTripSoc(l2, run);
+    assert.equal(prediction.nextStopKind, 'destination');
+    assert.equal(prediction.nextStopName, 'Ziel Montpellier');
+    near(prediction.driveMinutesToNext, 25 + CITY_TRANSITION_MINUTES.montpellier_finish);
   });
 
   test('Navigation shows the remaining roads to the Messe and follows the return direction afterward', () => {
@@ -266,14 +340,22 @@ export default function register(test, game) {
   });
 
   test('Level 2 tolls are included in the forecast and score', () => {
-    for (const [i, toll] of [75, 94, 103.5].entries()) {
+    const corridors = [
+      [75, ['Aachen', 'Luxemburg', 'Dijon', 'Lyon', 'Montpellier']],
+      [94, ['Aachen', 'Reims', 'Nevers', 'Clermont-Ferrand', 'Montpellier']],
+      [60, ['Frankfurt', 'Straßburg', 'Lyon', 'Montpellier']]
+    ];
+    for (const [i, [toll, cities]] of corridors.entries()) {
       const l2Plan = createDefaultPlan(l2, mg.id, l2.routeOptions[i].id);
       const forecast = evaluateTripPlan(l2, l2Plan);
       const route = l2.routeOptions[i];
       const legs = getActiveRouteLegs(l2, l2Plan);
       assert.equal(levelHasReturnRoutes(l2), false);
       assert.equal(l2Plan.returnRouteId, '');
-      assert.equal(legs.length, 4);
+      assert.deepEqual(forecast.legForecasts.map(leg => leg.label),
+        cities.map((city, index) => `${index === 0 ? 'Köln' : cities[index - 1]} → ${city}`));
+      assert.equal(legs[0].citySegmentAtStart, 'koeln_start');
+      assert.ok(legs.slice(1).every(leg => !leg.citySegmentAtStart));
       assert.equal(legs.filter(leg => leg.overnightAtEnd).length, 1);
       assert.equal(legs.filter(leg => leg.destinationAtEnd).length, 1);
       assert.equal(getEdgeById(legs.at(-1).edgeId).toCityId, 'montpellier');
@@ -286,7 +368,8 @@ export default function register(test, game) {
         chargingCostEur: 24,
         subscriptionCostEur: 3.5,
         incidentalCostEur: 5,
-        propertyDamageEur: 800,
+        propertyDamageEur: 0,
+        propertyDamagePenaltyPoints: 18,
         lodgingCostEur: 89,
         pauseCostEur: 4.5,
         distanceDrivenKm: forecast.totalDistanceKm,
@@ -299,8 +382,17 @@ export default function register(test, game) {
         chargingEfficiencyBonus: 0,
         collisionsCount: 0
       };
-      assert.equal(evaluateRun(l2, l2Run, true).totalCostEur, toll + 926);
+      assert.equal(evaluateRun(l2, l2Run, true).totalCostEur, toll + 126);
     }
+  });
+
+  test('The first Elsass edge changes from unrestricted A5 to French limits at the Rhine crossing', () => {
+    const edge = getEdgeById('edge_frankfurt_strasbourg');
+    const border = edge.roadSections[1].fromKm;
+    assert.deepEqual(highwaySection(edge, false, border - 0.1, 'rain'), { country: 'DE', signKmh: 0, endKm: border });
+    assert.deepEqual(highwaySection(edge, false, border, 'clear'), { country: 'FR', signKmh: 130, endKm: edge.distanceKm });
+    assert.equal(highwaySection(edge, false, border, 'rain').signKmh, 110);
+    assert.equal(highwaySection(getEdgeById('edge_strasbourg_lyon'), false, 0, 'rain').signKmh, 110);
   });
 
   test('Replanning picks a reachable additional road charger', () => {

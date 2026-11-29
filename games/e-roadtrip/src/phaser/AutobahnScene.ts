@@ -38,6 +38,8 @@ import {
 import { ERoadtripBridge } from './GameBridge';
 import { hashString } from './PlaceStyles';
 import { SoundFX } from './SoundFX';
+import { AutobahnCockpit } from './AutobahnCockpit';
+import { drivingOverlayOpen } from '../ui/HighwayDisplay';
 
 interface WorkZone {
   startKm: number;
@@ -65,6 +67,7 @@ function workZoneFor(edgeId: string, distanceKm: number, force: boolean): WorkZo
 }
 
 export class AutobahnScene extends Phaser.Scene {
+  private cockpit?: AutobahnCockpit;
   private bridge!: ERoadtripBridge;
   private previewWeather?: WeatherKind;
   private previewRisk?: number;
@@ -238,6 +241,9 @@ export class AutobahnScene extends Phaser.Scene {
 
     this.createGantry(w);
     this.createWorkSign(w);
+    this.cockpit = new AutobahnCockpit(this);
+    const cockpitLayout = this.cockpit.resize(w, h);
+    this.bridge.onAutobahnCockpitLayout?.(cockpitLayout);
 
     const isWebGL = this.game.renderer.type === Phaser.WEBGL;
     if (isWebGL && !this.isMobilePerf && this.cameras.main.postFX) {
@@ -254,11 +260,16 @@ export class AutobahnScene extends Phaser.Scene {
       this.nightOverlay.setPosition(gameSize.width / 2, gameSize.height / 2);
       this.nightOverlay.setSize(gameSize.width, gameSize.height);
       if (this.playerCar) this.playerCar.y = gameSize.height * 0.72;
+      if (this.cockpit) {
+        const layout = this.cockpit.resize(gameSize.width, gameSize.height);
+        this.bridge.onAutobahnCockpitLayout?.(layout);
+      }
     };
     this.scale.on('resize', this.resizeHandler);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       if (this.resizeHandler) this.scale.off('resize', this.resizeHandler);
       this.resizeHandler = undefined;
+      this.cockpit = undefined;
       if (this.cameras?.main?.postFX) {
         try {
           this.cameras.main.postFX.clear();
@@ -502,6 +513,11 @@ export class AutobahnScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     const run = this.bridge.runState;
     if (!run || !this.playerCar) return;
+    if (this.cockpit) {
+      const overlayOpen = drivingOverlayOpen();
+      this.cockpit.update(this.bridge.highwayDisplay, overlayOpen, this.bridge.isLightTheme());
+      this.bridge.onAutobahnCockpitAvailability?.(this.bridge.paused, overlayOpen);
+    }
     const dtSec = Math.min(0.05, delta / 1000);
     if (this.bridge.paused) return;
 
@@ -599,7 +615,7 @@ export class AutobahnScene extends Phaser.Scene {
 
     run.currentSpeedKmh = this.playerSpeedKmh;
     run.speedCapKmh = speedCap;
-    const roadNotice = inTunnel ? 'Tunnel · Abschnittskontrolle' : nearTunnel ? `Tunnel voraus · ${tunnel.limitKmh} km/h` :
+    const roadNotice = inTunnel ? 'Tunnel · Abschnittskontrolle · Licht an' : nearTunnel ? `Tunnel voraus · ${tunnel.limitKmh} km/h · Licht an` :
       inConvoy ? 'Schneepflug-Kolonne' : inWork ? 'Baustelle' : undefined;
     const tunnelNoticeChanged = !!tunnel && run.speedCapLabel !== roadNotice;
     run.speedCapLabel = roadNotice;
