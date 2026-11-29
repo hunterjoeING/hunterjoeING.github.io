@@ -530,9 +530,9 @@ export default function register(test, game) {
     assert.equal(polo.panoramic, false);
   });
 
-  test('the hatch roofs dip over the rear wheels and both crossover roofs fall into a fastback', () => {
+  test('the Polo, MG4 and G6 roofs dip over the rear wheels', () => {
     for (const [id, minDrop] of [
-      ['vw_id3_pro', .045], ['mg4_standard', .075], ['tesla_model_y_lr', .17], ['xpeng_g6_lr', .17]
+      ['vw_id3_pro', .045], ['mg4_standard', .075], ['xpeng_g6_lr', .17]
     ]) {
       const car = VEHICLES.find(vehicle => vehicle.id === id);
       const { rearAxle } = showroomProfile(car);

@@ -2,6 +2,17 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Planer nur Schritt für Schritt (t249u)
+
+- **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand `fcbf1fe`. Feat `276bff2` · Doku `ca73a9b` · Fork-HEAD `ca73a9b`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).
+- **Erledigt** · Der Umschalter „Alles zeigen“ ist entfernt. Von den drei Tabs Route, Auto & Abo und Stopps zeigt jeweils der aktive seinen Inhalt. Tastaturnavigation, Weiter und Zurück sowie Kartenfokus bleiben erhalten. Aus Altdaten wird der gültige Schritt übernommen, `all` ist immer `false`. `?erpreview=plan-alles` öffnet den Route-Tab. Die Architektur dokumentiert den Alias und die Schrittfolge.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` für Bundle, Release-Datei und geänderten MJS-Test, `npm test` (vorher 255/255, nachher 255/255), Versionsprüfung gegen `upstream/main`, `git diff --check` und Quelltextsuche. Lock-Zeilen und übrige Tabellenzeilen sind mit `fcbf1fe` abgeglichen.
+- **Browser** · 16 PNGs in `/home/box/projects/shot/eroadtrip-ux/planer-schritt-2026-11-29/`. Headless-Chrome bei 390 × 844 und 1280 × 800 in Hell und Dunkel für Route, Auto & Abo, Stopps und den gespeicherten Altzustand ohne Preview. In allen Aufnahmen sind die drei Tabs sichtbar und genau ein Panel aktiv. Kein Umschalter, kein Horizontalüberlauf und keine JavaScript-Ausnahmen. Externe Anfragen gesperrt, Fetch und Score-Aufzeichnung gemockt, 0 Score-POSTs. Tastaturnavigation, Weiter und Zurück, Preview-Isolation, Alias und erneutes Laden nach Tabwechsel geprüft.
+- **GitHub** · Offene Issues und PRs mit `gh issue list` und `gh pr list` geprüft. Upstream 0 offene Issues und 0 offene PRs. Im Fork sind Issues deaktiviert, 0 offene PRs.
+- **Offen** · Die Fahrprobe auf echten Mobilgeräten steht aus.
+- **Orchestrator-Sichtprüfung** · Ein Codex-Lauf Codex CLI · gpt-6.2-sol xhigh, Exit 0, 16:45:04–16:50:03 CET. Log-Header ohne service_tier. Alle 16 PNGs selbst gelesen (390×844 und 1280×800, Hell und Dunkel, Route / Auto & Abo / Stopps / gespeichertes `all: true`). Neben den drei Tabs ist kein Umschalter. Genau ein Abschnitt sichtbar. Altspeicher `all: true` plus Schritt Auto & Abo zeigt nur diesen Schritt. Karte rahmt in Route und Auto & Abo die ganze Strecke, in Stopps die Etappe. Bei 1280 steht auf der Karte in Route und Auto & Abo das Label der gewählten Etappe 1, der Kartenausschnitt bleibt die ganze Strecke. Tests 255/255.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). v0.7.0 behält fünf Stichpunkte und Michi · Sol 6.2. Der zweite Stichpunkt nennt die drei Schritte nacheinander.
+
 ### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Bordcomputer-Ankunft mit SoC, km und Uhrzeitformat (t247u/t248u)
 
 - **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand `035c1ce`. Feat `9e525b8` · Doku `206faf3` · Fork-HEAD `206faf3`. Orchestrator hat committet und in den Fork gepusht, kein Upstream, kein PR. [e-Roadtrip auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).

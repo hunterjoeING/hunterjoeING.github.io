@@ -43,7 +43,7 @@ export function buildShowroomCabin(
   const flushGlazing = polo || taperedQuarter || id === 'mg4_standard';
   const apertures: Aperture[] = [
     // The sloping fastback screens end above the painted boot lip, clear of the fender crowns.
-    { from: tail + (taperedQuarter ? .055 : .015), to: rearHeader - .012, breadth: juniper ? .91 : .88, kind: 'backlight' },
+    { from: tail + (juniper ? .030 : taperedQuarter ? .055 : .015), to: rearHeader - .012, breadth: juniper ? .91 : .88, kind: 'backlight' },
     { from: frontHeader + .008, to: nose - .016, breadth: juniper ? .92 : .91, kind: 'windscreen' }
   ];
   if (profile.glassRoof) apertures.push({
@@ -57,6 +57,10 @@ export function buildShowroomCabin(
   if (quarter !== null) {
     cuts.add(quarter - .014);
     cuts.add(quarter + .014);
+    if (juniper) {
+      // The sill sweeps up around the rounded aft corner of the quarter light.
+      for (const t of [.04, .16, .40, .70]) cuts.add(start + (quarter - start) * t);
+    }
   }
   // The Polo's rear door glass ends against a broad, raked C-pillar.
   if (rearWindowRake) cuts.add(start + rearWindowRake);
@@ -76,7 +80,9 @@ export function buildShowroomCabin(
     const h = a.height + (b.height - a.height) * t * t * (3 - 2 * t)
       + span * t * (1 - t) * ((1 - t) * slopes[i] - t * slopes[i + 1]);
     const w = a.width + (b.width - a.width) * t;
-    const sweep = (flushGlazing ? -.08 : -.20) * Math.max(-1, Math.min(1, z / (z < 0 ? .60 : .38)));
+    // Wrap the lower Juniper screen around the same transverse section as the spoiler root.
+    const hatchWrap = juniper && z < rearHeader ? ((rearHeader - z) / (rearHeader - tail)) ** 2 : 0;
+    const sweep = (flushGlazing ? -.08 : -.20) * (1 - hatchWrap) * Math.max(-1, Math.min(1, z / (z < 0 ? .60 : .38)));
     const shoulder = sill(z * halfLength + sweep, 1);
     const rise = Math.max(0, h - shoulder[1]);
     const blend = Math.min(1, (z - tail) / .10, (nose - z) / .12);
@@ -88,15 +94,21 @@ export function buildShowroomCabin(
       const roll = flushGlazing ? Math.max(0, (v - .92) / .08) : v;
       const depth = z * halfLength + sweep * roll * roll;
       // Blend into the actual deck at the two ends, including its fender crests.
-      const crown = Math.min(flushGlazing ? .065 : .11, rise * .25) * (roll * roll * .45 + roll ** 4 * .55);
+      const crown = Math.min(juniper ? .045 : flushGlazing ? .065 : .11, rise * .25) * (roll * roll * .45 + roll ** 4 * .55);
       const deckRise = blend < 1 ? (1 - blend) * (sill(depth, v)[1] - deckHeight) : 0;
       // The painted rail stands just proud of the flush glazing, also from the far side.
       const rail = flushGlazing ? .012 * Math.max(0, Math.min(1, (v - .91) / .035)) * blend : 0;
+      if (hatchWrap) {
+        const [x, , wrappedZ] = sill(z * halfLength, u);
+        return [u * w + (x - u * w) * hatchWrap, h - crown + deckRise + rail,
+          depth + (wrappedZ - z * halfLength) * hatchWrap];
+      }
       return [u * w, h - crown + deckRise + rail, depth];
     };
     const side = (s: number, fraction: number): ShowroomPoint => {
       const edge = top(s);
-      const camber = .035 * Math.sin(Math.PI * fraction) * Math.min(1, rise / .35);
+      // The Juniper panes share straight transverse edges with the pillars at the window divisions.
+      const camber = juniper ? 0 : .035 * Math.sin(Math.PI * fraction) * Math.min(1, rise / .35);
       return [s * (shoulder[0] * (1 - fraction) + w * fraction + camber),
         shoulder[1] - .024 + fraction * (edge[1] - shoulder[1] + .024),
         shoulder[2] + fraction * (edge[2] - shoulder[2])];
@@ -104,7 +116,7 @@ export function buildShowroomCabin(
     // At a high rear haunch the sill can meet or rise above the rail. Close
     // the aperture there with its pillar instead of turning the glass inside out.
     const opening = top(1)[1] - shoulder[1] + .024;
-    const frame = opening > 0 ? Math.min(.5, .034 / opening) : .5;
+    const frame = opening > 0 ? Math.min(.5, (juniper ? .024 : .034) / opening) : .5;
     return { z, top, side, frame };
   }
   const rings = [...cuts].sort((a, b) => a - b).map(ring);
@@ -129,8 +141,10 @@ export function buildShowroomCabin(
     // On a steep tailgate the centre of the glass must not bulge aft of the frame.
     const paneCentre = (r: Ring, width: number): ShowroomPoint => {
       if (flushGlazing && r.z > tail && r.z < nose) {
-        const [, height, z] = r.top(width);
-        return [0, height - (pane ? .014 : 0), z];
+        // Recess the Juniper headers along with the glass so their centreline stays continuous.
+        const [, height, z] = r.top(juniper ? 0 : width);
+        const inset = juniper || pane ? .014 : 0;
+        return [0, height - inset, z];
       }
       if (!pane) return r.top(0);
       const t = (r.z - pane.from) / (pane.to - pane.from);
@@ -182,17 +196,19 @@ export function buildShowroomCabin(
         // The two coupe crossovers pinch the quarter light above the rear wheel.
         const pinch = (r: Ring) => taperedQuarter && quarter !== null && r.z < quarter
           ? (1 - 2 * r.frame) * ((quarter - r.z) / (quarter - start)) ** 2 : 0;
-        const loA = .55 * pinch(a), loB = .55 * pinch(b);
+        const lowerPinch = juniper ? .96 : .55, upperPinch = juniper ? .04 : .45;
+        const loA = lowerPinch * pinch(a), loB = lowerPinch * pinch(b);
         if (loA || loB) paint(s < 0 ? 1.08 : .89, ...strip(0, loA, 0, loB));
         const bottomA = loA + a.frame, bottomB = loB + b.frame;
         trim(id === 'tesla_model_s_2015' ? 0x93a4ad : 0x253642, ...strip(loA, bottomA, loB, bottomB));
         const upper = (r: Ring) => r.z < start + rearWindowRake
-          ? r.frame + (1 - 2 * r.frame) * (r.z - start) / rearWindowRake : 1 - r.frame - .45 * pinch(r);
+          ? r.frame + (1 - 2 * r.frame) * (r.z - start) / rearWindowRake : 1 - r.frame - upperPinch * pinch(r);
         const topA = upper(a), topB = upper(b);
         const glintA = bottomA + .86 * (topA - bottomA), glintB = bottomB + .86 * (topB - bottomB);
         glaze(kind, mid < pillar ? 0x334e60 : 0x47697a, ...strip(bottomA, glintA, bottomB, glintB));
         glaze(kind, mid < pillar ? 0x455e6e : 0x547788, ...strip(glintA, topA, glintB, topB));
         paint(s < 0 ? 1.19 : 1.05, ...strip(topA, 1, topB, 1));
+        if (juniper) trim(0x253642, ...strip(topA, topA + .5 * a.frame, topB, topB + .5 * b.frame));
       }
     }
   }

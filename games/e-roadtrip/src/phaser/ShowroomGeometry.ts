@@ -80,13 +80,13 @@ const MODELS: Record<string, Model> = {
     headers: [2, 5], sideGlass: [-.68, -.48, -.12, .48], glassRoof: true, fenderRise: .065,
     shape: { crest: .88, crown: .018, wrap: .78, taper: .84, round: .4, cladding: 0, shoulder: .06 }
   },
-  // Juniper: domed glass sweeps down to a short rear screen and a kicked-up boot lip.
+  // Juniper: a high roof over the rear seats blends into a steady rake down to the lip.
   tesla_model_y_lr: {
     dimensions: [4790, 1921, 1624, 2890], frontOverhang: 885, clearance: .173, wheels: [1640, 359, 19, 7, .78], wheel: 'aero',
-    deck: [[-1, .87, 1.01], [-.90, .96, 1.02], [-.70, 1, 1.085], [-.38, 1, 1.07], [-.08, .99, 1.045], [.22, .99, .99], [.52, 1, .875], [.78, .98, .78], [1, .90, .67]],
-    canopy: [[-.91, 0, .82], [-.79, .725, .77], [-.64, .817, .73], [-.42, .91, .69], [-.14, .977, .67], [.02, .99, .67], [.16, .96, .68], [.29, .89, .72], [.46, .75, .80], [.60, 0, .87]],
-    headers: [2, 7], sideGlass: [-.74, -.50, -.05, .53], glassRoof: true, fenderRise: .065,
-    shape: { crest: .91, crown: .02, wrap: .88, taper: .80, round: .42, cladding: .065, shoulder: .08 }
+    deck: [[-1, .89, 1.085], [-.93, .936, 1.127], [-.82, .976, 1.123], [-.64, 1, 1.135], [-.39, 1, 1.14], [-.08, .99, 1.12], [.24, .99, 1.075], [.46, 1, 1.015], [.60, 1, .865], [.78, .98, .78], [1, .90, .67]],
+    canopy: [[-.95, 0, .80], [-.84, .785, .80], [-.735, .868, .785], [-.62, .951, .755], [-.52, .979, .73], [-.395, .992, .71], [-.21, .999, .70], [-.065, 1, .70], [.055, .991, .70], [.17, .958, .71], [.29, .89, .74], [.46, .75, .81], [.60, 0, .87]],
+    headers: [3, 10], sideGlass: [-.68, -.50, -.06, .51], glassRoof: true, fenderRise: .055,
+    shape: { crest: .91, crown: .02, wrap: .88, taper: .80, round: .50, cladding: .115, shoulder: .08 }
   },
   // Coupe-SUV: high roof that falls toward a full-width blade lamp.
   xpeng_g6_lr: {
