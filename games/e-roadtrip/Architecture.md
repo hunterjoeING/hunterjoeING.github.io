@@ -691,3 +691,4 @@ Both dealer previews accept an optional `car` catalog ID and `yaw` in degrees (0
 
 - **2026-11-29** · `codex/eroadtrip-ux-quick` · SHA `df51ffa` · Level 2 now starts at home in Köln. Added the signed A4 and A3 exits and the Frankfurt–Straßburg–Lyon corridor in place of the Paris route.
   Preserved saved A and Mitte stops across the added leg and synchronized the charged MG4 benchmark and Worker window. Release catalog checked (rule 10).
+- **2026-11-29** · `codex/eroadtrip-v0.7.0` · Upstream PR #25, merge `c003301` · Released v0.7.0 upstream from `codex/eroadtrip-ux-quick` (`80d0829`) rebased onto `main`; the worker now enforces the Level 2 target of 2057 minutes. Docs follow-up [no-release].

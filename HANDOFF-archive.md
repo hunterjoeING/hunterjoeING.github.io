@@ -2,6 +2,17 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Polizei in Stadtsequenzen (t242u, Freigabe t242s1326)
+
+- **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand und Fork-HEAD `2816d55`, Sachkollisionen `79190fd` · SHA `52eb3ca` (**Orchestrator**) · Doku `f91438e` · kein Commit durch Codex · in den Fork gepusht, HEAD `f91438e` · kein PR. [Teststand auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).
+- **Erledigt** · Streifenrouten in Aachen, Montpellier, München und im reservierten Innsbruck ergänzt. Hannover, Köln und Hirtshals nutzen ihre bestehenden Routen. Eine Streife im zuletzt gerenderten Kamerabild reagiert auf einen Unfall, eine rote Ampel oder einen missachteten Zebrastreifen. Zwangsbremsung, ein Stern und Blaulicht bis zur Klärung, der Polizist läuft erst nach dem Halt zum Auto, danach folgen drei passende Antworten. Unbezeugte Ampel- und Zebraverstöße sind folgenlos. Stadtunfälle zählen auch ohne Streife, Aachens erste harte Sachkollision bleibt geschützt.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` für das Bundle und geänderte JS-/MJS-Dateien, `npm test` (240 → 249, alle grün), Versionsprüfung gegen `upstream/main`, `git diff --check` und Lock-Zeilen 10–22 gegen `origin/codex/eroadtrip-ux-quick`.
+- **Browser** · 20 PNGs in `/home/box/projects/shot/eroadtrip-ux/city-police-2026-11-29/` bei 1280 × 800 und 390 × 844 in Hell und Dunkel. Der normale Aachen-Start zeigt die Streife ohne Blaulicht. An der für den Test positionierten Kreuzung sind Blaulicht und Stern beim Anrollen, Halt mit Polizist, die drei Antworten und Rotlicht ohne Streife festgehalten. Die Browserprüfung meldet 0 POSTs und 0 Seitenfehler. Der Test sperrte externe Anfragen.
+- **GitHub** · Offene Issues und PRs mit `gh issue list` und `gh pr list` geprüft. Upstream 0 Issues und 0 PRs. Im Fork sind Issues deaktiviert, 0 offene PRs.
+- **Offen** · Fahrprobe auf echten Mobilgeräten. Bei stark verbautem Gelände kann der Polizist im Ausweichfall über Gelände laufen. Der lokale Browserlauf nutzt für den Rotlichtablauf kontrollierte Startpositionen. Ein Stadtunfall ohne sichtbare Streife stoppt das Auto (Tempo 0), ohne Dialog und ohne Pause; `collisionsCount` zählt. Unfälle auf dem Alpenpass behalten den bisherigen Dialog. Die Lackierung der Streife bleibt blau-weiß mit roten Rücklichtern, der Blink-Glow ist aus, bis die Verfolgung beginnt.
+- **Orchestrator-Sichtprüfung** · In den Aufnahmen „ohne Blaulicht“ kein Cyan-Glow (Pixelprobe), bei der Verfolgung Cyan-Glow, ein Stern oben, Polizist neben dem Auto, drei Antworten, Rotlicht ohne Streife ohne Dialog. Sachschaden bleibt Gleiten. Lock-Zeilen 10–22 unverändert.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). Unveröffentlichte v0.7.0, Michi · Sol 6.2. Polizeiregel im fünften von fünf Stichpunkten ergänzt.
+
 ### 2026-11-29 – Michi / Codex CLI · gpt-6.2-sol xhigh – Sachschäden als Punkteabzug (t241u)
 
 - **Branch und Stand** · `codex/eroadtrip-ux-quick` · Ausgangsstand im Fork `e35ab85` · SHA `79190fd` (**Orchestrator**) · kein Commit durch Codex · Doku `d588f21` · in den Fork gepusht, HEAD `123e967` · kein PR. [Teststand auf Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/).
