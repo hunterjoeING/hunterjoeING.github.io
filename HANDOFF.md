@@ -65,7 +65,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 ### 2026-11-30 – Michi / Cursor · Grok 4.7 xhigh – Model Y Juniper im Autohaus, Foto-Hülle
 
-- **Stand** · `cursor/eroadtrip-juniper-photo-b722` ab `1c89528`. Hülle `50e0c20`. Doku-SHA folgt in diesem Eintrag nach dem Doku-Commit. Nur Fork `origin`, kein Upstream, kein PR. Kein Lock auf `main` (dieser Lauf pusht nicht auf Upstream-`main`).
+- **Stand** · `cursor/eroadtrip-juniper-photo-b722` ab `1c89528`. Hülle `50e0c20`. Doku `3c34789`. Nur Fork `origin`, kein Upstream, kein PR. Kein Lock auf `main` (dieser Lauf pusht nicht auf Upstream-`main`).
 - **Karosserie** · Nur `tesla_model_y_lr`. Das Dach sitzt über der vorderen Kabine am höchsten und fällt in einem langen Zug bis zu einer Lippe über einem kurzen, aufrechten Heck. Die hohe Gürtellinie, das kleine Dreiecksfenster, die vordere Lichtleiste und der durchgehende Heckbalken bleiben. Maße bleiben 4.790 × 1.921 × 1.624 mm, Radstand 2.890 mm, vorderer Überhang 885 mm. Tesla-Betriebsanleitung Model Y Premium (de_de): Länge 4.790 mm, Höhe 1.624 mm, Radstand 2.890 mm, Breite ohne Spiegel 1.920 mm, vorderer Überhang 889 mm. ADAC Maximum Range AWD nennt die Breite 1.921 mm. Die gespeicherten Millimeter bleiben.
 - **Geprüft** · `npm run typecheck`, `npm run build`, `node --check dist/e-roadtrip.js`, `npm test` (262/262) und `git diff --check`. Die anderen acht Showroom-Modelle sind im Quelltext unverändert.
 - **GitHub** · Upstream: 0 offene Issues und 0 offene PRs. Fork: Issues deaktiviert, 0 offene PRs.
