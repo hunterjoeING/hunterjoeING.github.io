@@ -5,7 +5,7 @@ function sprite(x = 0, y = 0, texture = '') {
   const image = {
     x, y, angle: 0, rotation: 0, scale: 1, texture: { key: texture },
     body: { x: x - 8, y: y - 8, width: 16, height: 16 },
-    getBounds() { return { x: this.x - 16, y: this.y - 32, right: this.x + 16, bottom: this.y + 32 }; },
+    getBounds() { return { x: this.x - 16, y: this.y - 32, right: this.x + 16, bottom: this.y + 32, width: 32, height: 64 }; },
     destroy() { this.destroyed = true; },
     setText(text) { this.text = text; return this; },
     setTexture(key) { this.texture.key = key; return this; },
@@ -34,7 +34,7 @@ export default function register(test, game) {
     PASS_LANE_OFFSET, CITY_STOP_SPEED_PX_PER_SEC, CITY_TURN_SIGNAL_HZ, MAPPED_CITY_LANE_OFFSET,
     aachenCityDrive, regionalCityDrive, winterCityDrive, cityTravelLaneSpans, laneSideOffset, mappedCityLane,
     placeOnTravelLane, findCollisionRecoveryPoint, pointInCityRect,
-    TouchInput, pressTouchPointer, releaseTouchPointer, releaseAllTouchPointers, visiblePatrols
+    TouchInput, pressTouchPointer, steerTouchSwipe, releaseTouchPointer, resetTouchInput, visiblePatrols
   } = game;
   const dt = 1 / 60;
   const { mkRun, route1 } = createFixtures(game);
@@ -61,7 +61,7 @@ export default function register(test, game) {
     city.worldH = city.place.worldH;
     city.zebras = city.place.zebras;
     city.spawnEnvironmentAndProps();
-    city.spawnTrafficAndPedestrians();
+    city.spawnTrafficAndPedestrians(game.computeCityLightingProfile(12, 0, preset, 'clear'));
     city.bridge = {
       plan: { vehicleId: 'mg4_standard' },
       paused: false,
@@ -77,7 +77,7 @@ export default function register(test, game) {
     city.preset = preset;
     city.bridge.level = level;
     city.bridge.onCityGuidanceChanged = text => { city.guidance = text; };
-    city.bridge.touch = { left: false, right: false, up: false, down: false, brake: false };
+    city.bridge.touch = { ...TouchInput };
     city.targetZone = city.place.targetZone;
     city.passThrough = city.place.passThrough;
     city.scale = { width: 390, height: 480 };
@@ -336,7 +336,7 @@ export default function register(test, game) {
     city.bridge.touch = TouchInput;
     const run = mkRun(route1);
     Object.assign(city.bridge, { runState: run, onCityPoliceStop: assert.fail, onCityStressChanged: assert.fail });
-    t.after(releaseAllTouchPointers);
+    t.after(resetTouchInput);
     const before = structuredClone(run);
     const rotation = city.player.rotation;
     const { left, right } = city.turnLamps;
@@ -468,28 +468,35 @@ export default function register(test, game) {
     const ukStations = new Set(['chg_peterborough_ionity', 'chg_cumbria_ac', 'chg_alnwick_ac']);
     for (const station of CHARGERS.filter(station => !station.fairStay)) {
       const { city } = createCity('charger_park', station, true);
-      const spur = city.place.travelLanes.find(({ a, b }) => a.x === b.x);
-      const expectedSide = ukStations.has(station.id) ? 1 : -1;
+      const layout = game.layoutAutohof(station, game.autohofLook(station), true);
+      const [a, b] = layout.roads.off.parallel;
+      const entry = city.place.travelLanes.find(s => s.a.x === a.x && s.a.y === a.y && s.b.x === b.x && s.b.y === b.y);
+      assert.ok(entry.oneWay);
+      const motorway = city.place.travelLanes.find(s => s.length === layout.roads.length);
+      assert.equal(motorway.offset, ukStations.has(station.id) ? -26 : 26);
+      const aisleLane = city.place.travelLanes.find(s => !s.oneWay && Math.abs(s.offset) === 24);
+      assert.equal(aisleLane.offset, ukStations.has(station.id) ? -24 : 24);
+      const dx = (entry.b.x - entry.a.x) / entry.length, dy = (entry.b.y - entry.a.y) / entry.length;
+      const expected = 0; // The slip road itself is a single marked lane.
       const checkLane = () => {
-        assert.equal(city.player.x - spur.a.x, expectedSide * 26, station.id);
-        assert.equal(city.player.rotation, Math.PI);
-        assert.ok(!city.hitsObstacle(vehicleCapsule(city.player.x, city.player.y, city.player.rotation)), station.id);
+        const p = city.player;
+        const side = (p.y - entry.a.y) * dx - (p.x - entry.a.x) * dy;
+        assert.equal(side, expected, station.id);
+        assert.ok(Math.cos(p.rotation - Math.atan2(dx, -dy)) > 0.99, station.id);
+        assert.ok(!city.hitsObstacle(vehicleCapsule(p.x, p.y, p.rotation)), station.id);
       };
       checkLane();
       city.previewFx = true;
       city.spawnPlayer();
       checkLane();
       assert.equal(city.player.y, city.place.previewPoint.y);
+      if (station.id === 'chg_peterborough_ionity') {
+        city.player.setPosition(city.player.x + dy * 9, city.player.y - dx * 9);
+        city.collisionRecoveryHeading = city.player.rotation;
+        city.updateCollisionRecovery(dt);
+        checkLane();
+      }
     }
-
-    const station = getChargerById('chg_peterborough_ionity');
-    const { city } = createCity('charger_park', station);
-    const spur = city.place.travelLanes.find(({ a, b }) => a.x === b.x);
-    city.player.setPosition(spur.a.x, city.player.y);
-    city.collisionRecoveryHeading = Math.PI;
-    city.updateCollisionRecovery(dt);
-    assert.equal(city.player.x - spur.a.x, 26);
-    assert.equal(city.player.rotation, Math.PI);
   });
 
   test('A left-driving layout mirrors city lanes and keeps recovery out of the oncoming lane', () => {
@@ -593,7 +600,13 @@ export default function register(test, game) {
     }
   });
 
-  test('Autohof traffic reverses into a bay and exits across station and screen variants', t => {
+  function parkingHeading(bay) {
+    const { x, y, w, h } = bay.bounds;
+    if (bay.driveThrough) return w > h ? Math.PI / 2 : 0;
+    return Math.atan2(x + w / 2 - bay.pillar.x, bay.pillar.y - y - h / 2);
+  }
+
+  test('Autohof traffic follows clear roads, completes its routes and parks at visitor sites', t => {
     t.mock.method(Math, 'random', () => 0.5);
     for (const station of CHARGERS) {
       for (const mobile of [true, false]) {
@@ -617,30 +630,141 @@ export default function register(test, game) {
           chargingBays.length, description);
         for (const bay of freeBays) {
           const { x, y, w, h } = bay.bounds;
-          const parkedCar = vehicleCapsule(x + w / 2, y + h / 2, Math.PI);
+          const parkedCar = vehicleCapsule(x + w / 2, y + h / 2, parkingHeading(bay));
           assert.ok(!city.hitsObstacle(parkedCar), `charging bay: ${description}`);
         }
         const [visitor, passing] = city.trafficCars;
-        let reversed = false;
-        let parked = false;
-        let visitorExited = false;
-        let passingExited = false;
-        for (let frame = 0; frame < 60 * 98; frame++) {
-          const visitorX = visitor.sprite.x;
-          const passingX = passing.sprite.x;
-          city.stepTraffic(dt);
-          reversed ||= visitor.vy < -40 && Math.cos(visitor.sprite.rotation) < -0.92;
-          parked ||= visitor.holdLeft > 7.5;
-          visitorExited ||= visitorX > city.worldW && visitor.sprite.x < 0;
-          passingExited ||= passingX < 0 && passing.sprite.x > city.worldW;
-          if (passing.currentSpeed) assert.ok(passing.vx < 0, `through lane direction: ${description}`);
-          if (visitor.sprite.y > 140 && visitor.sprite.y < 150 &&
-              visitor.currentSpeed && visitor.sprite.x > spawn.x + 70) {
-            assert.ok(visitor.vx > 0, `visitor exit direction: ${description}`);
+        // Inspect the geometric routes as well as driving them: the traffic simulator
+        // can ghost through a permanent obstruction after its deadlock timeout.
+        const onRoad = point => city.place.asphalt.some(r => pointInCityRect(point, r));
+        const solids = [...buildings, ...parkedVehicles];
+        for (const car of city.trafficCars) {
+          const path = car.route.path;
+          for (let j = 1; j < path.length; j++) {
+            const a = path[j - 1], b = path[j];
+            const steps = Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) / 8);
+            if (!steps) continue;
+            for (let k = 0; k <= steps; k++) {
+              const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps;
+              if (x < 24 || y < 24 || x > city.worldW - 24 || y > city.worldH - 24) continue;
+              const rotation = Math.atan2(b.x - a.x, a.y - b.y);
+              const shape = trafficShape({ route: car.route, sprite: { x, y, rotation } });
+              const block = solids.find(r => capsuleOverlapsRect(shape, r));
+              // At a world edge the motorway continues under the rest of the trailer.
+              const paved = p => p.x < 0 || p.y < 0 || p.x > city.worldW || p.y > city.worldH || onRoad(p);
+              assert.ok(!block && capsuleOnRoad(shape, paved), `${description}: ${car.route.tex} at ${x},${y}, obstacle ${JSON.stringify(block)}`);
+              if (car !== visitor && car.route.holdSec) {
+                assert.ok(chargingBays.every(b => !capsuleOverlapsRect(shape, b.bounds)), `service traffic in a charging bay: ${description}`);
+              }
+            }
           }
         }
-        assert.ok(reversed && parked && visitorExited, `visitor did not complete its stop: ${description}`);
-        assert.ok(passingExited, `through vehicle did not exit: ${description}`);
+        const stop = visitor.route.path.find(p => p.park);
+        const destination = freeBays.find(b => stop && pointInCityRect(stop, b.bounds));
+        assert.ok(destination, description);
+        city.player.setPosition(4, 4);
+        let reversed = false, parked = false, visitorExited = false, passingExited = false;
+        const throughAxis = passing.route.path.at(-1);
+        const start = passing.route.path[0];
+        const services = city.trafficCars.filter(car => car !== visitor && car.route.holdSec);
+        const held = new Set(), departed = new Set(), completed = new Set();
+        const trafficAxis = Math.abs(throughAxis.x - start.x) > Math.abs(throughAxis.y - start.y) ? 'x' : 'y';
+        const middle = (throughAxis[trafficAxis] + start[trafficAxis]) / 2;
+        const streams = [-1, 1].map(sign => city.trafficCars.filter(c => !c.route.holdSec &&
+          Math.sign(c.route.path.at(-1)[trafficAxis] - c.route.path[0][trafficAxis]) === sign));
+        // Exercise the whole fleet on the longer circuits with deterministic simulation time.
+        for (let frame = 0; frame < 15 * 205 && !(visitorExited && passingExited && completed.size === services.length); frame++) {
+          const oldVisitor = visitor.wpIndex, oldPassing = passing.wpIndex;
+          city.stepTraffic(1 / 15);
+          if (frame % 30 === 0) {
+            for (const stream of streams) assert.ok(stream.some(c => c.currentSpeed > 100 &&
+              Math.abs(c.sprite[trafficAxis] - middle) < 350), `empty motorway at ${frame / 15}s: ${description}`);
+          }
+          for (const car of services) {
+            if (car.holdLeft > 0) held.add(car);
+            if (held.has(car) && car.currentSpeed > 0) departed.add(car);
+            if (departed.has(car) && car.wpIndex === car.route.path.length) completed.add(car);
+          }
+          reversed ||= visitor.vx * Math.sin(visitor.sprite.rotation) - visitor.vy * Math.cos(visitor.sprite.rotation) < -40;
+          if (visitor.holdLeft > 7.5) {
+            const { x, y, rotation } = visitor.sprite;
+            parked ||= game.isRearParked(destination, { x, y, rotation, speed: 0, footprint: game.rotatedCarBounds(x, y, rotation) });
+          }
+          visitorExited ||= visitor.wpIndex < oldVisitor;
+          passingExited ||= passing.wpIndex < oldPassing;
+          if (passing.currentSpeed) assert.ok(passing.vx * (throughAxis.x - start.x) +
+            passing.vy * (throughAxis.y - start.y) > 0, description);
+        }
+        assert.ok(parked, description);
+        assert.equal(reversed, !destination.driveThrough, description);
+        assert.ok(visitorExited && passingExited, description);
+        assert.equal(completed.size, services.length, `service visits: ${description}`);
+      }
+    }
+  });
+
+  test('Playground sprites follow the active rain and storm profile and resume on a dry day', () => {
+    const station = getChargerById('chg_aachener_land_ionity');
+    const { city } = createCity('charger_park', station, false);
+    prepareCityUpdate(city, 'charger_park', route1);
+    city.player.setPosition(4, 4);
+    city.bridge.runState = mkRun(route1);
+    const kids = city.leisure.filter(a => a.path.tex === 'ped_child');
+    const dog = city.leisure.find(a => a.path.tex === 'autohof_dog');
+    assert.ok(kids.length && dog);
+    for (const weather of ['clear', 'rain', 'storm', 'clear']) {
+      const before = kids.map(({ sprite }) => [sprite.x, sprite.y]);
+      city.bridge.runState.activeWeather = weather;
+      for (let i = 0; i < 5; i++) city.update(0, 30);
+      assert.ok(kids.every(a => a.sprite.visible === (weather === 'clear')), weather);
+      if (weather === 'clear') assert.notDeepEqual(kids.map(({ sprite }) => [sprite.x, sprite.y]), before);
+      assert.equal(dog.sprite.visible, true);
+    }
+  });
+
+  test('Fuel and freight drivers walk both ways and their own vehicles leave after boarding', () => {
+    const { city } = createCity('charger_park', getChargerById('chg_aachener_land_ionity'), false);
+    city.player.setPosition(4, 4);
+    const states = city.drivers.map(({ sprite, car }) => ({
+      sprite, car, stop: car.route.path.find(p => p.park), seen: [],
+      startedInside: !!car.route.path[car.route.startIndex].park
+    }));
+    assert.equal(states.length, 4);
+    for (let frame = 0; frame < 15 * 205; frame++) {
+      city.stepTraffic(1 / 15);
+      for (const state of states) {
+        const { sprite, car, stop, seen } = state;
+        if (seen.at(-1) === 'exit') continue;
+        const { points } = car.route.driver;
+        const near = p => Math.hypot(sprite.x - p.x, sprite.y - p.y) < 3.5;
+        if (sprite.visible) {
+          assert.deepEqual([car.sprite.x, car.sprite.y], [stop.x, stop.y]);
+          if (state.previous) assert.ok(Math.hypot(sprite.x - state.previous.x, sprite.y - state.previous.y) < 4,
+            'walking step exceeded its speed');
+          state.previous = { x: sprite.x, y: sprite.y };
+          if (!seen.length) {
+            if (state.startedInside) assert.ok(near(points.at(-1)));
+            seen.push(state.startedInside ? 'return' : 'alight');
+          }
+          if (near(points.at(-1)) && seen.at(-1) === 'alight') seen.push('door');
+          if (seen.at(-1) === 'inside') {
+            assert.ok(near(points.at(-1)));
+            seen.push('return');
+          }
+          if (near(points[0]) && seen.at(-1) === 'return') seen.push('board');
+        } else {
+          state.previous = undefined;
+          if (seen.at(-1) === 'door') seen.push('inside');
+          if (seen.at(-1) === 'board' && Math.hypot(car.sprite.x - stop.x, car.sprite.y - stop.y) > 50) seen.push('driving');
+          if (seen.at(-1) === 'driving' && car.wpIndex === car.route.path.length) seen.push('exit');
+        }
+      }
+      if (states.every(s => s.seen.at(-1) === 'exit')) break;
+    }
+    for (const truck of [true, false]) {
+      for (const startedInside of [true, false]) {
+        const state = states.find(s => (s.car.route.tex === 'npc_truck') === truck && s.startedInside === startedInside);
+        assert.deepEqual(state?.seen, [...(startedInside ? [] : ['alight', 'door', 'inside']), 'return', 'board', 'driving', 'exit']);
       }
     }
   });
@@ -653,7 +777,7 @@ export default function register(test, game) {
     assert.ok(chargingBays.filter(bay => !bay.occupied).length > 1);
     for (const bay of chargingBays) {
       const { x, y, w, h } = bay.bounds;
-      city.player.setPosition(x + w / 2, y + h / 2).setRotation(Math.PI);
+      city.player.setPosition(x + w / 2, y + h / 2).setRotation(parkingHeading(bay));
       const { parked, nearest } = city.updateChargingBays();
       if (bay.parkedCar) {
         assert.equal(parked, undefined);
@@ -667,8 +791,8 @@ export default function register(test, game) {
     const { x, y, w, h } = bay.bounds;
     const visitor = city.trafficCars[0].sprite;
     const previous = { x: visitor.x, y: visitor.y };
-    city.player.setPosition(x + w / 2, y + h / 2).setRotation(Math.PI);
-    visitor.setPosition(city.player.x, city.player.y).setRotation(Math.PI);
+    city.player.setPosition(x + w / 2, y + h / 2).setRotation(parkingHeading(bay));
+    visitor.setPosition(city.player.x, city.player.y).setRotation(parkingHeading(bay));
     assert.equal(city.updateChargingBays().parked, undefined);
     assert.equal(bay.occupied, true);
     visitor.setPosition(previous.x, previous.y);
@@ -687,7 +811,7 @@ export default function register(test, game) {
 
     const alternate = chargingBays.find(candidate => candidate !== bay && !candidate.occupied);
     city.player.setPosition(alternate.bounds.x + alternate.bounds.w / 2,
-      alternate.bounds.y + alternate.bounds.h / 2);
+      alternate.bounds.y + alternate.bounds.h / 2).setRotation(parkingHeading(alternate));
     city.update(0, 50);
     assert.equal(connectedPillar, alternate.pillar);
   });
@@ -951,7 +1075,7 @@ export default function register(test, game) {
     const stressUpdates = [];
     city.passTraffic = traffic;
     Object.assign(city.bridge, { runState: run, touch: TouchInput, onCityStressChanged: state => stressUpdates.push(state.stress) });
-    t.after(releaseAllTouchPointers);
+    t.after(resetTouchInput);
 
     const placePlayer = (along, side) => {
       const sample = passSample(road, along);
@@ -976,8 +1100,10 @@ export default function register(test, game) {
         const goalY = road.path[0].y + lane;
         const heading = Math.atan2(goalY - player.y, 65) + Math.PI / 2;
         const error = heading - player.rotation;
-        if (Math.abs(error) > 0.06) pressTouchPointer(2, error < 0 ? 'left' : 'right');
-        else releaseTouchPointer(2);
+        if (Math.abs(error) > 0.06) {
+          pressTouchPointer(2, 'swipe');
+          steerTouchSwipe(2, Math.sign(error));
+        } else releaseTouchPointer(2);
         city.update(16 * (i + 1), 16);
       }
       releaseTouchPointer(2);

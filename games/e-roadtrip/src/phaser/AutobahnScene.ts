@@ -36,16 +36,10 @@ import {
   textureForKind
 } from './AutobahnTraffic';
 import { ERoadtripBridge } from './GameBridge';
-import { hashString } from './PlaceStyles';
+import { workZoneFor, workTaper, WORK_APPROACH_KM, WORK_EXIT_KM } from './HighwayWorkZone';
 import { SoundFX } from './SoundFX';
 import { AutobahnCockpit } from './AutobahnCockpit';
 import { drivingOverlayOpen } from '../ui/HighwayDisplay';
-
-interface WorkZone {
-  startKm: number;
-  endKm: number;
-  limit: 60 | 80;
-}
 
 interface LampPost {
   sprite: Phaser.GameObjects.Image;
@@ -54,24 +48,13 @@ interface LampPost {
   along: number;
 }
 
-function workZoneFor(edgeId: string, distanceKm: number, force: boolean): WorkZone | null {
-  if (!force && distanceKm < 45) return null;
-  const h = hashString(edgeId);
-  if (!force && h % 2 === 1) return null;
-  const limit: 60 | 80 = h % 3 === 0 ? 60 : 80;
-  const span = limit === 60 ? 5.5 : 7.5;
-  const start = force ? Math.min(12, distanceKm * 0.22) : (0.28 + (h % 4) * 0.07) * distanceKm;
-  const end = Math.min(distanceKm - 4, start + span);
-  if (end - start < 3) return null;
-  return { startKm: start, endKm: end, limit };
-}
-
 export class AutobahnScene extends Phaser.Scene {
   private cockpit?: AutobahnCockpit;
   private bridge!: ERoadtripBridge;
   private previewWeather?: WeatherKind;
   private previewRisk?: number;
   private forceWorkZone = false;
+  private previewCrew = false;
 
   private playerCar!: Phaser.GameObjects.Image;
   private playerReflection?: Phaser.GameObjects.Image;
@@ -103,6 +86,8 @@ export class AutobahnScene extends Phaser.Scene {
   private splashes: Phaser.GameObjects.Image[] = [];
   private beacons: Phaser.GameObjects.Image[] = [];
   private baken: Phaser.GameObjects.Image[] = [];
+  private workCrew: Phaser.GameObjects.Image[] = [];
+  private taper = 0;
   private signBoard?: Phaser.GameObjects.Container;
   private gantryObj?: Phaser.GameObjects.Container;
   private hudTickAccum = 0;
@@ -134,6 +119,8 @@ export class AutobahnScene extends Phaser.Scene {
     this.splashes = [];
     this.beacons = [];
     this.baken = [];
+    this.workCrew = [];
+    this.taper = 0;
     this.builtLeg = -1;
     this.playerLane = 1;
     this.playerLanePos = 1;
@@ -141,7 +128,9 @@ export class AutobahnScene extends Phaser.Scene {
     this.playerSpeedKmh = 0;
     this.highBeamSec = 0;
     this.hudTailgateLead = null;
-    this.debugTraffic = new URLSearchParams(window.location.search).has('erpreview');
+    const query = new URLSearchParams(window.location.search);
+    this.debugTraffic = query.has('erpreview');
+    this.previewCrew = query.get('erpreview') === 'autobahn' && query.get('ercrew') === '1';
     this.debugMinPlayerGap = 9999;
     this.debugOverlapFrames = 0;
     this.debugSpeedSum = 0;
@@ -239,6 +228,9 @@ export class AutobahnScene extends Phaser.Scene {
       this.baken.push(this.add.image(0, 0, 'baustelle_bake').setDepth(7).setVisible(false));
     }
 
+    this.workCrew = ['work_excavator', 'work_worker', 'work_worker'].map(key =>
+      this.add.image(0, 0, key).setDepth(7).setVisible(false));
+
     this.createGantry(w);
     this.createWorkSign(w);
     this.cockpit = new AutobahnCockpit(this);
@@ -289,21 +281,24 @@ export class AutobahnScene extends Phaser.Scene {
     return Math.sin((y - this.roadPhase) / 560) * amp + Math.sin((y - this.roadPhase) / 1240 + 0.8) * amp * 0.4;
   }
 
-  private laneCenter(lane: number, y: number, rightOpen: boolean): number {
+  private laneCenter(lane: number, y: number): number {
     const mid = this.scale.width / 2 + this.curveAt(y);
-    const s = this.laneSpacing;
-    if (!rightOpen) {
-      const left = mid - s * 0.28;
-      return lane <= 0 ? left - s * 0.05 : left + lane * s;
-    }
-    return mid + (lane - 1) * s;
+    // The two through lanes never shift. A late merger stays inside the taper.
+    const offset = lane <= 1 ? lane - 1 : Math.min(lane - 1, 1) * (1 - 0.72 * this.taper);
+    return mid + offset * this.laneSpacing;
   }
 
-  private laneCenterF(pos: number, y: number, rightOpen: boolean): number {
-    const a = Math.floor(pos);
-    const b = Math.ceil(pos);
-    const t = pos - a;
-    return this.laneCenter(a, y, rightOpen) + (this.laneCenter(b, y, rightOpen) - this.laneCenter(a, y, rightOpen)) * t;
+  private roadHalfWidth(): number {
+    const s = this.laneSpacing;
+    return s * 1.55 + 26 - this.taper * (s * 0.35 + 8);
+  }
+
+  private roadMid(y: number): number {
+    return this.scale.width / 2 + this.curveAt(y) - this.taper * this.laneSpacing / 2;
+  }
+
+  private barrierX(y: number): number {
+    return this.roadMid(y) + this.roadHalfWidth() + 8;
   }
 
   private tangent(y: number): number {
@@ -336,9 +331,9 @@ export class AutobahnScene extends Phaser.Scene {
     const right: Array<{ x: number; y: number }> = [];
     const shoulderL: Array<{ x: number; y: number }> = [];
     const shoulderR: Array<{ x: number; y: number }> = [];
-    const half = work ? this.laneSpacing * 1.2 + 18 : this.laneSpacing * 1.55 + 26;
+    const half = this.roadHalfWidth();
     for (let y = -20; y <= h + 20; y += step) {
-      const mid = w / 2 + this.curveAt(y);
+      const mid = this.roadMid(y);
       const dx = this.curveAt(y + 8) - this.curveAt(y - 8);
       const len = Math.hypot(dx, 16) || 1;
       const nx = 16 / len;
@@ -387,7 +382,7 @@ export class AutobahnScene extends Phaser.Scene {
     for (let y = -dash + phase; y < h + dash; y += dash) {
       const gaps = work ? [0] : [0, 1];
       for (const gap of gaps) {
-        const x = (this.laneCenter(gap, y, !work) + this.laneCenter(gap + 1, y, !work)) / 2;
+        const x = (this.laneCenter(gap, y) + this.laneCenter(gap + 1, y)) / 2;
         g.fillRect(x - 1.5, y, 3, 24);
       }
     }
@@ -418,7 +413,7 @@ export class AutobahnScene extends Phaser.Scene {
     this.signBoard = cont;
   }
 
-  private rebuildTraffic(risk: number): void {
+  private rebuildTraffic(risk: number, rightOpen: boolean): void {
     for (const car of this.npcs) {
       car.sprite.destroy();
       car.reflection?.destroy();
@@ -433,7 +428,7 @@ export class AutobahnScene extends Phaser.Scene {
     const kinds = rosterForRisk(risk, this.isMobilePerf);
     const lastByLane: Array<{ y: number; kind: HighwayCar['kind'] }> = [];
     kinds.forEach((kind, i) => {
-      const home = kind === 'truck' ? (risk >= 0.36 && i % 4 === 0 ? 1 : 2) : kind === 'fast' ? 0 : 1;
+      const home = kind === 'truck' ? (!rightOpen || risk >= 0.36 && i % 4 === 0 ? 1 : 2) : kind === 'fast' ? 0 : 1;
       const last = lastByLane[home];
       const nominalY = -80 + (i * (h + 160)) / kinds.length;
       let y = last ? Math.max(nominalY, last.y + bumperGap(last.kind, kind)) : nominalY;
@@ -538,15 +533,19 @@ export class AutobahnScene extends Phaser.Scene {
     const clockHour = (this.bridge.level.departureTimeHour + run.elapsedMinutes / 60) % 24;
     run.isNight = !!legSpec.isNightLeg || clockHour >= 19.2 || clockHour < 6.0;
 
+    const zone = workZoneFor(edge.id, edge.distanceKm, this.forceWorkZone, this.previewCrew);
+    const inWork = !!zone && run.legProgressKm >= zone.startKm && run.legProgressKm < zone.endKm;
+    const approachKm = zone ? zone.startKm - WORK_APPROACH_KM : Infinity;
+    const rightOpen = !zone || run.legProgressKm < approachKm || run.legProgressKm >= zone.endKm;
+    this.taper = workTaper(zone, run.legProgressKm);
+
     if (this.builtLeg !== run.currentLegIndex) {
       this.hudTailgateLead = null;
       this.builtLeg = run.currentLegIndex;
       this.trafficRisk = this.previewRisk ?? edge.baseTrafficRisk;
-      this.rebuildTraffic(this.trafficRisk);
+      this.rebuildTraffic(this.trafficRisk, rightOpen);
     }
 
-    const zone = workZoneFor(edge.id, edge.distanceKm, this.forceWorkZone);
-    const inWork = !!zone && run.legProgressKm >= zone.startKm && run.legProgressKm < zone.endKm;
     const section = highwaySection(
       edge, !!legSpec.reverse, run.legProgressKm, weather, run.countryLimitKmh,
       inTunnel ? tunnel.limitKmh : inWork ? zone?.limit : undefined
@@ -561,11 +560,11 @@ export class AutobahnScene extends Phaser.Scene {
     const speedCap = inConvoy ? Math.min(SNOWPLOUGH_SPEED_KMH, workCap ?? Infinity) : workCap;
     const driveMax = Math.min(setSpeed, speedCap ?? Infinity);
     const trafficLimit = Math.min(vehicle.maxSpeedKmh, section.signKmh || Infinity);
-    const rightOpen = !inWork;
 
     const playerY = h * 0.72;
+    if (!rightOpen && this.playerLane === 2 && this.playerLanePos < 2) this.playerLane = 1;
     this.laneCooldown = Math.max(0, this.laneCooldown - dtSec);
-    if (this.playerLanePos === this.playerLane && this.laneCooldown <= 0) {
+    if (this.playerLanePos === this.playerLane && (this.laneCooldown <= 0 || (!rightOpen && this.playerLane === 2))) {
       const desiredLane = preferredPlayerLane(inConvoy ? driveMax : setSpeed, rightOpen);
       const slowerAhead = (lane: number, range = 260) => {
         const other = leadVehicle(this.npcs, lane, range);
@@ -643,7 +642,7 @@ export class AutobahnScene extends Phaser.Scene {
       const y = ((along % (h + 50)) + (h + 50)) % (h + 50) - 20;
       tree.setData('along', along);
       const side = Number(tree.getData('side')) as -1 | 1;
-      const edgeX = this.laneCenter(side < 0 ? 0 : rightOpen ? 2 : 1, y, rightOpen);
+      const edgeX = this.laneCenter(side < 0 ? 0 : 2, y);
       tree.setPosition(edgeX + side * (this.laneSpacing * 1.9 + 24), y);
     }
 
@@ -652,7 +651,7 @@ export class AutobahnScene extends Phaser.Scene {
     for (const lamp of this.lamps) {
       lamp.along = (lamp.along + scrollPxPerSec * dtSec) % (h + 80);
       const y = lamp.along - 20;
-      const edgeX = this.laneCenter(lamp.side < 0 ? 0 : rightOpen ? 2 : 1, y, rightOpen);
+      const edgeX = this.laneCenter(lamp.side < 0 ? 0 : 2, y);
       const x = edgeX + lamp.side * (this.laneSpacing * 1.55 + 8);
       lamp.sprite.setPosition(x, y);
       if (tunnel) lamp.sprite.setVisible(!inTunnel);
@@ -677,8 +676,8 @@ export class AutobahnScene extends Phaser.Scene {
     this.playerLanePos = Math.abs(laneDiff) <= laneStep
       ? this.playerLane
       : this.playerLanePos + Math.sign(laneDiff) * laneStep;
-    const playerTargetX = this.laneCenter(this.playerLane, playerY, rightOpen);
-    this.playerCar.x = this.laneCenterF(this.playerLanePos, playerY, rightOpen);
+    const playerTargetX = this.laneCenter(this.playerLane, playerY);
+    this.playerCar.x = this.laneCenter(this.playerLanePos, playerY);
     this.playerCar.y = playerY;
     const laneYaw = Phaser.Math.Clamp((playerTargetX - this.playerCar.x) * 0.012, -0.2, 0.2);
     const playerRot = this.tangent(playerY) + laneYaw;
@@ -692,7 +691,7 @@ export class AutobahnScene extends Phaser.Scene {
     const flash = Math.sin(time * 0.016) > 0;
     for (const car of this.npcs) {
       const y = car.sprite.y;
-      const x = this.laneCenterF(car.lanePos, y, rightOpen);
+      const x = this.laneCenter(car.lanePos, y);
       const laneYaw = Phaser.Math.Clamp((car.targetLane - car.lanePos) * 0.28, -0.2, 0.2);
       const rot = this.tangent(y) + laneYaw;
       car.sprite.setPosition(x, y);
@@ -769,7 +768,7 @@ export class AutobahnScene extends Phaser.Scene {
       sp.setAlpha((1 - prog) * 0.35);
     }
 
-    const showWork = !!zone && run.legProgressKm >= zone.startKm - 1.2 && run.legProgressKm <= zone.endKm + 0.3;
+    const showWork = !!zone && run.legProgressKm >= approachKm && run.legProgressKm <= zone.endKm + WORK_EXIT_KM;
     if (this.signBoard) {
       this.signBoard.setVisible(showWork);
       if (showWork && zone) {
@@ -780,12 +779,20 @@ export class AutobahnScene extends Phaser.Scene {
     }
     for (let i = 0; i < this.beacons.length; i++) {
       const y = (this.roadPhase * 0.55 + i * 130) % (h + 40) - 20;
-      const edgeX = this.laneCenter(rightOpen ? 2 : 1, y, rightOpen);
       this.beacons[i].setVisible(showWork);
-      this.beacons[i].setPosition(edgeX + this.laneSpacing * 0.72, y);
+      this.beacons[i].setPosition(this.barrierX(y), y);
       this.beacons[i].setAlpha(showWork && Math.sin(time * 0.02 + i) > 0 ? 1 : 0.25);
       this.baken[i].setVisible(showWork);
-      this.baken[i].setPosition(edgeX + this.laneSpacing * 0.95, y + 18);
+      this.baken[i].setPosition(this.barrierX(y + 18), y + 18);
+    }
+
+    for (const [i, sprite] of this.workCrew.entries()) {
+      sprite.setVisible(inWork && !!zone?.machine);
+      if (!inWork || !zone?.machine) continue;
+      if (i === 0 && sprite.texture.key !== zone.machine) sprite.setTexture(zone.machine);
+      // Wrap outside the view. The crew moves with the barrier line, clear of traffic.
+      const y = ((this.roadPhase * 0.55 + i * 32) % (h + 160)) - 80;
+      sprite.setPosition(this.barrierX(y) + (i === 1 ? 18 : 29), y);
     }
 
     if (this.debugTraffic) {
@@ -831,7 +838,7 @@ export class AutobahnScene extends Phaser.Scene {
       .find(({ stop }) => isPendingStop(run, stop));
     const stopKm = pendingStop ? pendingStop.progress * edge.distanceKm : Infinity;
     const workBoundaryKm = !zone || run.legProgressKm >= zone.endKm
-      ? Infinity : inWork ? zone.endKm : zone.startKm;
+      ? Infinity : run.legProgressKm < approachKm ? approachKm : inWork ? zone.endKm : zone.startKm;
     const alpine = alpineLeg(this.bridge.level.id, edge, legSpec);
     const pass = run.alpinePass?.legIndex !== run.currentLegIndex ? alpine?.pass : undefined;
     const descent = alpine?.descent;

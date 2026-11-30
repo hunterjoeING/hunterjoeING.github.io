@@ -123,13 +123,13 @@ export default function register(test) {
     }
   });
 
-  test('the hub shows the unread v0.7 dot for the full release window', () => {
+  test('the hub shows the unread v0.8 dot for the full release window', () => {
     const window = { ARCADE_RELEASES: loadCatalog() };
-    let now = new Date(2026, 10, 29, 12).getTime();
+    let now = new Date(2026, 10, 30, 12).getTime();
     class FixedDate extends Date {
       constructor(value = now) { super(value); }
     }
-    const values = new Map();
+    const values = new Map([['arcade_seen_release_eroadtrip', '0.7.0']]);
     const localStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
     runInNewContext(read('shared/update-banner.js'), {
       window, URL, Date: FixedDate, localStorage,
@@ -141,12 +141,27 @@ export default function register(test) {
     });
     const { badgeHtml, latest, markSeen } = window.ArcadeUpdates;
     const release = latest('eroadtrip');
-    assert.equal(release.version, '0.7.1');
-    assert.equal(release.type, 'patch');
-    assert.equal(release.date, '2026-11-29');
+    assert.equal(release.version, '0.8.0');
+    assert.equal(release.type, 'feature');
+    assert.equal(release.date, '2026-11-30');
     assert.equal(release.author, 'Michi');
-    assert.equal(release.model, 'Astra 6.2');
+    assert.equal(release.model, 'Sol 6.2');
+    assert.equal(release.title, 'Eigene Ladeparks, Baustellen und drehbares Auto');
     assert.deepEqual(Array.from(release.highlights), [
+      'Ladeparks, Autohöfe und Dorfstopps sehen je Ort anders aus, mit eigenen Gebäuden, Rampen und Buchten. Auf den Höfen läuft ein bisschen Betrieb.',
+      'In Auto & Abo siehst du dein Auto als drehbares 3D-Modell. Im Händler dreht es weiter von allein, per Wischen drehst du selbst. Der Zoom ist in beiden Ansichten begrenzt.',
+      'Vor Baustellen fädelst du früher ein. Manchmal stehen Bauarbeiter, Bagger oder Muldenkipper neben der Fahrbahn.',
+      'In der Stadt bleibt Norden oben, die Minimap ist weg. Am Touch fährst du mit den Tasten, quer Wischen lenkt. Die Handbremse ist entfallen.',
+      'Das Model Y Juniper im Autohaus folgt stärker der echten Form: Dach über der Kabine, dann ein kurzes, steiles Heck.'
+    ]);
+    const patch = releases.find(entry => entry.app === 'eroadtrip' && entry.version === '0.7.1');
+    assert.ok(patch);
+    assert.equal(patch.type, 'patch');
+    assert.equal(patch.date, '2026-11-29');
+    assert.equal(patch.author, 'Michi');
+    assert.equal(patch.model, 'Astra 6.2');
+    assert.equal(patch.title, 'Schärfere Autos im Pixel-Autohaus');
+    assert.deepEqual(Array.from(patch.highlights), [
       'Im Pixel-Autohaus sind die neun Autos schärfer gezeichnet. Scheinwerfer und Rückleuchten folgen den Originalen, das Model Y Juniper steht höher und hat eine kürzere C-Säule.'
     ]);
     const feature = releases.find(entry => entry.app === 'eroadtrip' && entry.version === '0.7.0');
@@ -157,13 +172,14 @@ export default function register(test) {
     assert.equal(feature.model, 'Sol 6.2');
     assert.equal(feature.highlights.length, 5);
     assert.match(feature.highlights[2], /⚡.*🏁.*Anfahren.*Auslassen.*Ankunft mit.*Akkustand.*Restkilometer.*Ankunftsuhrzeit.*27km • 8:25.*unten links.*ohne führende Null/u);
-    assert.match(badgeHtml('eroadtrip'), /arcade-update-dot.*Neues Update v0\.7/s);
-    now = new Date(2026, 11, 13, 12).getTime();
+    assert.match(badgeHtml('eroadtrip'), /arcade-update-dot.*Neues Update v0\.8/s);
+    now = new Date(2026, 11, 14, 12).getTime();
     assert.match(badgeHtml('eroadtrip'), /arcade-update-dot/);
     markSeen('eroadtrip');
-    assert.match(badgeHtml('eroadtrip'), /Neues Update v0\.7/);
+    assert.equal(values.get('arcade_seen_release_eroadtrip'), '0.8.0');
+    assert.match(badgeHtml('eroadtrip'), /Neues Update v0\.8/);
     assert.doesNotMatch(badgeHtml('eroadtrip'), /arcade-update-dot/);
-    now = new Date(2026, 11, 14, 12).getTime();
+    now = new Date(2026, 11, 15, 12).getTime();
     assert.equal(badgeHtml('eroadtrip'), '');
     assert.equal(badgeHtml('arcade'), '');
   });

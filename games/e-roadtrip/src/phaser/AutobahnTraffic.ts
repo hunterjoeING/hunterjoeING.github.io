@@ -150,6 +150,17 @@ export function stepHighwayTraffic(
   // Erst die Spurwechsel freigeben. Ein bereits gestarteter Wechsel belegt beide Spuren.
   for (const car of cars) {
     car.cooldown = Math.max(0, car.cooldown - dt);
+    if (!rightLaneOpen) {
+      if (car.pendingLane === 2) {
+        car.pendingLane = null;
+        car.blinkDir = 0;
+      }
+      if (car.targetLane === 2 && car.lanePos < 2) {
+        // Still occupying the middle lane: return along the already reserved path.
+        car.targetLane = 1;
+        car.blinkDir = -1;
+      }
+    }
     if (car.pendingLane === null) continue;
     car.blinkHold = Math.max(0, car.blinkHold - dt);
     if (car.blinkHold > 0) continue;
@@ -179,7 +190,11 @@ export function stepHighwayTraffic(
       if (right > car.targetLane) requestChange(cars, car, right, maxLane, player);
       if (car.targetLane >= maxLane) car.yieldRight = false;
     }
-    if (!rightLaneOpen && car.targetLane === 2) requestChange(cars, car, 1, maxLane, player);
+    if (!rightLaneOpen && car.targetLane === 2) {
+      car.cooldown = 0;
+      car.blinkDir = -1;
+      requestChange(cars, car, 1, maxLane, player);
+    }
 
     let desired = Math.min(limit, car.baseDesired);
     if (car.kind === 'fast') {
@@ -219,11 +234,18 @@ export function stepHighwayTraffic(
   // Abstandsgrenzen des wechselnden Fahrzeugs mit seinen beiden Spuren.
   const frontByLane: VehicleOnRoad[] = [];
   for (const vehicle of vehicles.sort((a, b) => b.distanceKm - a.distanceKm)) {
-    for (const lane of vehicle.lanes) {
+    // On approach both streams queue in longitudinal order, including the player.
+    // While a merger waits, the following vehicle actively falls back to open a slot.
+    const lanes = rightLaneOpen ? vehicle.lanes : new Set(vehicle.lanes.map(lane => Math.min(1, lane)));
+    for (const lane of lanes) {
       const front = frontByLane[lane];
       if (front) {
-        const spaceKm = front.distanceKm - vehicle.distanceKm - bumperGap(front.kind, vehicle.kind) / HIGHWAY_PX_PER_KM;
-        vehicle.speedKmh = Math.min(vehicle.speedKmh, front.speedKmh + (Math.max(0, spaceKm) * 3600) / dt);
+        const merging = !rightLaneOpen && lane === 1 && (vehicle.lanes.includes(2) || front.lanes.includes(2));
+        const gap = merging ? 180 : bumperGap(front.kind, vehicle.kind);
+        const spaceKm = front.distanceKm - vehicle.distanceKm - gap / HIGHWAY_PX_PER_KM;
+        const minDelta = merging ? -36 : 0;
+        const safeSpeed = front.speedKmh + Math.max(minDelta, spaceKm * 3600 / dt);
+        vehicle.speedKmh = Math.min(vehicle.speedKmh, Math.max(0, safeSpeed));
       }
       frontByLane[lane] = vehicle;
     }
@@ -236,7 +258,7 @@ export function stepHighwayTraffic(
     const laneStep = LANE_CHANGE_PER_SEC * dt;
     if (Math.abs(diff) <= laneStep) {
       car.lanePos = car.targetLane;
-      if (car.pendingLane === null) car.blinkDir = 0;
+      if (car.pendingLane === null && (rightLaneOpen || car.targetLane !== 2)) car.blinkDir = 0;
     } else {
       car.lanePos += Math.sign(diff) * laneStep;
     }

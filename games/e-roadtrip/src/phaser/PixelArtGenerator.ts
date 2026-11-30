@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
+import { WORK_CREW_ART, drawWorkCrewPixels } from './WorkCrewArt';
 import { VEHICLES } from '../data/vehicles';
 import { ChargerNetwork, LandmarkKind, VehicleShape } from '../types';
-import { drawChargerBadge } from './ChargerBadges';
+import { CHARGER_COLORS, drawChargerBadge } from './ChargerBadges';
 import {
   BISTRO_KIOSK, CAR_CHASSIS, CAR_FOOTPRINT, CAR_SIZE, CHARGER_FOOTPRINT, CHARGER_SIZE,
   MCD_KIOSK, TRUCK_FOOTPRINT, TRUCK_SIZE, WHEEL_STOP_SIZE
@@ -209,6 +210,30 @@ function drawCyclistTexture(scene: Phaser.Scene, key: string, jerseyHex: string)
   tex.refresh();
 }
 
+function drawAutohofDog(scene: Phaser.Scene): void {
+  const key = 'autohof_dog';
+  if (scene.textures.exists(key)) return;
+  const tex = scene.textures.createCanvas(key, 14, 18);
+  if (!tex) return;
+  const ctx = tex.getContext();
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillRect(4, 5, 8, 11);
+  ctx.fillStyle = '#67422d';
+  ctx.fillRect(3, 6, 8, 8);
+  ctx.fillRect(8, 13, 3, 3);
+  ctx.fillRect(10, 14, 2, 3);
+  ctx.fillStyle = '#c58b50';
+  ctx.fillRect(4, 3, 6, 9);
+  ctx.fillStyle = '#633f2f';
+  ctx.fillRect(2, 3, 2, 5);
+  ctx.fillRect(10, 3, 2, 5);
+  ctx.fillStyle = '#2d2928';
+  ctx.fillRect(6, 1, 3, 2);
+  ctx.fillStyle = '#e77b55';
+  ctx.fillRect(4, 7, 6, 2);
+  tex.refresh();
+}
+
 function drawPedestrianTexture(
   scene: Phaser.Scene,
   key: string,
@@ -249,29 +274,13 @@ function drawChargerStallTexture(scene: Phaser.Scene, net: ChargerNetwork): void
   const ctx = tex.getContext();
   ctx.imageSmoothingEnabled = false;
 
-  const colors: Record<ChargerNetwork, { body: string; accent: string }> = {
-    tesla: { body: '#f8fafc', accent: '#dc2626' },
-    enbw: { body: '#1d4ed8', accent: '#f97316' },
-    ewego: { body: '#15803d', accent: '#facc15' },
-    electra: { body: '#5b21b6', accent: '#22d3ee' },
-    ionity: { body: '#0f172a', accent: '#ec4899' },
-    ac_village: { body: '#334155', accent: '#4ade80' },
-    fastned: { body: '#111827', accent: '#f5c400' },
-    totalenergies: { body: '#1e3a8a', accent: '#e10600' },
-    ac_dorfladen: { body: '#78350f', accent: '#fbbf24' },
-    atlante: { body: '#0f766e', accent: '#5eead4' },
-    vianeo: { body: '#0c4a6e', accent: '#38bdf8' },
-    a22: { body: '#134d50', accent: '#56d2d6' },
-    neogy: { body: '#3d5219', accent: '#abda59' }
-  };
-
-  const c = colors[net];
-  drawChargerBadge(scene, net, c.accent);
+  const { body, accent } = CHARGER_COLORS[net];
+  drawChargerBadge(scene, net, hexCss(accent));
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(4, 4, 14, 14);
-  ctx.fillStyle = c.body;
+  ctx.fillStyle = hexCss(body);
   ctx.fillRect(CHARGER_FOOTPRINT.x, CHARGER_FOOTPRINT.y, CHARGER_FOOTPRINT.w, CHARGER_FOOTPRINT.h);
-  ctx.fillStyle = c.accent;
+  ctx.fillStyle = hexCss(accent);
   ctx.fillRect(5, 4, 10, 4);
   // Glowing status bar
   ctx.fillStyle = '#22c55e';
@@ -870,6 +879,9 @@ function drawMiscTextures(scene: Phaser.Scene): void {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 14, 14);
   });
+  for (const [key, rows] of Object.entries(WORK_CREW_ART)) {
+    paintSoftSpot(scene, key, rows[0].length * 2, rows.length * 2, ctx => drawWorkCrewPixels(ctx, rows));
+  }
   paintSoftSpot(scene, 'baustelle_bake', 12, 22, ctx => {
     ctx.fillStyle = '#f97316';
     ctx.fillRect(1, 0, 10, 22);
@@ -920,6 +932,7 @@ export function generateAllPixelTextures(scene: Phaser.Scene): void {
   drawCyclistTexture(scene, 'cyclist_1', '#38bdf8');
   drawPedestrianTexture(scene, 'ped_adult_0', '#e11d48', false);
   drawPedestrianTexture(scene, 'ped_adult_1', '#0284c7', false);
+  drawAutohofDog(scene);
   drawPedestrianTexture(scene, 'ped_child', '#facc15', true);
   paintSoftSpot(scene, 'ped_police', 23, 23, ctx => {
     ctx.fillStyle = '#172f53';
@@ -980,11 +993,13 @@ export function generateAllPixelTextures(scene: Phaser.Scene): void {
     'grass_clod',
     'turbine_blades',
     'baustelle_bake',
+    ...Object.keys(WORK_CREW_ART),
     'cyclist_0',
     'cyclist_1',
     'ped_adult_0',
     'ped_adult_1',
     'ped_child',
+    'autohof_dog',
     'ped_driver',
     'ped_police',
     'streetlamp',

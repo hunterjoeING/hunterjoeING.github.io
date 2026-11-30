@@ -264,9 +264,44 @@ body {
   border-radius: 12px;
   background: var(--bg-elevated);
 }
-.plan-current-car span {
+.plan-current-car > span {
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.plan-current-car:has(.plan-current-car-model) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+
+.plan-current-car > strong { grid-column: 1 / -1; }
+.plan-current-car > .plan-text-btn { grid-column: 1; }
+
+.plan-current-car-model {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  width: 100%;
+}
+
+.plan-current-car-model canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.showroom-orbit { touch-action: none; cursor: grab; }
+.showroom-orbit:active { cursor: grabbing; }
+
+@media (max-width: 359px) {
+  .plan-current-car:has(.plan-current-car-model) { grid-template-columns: minmax(0, 1fr); }
+  .plan-current-car-model {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: center;
+    max-width: 240px;
+  }
 }
 
 .subs-list {
@@ -725,15 +760,10 @@ html[data-theme="light"] .er-driving-hud {
 .touch-left, .touch-right {
   display: flex;
   gap: 8px;
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .touch-pad {
+  pointer-events: auto;
   width: 54px;
   height: 54px;
   border-radius: 14px;
@@ -743,16 +773,8 @@ html[data-theme="light"] .er-driving-hud {
   font-size: 18px;
   font-weight: 700;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
   -webkit-user-drag: none;
-}
-.touch-pad:focus,
-.touch-pad:active {
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
 }
 .touch-pad.gas {
   background: #15803d;
@@ -1553,10 +1575,6 @@ body .abm-backdrop {
   font-weight: 600;
 }
 
-.touch-pad.stop {
-  background: #b45309;
-  color: #fff;
-}
 .nl-chip.clickable {
   text-align: left;
   cursor: pointer;
@@ -1646,24 +1664,7 @@ body .abm-backdrop {
   .res-columns {
     grid-template-columns: 1fr;
   }
-  .touch-pad {
-    width: 48px;
-    height: 48px;
-    font-size: 16px;
-    background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
-  }
 }
-
-@media (max-width: 540px) {
-  .touch-left, .touch-right {
-    gap: 4px;
-  }
-  .touch-right {
-    display: grid;
-    grid-template-columns: repeat(2, 48px);
-  }
-}
-
 
 @media (max-width: 560px) {
   .er-map-filter-bar {

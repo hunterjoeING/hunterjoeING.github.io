@@ -80,13 +80,15 @@ const MODELS: Record<string, Model> = {
     headers: [2, 5], sideGlass: [-.68, -.48, -.12, .48], glassRoof: true, fenderRise: .065,
     shape: { crest: .88, crown: .018, wrap: .78, taper: .84, round: .4, cladding: 0, shoulder: .06 }
   },
-  // Juniper: a high roof over the rear seats blends into a steady rake down to the lip.
+  // Juniper: the roof peaks over the front cabin and falls in one long rake to a lip
+  // above a short upright tail. Stations follow the Quicksilver side photo; the
+  // belt stays high and the tail face does not carry the cabin height rearward.
   tesla_model_y_lr: {
     dimensions: [4790, 1921, 1624, 2890], frontOverhang: 885, clearance: .173, wheels: [1640, 359, 19, 7, .78], wheel: 'aero',
-    deck: [[-1, .89, 1.085], [-.93, .936, 1.127], [-.82, .976, 1.123], [-.64, 1, 1.135], [-.39, 1, 1.14], [-.08, .99, 1.12], [.24, .99, 1.075], [.46, 1, 1.015], [.60, 1, .865], [.78, .98, .78], [1, .90, .67]],
-    canopy: [[-.95, 0, .80], [-.84, .785, .80], [-.735, .868, .785], [-.62, .951, .755], [-.52, .979, .73], [-.395, .992, .71], [-.21, .999, .70], [-.065, 1, .70], [.055, .991, .70], [.17, .958, .71], [.29, .89, .74], [.46, .75, .81], [.60, 0, .87]],
-    headers: [3, 10], sideGlass: [-.68, -.50, -.06, .51], glassRoof: true, fenderRise: .055,
-    shape: { crest: .91, crown: .02, wrap: .88, taper: .80, round: .50, cladding: .115, shoulder: .08 }
+    deck: [[-1, .90, 1.02], [-.94, .95, 1.055], [-.84, .985, 1.10], [-.70, 1, 1.135], [-.48, 1, 1.15], [-.22, .995, 1.135], [.02, .99, 1.105], [.24, .99, 1.055], [.42, 1, .985], [.58, .995, .86], [.78, .98, .77], [1, .90, .66]],
+    canopy: [[-.98, 0, .76], [-.90, .69, .755], [-.80, .78, .74], [-.70, .855, .725], [-.60, .915, .71], [-.48, .96, .70], [-.34, .985, .69], [-.18, 1, .685], [0, .995, .685], [.14, .965, .70], [.28, .90, .74], [.44, .76, .81], [.60, 0, .86]],
+    headers: [4, 9], sideGlass: [-.74, -.52, -.02, .50], glassRoof: true, fenderRise: .048,
+    shape: { crest: .90, crown: .03, wrap: .70, taper: .88, round: .40, cladding: .11, shoulder: .095 }
   },
   // Coupe-SUV: high roof that falls toward a full-width blade lamp.
   xpeng_g6_lr: {
@@ -137,8 +139,9 @@ export function showroomProfile(vehicle: Pick<VehicleSpec, 'id'>) {
 
 export type ShowroomProfile = ReturnType<typeof showroomProfile>;
 
-export function showroomProjection(yaw: number, heightSign = 1) {
+export function showroomProjection(yaw: number, heightSign = 1, zoom = 1) {
   const { x, y, scale, pitch, distance } = SHOWROOM_CAMERA;
+  const focalScale = scale * zoom;
   const sinYaw = Math.sin(yaw);
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
@@ -148,8 +151,8 @@ export function showroomProjection(yaw: number, heightSign = 1) {
     const z = height * heightSign;
     // Reciprocal camera distance is affine in screen space, including in the mirror.
     const depth = distance / (distance - along * cosPitch - z * sinPitch);
-    pixel.x = x + scale * depth * (width * cosYaw + length * sinYaw);
-    pixel.y = y + scale * depth * (along * sinPitch - z * cosPitch);
+    pixel.x = x + focalScale * depth * (width * cosYaw + length * sinYaw);
+    pixel.y = y + focalScale * depth * (along * sinPitch - z * cosPitch);
     pixel.depth = depth;
     return pixel;
   };
@@ -157,11 +160,12 @@ export function showroomProjection(yaw: number, heightSign = 1) {
 }
 
 /** Exact screen ellipse of the ground circle under the showroom projection. */
-export function showroomDeck() {
+export function showroomDeck(zoom = 1) {
   const { x, y, scale, pitch, distance, platformRadius } = SHOWROOM_CAMERA;
+  const focalScale = scale * zoom;
   const k = platformRadius * Math.cos(pitch) / distance;
-  const ry = scale * platformRadius * Math.sin(pitch) / (1 - k * k);
-  return { x, y: y + k * ry, rx: scale * platformRadius / Math.sqrt(1 - k * k), ry };
+  const ry = focalScale * platformRadius * Math.sin(pitch) / (1 - k * k);
+  return { x, y: y + k * ry, rx: focalScale * platformRadius / Math.sqrt(1 - k * k), ry };
 }
 
 export function wheelContacts(profile: ShowroomProfile): ShowroomPoint[] {

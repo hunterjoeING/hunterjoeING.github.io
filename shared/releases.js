@@ -351,6 +351,17 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "eroadtrip", version: "0.8.0", date: "2026-11-30", type: "feature", title: "Eigene Ladeparks, Baustellen und drehbares Auto",
+      author: "Michi", model: "Sol 6.2",
+      highlights: [
+        "Ladeparks, Autohöfe und Dorfstopps sehen je Ort anders aus, mit eigenen Gebäuden, Rampen und Buchten. Auf den Höfen läuft ein bisschen Betrieb.",
+        "In Auto & Abo siehst du dein Auto als drehbares 3D-Modell. Im Händler dreht es weiter von allein, per Wischen drehst du selbst. Der Zoom ist in beiden Ansichten begrenzt.",
+        "Vor Baustellen fädelst du früher ein. Manchmal stehen Bauarbeiter, Bagger oder Muldenkipper neben der Fahrbahn.",
+        "In der Stadt bleibt Norden oben, die Minimap ist weg. Am Touch fährst du mit den Tasten, quer Wischen lenkt. Die Handbremse ist entfallen.",
+        "Das Model Y Juniper im Autohaus folgt stärker der echten Form: Dach über der Kabine, dann ein kurzes, steiles Heck.",
+      ],
+    },
+    {
       app: "eroadtrip", version: "0.7.1", date: "2026-11-29", type: "patch", title: "Schärfere Autos im Pixel-Autohaus",
       author: "Michi", model: "Astra 6.2",
       highlights: [
