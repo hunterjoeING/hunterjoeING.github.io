@@ -14,7 +14,6 @@ import {
   evaluatePropertyDamage, MIN_DAMAGE_IMPACT_PX_PER_SEC, recordConeHit, STATIC_CONTACT_CLEARANCE_PX, useAachenDepartureGrace
 } from '../sim/PropertyDamage';
 import { pointInCityRect } from '../sim/WinterCity';
-import { createCityMinimap } from './MappedCityPainter';
 import { COASTAL_BACKGROUND, createSeaGlitter, followCoastalShadow } from './CoastalEffects';
 import { ERoadtripBridge } from './GameBridge';
 import {
@@ -103,8 +102,6 @@ export class CityDriveScene extends Phaser.Scene {
   private targetLabel?: Phaser.GameObjects.Text;
   private reverseHintText!: Phaser.GameObjects.Text;
   private navArrow!: Phaser.GameObjects.Triangle;
-  private navWorldRotation = 0;
-  private moveMinimap?: ReturnType<typeof createCityMinimap>;
 
   private cableGfx!: Phaser.GameObjects.Graphics;
   private nightOverlay!: Phaser.GameObjects.Rectangle;
@@ -277,15 +274,14 @@ export class CityDriveScene extends Phaser.Scene {
       });
       (debugWindow as Window & { __erZoom?: (zoom: number) => void }).__erZoom = (zoom: number) => {
         this.previewLock = false;
-        if (!this.place.cityMinimap) this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
-        this.cameras.main.startFollow(this.player, !this.place.cityMinimap);
+        this.cameras.main.setBounds(0, 0, this.worldW, this.worldH).startFollow(this.player, true, 1, 1);
         this.cameras.main.setZoom(zoom);
       };
     }
     this.targetZone = this.place.targetZone;
 
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH);
-    if (!this.place.cityMinimap) this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
+    this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
     this.cameras.main.setBackgroundColor(this.preset === 'montpellier_finish'
       ? COASTAL_BACKGROUND : this.place.backgroundColor ?? 0x10281c);
 
@@ -295,20 +291,15 @@ export class CityDriveScene extends Phaser.Scene {
     this.spawnEnvironmentAndProps();
     this.spawnTrafficAndPedestrians(lighting);
     const camera = this.cameras.main;
-    const capturePatrols = () => {
-      const rotation = this.place.cityMinimap ? -this.player.rotation : 0;
-      this.renderedPatrols = visiblePatrols(camera, this.trafficCars, rotation);
-    };
+    const capturePatrols = () => { this.renderedPatrols = visiblePatrols(camera, this.trafficCars); };
     if (this.sirenGlows.size) camera.on(Phaser.Cameras.Scene2D.Events.POST_RENDER, capturePatrols);
     if (this.place.passRoad) this.passTraffic = new AlpinePassTraffic(this.place.passRoad, this);
     this.spawnPlayer();
     this.setupLightingAndWeather();
-    const screenHud = this.place.cityMinimap ? this.add.container().setDepth(22).setScrollFactor(0) : undefined;
-    this.setupNavIndicator(screenHud);
+    this.setupNavIndicator();
 
-    if (screenHud) this.setupHeadingCamera(camera, screenHud);
-    else camera.startFollow(this.player, true, 0.12, 0.12);
-    camera.setZoom(this.zoomFor(this.scale.width));
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+    this.cameras.main.setZoom(this.zoomFor(this.scale.width));
     if (!this.previewFx && new URLSearchParams(window.location.search).get('erpreview')) {
       const bounds = this.place.previewBounds;
       if (bounds) {
@@ -387,29 +378,6 @@ export class CityDriveScene extends Phaser.Scene {
       this.activeTimers.forEach(t => t.remove(false));
       this.activeTimers = [];
       this.tweens.killAll();
-    });
-  }
-
-  private setupHeadingCamera(camera: Phaser.Cameras.Scene2D.Camera, hud: Phaser.GameObjects.Container): void {
-    camera.removeBounds().startFollow(this.player);
-    let cameraRotation = 0;
-    const updateHeading = () => {
-      cameraRotation = -this.player.rotation;
-      camera.setRotation(cameraRotation);
-    };
-    const pinHud = () => {
-      const origin = camera.getWorldPoint(camera.x, camera.y);
-      // Undo the camera transform for the scroll-independent HUD and project the world bearing onto it.
-      hud.setPosition(origin.x - camera.scrollX, origin.y - camera.scrollY)
-        .setRotation(-cameraRotation).setScale(1 / camera.zoom);
-      this.navArrow.setRotation(this.navWorldRotation + cameraRotation);
-    };
-    updateHeading();
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, updateHeading);
-    camera.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, pinHud);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.events.off(Phaser.Scenes.Events.POST_UPDATE, updateHeading);
-      camera.off(Phaser.Cameras.Scene2D.Events.PRE_RENDER, pinHud);
     });
   }
 
@@ -1085,11 +1053,7 @@ export class CityDriveScene extends Phaser.Scene {
     };
   }
 
-  private setupNavIndicator(hud?: Phaser.GameObjects.Container): void {
-    this.navWorldRotation = 0;
-    this.moveMinimap = this.place.cityMinimap && createCityMinimap(this, this.place.cityMinimap, this.worldW, this.worldH, {
-      x: this.targetZone.centerX, y: this.targetZone.centerY
-    }, this.place.water, hud);
+  private setupNavIndicator(): void {
     this.navArrow = this.add
       .triangle(0, 0, 0, -10, -7, 8, 7, 8, 0xfacc15)
       .setStrokeStyle(1.5, 0x0f172a)
@@ -1108,7 +1072,6 @@ export class CityDriveScene extends Phaser.Scene {
       .setDepth(22)
       .setScrollFactor(0)
       .setVisible(false);
-    if (hud) hud.add([this.navArrow.setOrigin(0), this.reverseHintText]);
   }
 
   private updateLightingVisuals(dt: number, profile: CityLightingProfile): void {
@@ -1592,7 +1555,6 @@ export class CityDriveScene extends Phaser.Scene {
     const targetBay = (parked ?? nearest)?.bounds;
     const targetX = targetBay ? targetBay.x + targetBay.w / 2 : this.targetZone.centerX;
     const targetY = targetBay ? targetBay.y + targetBay.h / 2 : this.targetZone.centerY;
-    this.moveMinimap?.(this.player, this.scale.width, this.scale.height);
     const passNav = road && passNavigation(road, this.player);
     const cityGuide = this.place.cityGuide;
     const approach = cityGuide?.approach;
@@ -1608,13 +1570,11 @@ export class CityDriveScene extends Phaser.Scene {
     );
     const distToTarget = Phaser.Math.Distance.Between(this.player.x, this.player.y, targetX, targetY);
     this.navArrow.setPosition(this.scale.width / 2, 62);
-    this.navWorldRotation = angleToTarget + Math.PI / 2;
-    this.navArrow.setRotation(this.navWorldRotation);
+    this.navArrow.setRotation(angleToTarget + Math.PI / 2);
     const leavingAachen = this.preset === 'aachen_start' && this.bridge.level.order === 1;
     const stopped = Math.abs(this.carSpeed) < CITY_STOP_SPEED_PX_PER_SEC;
     this.navArrow.setScale(leavingAachen && stopped ? AACHEN_IDLE_GUIDE_SCALE : 1);
-    this.reverseHintText.setPosition(this.scale.width / 2, this.place.cityMinimap ? 100 : 86)
-      .setWordWrapWidth(this.scale.width - 24);
+    this.reverseHintText.setPosition(this.scale.width / 2, 86).setWordWrapWidth(this.scale.width - 24);
 
     // Parking / Completion Check
     const inZone = Phaser.Geom.Rectangle.Contains(this.targetZone, this.player.x, this.player.y);

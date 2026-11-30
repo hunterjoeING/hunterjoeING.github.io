@@ -148,20 +148,6 @@ export default function register(test, game) {
     assert.deepEqual(visiblePatrols(camera, city.trafficCars), [second]);
   });
 
-  test('When the city camera rotates, patrol visibility follows the rotated screen edges', () => {
-    const { city, patrol, second } = preparePoliceEncounter();
-    const camera = city.cameras.main;
-    Object.assign(camera, {
-      x: 0, y: 0, width: 400, height: 240, zoom: 1,
-      worldView: { x: 400, y: 380, right: 800, bottom: 620 },
-      getWorldPoint: () => ({ x: 600, y: 500 })
-    });
-    patrol.sprite.setPosition(775, 500);
-    second.sprite.setPosition(600, 690);
-    assert.deepEqual(visiblePatrols(camera, city.trafficCars), [patrol]);
-    assert.deepEqual(visiblePatrols(camera, city.trafficCars, Math.PI / 2), [second]);
-  });
-
   test('City patrol routes are sparse and Alpine pass and Autohof traffic have no patrols', () => {
     for (const preset of ['aachen_start', 'aachen_finish', 'muenchen_start', 'innsbruck_finish', 'montpellier_finish',
       'hannover_messe', 'koeln_ring', 'ferry_denmark']) {

@@ -30,25 +30,11 @@ function officerDetour(from: Point, to: Point, blocked: IsBlocked): Point | unde
 }
 
 // Capture the last image the player actually saw, before the next simulation step moves the sprites.
-export function visiblePatrols(camera: Camera, cars: TrafficCarAgent[], rotation = 0): TrafficCarAgent[] {
+export function visiblePatrols(camera: Camera, cars: TrafficCarAgent[]): TrafficCarAgent[] {
   const view = camera.worldView;
-  const center = rotation && camera.getWorldPoint(camera.x + camera.width / 2, camera.y + camera.height / 2);
-  const halfWidth = camera.width / (2 * camera.zoom);
-  const halfHeight = camera.height / (2 * camera.zoom);
-  const cos = Math.cos(rotation), sin = Math.sin(rotation);
-  const c = Math.abs(cos), s = Math.abs(sin);
   return cars.filter(({ route, sprite }) => {
     if (!route.isPolice || !camera.renderList.includes(sprite)) return false;
     const bounds = sprite.getBounds();
-    if (center) {
-      const w = bounds.width / 2, h = bounds.height / 2;
-      const dx = bounds.x + w - center.x, dy = bounds.y + h - center.y;
-      // Positive overlap on both world axes and both camera axes excludes offscreen corners.
-      return Math.abs(dx) < w + c * halfWidth + s * halfHeight &&
-        Math.abs(dy) < h + s * halfWidth + c * halfHeight &&
-        Math.abs(dx * cos - dy * sin) < halfWidth + c * w + s * h &&
-        Math.abs(dx * sin + dy * cos) < halfHeight + s * w + c * h;
-    }
     return bounds.x < view.right && bounds.right > view.x && bounds.y < view.bottom && bounds.bottom > view.y;
   });
 }

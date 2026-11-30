@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import TransformMatrix from 'phaser/src/gameobjects/components/TransformMatrix.js';
 import { DomStub } from './dom-stub.mjs';
 import { createFixtures } from './fixtures.mjs';
 
@@ -297,81 +295,57 @@ export default function register(test, game) {
     near(turn, 0);
   });
 
-  test('City camera centres the car at the map edge and keeps its nose up in both gears', () => {
-    const { city, camera, render, project } = cityCameraFixture();
-    assert.equal(camera.boundsRemoved, true);
-    assert.equal(camera.follow, city.player);
-    for (const [rotation, speed] of [[-1.9, 120], [2.2, 80], [2.2, -75]]) {
-      city.player.setPosition(11, 60).setRotation(rotation);
+  test('City movement follows the car’s world heading in forward and reverse', () => {
+    const city = new game.CityDriveScene();
+    city.player = carImage(100, 100);
+    city.place = {};
+    city.bridge = {};
+    city.worldW = city.worldH = 500;
+
+    for (const speed of [120, -75]) {
+      city.player.setPosition(100, 100).setRotation(0.7);
       city.carSpeed = speed;
-      render();
-      const centre = project(city.player.x, city.player.y);
-      near(centre.x, camera.width / 2, 0.001);
-      near(centre.y, camera.height / 2, 0.001);
-      const nose = project(city.player.x + 10 * Math.sin(rotation), city.player.y - 10 * Math.cos(rotation));
-      near(nose.x, centre.x, 0.001);
-      near(nose.y, centre.y - 10 * camera.zoom, 0.001);
+      assert.equal(city.movePlayer(0.05, 2), true);
+      near(city.player.rotation, 0.8);
+      near(city.player.x, 100 + Math.sin(0.8) * speed * 0.05);
+      near(city.player.y, 100 - Math.cos(0.8) * speed * 0.05);
     }
   });
 
-  test('City HUD stays fixed and the Navi arrow points along the projected target bearing', () => {
-    const { city, camera, hud, render, project } = cityCameraFixture();
+  test('City Navi arrow uses the world bearing and its hint stays at the same height', () => {
+    const city = new game.CityDriveScene();
+    city.player = carImage(100, 100);
     city.preset = 'koeln_start';
     city.place = { cityMinimap: [] };
     city.bridge = {};
-    city.scale = { width: camera.width };
+    city.scale = { width: 390 };
     city.targetZone = { centerX: 224, centerY: 160 };
-    city.reverseHintText = Object.assign(carImage(), {
-      setWordWrapWidth() { return this; }, setVisible() { return this; }
+    const indicator = () => Object.assign(carImage(), {
+      setStrokeStyle() { return this; }, setOrigin() { return this; }, setDepth() { return this; },
+      setScrollFactor(factor) { this.scrollFactor = factor; return this; },
+      setWordWrapWidth(width) { this.wrapWidth = width; return this; },
+      setVisible(visible) { this.visible = visible; return this; },
+      setText(text) { this.text = text; return this; }
     });
+    city.place.cityGuide = {
+      navigate: () => ({ aim: { x: 224, y: 160 } }),
+      wrongExits: [{ zone: { x: 90, y: 90, w: 20, h: 20 } }]
+    };
+    city.add = { triangle: indicator, text: indicator };
+    city.setupNavIndicator();
+
     for (const heading of [0.7, -1.8]) {
       city.player.rotation = heading;
       city.updateNavigationAndArrival(0, false);
-      render();
-      near(camera.rotation + hud.rotation + city.reverseHintText.rotation, 0);
-      const hint = hud.matrix.transformPoint(city.reverseHintText.x, city.reverseHintText.y);
-      const pin = camera.matrix.transformPoint(hint.x, hint.y);
-      near(pin.x, camera.width / 2, 0.001);
-      near(pin.y, 100, 0.001);
-      const player = project(city.player.x, city.player.y);
-      const aim = project(city.targetZone.centerX, city.targetZone.centerY);
-      const bearing = Math.atan2(aim.y - player.y, aim.x - player.x);
-      near(Math.cos(city.navArrow.rotation - Math.PI / 2 - bearing), 1);
-      near(Math.sin(city.navArrow.rotation - Math.PI / 2 - bearing), 0, 0.001);
+      near(city.navArrow.rotation, Math.atan2(60, 124) + Math.PI / 2);
+      assert.equal(city.navArrow.scrollFactor, 0);
+      assert.equal(city.reverseHintText.scrollFactor, 0);
+      assert.equal(city.reverseHintText.rotation, 0);
+      assert.equal(city.reverseHintText.x, 195);
+      assert.equal(city.reverseHintText.y, 86);
+      assert.equal(city.reverseHintText.wrapWidth, 366);
+      assert.equal(city.reverseHintText.visible, true);
+      assert.match(city.reverseHintText.text, /Falsche Auffahrt/);
     }
-    city.events.emit('shutdown');
-    assert.equal(camera.listenerCount('prerender'), 0);
   });
-
-  function cityCameraFixture() {
-    const city = new game.CityDriveScene();
-    city.player = carImage(100, 100);
-    city.navArrow = carImage();
-    city.events = new EventEmitter();
-    const camera = Object.assign(new EventEmitter(), {
-      matrix: new TransformMatrix(), x: 0, y: 0, width: 390, height: 612, zoom: 0.7,
-      removeBounds() { this.boundsRemoved = true; return this; },
-      startFollow(player) { this.follow = player; return this; },
-      setRotation(rotation) { this.rotation = rotation; return this; },
-      getWorldPoint(x, y) {
-        const point = this.matrix.applyInverse(x, y);
-        return { x: point.x + this.scrollX, y: point.y + this.scrollY };
-      }
-    });
-    const hud = { ...carImage(), matrix: new TransformMatrix() };
-    city.setupHeadingCamera(camera, hud);
-    return {
-      city, camera, hud,
-      render() {
-        city.events.emit('postupdate');
-        const cx = camera.width / 2, cy = camera.height / 2;
-        camera.scrollX = camera.follow.x - cx;
-        camera.scrollY = camera.follow.y - cy;
-        camera.matrix.applyITRS(cx, cy, camera.rotation, camera.zoom, camera.zoom).translate(-cx, -cy);
-        camera.emit('prerender');
-        hud.matrix.applyITRS(hud.x, hud.y, hud.rotation, hud.scale, hud.scale);
-      },
-      project(x, y) { return camera.matrix.transformPoint(x - camera.scrollX, y - camera.scrollY); }
-    };
-  }
 }
