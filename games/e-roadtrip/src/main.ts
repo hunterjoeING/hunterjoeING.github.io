@@ -843,7 +843,8 @@ class ERoadtripController {
   }
 
   private maybeStartPreview(): void {
-    const preview = new URLSearchParams(window.location.search).get('erpreview');
+    const query = new URLSearchParams(window.location.search);
+    const preview = query.get('erpreview');
     if (!preview) return;
     const stressedArrival = preview === 'level2arrival-stress';
     const kind = stressedArrival ? 'level2arrival' : preview;
@@ -982,21 +983,22 @@ class ERoadtripController {
     if (kind === 'aachen') this.enterCitySegment('aachen_start');
     else if (kind === 'koeln') this.enterCitySegment('koeln_ring');
     else if (kind === 'hannover') this.enterCitySegment('hannover_messe');
-    else if (kind === 'autohof-rural' || kind === 'tracks') {
-      const station = getChargerById('chg_aachener_land_ionity');
-      if (!station || !this.bridge.runState) return;
-      this.bridge.runState.activeCityChargerId = station.id;
-      this.enterCitySegment('charger_park', station.id, kind === 'tracks');
-    } else if (kind === 'autohof-urban') {
-      const station = getChargerById('chg_frechen_ewego');
-      if (!station || !this.bridge.runState) return;
-      this.bridge.runState.activeCityChargerId = station.id;
-      this.enterCitySegment('charger_park', station.id);
-    } else if (kind === 'autohof-uk') {
-      const station = getChargerById('chg_cumbria_ac');
-      if (!station || !this.bridge.runState) return;
-      this.bridge.runState.activeCityChargerId = station.id;
-      this.enterCitySegment('charger_park', station.id);
+    else if (['autohof', 'autohof-rural', 'autohof-urban', 'autohof-uk', 'tracks'].includes(kind)) {
+      const defaultId = kind === 'autohof-rural' || kind === 'tracks' ? 'chg_aachener_land_ionity'
+        : kind === 'autohof-uk' ? 'chg_cumbria_ac' : 'chg_frechen_ewego';
+      const station = getChargerById(kind === 'autohof' ? query.get('chg') ?? '' : defaultId)
+        ?? getChargerById(defaultId);
+      const run = this.bridge.runState;
+      if (!station || !run) return;
+      const time = query.get('ertime');
+      if (time === 'day' || time === 'night') {
+        const hour = time === 'night' ? 22 : 12;
+        run.elapsedMinutes = ((hour - this.level.departureTimeHour + 24) % 24) * 60;
+        run.isNight = time === 'night';
+      }
+      run.activeCityChargerId = station.id;
+      if (station.fairStay) this.enterCitySegment('hannover_messe');
+      else this.enterCitySegment('charger_park', station.id, kind === 'tracks');
     } else if (highwayPreview) {
       this.enterAutobahn({ previewWeather: 'rain', previewRisk: 0.55, forceWorkZone: true });
     } else if (kind === 'traffic') {

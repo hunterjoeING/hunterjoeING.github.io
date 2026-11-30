@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { CityDrivePreset, PoliceViolationKind, WeatherKind } from '../types';
 import { MONTPELLIER_LIGHTING } from '../sim/CoastalLight';
-import { capsuleOverlapsRect, capsulesOverlap, vehicleCapsule, type Capsule, type Point } from './CityCollision';
+import { capsuleOverlapsRect, capsulesOverlap, orientedCapsule, TRUCK_FOOTPRINT, vehicleCapsule, type Capsule, type Point } from './CityCollision';
 import type { TrafficRoute } from './CityLanes';
 import type { Rect } from './PlaceStyles';
 
@@ -48,9 +48,15 @@ function nextTrafficPose(npc: TrafficCarAgent, dt: number) {
   return { x, y, rotation, wpIndex, parked };
 }
 
+function routeFootprint(route: TrafficRoute, x: number, y: number, rotation: number) {
+  return route.tex === 'npc_truck'
+    ? orientedCapsule(x, y, rotation, TRUCK_FOOTPRINT.w / 2, TRUCK_FOOTPRINT.h / 2)
+    : vehicleCapsule(x, y, rotation, route.isCyclist);
+}
+
 export function trafficShape(car: TrafficCarAgent): Capsule {
   const { x, y, rotation } = car.sprite;
-  return vehicleCapsule(x, y, rotation, car.route.isCyclist);
+  return routeFootprint(car.route, x, y, rotation);
 }
 
 interface CityTrafficStep {
@@ -99,7 +105,7 @@ export function stepCityTraffic(dt: number, {
     if (car.wpIndex === route.path.length) {
       const [start, next] = route.path;
       const rotation = Math.atan2(next.y - start.y, next.x - start.x) + Math.PI / 2;
-      const shape = vehicleCapsule(start.x, start.y, rotation, route.isCyclist);
+      const shape = routeFootprint(route, start.x, start.y, rotation);
       const blocked = overlapsTraffic(shape) || (solidPlayer && capsulesOverlap(shape, solidPlayer)) || hitsObstacle(shape);
       if (car.ghostSec <= 0 && blocked && waitOrGhost(car, dt)) continue;
       sprite.setPosition(start.x, start.y).setRotation(rotation);
@@ -117,7 +123,7 @@ export function stepCityTraffic(dt: number, {
       continue;
     }
     if (car.ghostSec <= 0) {
-      const shape = vehicleCapsule(next.x, next.y, next.rotation, route.isCyclist);
+      const shape = routeFootprint(route, next.x, next.y, next.rotation);
       const occupied = junctions.some(junction =>
         capsuleOverlapsRect(shape, junction) && !capsuleOverlapsRect(trafficShape(car), junction) &&
         ((solidPlayer && capsuleOverlapsRect(solidPlayer, junction)) ||

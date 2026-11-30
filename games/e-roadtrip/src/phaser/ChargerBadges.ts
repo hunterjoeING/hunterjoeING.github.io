@@ -1,6 +1,22 @@
 import type { Scene } from 'phaser';
 import type { ChargerNetwork } from '../types';
 
+export const CHARGER_COLORS: Record<ChargerNetwork, { body: number; accent: number }> = {
+  tesla: { body: 0xf8fafc, accent: 0xdc2626 },
+  enbw: { body: 0x1d4ed8, accent: 0xf97316 },
+  ewego: { body: 0x15803d, accent: 0xfacc15 },
+  electra: { body: 0x5b21b6, accent: 0x22d3ee },
+  ionity: { body: 0x0f172a, accent: 0xec4899 },
+  ac_village: { body: 0x334155, accent: 0x4ade80 },
+  fastned: { body: 0x111827, accent: 0xf5c400 },
+  totalenergies: { body: 0x1e3a8a, accent: 0xe10600 },
+  ac_dorfladen: { body: 0x78350f, accent: 0xfbbf24 },
+  atlante: { body: 0x0f766e, accent: 0x5eead4 },
+  vianeo: { body: 0x0c4a6e, accent: 0x38bdf8 },
+  a22: { body: 0x134d50, accent: 0x56d2d6 },
+  neogy: { body: 0x3d5219, accent: 0xabda59 }
+};
+
 const initials: Record<ChargerNetwork, string> = {
   tesla: 'TS', enbw: 'EN', ewego: 'EW', electra: 'EL', ionity: 'IO', ac_village: 'AC',
   fastned: 'FN', totalenergies: 'TE', ac_dorfladen: 'DL', atlante: 'AT', vianeo: 'VI', a22: 'A2', neogy: 'NE'

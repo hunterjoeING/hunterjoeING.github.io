@@ -1,3 +1,4 @@
+import type { DriverWalk } from './AutohofPeople';
 import type { Point } from './CityCollision';
 import type { Rect } from './PlaceStyles';
 
@@ -13,6 +14,7 @@ export interface TrafficRoute {
   speed: number;
   startIndex: number;
   holdSec?: number;
+  driver?: DriverWalk;
   isPolice?: boolean;
   isCyclist?: boolean;
 }
