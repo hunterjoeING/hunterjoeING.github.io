@@ -5,7 +5,7 @@ function sprite(x = 0, y = 0, texture = '') {
   const image = {
     x, y, angle: 0, rotation: 0, scale: 1, texture: { key: texture },
     body: { x: x - 8, y: y - 8, width: 16, height: 16 },
-    getBounds() { return { x: this.x - 16, y: this.y - 32, right: this.x + 16, bottom: this.y + 32 }; },
+    getBounds() { return { x: this.x - 16, y: this.y - 32, right: this.x + 16, bottom: this.y + 32, width: 32, height: 64 }; },
     destroy() { this.destroyed = true; },
     setText(text) { this.text = text; return this; },
     setTexture(key) { this.texture.key = key; return this; },
@@ -34,7 +34,7 @@ export default function register(test, game) {
     PASS_LANE_OFFSET, CITY_STOP_SPEED_PX_PER_SEC, CITY_TURN_SIGNAL_HZ, MAPPED_CITY_LANE_OFFSET,
     aachenCityDrive, regionalCityDrive, winterCityDrive, cityTravelLaneSpans, laneSideOffset, mappedCityLane,
     placeOnTravelLane, findCollisionRecoveryPoint, pointInCityRect,
-    TouchInput, pressTouchPointer, moveTouchPointer, releaseTouchPointer, resetTouchInput, visiblePatrols
+    TouchInput, pressTouchPointer, steerTouchSwipe, releaseTouchPointer, resetTouchInput, visiblePatrols
   } = game;
   const dt = 1 / 60;
   const { mkRun, route1 } = createFixtures(game);
@@ -77,7 +77,7 @@ export default function register(test, game) {
     city.preset = preset;
     city.bridge.level = level;
     city.bridge.onCityGuidanceChanged = text => { city.guidance = text; };
-    city.bridge.touch = { steering: 0, pedal: 0, hornPressed: false };
+    city.bridge.touch = { ...TouchInput };
     city.targetZone = city.place.targetZone;
     city.passThrough = city.place.passThrough;
     city.scale = { width: 390, height: 480 };
@@ -146,6 +146,20 @@ export default function register(test, game) {
     assert.deepEqual(visiblePatrols(camera, city.trafficCars), [patrol, second]);
     camera.renderList = [second.sprite];
     assert.deepEqual(visiblePatrols(camera, city.trafficCars), [second]);
+  });
+
+  test('When the city camera rotates, patrol visibility follows the rotated screen edges', () => {
+    const { city, patrol, second } = preparePoliceEncounter();
+    const camera = city.cameras.main;
+    Object.assign(camera, {
+      x: 0, y: 0, width: 400, height: 240, zoom: 1,
+      worldView: { x: 400, y: 380, right: 800, bottom: 620 },
+      getWorldPoint: () => ({ x: 600, y: 500 })
+    });
+    patrol.sprite.setPosition(775, 500);
+    second.sprite.setPosition(600, 690);
+    assert.deepEqual(visiblePatrols(camera, city.trafficCars), [patrol]);
+    assert.deepEqual(visiblePatrols(camera, city.trafficCars, Math.PI / 2), [second]);
   });
 
   test('City patrol routes are sparse and Alpine pass and Autohof traffic have no patrols', () => {
@@ -379,8 +393,7 @@ export default function register(test, game) {
     checkLamps(false, false);
 
     for (const side of ['left', 'right']) {
-      pressTouchPointer(1, 'steering');
-      moveTouchPointer(1, side === 'left' ? -1 : 1);
+      pressTouchPointer(1, side);
       tick();
       checkLamps(side === 'left', side === 'right');
       assert.equal(city.player.rotation, rotation);
@@ -1087,8 +1100,7 @@ export default function register(test, game) {
     const start = road.truck.startPx - 85;
     placePlayer(start, 33);
     city.carSpeed = 150;
-    pressTouchPointer(1, 'pedal');
-    moveTouchPointer(1, 1);
+    pressTouchPointer(1, 'up');
     city.update(0, 16);
     assert.ok(city.carSpeed < 110 && run.elapsedMinutes > 0);
     assert.match(city.reverseHintText.text, /Überholen möglich/);
@@ -1103,8 +1115,8 @@ export default function register(test, game) {
         const heading = Math.atan2(goalY - player.y, 65) + Math.PI / 2;
         const error = heading - player.rotation;
         if (Math.abs(error) > 0.06) {
-          pressTouchPointer(2, 'steering');
-          moveTouchPointer(2, Math.sign(error));
+          pressTouchPointer(2, 'swipe');
+          steerTouchSwipe(2, Math.sign(error));
         } else releaseTouchPointer(2);
         city.update(16 * (i + 1), 16);
       }

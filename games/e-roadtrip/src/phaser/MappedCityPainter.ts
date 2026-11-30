@@ -297,7 +297,7 @@ export function paintMappedCity(
 
 export function createCityMinimap(
   scene: Phaser.Scene, roads: MappedCityLayout['roads'], worldW: number, worldH: number, target: CityPoint,
-  water: CityRect[] = []
+  water: CityRect[] = [], hud?: Phaser.GameObjects.Container
 ) {
   const width = 83;
   const height = Math.round(width / worldW * worldH);
@@ -306,7 +306,8 @@ export function createCityMinimap(
   const py = (y: number) => y * height / worldH;
   const map = scene.add.graphics().setDepth(22).setScrollFactor(0);
   const marker = scene.add.triangle(0, 0, 0, -3.5, -2.5, 2.5, 2.5, 2.5, 0xffe276)
-    .setStrokeStyle(1, 0x15191b).setDepth(22.1).setScrollFactor(0);
+    .setOrigin(0).setStrokeStyle(1, 0x15191b).setDepth(22.1).setScrollFactor(0);
+  hud?.add([map, marker]);
   map.fillStyle(0x181f22, 0.87).fillRoundedRect(-3, -3, width + 6, height + 6, 4);
   map.lineStyle(1, 0x747d77).strokeRoundedRect(-3, -3, width + 6, height + 6, 4);
   for (const area of water) fill(map, { x: px(area.x), y: py(area.y), w: px(area.w), h: py(area.h) }, 0x416879);
@@ -320,7 +321,8 @@ export function createCityMinimap(
   }
   map.fillStyle(0x86efac).fillCircle(px(target.x), py(target.y), 2.2);
   return (player: CityPoint & { rotation: number }, w: number, h: number) => {
-    const top = Math.max(10, h - height - (w < 920 ? 78 : 11));
+    const touchPads = typeof document !== 'undefined' && typeof document.querySelector === 'function' && !!document.querySelector('.er-driving-hud.touch-device');
+    const top = Math.max(10, h - height - (touchPads || w < 920 ? 78 : 11));
     map.setPosition(left(w), top);
     marker.setPosition(left(w) + px(player.x), top + py(player.y)).setRotation(player.rotation);
   };

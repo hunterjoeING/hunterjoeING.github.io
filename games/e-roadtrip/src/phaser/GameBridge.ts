@@ -14,8 +14,11 @@ import type { HighwayDisplay } from '../ui/HighwayDisplay';
 import type { cockpitReadoutLayout } from './AutobahnCockpit';
 
 export interface TouchInputState {
-  steering: number;
-  pedal: number;
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  swipeSteering: number;
   hornPressed: boolean;
 }
 
@@ -62,13 +65,16 @@ export interface ERoadtripBridge {
   onBatteryDepleted: () => void;
 }
 
-export const TouchInput: TouchInputState = { steering: 0, pedal: 0, hornPressed: false };
-export type TouchControlKey = 'steering' | 'pedal' | 'horn';
+export const TouchInput: TouchInputState = {
+  left: false, right: false, up: false, down: false, swipeSteering: 0, hornPressed: false
+};
+export type TouchControlKey = 'left' | 'right' | 'up' | 'down' | 'horn' | 'swipe';
 const touchPointers = new Map<number, TouchControlKey>();
 
 export function resetTouchInput(): void {
   touchPointers.clear();
-  TouchInput.steering = TouchInput.pedal = 0;
+  TouchInput.left = TouchInput.right = TouchInput.up = TouchInput.down = false;
+  TouchInput.swipeSteering = 0;
   TouchInput.hornPressed = false;
 }
 
@@ -80,20 +86,22 @@ export function touchControlFor(pointerId: number): TouchControlKey | undefined 
   return touchPointers.get(pointerId);
 }
 
-/** A stick has one owner until release. Another finger can independently use the other stick or horn. */
+/** Each button and the canvas swipe can be held by a separate finger. */
 export function pressTouchPointer(pointerId: number, key: TouchControlKey): boolean {
   if (touchPointers.has(pointerId) || [...touchPointers.values()].includes(key)) return false;
   touchPointers.set(pointerId, key);
   if (key === 'horn') TouchInput.hornPressed = true;
+  else if (key !== 'swipe') TouchInput[key] = true;
   return true;
 }
 
-export function moveTouchPointer(pointerId: number, value: number): void {
-  const key = touchControlFor(pointerId);
-  if (key && key !== 'horn') TouchInput[key] = Math.max(-1, Math.min(1, value));
+export function steerTouchSwipe(pointerId: number, value: number): void {
+  if (touchControlFor(pointerId) === 'swipe') TouchInput.swipeSteering = Math.max(-1, Math.min(1, value));
 }
 
 export function releaseTouchPointer(pointerId: number): void {
-  moveTouchPointer(pointerId, 0);
+  const key = touchControlFor(pointerId);
+  if (key === 'swipe') TouchInput.swipeSteering = 0;
+  else if (key && key !== 'horn') TouchInput[key] = false;
   touchPointers.delete(pointerId);
 }

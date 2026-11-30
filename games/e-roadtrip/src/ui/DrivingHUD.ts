@@ -14,11 +14,14 @@ import { displayLiveSoc } from './TripDisplay';
 import {
   TouchControlKey,
   touchControlFor,
-  moveTouchPointer,
+  steerTouchSwipe,
   pressTouchPointer,
   resetTouchInput,
   releaseTouchPointer
 } from '../phaser/GameBridge';
+
+const SWIPE_DEAD_ZONE_PX = 12;
+const SWIPE_FULL_STEER_PX = 88;
 
 export interface DrivingHUDCallbacks extends HighwayActions {
   onHighwayDisplay?: (display: HighwayDisplay) => void;
@@ -31,6 +34,7 @@ export class DrivingHUD {
   private cb: DrivingHUDCallbacks;
   private mode: 'hidden' | 'autobahn' | 'city' = 'hidden';
   private forceTouchVisible = false;
+  private swipeStartX = 0;
   private shellKey = '';
   private replanFeedback = '';
   private readonly compactSoc = document.getElementById?.('er-compact-soc');
@@ -70,7 +74,7 @@ export class DrivingHUD {
 
   public clearTouchStates(): void {
     resetTouchInput();
-    this.touchEl.querySelectorAll<HTMLElement>('[data-t]').forEach(control => this.centerControl(control));
+    this.touchEl.querySelectorAll<HTMLElement>('[data-t]').forEach(control => control.classList.remove('pressed'));
   }
 
   public showReplanFeedback(message: string): void {
@@ -253,21 +257,24 @@ export class DrivingHUD {
     if (this.touchEl.dataset.bound === '1') return;
     this.touchEl.dataset.bound = '1';
     this.touchEl.innerHTML = `
-      <div class="touch-stick steer-stick" data-t="steering" role="group" aria-label="Lenken: nach links oder rechts ziehen">
-        <span class="stick-knob" aria-hidden="true"></span>
+      <div class="touch-left">
+        <button type="button" class="touch-pad" data-t="left" draggable="false" aria-label="Links lenken">◀</button>
+        <button type="button" class="touch-pad" data-t="right" draggable="false" aria-label="Rechts lenken">▶</button>
       </div>
       <div class="touch-right">
-        <button type="button" class="touch-horn" data-t="horn" aria-label="Hupen">📯</button>
-        <div class="touch-stick pedal-stick" data-t="pedal" role="group" aria-label="Nach oben Gas geben, nach unten bremsen und rückwärtsfahren">
-          <span class="stick-knob" aria-hidden="true"></span>
-        </div>
+        <button type="button" class="touch-pad" data-t="horn" draggable="false" aria-label="Hupen">📯</button>
+        <button type="button" class="touch-pad brake" data-t="down" draggable="false" aria-label="Rückwärts">▼</button>
+        <button type="button" class="touch-pad gas" data-t="up" draggable="false" aria-label="Gas geben">▲</button>
       </div>
     `;
 
     const root = this.touchEl;
+    const stage = document.getElementById?.('phaser-stage');
     root.addEventListener('pointerdown', ev => this.onTouchPointerDown(ev), { passive: false });
     root.addEventListener('lostpointercapture', ev => this.onTouchPointerGone(ev));
-    window.addEventListener('pointermove', ev => this.onTouchPointerMove(ev), { passive: false });
+    stage?.addEventListener('pointerdown', ev => this.onSwipeStart(ev));
+    stage?.addEventListener('lostpointercapture', ev => this.onTouchPointerGone(ev));
+    window.addEventListener('pointermove', ev => this.onSwipeMove(ev), { passive: true });
     root.addEventListener('contextmenu', ev => {
       ev.preventDefault();
       this.clearTouchStates();
@@ -296,47 +303,47 @@ export class DrivingHUD {
     const btn = this.padFromEvent(ev);
     if (!btn) return;
     const key = btn.dataset.t as TouchControlKey | undefined;
-    if (!key || this.mode !== 'city' || !this.forceTouchVisible || this.touchEl.inert || ev.button !== 0) return;
+    if (!key || !this.acceptsCityTouch() || ev.button !== 0) return;
     ev.preventDefault();
     ev.stopPropagation();
     if (!pressTouchPointer(ev.pointerId, key)) return;
-    try {
-      btn.setPointerCapture(ev.pointerId);
-    } catch {
-      // Window move/up listeners also track a drag when capture is unavailable.
-    }
+    this.captureTouchPointer(btn, ev.pointerId);
     btn.classList.add('pressed');
-    this.onTouchPointerMove(ev);
   }
 
-  private onTouchPointerMove(ev: PointerEvent): void {
-    const key = touchControlFor(ev.pointerId);
-    if (!key || key === 'horn') return;
-    const stick = this.touchEl.querySelector<HTMLElement>(`[data-t="${key}"]`);
-    if (!stick) return;
-    ev.preventDefault();
-    const rect = stick.getBoundingClientRect();
-    const horizontal = key === 'steering';
-    const length = horizontal ? rect.width : rect.height;
-    const travel = Math.max(1, (length - (stick.firstElementChild as HTMLElement).offsetWidth) / 2);
-    const displacement = horizontal ? ev.clientX - rect.left - length / 2 : rect.top + length / 2 - ev.clientY;
-    const offset = Math.max(-travel, Math.min(travel, displacement));
-    const dead = Math.min(3, travel / 2);
-    const value = Math.sign(offset) * Math.max(0, Math.abs(offset) - dead) / (travel - dead);
-    moveTouchPointer(ev.pointerId, value);
-    stick.style.setProperty('--stick-offset', `${horizontal ? offset : -offset}px`);
+  private acceptsCityTouch(): boolean {
+    return this.mode === 'city' && this.forceTouchVisible && !this.touchEl.inert;
+  }
+
+  private captureTouchPointer(element: HTMLElement, pointerId: number): void {
+    try {
+      element.setPointerCapture(pointerId);
+    } catch {
+      // Window listeners continue to track the pointer if capture is unavailable.
+    }
+  }
+
+  private onSwipeStart(ev: PointerEvent): void {
+    const canvas = ev.target as HTMLElement | null;
+    if (canvas?.tagName !== 'CANVAS' || ev.pointerType !== 'touch' || !this.acceptsCityTouch()) return;
+    if (!pressTouchPointer(ev.pointerId, 'swipe')) return;
+    this.swipeStartX = ev.clientX;
+    this.captureTouchPointer(canvas, ev.pointerId);
+  }
+
+  private onSwipeMove(ev: PointerEvent): void {
+    if (touchControlFor(ev.pointerId) !== 'swipe') return;
+    // The Phaser canvas already sets touch-action: none. Leave other page gestures alone.
+    const dx = ev.clientX - this.swipeStartX;
+    const travel = Math.abs(dx) - SWIPE_DEAD_ZONE_PX;
+    const steering = travel > 0 ? Math.sign(dx) * travel / (SWIPE_FULL_STEER_PX - SWIPE_DEAD_ZONE_PX) : 0;
+    steerTouchSwipe(ev.pointerId, steering);
   }
 
   private onTouchPointerGone(ev: PointerEvent): void {
     const key = touchControlFor(ev.pointerId);
     if (!key) return;
     releaseTouchPointer(ev.pointerId);
-    const control = this.touchEl.querySelector<HTMLElement>(`[data-t="${key}"]`);
-    if (control) this.centerControl(control);
-  }
-
-  private centerControl(control: HTMLElement): void {
-    control.style.removeProperty('--stick-offset');
-    control.classList.remove('pressed');
+    if (key !== 'swipe') this.touchEl.querySelector<HTMLElement>(`[data-t="${key}"]`)?.classList.remove('pressed');
   }
 }

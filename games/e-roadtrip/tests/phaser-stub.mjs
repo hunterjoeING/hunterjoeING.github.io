@@ -1,6 +1,7 @@
 export class Scene {}
 
-export const Scenes = { Events: { SHUTDOWN: 'shutdown' } };
+export const Scenes = { Events: { POST_UPDATE: 'postupdate', SHUTDOWN: 'shutdown' } };
+export const Cameras = { Scene2D: { Events: { PRE_RENDER: 'prerender' } } };
 
 export const BlendModes = { ADD: 1 };
 export const Textures = { FilterMode: { NEAREST: 1 } };
