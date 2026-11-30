@@ -139,8 +139,9 @@ export function showroomProfile(vehicle: Pick<VehicleSpec, 'id'>) {
 
 export type ShowroomProfile = ReturnType<typeof showroomProfile>;
 
-export function showroomProjection(yaw: number, heightSign = 1) {
+export function showroomProjection(yaw: number, heightSign = 1, zoom = 1) {
   const { x, y, scale, pitch, distance } = SHOWROOM_CAMERA;
+  const focalScale = scale * zoom;
   const sinYaw = Math.sin(yaw);
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
@@ -150,8 +151,8 @@ export function showroomProjection(yaw: number, heightSign = 1) {
     const z = height * heightSign;
     // Reciprocal camera distance is affine in screen space, including in the mirror.
     const depth = distance / (distance - along * cosPitch - z * sinPitch);
-    pixel.x = x + scale * depth * (width * cosYaw + length * sinYaw);
-    pixel.y = y + scale * depth * (along * sinPitch - z * cosPitch);
+    pixel.x = x + focalScale * depth * (width * cosYaw + length * sinYaw);
+    pixel.y = y + focalScale * depth * (along * sinPitch - z * cosPitch);
     pixel.depth = depth;
     return pixel;
   };
@@ -159,11 +160,12 @@ export function showroomProjection(yaw: number, heightSign = 1) {
 }
 
 /** Exact screen ellipse of the ground circle under the showroom projection. */
-export function showroomDeck() {
+export function showroomDeck(zoom = 1) {
   const { x, y, scale, pitch, distance, platformRadius } = SHOWROOM_CAMERA;
+  const focalScale = scale * zoom;
   const k = platformRadius * Math.cos(pitch) / distance;
-  const ry = scale * platformRadius * Math.sin(pitch) / (1 - k * k);
-  return { x, y: y + k * ry, rx: scale * platformRadius / Math.sqrt(1 - k * k), ry };
+  const ry = focalScale * platformRadius * Math.sin(pitch) / (1 - k * k);
+  return { x, y: y + k * ry, rx: focalScale * platformRadius / Math.sqrt(1 - k * k), ry };
 }
 
 export function wheelContacts(profile: ShowroomProfile): ShowroomPoint[] {

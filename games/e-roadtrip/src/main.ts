@@ -311,8 +311,7 @@ class ERoadtripController {
       onOpenDealer: nextLevelId => this.openDealer(nextLevelId)
     });
     this.dealer = new DealerUI(
-      document.getElementById('dealer-panel')!, document.getElementById('dealer-nav')!,
-      document.getElementById('phaser-stage')!, {
+      document.getElementById('dealer-panel')!, document.getElementById('dealer-nav')!, {
         select: vehicle => (this.game.scene.getScene('ShowroomScene') as ShowroomScene).setVehicle(vehicle),
         buy: vehicleId => this.purchaseFromDealer(vehicleId),
         back: () => this.leaveDealer()
@@ -1563,6 +1562,12 @@ class ERoadtripController {
       this.plan = createPlayerPlan(this.level, 'mg4_standard', this.save);
       this.maybeStartPreview();
     } else if (preview) {
+      if (preview === 'plan-auto') {
+        const car = getVehicleById('tesla_model_y_lr');
+        this.save = migrateCampaignSave({ cashEur: 90468, ownedVehicleId: car.id, unlockedLevelOrder: car.unlockLevel });
+        this.plan = createPlayerPlan(this.level, car.id, this.save);
+        this.bridge.plan = this.plan;
+      }
       if (STOPPS_PREVIEWS.includes(preview)) {
         const fresh = migrateCampaignSave();
         this.save = buyVehicle(fresh, this.level, 'mg4_standard') ?? fresh;

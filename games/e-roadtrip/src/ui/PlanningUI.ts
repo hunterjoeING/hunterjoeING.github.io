@@ -8,7 +8,7 @@ import {
   TripPlan,
   VehicleSpec
 } from '../types';
-import { getVehicleById } from '../data/vehicles';
+import { getVehicleById, VEHICLES } from '../data/vehicles';
 import { roamingPriceForProvider } from '../data/subscriptions';
 import { CHARGERS, getEdgeById } from '../data/europeMap';
 import { LEVELS } from '../data/levels';
@@ -37,6 +37,7 @@ import { displaySoc, htmlText, NETWORK_LABELS, vehicleConditionBadge, weatherLab
 import { adviseSubscription, routeComparisonText, subscriptionsForLevel } from './PlanningAdvice';
 import { renderPlanningForecast, renderPlanStart } from './PlanningForecast';
 import { PLANNING_STEPS, readPlanningView, rememberPlanningView, type PlanningStep, type PlanningView } from './PlanningView';
+import { OwnedVehicleView } from './OwnedVehicleView';
 
 /** Map filter "Alle Ladestationen" starts off so the planning map stays uncluttered. */
 export const DEFAULT_SHOW_ALL_CHARGERS = false;
@@ -115,6 +116,7 @@ export class PlanningUI {
   private cb: PlanningCallbacks;
   private chargerContext = '';
   private openChargerLegs = new Set<number>();
+  private ownedVehicleView?: OwnedVehicleView;
 
   constructor(root: HTMLElement, cb: PlanningCallbacks, filterBarEl?: HTMLElement | null) {
     this.root = root;
@@ -141,7 +143,7 @@ export class PlanningUI {
     previewOpenChargerLeg?: number
   ): void {
     const selectedVehicle = getVehicleById(plan.vehicleId);
-    const hasCar = save.ownedVehicleId === selectedVehicle.id;
+    const ownedVehicle = VEHICLES.find(vehicle => vehicle.id === save.ownedVehicleId);
     const clampedLegIdx = Math.max(0, Math.min(forecast.legForecasts.length - 1, selectedLegIndex));
     const previousScroll = this.root.querySelector<HTMLElement>('.plan-scroll')?.scrollTop ?? 0;
     const tariffsOpen = this.root.querySelector<HTMLDetailsElement>('.plan-other-tariffs')?.open ?? false;
@@ -161,7 +163,7 @@ export class PlanningUI {
         case 'car': {
           const advice = adviseSubscription(level, forecast, selectedVehicle);
           return `
-            ${this.renderOwnedVehicle(hasCar ? selectedVehicle : undefined)}
+            ${this.renderOwnedVehicle(ownedVehicle)}
             <h3>Ladetarif</h3>
             <p class="plan-advice"><strong>Abo-Vorschlag</strong> ${htmlText(advice.text)}</p>
             ${this.renderSubsTab(level, plan, selectedVehicle, advice.id, tariffsOpen)}`;
@@ -171,6 +173,7 @@ export class PlanningUI {
       }
     };
 
+    this.ownedVehicleView?.detach();
     this.root.innerHTML = `
       <div class="plan-scroll">
         <div class="plan-level-row">
@@ -209,6 +212,17 @@ export class PlanningUI {
       </div>
       ${renderPlanStart(level, save, forecast, selectedVehicle)}
     `;
+
+    if (step === 'car' && ownedVehicle) {
+      const slot = this.root.querySelector<HTMLElement>('.plan-current-car-model');
+      if (slot?.isConnected) {
+        this.ownedVehicleView ??= new OwnedVehicleView(ownedVehicle);
+        this.ownedVehicleView.mount(slot, ownedVehicle);
+      }
+    } else if (!ownedVehicle) {
+      this.ownedVehicleView?.dispose();
+      this.ownedVehicleView = undefined;
+    }
 
     const scroll = this.root.querySelector<HTMLElement>('.plan-scroll');
     if (scroll) scroll.scrollTop = previousScroll;
@@ -344,7 +358,8 @@ export class PlanningUI {
     return `
       <div class="plan-current-car">
         ${vehicle ? `<strong>${htmlText(vehicle.name)} ${vehicleConditionBadge(vehicle.condition)}</strong>
-          <span>${vehicle.batteryKwh.toLocaleString('de-DE')} kWh · ${formatConsumption(vehicle.baseConsumption100)}</span>`
+          <span>${vehicle.batteryKwh.toLocaleString('de-DE')} kWh · ${formatConsumption(vehicle.baseConsumption100)}</span>
+          <div class="plan-current-car-model"></div>`
           : '<span>Du hast noch kein eigenes Auto.</span>'}
         <button type="button" class="plan-text-btn" id="btn-plan-dealer">Zum Autohändler</button>
       </div>`;

@@ -24,7 +24,7 @@ const modules = [
   'data/cityLayouts/montpellier', 'sim/BeachArrival', 'phaser/MontpellierBeachArrivalScene',
   'phaser/GameBridge', 'phaser/CityCollision', 'phaser/CityCollisionRecovery', 'phaser/CityPolicePursuit', 'phaser/MapLayout', 'phaser/AutobahnTraffic', 'phaser/HighwayWorkZone', 'phaser/WorkCrewArt',
   'phaser/ChargerBadges', 'phaser/PlaceStyles', 'phaser/AutohofLayout', 'phaser/AutohofRoads', 'phaser/CityDriveScene', 'phaser/PlacePainter', 'phaser/AutobahnScene', 'phaser/MontpellierFinaleScene',
-  'phaser/AutobahnCockpit', 'phaser/ShowroomGeometry', 'phaser/ShowroomCar', 'phaser/ShowroomRaster',
+  'phaser/AutobahnCockpit', 'phaser/ShowroomGeometry', 'phaser/ShowroomCar', 'phaser/ShowroomRaster', 'phaser/ShowroomOrbit',
   'ui/DealerUI', 'ui/EventModal', 'ui/DrivingHUD', 'ui/HighwayDisplay', 'ui/DrivingStatus', 'ui/PlanningUI', 'ui/PlanningStops', 'ui/TripDisplay',
   'ui/GameControls', 'ui/ResultsUI', 'ui/PlanningView', 'ui/PlanningAdvice', 'ui/PlanningForecast'
 ];
@@ -73,7 +73,7 @@ try {
 
   const game = await import(pathToFileURL(bundle).href);
   for (const name of ['simulation', 'traffic', 'workzone-controls', 'controller', 'interactions', 'finale', 'winter', 'winter-city', 'aachen-city',
-    'regional-city', 'montpellier', 'winter-tunnel', 'alpine', 'europe-map', 'releases', 'worker-validation', 'arcade-scores', 'leaderboard', 'charger-badges', 'charger-looks', 'formatting', 'ux-quick-wins', 'dealer', 'planner-steps', 'cockpit-showroom']) {
+    'regional-city', 'montpellier', 'winter-tunnel', 'alpine', 'europe-map', 'releases', 'worker-validation', 'arcade-scores', 'leaderboard', 'charger-badges', 'charger-looks', 'formatting', 'ux-quick-wins', 'dealer', 'planner-steps', 'cockpit-showroom', 'showroom-interaction']) {
     const { default: register } = await import(`./${name}.test.mjs`);
     register(test, game);
   }

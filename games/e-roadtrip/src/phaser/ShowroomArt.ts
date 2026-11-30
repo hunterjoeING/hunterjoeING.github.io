@@ -34,7 +34,12 @@ export function pixelEllipse(
   }
 }
 
-export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean): void {
+export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean, zoom = 1, room = true): void {
+  if (room) paintRoom(ctx, light);
+  paintDeck(ctx, light, zoom);
+}
+
+function paintRoom(ctx: CanvasRenderingContext2D, light: boolean): void {
   const p = showroomPalette(light);
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
@@ -121,7 +126,14 @@ export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean): vo
     rect(x + 2, 40, 18, 1, p.trim);
   }
 
-  const deck = showroomDeck();
+  ctx.restore();
+}
+
+function paintDeck(ctx: CanvasRenderingContext2D, light: boolean, zoom: number): void {
+  const p = showroomPalette(light);
+  ctx.save();
+  ctx.scale(SHOWROOM_DENSITY, SHOWROOM_DENSITY);
+  const deck = showroomDeck(zoom);
   const x = deck.x / SHOWROOM_DENSITY, y = deck.y / SHOWROOM_DENSITY;
   const rx = deck.rx / SHOWROOM_DENSITY, ry = deck.ry / SHOWROOM_DENSITY;
   pixelEllipse(ctx, x, y + 10, rx + 5, ry + 4, p.shadow);
@@ -131,7 +143,8 @@ export function paintShowroom(ctx: CanvasRenderingContext2D, light: boolean): vo
   pixelEllipse(ctx, x, y, rx - 8, ry - 5, p.deckInner);
   for (let i = 0; i < 16; i++) {
     const a = i * Math.PI / 8;
-    rect(Math.round(x + (rx - 5) * Math.cos(a)), Math.round(y + (ry - 3) * Math.sin(a)), 2, 1, p.edge);
+    ctx.fillStyle = p.edge;
+    ctx.fillRect(Math.round(x + (rx - 5) * Math.cos(a)), Math.round(y + (ry - 3) * Math.sin(a)), 2, 1);
   }
   ctx.restore();
 }

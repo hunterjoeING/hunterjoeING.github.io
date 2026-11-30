@@ -53,10 +53,10 @@ export class ShowroomRaster {
     this.rgba = new Uint32Array(this.image.data.buffer, this.image.data.byteOffset, this.depth.length);
   }
 
-  public draw(ctx: CanvasRenderingContext2D, faces: readonly ShowroomFace[], yaw: number, reflect = false): void {
+  public draw(ctx: CanvasRenderingContext2D, faces: readonly ShowroomFace[], yaw: number, reflect = false, zoom = 1): void {
     let mesh = meshes.get(faces);
     if (!mesh) { mesh = compile(faces); meshes.set(faces, mesh); }
-    const project = showroomProjection(yaw, reflect ? -1 : 1);
+    const project = showroomProjection(yaw, reflect ? -1 : 1, zoom);
     let top = this.height, bottom = 0;
     const vertices = this.projected;
     for (let i = 0; i < mesh.vertices.length; i++) {

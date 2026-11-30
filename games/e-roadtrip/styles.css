@@ -264,9 +264,44 @@ body {
   border-radius: 12px;
   background: var(--bg-elevated);
 }
-.plan-current-car span {
+.plan-current-car > span {
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.plan-current-car:has(.plan-current-car-model) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+
+.plan-current-car > strong { grid-column: 1 / -1; }
+.plan-current-car > .plan-text-btn { grid-column: 1; }
+
+.plan-current-car-model {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  width: 100%;
+}
+
+.plan-current-car-model canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.showroom-orbit { touch-action: none; cursor: grab; }
+.showroom-orbit:active { cursor: grabbing; }
+
+@media (max-width: 359px) {
+  .plan-current-car:has(.plan-current-car-model) { grid-template-columns: minmax(0, 1fr); }
+  .plan-current-car-model {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: center;
+    max-width: 240px;
+  }
 }
 
 .subs-list {

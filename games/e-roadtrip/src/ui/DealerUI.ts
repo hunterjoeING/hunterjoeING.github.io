@@ -89,12 +89,10 @@ export class DealerUI {
   private selected = 0;
   private save?: CampaignSave;
   private level?: LevelConfig;
-  private swipe?: { id: number; x: number; y: number };
 
   constructor(
     private readonly card: HTMLElement,
     private readonly nav: HTMLElement,
-    stage: HTMLElement,
     private readonly actions: DealerCallbacks
   ) {
     nav.querySelector('#dealer-prev')?.addEventListener('click', () => this.move(-1));
@@ -111,19 +109,6 @@ export class DealerUI {
       event.preventDefault();
       this.move(key === 'arrowleft' || key === 'a' ? -1 : 1);
     });
-    stage.addEventListener('pointerdown', event => {
-      if (!this.save || event.pointerType === 'mouse' || !event.isPrimary) return;
-      this.swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      stage.setPointerCapture(event.pointerId);
-    });
-    stage.addEventListener('pointerup', event => {
-      if (this.swipe?.id !== event.pointerId) return;
-      const dx = event.clientX - this.swipe.x;
-      const dy = event.clientY - this.swipe.y;
-      this.swipe = undefined;
-      if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy)) this.move(dx < 0 ? 1 : -1);
-    });
-    stage.addEventListener('pointercancel', () => { this.swipe = undefined; });
   }
 
   public show(save: CampaignSave, level: LevelConfig, selectedId = save.ownedVehicleId): VehicleSpec {
@@ -141,7 +126,6 @@ export class DealerUI {
   public hide(): void {
     this.save = undefined;
     this.level = undefined;
-    this.swipe = undefined;
     this.card.classList.add('hidden');
     this.nav.classList.add('hidden');
   }

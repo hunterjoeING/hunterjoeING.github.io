@@ -24,6 +24,8 @@
 
 .dealer-active #phaser-stage { height: calc(100% - 62px); }
 
+.dealer-active #phaser-stage canvas.showroom-orbit { touch-action: none; }
+
 .dealer-nav {
   position: absolute;
   bottom: 4px;
