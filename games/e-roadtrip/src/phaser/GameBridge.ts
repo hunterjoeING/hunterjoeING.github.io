@@ -14,11 +14,8 @@ import type { HighwayDisplay } from '../ui/HighwayDisplay';
 import type { cockpitReadoutLayout } from './AutobahnCockpit';
 
 export interface TouchInputState {
-  left: boolean;
-  right: boolean;
-  up: boolean;
-  down: boolean;
-  brake: boolean;
+  steering: number;
+  pedal: number;
   hornPressed: boolean;
 }
 
@@ -65,80 +62,38 @@ export interface ERoadtripBridge {
   onBatteryDepleted: () => void;
 }
 
-export const TouchInput: TouchInputState = {
-  left: false,
-  right: false,
-  up: false,
-  down: false,
-  brake: false,
-  hornPressed: false
-};
+export const TouchInput: TouchInputState = { steering: 0, pedal: 0, hornPressed: false };
+export type TouchControlKey = 'steering' | 'pedal' | 'horn';
+const touchPointers = new Map<number, TouchControlKey>();
 
 export function resetTouchInput(): void {
-  TouchInput.left = false;
-  TouchInput.right = false;
-  TouchInput.up = false;
-  TouchInput.down = false;
-  TouchInput.brake = false;
+  touchPointers.clear();
+  TouchInput.steering = TouchInput.pedal = 0;
   TouchInput.hornPressed = false;
 }
-
-export type TouchControlKey = 'left' | 'right' | 'up' | 'down' | 'brake' | 'horn';
-
-/** pointerId → held control. Holds are derived only from this map. */
-const touchPointers = new Map<number, TouchControlKey>();
 
 export function touchPointerCount(): number {
   return touchPointers.size;
 }
 
-export function isTouchKeyHeld(key: TouchControlKey): boolean {
-  for (const held of touchPointers.values()) {
-    if (held === key) return true;
-  }
-  return false;
+export function touchControlFor(pointerId: number): TouchControlKey | undefined {
+  return touchPointers.get(pointerId);
 }
 
-function syncTouchHoldsFromPointers(): void {
-  if (touchPointers.size === 0) {
-    TouchInput.left = false;
-    TouchInput.right = false;
-    TouchInput.up = false;
-    TouchInput.down = false;
-    TouchInput.brake = false;
-    return;
-  }
-  const down = new Set(touchPointers.values());
-  TouchInput.left = down.has('left');
-  TouchInput.right = down.has('right');
-  TouchInput.up = down.has('up');
-  TouchInput.down = down.has('down');
-  TouchInput.brake = down.has('brake');
-}
-
-/** Register one finger. Horn is a one-shot; steer and pedals stay down until that pointerId is released. */
-export function pressTouchPointer(pointerId: number, key: TouchControlKey): void {
+/** A stick has one owner until release. Another finger can independently use the other stick or horn. */
+export function pressTouchPointer(pointerId: number, key: TouchControlKey): boolean {
+  if (touchPointers.has(pointerId) || [...touchPointers.values()].includes(key)) return false;
   touchPointers.set(pointerId, key);
   if (key === 'horn') TouchInput.hornPressed = true;
-  syncTouchHoldsFromPointers();
+  return true;
+}
+
+export function moveTouchPointer(pointerId: number, value: number): void {
+  const key = touchControlFor(pointerId);
+  if (key && key !== 'horn') TouchInput[key] = Math.max(-1, Math.min(1, value));
 }
 
 export function releaseTouchPointer(pointerId: number): void {
-  if (!touchPointers.has(pointerId)) return;
+  moveTouchPointer(pointerId, 0);
   touchPointers.delete(pointerId);
-  syncTouchHoldsFromPointers();
 }
-
-export function releaseAllTouchPointers(): void {
-  touchPointers.clear();
-  resetTouchInput();
-}
-
-/**
- * Safety net for a missed pointerup: with no registered pointer, throttle and steering
- * cannot stay latched. The horn pulse is left for the city scene to consume.
- */
-export function ensureTouchHoldsMatchPointers(): void {
-  syncTouchHoldsFromPointers();
-}
-

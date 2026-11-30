@@ -34,7 +34,7 @@ export default function register(test, game) {
     PASS_LANE_OFFSET, CITY_STOP_SPEED_PX_PER_SEC, CITY_TURN_SIGNAL_HZ, MAPPED_CITY_LANE_OFFSET,
     aachenCityDrive, regionalCityDrive, winterCityDrive, cityTravelLaneSpans, laneSideOffset, mappedCityLane,
     placeOnTravelLane, findCollisionRecoveryPoint, pointInCityRect,
-    TouchInput, pressTouchPointer, releaseTouchPointer, releaseAllTouchPointers, visiblePatrols
+    TouchInput, pressTouchPointer, moveTouchPointer, releaseTouchPointer, resetTouchInput, visiblePatrols
   } = game;
   const dt = 1 / 60;
   const { mkRun, route1 } = createFixtures(game);
@@ -77,7 +77,7 @@ export default function register(test, game) {
     city.preset = preset;
     city.bridge.level = level;
     city.bridge.onCityGuidanceChanged = text => { city.guidance = text; };
-    city.bridge.touch = { left: false, right: false, up: false, down: false, brake: false };
+    city.bridge.touch = { steering: 0, pedal: 0, hornPressed: false };
     city.targetZone = city.place.targetZone;
     city.passThrough = city.place.passThrough;
     city.scale = { width: 390, height: 480 };
@@ -336,7 +336,7 @@ export default function register(test, game) {
     city.bridge.touch = TouchInput;
     const run = mkRun(route1);
     Object.assign(city.bridge, { runState: run, onCityPoliceStop: assert.fail, onCityStressChanged: assert.fail });
-    t.after(releaseAllTouchPointers);
+    t.after(resetTouchInput);
     const before = structuredClone(run);
     const rotation = city.player.rotation;
     const { left, right } = city.turnLamps;
@@ -379,7 +379,8 @@ export default function register(test, game) {
     checkLamps(false, false);
 
     for (const side of ['left', 'right']) {
-      pressTouchPointer(1, side);
+      pressTouchPointer(1, 'steering');
+      moveTouchPointer(1, side === 'left' ? -1 : 1);
       tick();
       checkLamps(side === 'left', side === 'right');
       assert.equal(city.player.rotation, rotation);
@@ -1075,7 +1076,7 @@ export default function register(test, game) {
     const stressUpdates = [];
     city.passTraffic = traffic;
     Object.assign(city.bridge, { runState: run, touch: TouchInput, onCityStressChanged: state => stressUpdates.push(state.stress) });
-    t.after(releaseAllTouchPointers);
+    t.after(resetTouchInput);
 
     const placePlayer = (along, side) => {
       const sample = passSample(road, along);
@@ -1086,7 +1087,8 @@ export default function register(test, game) {
     const start = road.truck.startPx - 85;
     placePlayer(start, 33);
     city.carSpeed = 150;
-    pressTouchPointer(1, 'up');
+    pressTouchPointer(1, 'pedal');
+    moveTouchPointer(1, 1);
     city.update(0, 16);
     assert.ok(city.carSpeed < 110 && run.elapsedMinutes > 0);
     assert.match(city.reverseHintText.text, /Überholen möglich/);
@@ -1100,8 +1102,10 @@ export default function register(test, game) {
         const goalY = road.path[0].y + lane;
         const heading = Math.atan2(goalY - player.y, 65) + Math.PI / 2;
         const error = heading - player.rotation;
-        if (Math.abs(error) > 0.06) pressTouchPointer(2, error < 0 ? 'left' : 'right');
-        else releaseTouchPointer(2);
+        if (Math.abs(error) > 0.06) {
+          pressTouchPointer(2, 'steering');
+          moveTouchPointer(2, Math.sign(error));
+        } else releaseTouchPointer(2);
         city.update(16 * (i + 1), 16);
       }
       releaseTouchPointer(2);

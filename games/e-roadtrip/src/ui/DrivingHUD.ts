@@ -13,9 +13,10 @@ import { highwayDisplay, type HighwayDisplay } from './HighwayDisplay';
 import { displayLiveSoc } from './TripDisplay';
 import {
   TouchControlKey,
-  isTouchKeyHeld,
+  touchControlFor,
+  moveTouchPointer,
   pressTouchPointer,
-  releaseAllTouchPointers,
+  resetTouchInput,
   releaseTouchPointer
 } from '../phaser/GameBridge';
 
@@ -68,8 +69,8 @@ export class DrivingHUD {
   }
 
   public clearTouchStates(): void {
-    releaseAllTouchPointers();
-    this.paintTouchPads();
+    resetTouchInput();
+    this.touchEl.querySelectorAll<HTMLElement>('[data-t]').forEach(control => this.centerControl(control));
   }
 
   public showReplanFeedback(message: string): void {
@@ -252,22 +253,21 @@ export class DrivingHUD {
     if (this.touchEl.dataset.bound === '1') return;
     this.touchEl.dataset.bound = '1';
     this.touchEl.innerHTML = `
-      <div class="touch-left">
-        <button type="button" class="touch-pad" data-t="left" draggable="false" aria-label="Links lenken">◀</button>
-        <button type="button" class="touch-pad" data-t="right" draggable="false" aria-label="Rechts lenken">▶</button>
+      <div class="touch-stick steer-stick" data-t="steering" role="group" aria-label="Lenken: nach links oder rechts ziehen">
+        <span class="stick-knob" aria-hidden="true"></span>
       </div>
       <div class="touch-right">
-        <button type="button" class="touch-pad horn" data-t="horn" draggable="false" aria-label="Hupen">📯</button>
-        <button type="button" class="touch-pad stop" data-t="brake" draggable="false" aria-label="Handbremse">🛑</button>
-        <button type="button" class="touch-pad brake" data-t="down" draggable="false" aria-label="Rückwärts">▼</button>
-        <button type="button" class="touch-pad gas" data-t="up" draggable="false" aria-label="Gas geben">▲</button>
+        <button type="button" class="touch-horn" data-t="horn" aria-label="Hupen">📯</button>
+        <div class="touch-stick pedal-stick" data-t="pedal" role="group" aria-label="Nach oben Gas geben, nach unten bremsen und rückwärtsfahren">
+          <span class="stick-knob" aria-hidden="true"></span>
+        </div>
       </div>
     `;
 
     const root = this.touchEl;
-    root.addEventListener('pointerdown', ev => this.onTouchPointerDown(ev as PointerEvent), { capture: true, passive: false });
-    root.addEventListener('pointerleave', ev => this.onTouchPointerLeave(ev as PointerEvent), { capture: true });
-    root.addEventListener('lostpointercapture', ev => this.onTouchPointerGone(ev as PointerEvent), { capture: true });
+    root.addEventListener('pointerdown', ev => this.onTouchPointerDown(ev), { passive: false });
+    root.addEventListener('lostpointercapture', ev => this.onTouchPointerGone(ev));
+    window.addEventListener('pointermove', ev => this.onTouchPointerMove(ev), { passive: false });
     root.addEventListener('contextmenu', ev => {
       ev.preventDefault();
       this.clearTouchStates();
@@ -280,8 +280,6 @@ export class DrivingHUD {
     window.addEventListener('pointerup', gone, true);
     window.addEventListener('pointercancel', gone, true);
     window.addEventListener('blur', () => this.clearTouchStates());
-    window.addEventListener('touchend', ev => this.onTouchContactEnd(ev), true);
-    window.addEventListener('touchcancel', ev => this.onTouchContactEnd(ev), true);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') this.clearTouchStates();
     });
@@ -298,50 +296,47 @@ export class DrivingHUD {
     const btn = this.padFromEvent(ev);
     if (!btn) return;
     const key = btn.dataset.t as TouchControlKey | undefined;
-    if (!key) return;
+    if (!key || this.mode !== 'city' || !this.forceTouchVisible || this.touchEl.inert || ev.button !== 0) return;
     ev.preventDefault();
     ev.stopPropagation();
+    if (!pressTouchPointer(ev.pointerId, key)) return;
     try {
       btn.setPointerCapture(ev.pointerId);
-    } catch (_) {}
-    pressTouchPointer(ev.pointerId, key);
-    this.paintTouchPads();
+    } catch {
+      // Window move/up listeners also track a drag when capture is unavailable.
+    }
+    btn.classList.add('pressed');
+    this.onTouchPointerMove(ev);
   }
 
-  private onTouchPointerLeave(ev: PointerEvent): void {
-    const btn = this.padFromEvent(ev);
-    if (!btn) return;
-    if (typeof btn.hasPointerCapture === 'function' && btn.hasPointerCapture(ev.pointerId)) return;
-    releaseTouchPointer(ev.pointerId);
-    this.paintTouchPads();
+  private onTouchPointerMove(ev: PointerEvent): void {
+    const key = touchControlFor(ev.pointerId);
+    if (!key || key === 'horn') return;
+    const stick = this.touchEl.querySelector<HTMLElement>(`[data-t="${key}"]`);
+    if (!stick) return;
+    ev.preventDefault();
+    const rect = stick.getBoundingClientRect();
+    const horizontal = key === 'steering';
+    const length = horizontal ? rect.width : rect.height;
+    const travel = Math.max(1, (length - (stick.firstElementChild as HTMLElement).offsetWidth) / 2);
+    const displacement = horizontal ? ev.clientX - rect.left - length / 2 : rect.top + length / 2 - ev.clientY;
+    const offset = Math.max(-travel, Math.min(travel, displacement));
+    const dead = Math.min(3, travel / 2);
+    const value = Math.sign(offset) * Math.max(0, Math.abs(offset) - dead) / (travel - dead);
+    moveTouchPointer(ev.pointerId, value);
+    stick.style.setProperty('--stick-offset', `${horizontal ? offset : -offset}px`);
   }
 
   private onTouchPointerGone(ev: PointerEvent): void {
-    if (typeof ev.pointerId !== 'number') {
-      this.clearTouchStates();
-      return;
-    }
+    const key = touchControlFor(ev.pointerId);
+    if (!key) return;
     releaseTouchPointer(ev.pointerId);
-    const btn = this.padFromEvent(ev);
-    if (btn && typeof btn.releasePointerCapture === 'function' && btn.hasPointerCapture?.(ev.pointerId)) {
-      try {
-        btn.releasePointerCapture(ev.pointerId);
-      } catch (_) {}
-    }
-    this.paintTouchPads();
+    const control = this.touchEl.querySelector<HTMLElement>(`[data-t="${key}"]`);
+    if (control) this.centerControl(control);
   }
 
-  private onTouchContactEnd(ev: TouchEvent): void {
-    for (const touch of Array.from(ev.changedTouches)) {
-      releaseTouchPointer(touch.identifier);
-    }
-    this.paintTouchPads();
-  }
-
-  private paintTouchPads(): void {
-    this.touchEl.querySelectorAll<HTMLElement>('[data-t]').forEach(btn => {
-      const key = btn.dataset.t as TouchControlKey | undefined;
-      btn.classList.toggle('pressed', !!key && isTouchKeyHeld(key));
-    });
+  private centerControl(control: HTMLElement): void {
+    control.style.removeProperty('--stick-offset');
+    control.classList.remove('pressed');
   }
 }

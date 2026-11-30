@@ -16,7 +16,7 @@ import {
 import { pointInCityRect } from '../sim/WinterCity';
 import { createCityMinimap } from './MappedCityPainter';
 import { COASTAL_BACKGROUND, createSeaGlitter, followCoastalShadow } from './CoastalEffects';
-import { ERoadtripBridge, ensureTouchHoldsMatchPointers } from './GameBridge';
+import { ERoadtripBridge } from './GameBridge';
 import {
   CityLightingProfile,
   PedestrianAgent,
@@ -1173,14 +1173,12 @@ export class CityDriveScene extends Phaser.Scene {
       const coasting =
         !this.wasd?.W?.isDown &&
         !this.cursors?.up?.isDown &&
-        !this.bridge.touch.up &&
+        !this.bridge.touch.pedal &&
         !this.wasd?.S?.isDown &&
         !this.cursors?.down?.isDown &&
-        !this.bridge.touch.down &&
         !this.wasd?.SPACE?.isDown &&
-        !this.bridge.touch.brake &&
         Math.abs(this.carSpeed) > 30;
-      const braking = this.wasd?.SPACE?.isDown || this.bridge.touch.brake || this.carSpeed < -5 || coasting;
+      const braking = this.wasd?.SPACE?.isDown || this.bridge.touch.pedal < 0 || this.carSpeed < -5 || coasting;
       this.playerTaillight.setPosition(this.player.x - pFx * 22, this.player.y - pFy * 22);
       this.playerTaillight.setScale(braking ? 0.68 : 0.48);
       this.playerTaillight.setAlpha(braking ? 0.75 : 0.42);
@@ -1335,15 +1333,18 @@ export class CityDriveScene extends Phaser.Scene {
     for (const { sprite, path } of this.leisure) renderLeisure(sprite, path, this.leisureElapsed, profile);
 
     // Keyboard and shared touch controls
-    ensureTouchHoldsMatchPointers();
     const touch = this.bridge.touch;
     const autoDrive = this.previewDriveSec > 0;
     if (autoDrive) this.previewDriveSec -= dt;
-    const up = this.cursors.up.isDown || this.wasd.W.isDown || touch.up || autoDrive;
-    const down = this.cursors.down.isDown || this.wasd.S.isDown || touch.down;
-    const left = !this.police?.active && (this.cursors.left.isDown || this.wasd.A.isDown || touch.left);
-    const right = !this.police?.active && (this.cursors.right.isDown || this.wasd.D.isDown || touch.right);
-    const brake = this.wasd.SPACE.isDown || touch.brake;
+    const pedal = touch.pedal || 0;
+    const keyUp = this.cursors.up.isDown || this.wasd.W.isDown || autoDrive;
+    const keyDown = this.cursors.down.isDown || this.wasd.S.isDown;
+    const up = keyUp ? 1 : keyDown ? 0 : Math.max(0, pedal);
+    const down = keyDown ? 1 : Math.max(0, -pedal);
+    const left = this.cursors.left.isDown || this.wasd.A.isDown;
+    const right = this.cursors.right.isDown || this.wasd.D.isDown;
+    const steering = this.police?.active ? 0 : left || right ? Number(right) - Number(left) : touch.steering || 0;
+    const brake = this.wasd.SPACE.isDown;
 
     if (Phaser.Input.Keyboard.JustDown(this.wasd.H) || touch.hornPressed) {
       touch.hornPressed = false;
@@ -1369,9 +1370,13 @@ export class CityDriveScene extends Phaser.Scene {
     } else if (!brake && up) {
       this.carSpeed = this.carSpeed > maxFwd
         ? Math.max(maxFwd, this.carSpeed - 640 * grip * dt)
-        : Math.min(maxFwd, this.carSpeed + 320 * grip * dt);
+        : Math.min(maxFwd, this.carSpeed + 320 * up * grip * dt);
     } else if (!brake && down) {
-      this.carSpeed = Math.max(maxRev, this.carSpeed - 280 * grip * dt);
+      if (!keyDown && this.carSpeed > 0) {
+        this.carSpeed = Math.max(0, this.carSpeed - (640 + 410 * down) * grip * dt);
+      } else {
+        this.carSpeed = Math.max(maxRev, this.carSpeed - 280 * down * grip * dt);
+      }
     } else {
       const decel = (brake ? 1050 : 640) * grip * dt;
       this.carSpeed = this.carSpeed > 0 ? Math.max(0, this.carSpeed - decel) : Math.min(0, this.carSpeed + decel);
@@ -1398,7 +1403,6 @@ export class CityDriveScene extends Phaser.Scene {
     const absSpeed = Math.abs(this.carSpeed);
     const steerFactor = absSpeed < CITY_STOP_SPEED_PX_PER_SEC ? 0 : Math.min(1, absSpeed / 62);
     const dirSign = this.carSpeed >= -1 ? 1 : -1;
-    const steering: TurnSignal = left === right ? 0 : left ? -1 : 1;
     const turn = 2.75 * steerFactor * grip * dirSign * steering;
     // Begrenzte Teilschritte prüfen auch die gedrehte Karosserie an schmalen Hindernissen.
     const substeps = Math.ceil(dt * 60);
@@ -1552,7 +1556,8 @@ export class CityDriveScene extends Phaser.Scene {
     }
     this.updateNavigationAndArrival(dt, onIce);
     const stopped = Math.abs(this.carSpeed) < CITY_STOP_SPEED_PX_PER_SEC;
-    this.updateTurnSignal(stopped && !this.completed && !this.bridge.paused && !this.previewFx ? steering : 0, dt);
+    const signal = steering < 0 ? -1 : steering > 0 ? 1 : 0;
+    this.updateTurnSignal(stopped && !this.completed && !this.bridge.paused && !this.previewFx ? signal : 0, dt);
   }
 
   private updateNavigationAndArrival(dt: number, onIce: boolean): void {

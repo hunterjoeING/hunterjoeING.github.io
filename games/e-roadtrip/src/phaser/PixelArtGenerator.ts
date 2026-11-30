@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { WORK_CREW_ART, drawWorkCrewPixels } from './WorkCrewArt';
 import { VEHICLES } from '../data/vehicles';
 import { ChargerNetwork, LandmarkKind, VehicleShape } from '../types';
 import { CHARGER_COLORS, drawChargerBadge } from './ChargerBadges';
@@ -878,6 +879,9 @@ function drawMiscTextures(scene: Phaser.Scene): void {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 14, 14);
   });
+  for (const [key, rows] of Object.entries(WORK_CREW_ART)) {
+    paintSoftSpot(scene, key, rows[0].length * 2, rows.length * 2, ctx => drawWorkCrewPixels(ctx, rows));
+  }
   paintSoftSpot(scene, 'baustelle_bake', 12, 22, ctx => {
     ctx.fillStyle = '#f97316';
     ctx.fillRect(1, 0, 10, 22);
@@ -989,6 +993,7 @@ export function generateAllPixelTextures(scene: Phaser.Scene): void {
     'grass_clod',
     'turbine_blades',
     'baustelle_bake',
+    ...Object.keys(WORK_CREW_ART),
     'cyclist_0',
     'cyclist_1',
     'ped_adult_0',
