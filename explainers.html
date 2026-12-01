@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>3D-Technik-Explainer · HunterJoe Arcade</title>
+  <meta name="description" content="Alle interaktiven 3D-Technik-Explainer von HunterJoe Arcade im Überblick: Windkraftanlage 3D, Verbrennungsmotor 3D, Big Boy 4014, PistenBully 800 W &amp; 2-Etagen-Funitel direkt im Browser." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#F6F8FC" />
+  <link rel="canonical" href="https://hunterjoeing.github.io/explainers.html" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('arcade_theme')==='dark'?'dark':'light');}catch(e){}})();</script>
+  <link rel="stylesheet" href="./shared/arcade.css" />
+  <style>
+    .exp-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Intro header */
+    .exp-intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      animation: editorialFadeIn 0.45s var(--ease-boutique) both;
+    }
+    .exp-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-gold-soft);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      color: var(--accent-gold);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .exp-intro h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 3.6vw, 36px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .exp-intro p {
+      margin: 8px 0 0;
+      max-width: 660px;
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .exp-intro-metrics {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .exp-metric {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-soft);
+      text-align: center;
+      min-width: 96px;
+    }
+    .exp-metric b {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      color: var(--accent-primary);
+      line-height: 1.2;
+    }
+    .exp-metric span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Interactive Hero Spotlight */
+    .exp-spotlight {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-hover);
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+      animation: editorialFadeIn 0.5s 0.05s var(--ease-boutique) both;
+      --spot-accent: #0ea5e9;
+      --spot-glow: rgba(14, 165, 233, 0.28);
+    }
+    .exp-spotlight::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 22% 20%, var(--spot-glow), transparent 56%);
+      opacity: 0.42;
+      z-index: 0;
+    }
+    .exp-spot-media {
+      position: relative;
+      min-width: 0;
+      min-height: 360px;
+      aspect-ratio: 16 / 9;
+      background: #0b1120;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .exp-spot-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.65s var(--ease-boutique), opacity 0.35s ease;
+    }
+    .exp-spotlight:hover .exp-spot-img {
+      transform: scale(1.03);
+    }
+    .exp-spot-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 17, 32, 0.36) 0%, rgba(11, 17, 32, 0) 32%, rgba(11, 17, 32, 0.78) 100%);
+      pointer-events: none;
+    }
+    .exp-spot-top-tags {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .exp-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(248, 250, 252, 0.18);
+      color: #F8FAFC;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .exp-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--spot-accent);
+      box-shadow: 0 0 10px var(--spot-accent);
+    }
+    .exp-spot-nav {
+      display: inline-flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .exp-spot-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 250, 252, 0.22);
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #F8FAFC;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.2s var(--ease-boutique);
+    }
+    .exp-spot-arrow:hover {
+      background: var(--spot-accent);
+      border-color: var(--spot-accent);
+      transform: translateY(-1px);
+    }
+    .exp-spot-specs {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      pointer-events: none;
+    }
+    .exp-spec-badge {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(248, 250, 252, 0.16);
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .exp-spot-body {
+      position: relative;
+      z-index: 1;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: center;
+    }
+    .exp-spot-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .exp-cat-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+    .exp-spot-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2.5vw, 28px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .exp-spot-sub {
+      margin: -6px 0 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--spot-accent);
+    }
+    .exp-spot-desc {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--text-muted);
+    }
+    .exp-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .exp-chip {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-main);
+    }
+    .exp-spot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .exp-launch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      background: var(--spot-accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid transparent;
+      box-shadow: 0 10px 24px -8px var(--spot-glow);
+      transition: all 0.25s var(--ease-boutique);
+    }
+    .exp-launch-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      color: #FFFFFF;
+    }
+    .exp-fb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg-sand);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.22s var(--ease-boutique);
+    }
+    .exp-fb-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    /* Spotlight Thumbnail Selector Strip */
+    .exp-thumbs {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      animation: editorialFadeIn 0.5s 0.1s var(--ease-boutique) both;
+    }
+    .exp-thumb {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 2px solid var(--border-hairline);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      transition: all 0.24s var(--ease-boutique);
+      box-shadow: var(--shadow-soft);
+    }
+    .exp-thumb:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-primary);
+    }
+    .exp-thumb.active {
+      border-color: var(--thumb-accent, var(--accent-primary));
+      box-shadow: 0 12px 28px -8px var(--thumb-glow, rgba(37, 99, 235, 0.35));
+      transform: translateY(-2px);
+    }
+    .exp-thumb-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b1120;
+      overflow: hidden;
+    }
+    .exp-thumb-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s var(--ease-boutique);
+    }
+    .exp-thumb:hover .exp-thumb-img-wrap img,
+    .exp-thumb.active .exp-thumb-img-wrap img {
+      transform: scale(1.06);
+    }
+    .exp-thumb-label {
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Section Header & Filter Bar */
+    .exp-section {
+      margin-top: 40px;
+    }
+    .exp-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .exp-section-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(20px, 2.4vw, 25px);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .exp-count-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-sage-soft);
+      border: 1px solid rgba(30, 58, 138, 0.22);
+      color: var(--accent-primary);
+    }
+    .exp-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .exp-filter-btn {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.22s var(--ease-boutique);
+    }
+    .exp-filter-btn:hover {
+      background: var(--bg-sand);
+      border-color: var(--accent-primary);
+      color: var(--text-main);
+    }
+    .exp-filter-btn.active {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #FFFFFF;
+    }
+
+    /* Visual Gallery Cards */
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
+      gap: 24px;
+    }
+    .exp-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.28s var(--ease-boutique), box-shadow 0.28s var(--ease-boutique), border-color 0.28s var(--ease-boutique);
+      animation: editorialFadeIn 0.45s var(--ease-boutique) both;
+    }
+    .exp-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--card-accent, var(--accent-primary));
+      box-shadow: var(--shadow-hover);
+    }
+    .exp-card-preview {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b1120;
+      overflow: hidden;
+    }
+    .exp-card-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.55s var(--ease-boutique);
+    }
+    .exp-card:hover .exp-card-preview img {
+      transform: scale(1.06);
+    }
+    .exp-card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 17, 32, 0.34) 0%, rgba(11, 17, 32, 0) 38%, rgba(11, 17, 32, 0.80) 100%);
+      pointer-events: none;
+    }
+    .exp-card-top-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .exp-card-cat {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(248, 250, 252, 0.20);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .exp-card-preview .arcade-update-badge {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-color: rgba(96, 165, 250, 0.78);
+      color: #F8FAFC;
+      min-height: 28px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+    }
+    .exp-card-preview .arcade-update-dot {
+      background: #60A5FA;
+    }
+    .exp-card-bottom-overlay {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .exp-card-specs-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .exp-card-spec-mini {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(248, 250, 252, 0.16);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .exp-spot-btn {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(248, 250, 252, 0.24);
+      color: #F8FAFC;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .exp-spot-btn:hover {
+      background: var(--card-accent, var(--accent-primary));
+      border-color: var(--card-accent, var(--accent-primary));
+    }
+
+    .exp-card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .exp-card-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 19.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+    .exp-card-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--card-accent, var(--accent-primary));
+      margin-top: -4px;
+    }
+    .exp-card-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.58;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .exp-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 14px;
+      margin-top: 4px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .exp-card-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: var(--accent-primary);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.22s var(--ease-boutique);
+    }
+    .exp-card:hover .exp-card-cta {
+      background: var(--card-accent, var(--accent-primary-hover));
+      transform: translateY(-1px);
+    }
+
+    .exp-footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-hairline);
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .exp-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+    }
+    .exp-footer-nav a {
+      color: var(--accent-primary);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .exp-footer-nav a:hover {
+      background: var(--bg-sand);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 960px) {
+      .exp-spotlight {
+        grid-template-columns: 1fr;
+      }
+      .exp-spot-media {
+        min-height: 240px;
+      }
+      .exp-thumbs {
+        grid-template-columns: repeat(5, minmax(140px, 1fr));
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+      }
+      .exp-thumbs::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .exp-shell {
+        padding: 14px 12px calc(40px + env(safe-area-inset-bottom, 0px));
+      }
+      .exp-intro-metrics {
+        width: 100%;
+      }
+      .exp-metric {
+        flex: 1 1 84px;
+        padding: 8px 10px;
+      }
+      .exp-spot-media {
+        min-height: 0;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+      }
+      .exp-spot-top-tags {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+      }
+      .exp-live-pill {
+        font-size: 10.5px;
+        padding: 4px 9px;
+      }
+      .exp-spot-specs {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        gap: 5px;
+      }
+      .exp-spec-badge {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .exp-spot-body {
+        padding: 18px 16px 20px;
+        gap: 10px;
+      }
+      .exp-spot-title {
+        font-size: 21px;
+      }
+      .exp-spot-desc {
+        font-size: 13.5px;
+      }
+      .exp-launch-btn {
+        flex: 1 1 auto;
+        padding: 11px 16px;
+      }
+      .exp-thumbs {
+        grid-template-columns: repeat(5, minmax(126px, 1fr));
+        gap: 8px;
+      }
+      .exp-thumb-label {
+        padding: 7px 8px;
+        font-size: 11.5px;
+      }
+      .exp-filters {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .exp-filters::-webkit-scrollbar {
+        display: none;
+      }
+      .exp-filter-btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .exp-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .exp-card-body {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body data-no-leaderboard="1">
+  <header class="arcade-topbar">
+    <div class="topbar-left">
+      <a href="./index.html" class="back-hub-btn">← Dashboard</a>
+      <span class="topbar-title">🔬 3D-Technik-Explainer</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkelmodus wechseln"></button>
+      <button type="button" class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
+    </div>
+  </header>
+
+  <main class="exp-shell">
+    <section class="exp-intro">
+      <div>
+        <div class="exp-eyebrow">🔬 Interaktive Echtzeit-3D-Bibliothek</div>
+        <h1>3D-Technik-Explainer</h1>
+        <p>
+          Drehe, schneide auf und verstehe komplexe Maschinen direkt im Browser – mit Cutaway-Aufschnitten,
+          Röntgenblick, Echtzeit-Physik, Live-Diagrammen und geführten Technik-Touren.
+        </p>
+      </div>
+      <div class="exp-intro-metrics" aria-label="Überblick">
+        <div class="exp-metric"><b id="exp-total-count">5</b><span>3D-Modelle</span></div>
+        <div class="exp-metric"><b>360°</b><span>Cutaway &amp; X-Ray</span></div>
+        <div class="exp-metric"><b>100 %</b><span>Im Browser</span></div>
+      </div>
+    </section>
+
+    <!-- Interactive Spotlight Stage -->
+    <section aria-label="Hervorgehobene 3D-Vorschau">
+      <div class="exp-spotlight" id="exp-spotlight">
+        <div class="exp-spot-media">
+          <img class="exp-spot-img" id="spot-img" src="" alt="" />
+          <div class="exp-spot-scrim"></div>
+          <div class="exp-spot-top-tags">
+            <span class="exp-live-pill"><span class="exp-live-dot" aria-hidden="true"></span> ECHTZEIT-3D VORSCHAU</span>
+            <div class="exp-spot-nav">
+              <button type="button" class="exp-spot-arrow" id="spot-prev" aria-label="Vorheriger 3D-Explainer">‹</button>
+              <button type="button" class="exp-spot-arrow" id="spot-next" aria-label="Nächster 3D-Explainer">›</button>
+            </div>
+          </div>
+          <div class="exp-spot-specs" id="spot-specs"></div>
+        </div>
+        <div class="exp-spot-body">
+          <div class="exp-spot-meta">
+            <span class="exp-cat-pill" id="spot-cat"></span>
+            <span id="spot-update-slot"></span>
+          </div>
+          <h2 class="exp-spot-title" id="spot-title"></h2>
+          <p class="exp-spot-sub" id="spot-sub"></p>
+          <p class="exp-spot-desc" id="spot-desc"></p>
+          <div class="exp-chip-row" id="spot-chips"></div>
+          <div class="exp-spot-actions">
+            <a class="exp-launch-btn" id="spot-cta" href="#">3D starten →</a>
+            <button type="button" class="exp-fb-btn" id="spot-fb">💬 Wünsche</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="exp-thumbs" id="exp-thumbs" role="tablist" aria-label="3D-Explainer auswählen"></div>
+    </section>
+
+    <!-- Full Gallery -->
+    <section class="exp-section" aria-labelledby="exp-gallery-title">
+      <div class="exp-section-head">
+        <h2 id="exp-gallery-title">Alle 3D-Explainer <span class="exp-count-pill" id="exp-grid-count">5 Modelle</span></h2>
+        <nav class="exp-filters" id="exp-filters" aria-label="3D-Explainer nach Bereich filtern"></nav>
+      </div>
+      <div class="exp-grid" id="exp-grid"></div>
+    </section>
+
+    <footer class="exp-footer">
+      <div>HunterJoe Arcade · Interaktive 3D-Technik-Explainer direkt im Browser ohne Download</div>
+      <nav class="exp-footer-nav" aria-label="Navigation">
+        <a href="./index.html">🏠 Zurück zum Dashboard</a>
+        <span aria-hidden="true">·</span>
+        <a href="./changelogs.html">📝 Changelogs</a>
+        <span aria-hidden="true">·</span>
+        <a href="./impressum.html">Impressum</a>
+        <span aria-hidden="true">·</span>
+        <a href="./datenschutz.html">Datenschutz</a>
+      </nav>
+    </footer>
+  </main>
+
+  <script src="./shared/arcade.js?v=0.4.1"></script>
+  <script src="./shared/releases.js?v=0.8.0"></script>
+  <script src="./shared/update-banner.js?v=0.4.0"></script>
+  <script src="./shared/explainers-catalog.js?v=0.8.0"></script>
+  <script>
+    (function () {
+      'use strict';
+      const catalog = window.ARCADE_EXPLAINERS || { categories: [], items: [] };
+      const items = catalog.items;
+      const categories = catalog.categories;
+
+      const elMute = document.getElementById('btn-mute');
+      if (elMute && window.ArcadeAudio) {
+        ArcadeAudio.syncButton(elMute);
+        elMute.addEventListener('click', () => ArcadeAudio.toggleMute(elMute));
+      }
+      const elTopFb = document.getElementById('btn-exp-feedback');
+      if (elTopFb) {
+        elTopFb.addEventListener('click', () => {
+          if (window.ArcadeAudio) ArcadeAudio.click();
+          if (window.ArcadeFeedback) ArcadeFeedback.openModal('all');
+        });
+      }
+
+      const elTotalCount = document.getElementById('exp-total-count');
+      if (elTotalCount) elTotalCount.textContent = String(items.length);
+
+      const elSpotlight = document.getElementById('exp-spotlight');
+      const elSpotImg = document.getElementById('spot-img');
+      const elSpotSpecs = document.getElementById('spot-specs');
+      const elSpotCat = document.getElementById('spot-cat');
+      const elSpotUpdateSlot = document.getElementById('spot-update-slot');
+      const elSpotTitle = document.getElementById('spot-title');
+      const elSpotSub = document.getElementById('spot-sub');
+      const elSpotDesc = document.getElementById('spot-desc');
+      const elSpotChips = document.getElementById('spot-chips');
+      const elSpotCta = document.getElementById('spot-cta');
+      const elSpotFb = document.getElementById('spot-fb');
+      const elThumbs = document.getElementById('exp-thumbs');
+      const elFilters = document.getElementById('exp-filters');
+      const elGrid = document.getElementById('exp-grid');
+      const elGridCount = document.getElementById('exp-grid-count');
+
+      let activeIdx = 0;
+      let activeCat = 'all';
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getFbCount(id) {
+        try {
+          return window.ArcadeFeedback ? ArcadeFeedback.getCountsForTarget(id).total : 0;
+        } catch {
+          return 0;
+        }
+      }
+
+      function renderSpotlight(idx) {
+        if (!items.length) return;
+        activeIdx = ((idx % items.length) + items.length) % items.length;
+        const item = items[activeIdx];
+
+        elSpotlight.style.setProperty('--spot-accent', item.accent);
+        elSpotlight.style.setProperty('--spot-glow', item.glow);
+        elSpotImg.src = item.preview;
+        elSpotImg.alt = item.previewAlt;
+        elSpotCat.textContent = `${item.icon} ${item.categoryLabel}`;
+        elSpotUpdateSlot.innerHTML = window.ArcadeUpdates?.badgeHtml(item.id) || '';
+        elSpotTitle.textContent = item.title;
+        elSpotSub.textContent = item.subtitle;
+        elSpotDesc.textContent = item.desc;
+        elSpotSpecs.innerHTML = item.specs.map(s => `<span class="exp-spec-badge">${esc(s)}</span>`).join('');
+        elSpotChips.innerHTML = item.chips.map(c => `<span class="exp-chip">${esc(c)}</span>`).join('');
+        elSpotCta.href = item.href;
+        elSpotCta.textContent = item.cta || '3D starten →';
+
+        const fbTotal = getFbCount(item.id);
+        elSpotFb.textContent = fbTotal > 0 ? `💬 Wünsche (${fbTotal})` : '💬 Wünsche';
+        elSpotFb.dataset.targetId = item.id;
+
+        elThumbs.querySelectorAll('.exp-thumb').forEach((btn, i) => {
+          const isAct = i === activeIdx;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+      }
+
+      function buildThumbs() {
+        elThumbs.innerHTML = '';
+        items.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'exp-thumb' + (idx === activeIdx ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', idx === activeIdx ? 'true' : 'false');
+          btn.style.setProperty('--thumb-accent', item.accent);
+          btn.style.setProperty('--thumb-glow', item.glow);
+          btn.innerHTML = `
+            <div class="exp-thumb-img-wrap">
+              <img src="${esc(item.preview)}" alt="${esc(item.title)}" loading="lazy" />
+            </div>
+            <span class="exp-thumb-label">${item.icon} ${esc(item.title)}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (window.ArcadeAudio) ArcadeAudio.click();
+            renderSpotlight(idx);
+          });
+          elThumbs.appendChild(btn);
+        });
+      }
+
+      function buildFilters() {
+        elFilters.innerHTML = '';
+        categories.forEach(cat => {
+          const count = cat.id === 'all' ? items.length : items.filter(it => it.category === cat.id).length;
+          if (cat.id !== 'all' && count === 0) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'exp-filter-btn' + (activeCat === cat.id ? ' active' : '');
+          btn.dataset.cat = cat.id;
+          btn.textContent = `${cat.label} (${count})`;
+          btn.addEventListener('click', () => {
+            if (window.ArcadeAudio) ArcadeAudio.click();
+            activeCat = cat.id;
+            elFilters.querySelectorAll('.exp-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+            renderGrid();
+          });
+          elFilters.appendChild(btn);
+        });
+      }
+
+      function renderGrid() {
+        const list = activeCat === 'all' ? items : items.filter(it => it.category === activeCat);
+        elGridCount.textContent = `${list.length} ${list.length === 1 ? 'Modell' : 'Modelle'}`;
+        elGrid.innerHTML = '';
+
+        list.forEach(item => {
+          const idxInAll = items.findIndex(x => x.id === item.id);
+          const fbTotal = getFbCount(item.id);
+          const updateBadge = window.ArcadeUpdates?.badgeHtml(item.id) || '';
+          const a = document.createElement('a');
+          a.href = item.href;
+          a.className = 'exp-card';
+          a.style.setProperty('--card-accent', item.accent);
+          a.style.setProperty('--card-glow', item.glow);
+          a.innerHTML = `
+            <div class="exp-card-preview">
+              <img src="${esc(item.preview)}" alt="${esc(item.previewAlt)}" loading="lazy" />
+              <div class="exp-card-scrim"></div>
+              <div class="exp-card-top-overlay">
+                <span class="exp-card-cat">${item.icon} ${esc(item.categoryLabel)}</span>
+                ${updateBadge}
+              </div>
+              <div class="exp-card-bottom-overlay">
+                <div class="exp-card-specs-mini">
+                  ${item.specs.slice(0, 2).map(s => `<span class="exp-card-spec-mini">${esc(s)}</span>`).join('')}
+                </div>
+                <button type="button" class="exp-spot-btn" data-spot-idx="${idxInAll}" title="Großansicht im Spotlight zeigen">👁️ Vorschau</button>
+              </div>
+            </div>
+            <div class="exp-card-body">
+              <h3 class="exp-card-title">${esc(item.title)}</h3>
+              <div class="exp-card-sub">${esc(item.subtitle)}</div>
+              <p class="exp-card-desc">${esc(item.desc)}</p>
+              <div class="exp-chip-row">
+                ${item.chips.map(c => `<span class="exp-chip">${esc(c)}</span>`).join('')}
+              </div>
+              <div class="exp-card-foot">
+                <button type="button" class="fb-reply-toggle card-fb-trigger" data-fb-target="${esc(item.id)}" title="Verbesserungswünsche &amp; Bugs zu diesem 3D-Explainer öffnen" style="padding:6px 10px;font-size:12px;">💬${fbTotal > 0 ? ' ' + fbTotal : ' Wünsche'}</button>
+                <span class="exp-card-cta">${esc(item.cta || '3D starten →')}</span>
+              </div>
+            </div>
+          `;
+          a.addEventListener('click', (e) => {
+            const spotBtn = e.target.closest('.exp-spot-btn');
+            if (spotBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (window.ArcadeAudio) ArcadeAudio.click();
+              renderSpotlight(Number(spotBtn.dataset.spotIdx));
+              elSpotlight.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              return;
+            }
+            const updateBtn = e.target.closest('.arcade-update-badge');
+            if (updateBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (window.ArcadeAudio) ArcadeAudio.click();
+              if (window.ArcadeUpdates) ArcadeUpdates.openChangelog(item.id, updateBtn);
+              return;
+            }
+            const fbBtn = e.target.closest('.card-fb-trigger');
+            if (fbBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (window.ArcadeAudio) ArcadeAudio.click();
+              if (window.ArcadeFeedback) ArcadeFeedback.openModal(item.id);
+              return;
+            }
+            if (window.ArcadeAudio) ArcadeAudio.click();
+          });
+          elGrid.appendChild(a);
+        });
+      }
+
+      document.getElementById('spot-prev').addEventListener('click', () => {
+        if (window.ArcadeAudio) ArcadeAudio.click();
+        renderSpotlight(activeIdx - 1);
+      });
+      document.getElementById('spot-next').addEventListener('click', () => {
+        if (window.ArcadeAudio) ArcadeAudio.click();
+        renderSpotlight(activeIdx + 1);
+      });
+      elSpotUpdateSlot.addEventListener('click', (e) => {
+        const btn = e.target.closest('.arcade-update-badge');
+        if (!btn) return;
+        if (window.ArcadeAudio) ArcadeAudio.click();
+        if (window.ArcadeUpdates) ArcadeUpdates.openChangelog(btn.dataset.arcadeUpdate, btn);
+      });
+      elSpotFb.addEventListener('click', () => {
+        if (window.ArcadeAudio) ArcadeAudio.click();
+        if (window.ArcadeFeedback) ArcadeFeedback.openModal(elSpotFb.dataset.targetId || 'all');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+        if (e.key === 'ArrowLeft') renderSpotlight(activeIdx - 1);
+        else if (e.key === 'ArrowRight') renderSpotlight(activeIdx + 1);
+      });
+
+      window.addEventListener('arcade:feedback-synced', () => {
+        renderSpotlight(activeIdx);
+        renderGrid();
+      });
+      window.addEventListener('arcade:feedback-updated', () => {
+        renderSpotlight(activeIdx);
+        renderGrid();
+      });
+
+      // Allow deep-linking to a specific explainer preview via ?focus=<id>
+      try {
+        const focusId = new URLSearchParams(window.location.search).get('focus');
+        if (focusId) {
+          const found = items.findIndex(it => it.id === focusId);
+          if (found >= 0) activeIdx = found;
+        }
+      } catch {}
+
+      buildThumbs();
+      buildFilters();
+      renderSpotlight(activeIdx);
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>

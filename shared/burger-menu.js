@@ -18,12 +18,16 @@
     }
   }
 
-  const GAMES_NAV = [
+  const EXPLAINERS_NAV = [
     { id: 'wind_turbine', icon: '🌬️', title: 'Windkraftanlage 3D', meta: '3D Explainer', path: 'games/wind-turbine/index.html' },
     { id: 'combustion_engine', icon: '🔥', title: 'Verbrennungsmotor 3D', meta: '3D Explainer', path: 'games/combustion-engine/index.html' },
     { id: 'big_boy', icon: '🚂', title: 'Big Boy 4014 · 3D', meta: '3D Explainer', path: 'games/big-boy/index.html' },
     { id: 'pistenbully_800w', icon: '❄️', title: 'PistenBully 800 W · 3D', meta: '3D Explainer', path: 'games/pistenbully-800w/index.html' },
-    { id: 'gondola_station', icon: '🚡', title: '2-Etagen-Gondelstation · 3D', meta: '3D Explainer', path: 'games/gondola-station/index.html' },
+    { id: 'gondola_station', icon: '🚡', title: '2-Etagen-Funitel · 3D', meta: '3D Explainer', path: 'games/gondola-station/index.html' }
+  ];
+
+  const GAMES_NAV = [
+    { id: 'explainers', icon: '🔬', title: '3D-Technik-Explainer', meta: `${EXPLAINERS_NAV.length} Modelle`, path: 'explainers.html' },
     { id: 'podracer', icon: '🏎️', title: 'Canyon Podracer 3D', meta: 'Three.js', path: 'games/podracer/index.html' },
     { id: 'eroadtrip', icon: '⚡', title: 'e-Roadtrip: Pixel Europe', meta: 'Phaser 3', path: 'games/e-roadtrip/index.html' },
     { id: 'minesweeper', icon: '💣', title: '3D Minesweeper', meta: 'Tech Demo', path: 'games/minesweeper/index.html' },
@@ -84,11 +88,13 @@
   function detectCurrentPage() {
     try {
       const p = (window.location.pathname || '').toLowerCase();
+      if (p.endsWith('/explainers.html')) return 'explainers';
       if (p.endsWith('/impressum.html')) return 'impressum';
       if (p.endsWith('/datenschutz.html')) return 'datenschutz';
       if (p.endsWith('/changelogs.html')) return 'changelogs';
-      const all = [...GAMES_NAV, ...QUIZZES_1000_NAV, ...QUIZZES_THEMEN_NAV, ...QUIZZES_FOTO_NAV];
+      const all = [...EXPLAINERS_NAV, ...GAMES_NAV, ...QUIZZES_1000_NAV, ...QUIZZES_THEMEN_NAV, ...QUIZZES_FOTO_NAV];
       for (const item of all) {
+        if (item.path === 'explainers.html') continue;
         const slug = item.path.replace('/index.html', '').toLowerCase();
         if (p.includes('/' + slug)) return item.id;
       }
@@ -183,6 +189,14 @@
       html[data-theme="dark"] .abm-link.active .abm-link-meta { background:rgba(255,255,255,0.22); color:#FFFFFF; }
       html[data-theme="dark"] .abm-foot { background:#111827; border-top-color:rgba(148,163,184,0.14); }
       html[data-theme="dark"] .abm-foot a { color:#60A5FA; }
+      .abm-sub-details { margin:2px 0 6px 10px; padding-left:10px; border-left:2px solid rgba(37,99,235,0.24); }
+      .abm-sub-details > summary { list-style:none; cursor:pointer; font-size:12px; font-weight:600; color:#2563EB; padding:5px 8px; border-radius:8px; user-select:none; }
+      .abm-sub-details > summary::-webkit-details-marker { display:none; }
+      .abm-sub-details > summary:hover { background:#EEF2F8; }
+      .abm-sub-details .abm-link { padding:7px 10px; font-size:13px; }
+      html[data-theme="dark"] .abm-sub-details { border-left-color:rgba(96,165,250,0.30); }
+      html[data-theme="dark"] .abm-sub-details > summary { color:#60A5FA; }
+      html[data-theme="dark"] .abm-sub-details > summary:hover { background:#1E293B; }
     `;
     document.head.appendChild(style);
   }
@@ -232,8 +246,10 @@
     const pub1000 = QUIZZES_1000_NAV.filter(it => !it.unlisted);
     const pubThemen = QUIZZES_THEMEN_NAV.filter(it => !it.unlisted);
     const pubFoto = QUIZZES_FOTO_NAV.filter(it => !it.unlisted);
+    const standaloneGamesCount = GAMES_NAV.filter(it => it.id !== 'explainers').length;
+    const isOnExplainer = EXPLAINERS_NAV.some(it => it.id === drawerState.currentId);
     const groups = [
-      { label: `🎮 Games & 3D (${GAMES_NAV.length})`, items: GAMES_NAV },
+      { label: `🎮 Games (${standaloneGamesCount}) & 3D-Explainer (${EXPLAINERS_NAV.length})`, items: GAMES_NAV, hasExplainersSub: true },
       { label: `🌟 Flagship-Quizzes & Mega-Mix (${pub1000.length})`, items: QUIZZES_1000_NAV },
       { label: `🧠 Themen-Quizzes (${pubThemen.length})`, items: QUIZZES_THEMEN_NAV },
       { label: `📷 Foto- & Exkursions-Quizzes (${pubFoto.length})`, items: QUIZZES_FOTO_NAV }
@@ -258,9 +274,13 @@
       const filtered = q
         ? visible.filter(it => (it.title + ' ' + it.meta).toLowerCase().includes(q))
         : visible;
-      if (!filtered.length) continue;
-      matches += filtered.length;
+      const filteredExplainers = grp.hasExplainersSub
+        ? (q ? EXPLAINERS_NAV.filter(it => (it.title + ' ' + it.meta).toLowerCase().includes(q)) : EXPLAINERS_NAV)
+        : [];
+      if (!filtered.length && !filteredExplainers.length) continue;
+      matches += filtered.length + (q ? filteredExplainers.length : 0);
       html += `<div><div class="abm-sec-title">${esc(grp.label)}</div><div class="abm-list">`;
+      let renderedSub = false;
       for (const it of filtered) {
         const isActive = drawerState.currentId === it.id;
         html += `<a class="abm-link${isActive ? ' active' : ''}" href="${esc(drawerState.rootHref + it.path)}">`
@@ -268,6 +288,30 @@
           + `<span class="abm-link-title">${esc(it.title)}</span>`
           + `<span class="abm-link-meta">${isActive ? 'Aktiv' : esc(it.meta)}</span>`
           + `</a>`;
+        if (grp.hasExplainersSub && it.id === 'explainers' && filteredExplainers.length) {
+          renderedSub = true;
+          html += `<details class="abm-sub-details"${(q || isOnExplainer) ? ' open' : ''}>`
+            + `<summary>▸ Einzelne 3D-Explainer (${filteredExplainers.length})</summary><div class="abm-list">`;
+          for (const ex of filteredExplainers) {
+            const exActive = drawerState.currentId === ex.id;
+            html += `<a class="abm-link${exActive ? ' active' : ''}" href="${esc(drawerState.rootHref + ex.path)}">`
+              + `<span class="abm-link-icon">${ex.icon}</span>`
+              + `<span class="abm-link-title">${esc(ex.title)}</span>`
+              + `<span class="abm-link-meta">${exActive ? 'Aktiv' : esc(ex.meta)}</span>`
+              + `</a>`;
+          }
+          html += `</div></details>`;
+        }
+      }
+      if (grp.hasExplainersSub && !renderedSub && filteredExplainers.length) {
+        for (const ex of filteredExplainers) {
+          const exActive = drawerState.currentId === ex.id;
+          html += `<a class="abm-link${exActive ? ' active' : ''}" href="${esc(drawerState.rootHref + ex.path)}">`
+            + `<span class="abm-link-icon">${ex.icon}</span>`
+            + `<span class="abm-link-title">${esc(ex.title)}</span>`
+            + `<span class="abm-link-meta">${exActive ? 'Aktiv' : esc(ex.meta)}</span>`
+            + `</a>`;
+        }
       }
       html += `</div></div>`;
     }
@@ -332,18 +376,19 @@
     drawer.setAttribute('aria-hidden', 'true');
 
     const root = drawerState.rootHref;
-    const fbTarget = (drawerState.currentId === 'hub' || drawerState.currentId === 'impressum' || drawerState.currentId === 'datenschutz' || drawerState.currentId === 'changelogs')
+    const fbTarget = (drawerState.currentId === 'hub' || drawerState.currentId === 'explainers' || drawerState.currentId === 'impressum' || drawerState.currentId === 'datenschutz' || drawerState.currentId === 'changelogs')
       ? 'all'
       : drawerState.currentId;
     const publicQuizCount = QUIZZES_1000_NAV.filter(it => !it.unlisted).length
       + QUIZZES_THEMEN_NAV.filter(it => !it.unlisted).length
       + QUIZZES_FOTO_NAV.filter(it => !it.unlisted).length;
+    const standaloneGamesCount = GAMES_NAV.filter(it => it.id !== 'explainers').length;
 
     drawer.innerHTML = `
       <div class="abm-head">
         <div class="abm-brand">
           <strong>🕹️ HunterJoe Arcade</strong>
-          <span>${GAMES_NAV.length} Games &amp; 3D · ${publicQuizCount} Quiz-Welten (2.646 Pool)</span>
+          <span>${standaloneGamesCount} Games · ${EXPLAINERS_NAV.length} 3D-Explainer · ${publicQuizCount} Quizze</span>
         </div>
         <button type="button" class="abm-close" id="abm-btn-close" aria-label="Menü schließen">✕</button>
       </div>

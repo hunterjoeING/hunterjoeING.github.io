@@ -15,15 +15,14 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-- 🔒 in Arbeit: 3D-Explainer-Untermenü (`index.html`, `explainers.html`, `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/releases.js`) · Joe / Antigravity · `feat/3d-explainers-hub` · 2026-12-01
-
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
-| e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`680b5c1`) · Upstream-PR | 🚧 Release-PR offen, Merge nach Michis Go vom 01.12. |
+| Arcade v0.8.0 · 3D-Explainer-Untermenü (`explainers.html`), 1 Hub-Sammelkarte mit Vorschau-Streifen, echte 3D-WebP-Vorschauen (`shared/explainer-previews/`), `shared/explainers-catalog.js` & Burger-Menü-Untermenü | Joe / Antigravity · Neon | `feat/3d-explainers-hub` (PR gegen `main`) | 🚧 PR offen, bereit zum Merge |
+| e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`680b5c1`) · [Upstream-PR #31](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/31) | ✅ Gemerged (`15abde8`) und live |
 | Repo-Setup, Lizenz, `AGENTS.md`, `Architecture.md` | Joe / Antigravity | `main` (`3f40555`) | ✅ Abgeschlossen |
 | E-Roadtrip Bundle-Rebuild (`esbuild.mjs`, CI, `.gitattributes`) | Michael (`mic4rd`) / Cursor Cloud Agent | PR #2 (`f42c39f`) | ✅ Gemerged |
 | E-Roadtrip Planung, Reichweitenband, GTA-2-Sequenz & `AGENTS.md` Regel 9 | Michael (`mic4rd`) / Cursor Cloud Agent | `cursor/eroadtrip-planning-range-gta2-e223` ([PR #2](https://github.com/mic4rd/hunterjoeING.github.io/pull/2) im Fork) | ✅ über [Upstream-PR #3](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/3) (`826fb33`) gemergt; Fork-PR am 25.11. geschlossen |
@@ -61,11 +60,20 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 | Arcade v0.7.3 (mobiler Topbar-/Header-Button-Rand) & Revert Windkraftanlage 3D auf v0.2.0 | Joe / Antigravity · Hydrogen | `fix/topbar-and-wind-direction` ([PR #28](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/28)) & `revert/wind-turbine-direction` | ✅ Gemerged (`97d8039`) / Revert bereit |
 | e-Roadtrip v0.8.0 · Ladeparks, Autohöfe und Dorfstopps aus Runden 1–5 mit Anbietersäulen, regionalen Gebäuden, Autogrill-Brücken, getrennten Rampen und Kreisverkehren, vier Buchtzufahrten, Durchfahrtsbuchten und Tag-/Nachtvorschau. Große Höfe mit Freizeitangeboten, Lkw-Parkfeldern, Tankbetrieb, laufendem Autobahnverkehr, Hundegängern, spielenden Kindern bei trockenem Wetter und Fahrern auf dem Weg zwischen Fahrzeug und Gebäude. Model Y Juniper mit Foto-Hülle. Frühes Einfädeln an Baustellen, bei 20 % der geeigneten Zonen Bautrupps und Baugeräte. Touch-Tasten und Wischlenkung ohne Joysticks und Handbremse. Stadtkamera mit Norden oben, Minimap-UI entfernt. Drehbares eigenes Auto in Auto & Abo, Händler-Slide und Zoom 0,86–1,14 in beiden Ansichten | Michi / Codex CLI · gpt-6.2-sol xhigh (Runde 1 und Release), gpt-6.2-astra xhigh (Runden 2 und 4), gpt-6.2-astra high (Runden 3 und 5, Baustellen und Joysticks) · 3D-Ansichten und Stadt-Kamera/Touch: Codex CLI · gpt-6.2-sol xhigh · Nordausrichtung: Codex CLI · gpt-6.2-sol high · Juniper-Hülle: Cursor · Grok 4.7 xhigh · Merge: Grok Bot (Orchestrator) | `codex/eroadtrip-v0.8.0` ab `upstream/main` (`1c89528`) · Feat `49c5e3d` · Doku `7fb2b12` · Juniper `cursor/eroadtrip-juniper-photo-b722` (Hülle `50e0c20`, Doku `3c34789`, `97c9a11`) · Merge `bba8f2c` · Baustellen und Joysticks Feat `38807cd` · Doku `1f0f661` · 3D-Ansichten Feat `767b3fa` · Doku `b59264e` · Stadt-Kamera und Touch Feat `d1ac062` · Doku `a72e524` · Norden oben Feat `72aab27` · Doku `07e26de` · Paketstand `ff6b9b3` · Release `27509a0` · Doku `e503821` · [Upstream-PR #30](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/30) | ✅ Gemerged (`6fa4bbc`) und live |
 
-**Aktuelle Versionen** · `eroadtrip` v0.8.1 (Release-PR, live nach dem Merge) · `arcade` v0.7.3 · `tower` v0.3.1 · `wind_turbine` v0.2.0 · `combustion_engine` v0.6.0 · `big_boy` v0.1.0 · `pistenbully_800w` v0.1.0 · `gondola_station` v0.2.0 · `podracer` v0.2.0
+**Aktuelle Versionen** · `arcade` v0.8.0 (PR `feat/3d-explainers-hub`, live nach Merge) · `eroadtrip` v0.8.1 · `tower` v0.3.1 · `wind_turbine` v0.2.0 · `combustion_engine` v0.6.0 · `big_boy` v0.1.0 · `pistenbully_800w` v0.1.0 · `gondola_station` v0.2.0 · `podracer` v0.2.0
 
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-01 – Joe / Antigravity · Neon – 3D-Explainer-Untermenü (`explainers.html`) & aufgeräumte Hub-Sammelkarte (Arcade v0.8.0)
+
+- **Stand** · Branch `feat/3d-explainers-hub` ab `main` (`a3a271d`, nach Lock-Commit) · Commit-SHA folgt im Folge-Commit nach PR-Erstellung · Push auf `origin/feat/3d-explainers-hub` · PR gegen `main`.
+- **Erledigt** · Alle fünf 3D-Technik-Explainer (`wind_turbine`, `combustion_engine`, `big_boy`, `pistenbully_800w`, `gondola_station`) werden auf der Startseite (`index.html`) nicht mehr als fünf einzelne Karten angezeigt, sondern als **eine Sammelkarte** („3D-Technik-Explainer (5 Modelle)“) mit 5er-Vorschau-Streifen und Update-Hinweis gebündelt (das interne `GAMES`-Array bleibt vollständig erhalten, damit `releases.test.mjs` unverändert grün bleibt). Neue eigene Unterseite [`explainers.html`](explainers.html) mit interaktivem Hero-Spotlight, Thumbnail-Auswahlleiste, Pfeil-/Tastaturnavigation, Bereichsfiltern (`Energie & Antrieb`, `Schienen & Bahn`, `Alpin & Spezial`), Kurzbeschreibungen, Technik-Eckdaten, Update-Badges und Feedback-Anbindung. Neue modulare Katalogdatei [`shared/explainers-catalog.js`](shared/explainers-catalog.js) sowie fünf echte, aus den laufenden Three.js-Szenen gerenderte 16:9-WebP-Vorschaubilder unter `shared/explainer-previews/` (22–53 KB pro Bild). Burger-Menü (`shared/burger-menu.js`) zeigt `🔬 3D-Technik-Explainer` als einen Hauptpunkt mit einklappbarem Untermenü (bei Suche oder aktivem Explainer automatisch geöffnet). `sitemap.xml` und `changelogs.html` (`releases.js?v=0.8.0`) aktualisiert.
+- **Sichtprüfung** · Headless Chrome auf Desktop (`1280×1050` / `1280×1350`) und Mobil (`390×844`) jeweils im Hell- und Dunkelmodus sowie mit geöffnetem Burger-Menü geprüft: 0 Seitenfehler, 0 horizontaler Überlauf, 11 statt 15 Karten im Hub-Games-Grid, alle 5 3D-Vorschauen geladen, Spotlight-Wechsel und Kategoriefilter interaktiv verifiziert. Drei visuelle Feinschliffe direkt nach Screenshot-Prüfung behoben (doppelter Wünsche-Button in der Topbar entfernt, hoher Kontrast für Update-Badges über dunklen 3D-Vorschauen im Hellmodus, mobile Spotlight-Pfeile ohne Abschneiden).
+- **Geprüft** · `node --check` für `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/releases.js`, `shared/update-banner.js`; `releases.test.mjs` (7/7 PASS); `node scripts/check-release-bump.mjs origin/main`; `git diff --check`.
+- **GitHub** · `gh issue list` und `gh pr list` vor Arbeitsbeginn geprüft: 0 offene Issues, 0 offene PRs. Lock in `HANDOFF.md` in diesem PR wieder entfernt.
+- Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10): `arcade` v0.8.0 (Feature, Joe · Neon, 3 Stichpunkte).
 
 ### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip v0.8.1 Release
 
