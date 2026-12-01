@@ -351,6 +351,14 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "eroadtrip", version: "0.8.1", date: "2026-12-01", type: "patch", title: "Neues Model Y Juniper im Autohaus",
+      author: "Michi", model: "Grok 4.7",
+      highlights: [
+        "Das Model Y Juniper im Autohaus ist komplett neu und detaillierter modelliert, mit Lichtleisten vorn und hinten, Aero-Felgen und Spiegeln an den Türen.",
+        "Lack, Glas und Felgen des Juniper zeigen beim Drehen Lichtreflexe aus dem Showroom.",
+      ],
+    },
+    {
       app: "eroadtrip", version: "0.8.0", date: "2026-11-30", type: "feature", title: "Eigene Ladeparks, Baustellen und drehbares Auto",
       author: "Michi", model: "Sol 6.2",
       highlights: [

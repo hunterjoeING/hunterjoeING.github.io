@@ -140,7 +140,19 @@ export default function register(test) {
       }
     });
     const { badgeHtml, latest, markSeen } = window.ArcadeUpdates;
-    const release = latest('eroadtrip');
+    const fix = latest('eroadtrip');
+    assert.equal(fix.version, '0.8.1');
+    assert.equal(fix.type, 'patch');
+    assert.equal(fix.date, '2026-12-01');
+    assert.equal(fix.author, 'Michi');
+    assert.equal(fix.model, 'Grok 4.7');
+    assert.equal(fix.title, 'Neues Model Y Juniper im Autohaus');
+    assert.deepEqual(Array.from(fix.highlights), [
+      'Das Model Y Juniper im Autohaus ist komplett neu und detaillierter modelliert, mit Lichtleisten vorn und hinten, Aero-Felgen und Spiegeln an den Türen.',
+      'Lack, Glas und Felgen des Juniper zeigen beim Drehen Lichtreflexe aus dem Showroom.'
+    ]);
+    const release = releases.find(entry => entry.app === 'eroadtrip' && entry.version === '0.8.0');
+    assert.ok(release);
     assert.equal(release.version, '0.8.0');
     assert.equal(release.type, 'feature');
     assert.equal(release.date, '2026-11-30');
