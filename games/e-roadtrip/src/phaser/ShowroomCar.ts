@@ -1,6 +1,7 @@
 import type { VehicleSpec } from '../types';
 import { SHOWROOM_RIBS, showroomProfile, type ShowroomPoint } from './ShowroomGeometry';
 import { showroomGlass } from './ShowroomGlass';
+import { createJuniper } from './ShowroomJuniper';
 import { buildShowroomCabin } from './ShowroomCabin';
 import { BONNET_EDGE, BUMPER_CORNER, paintShowroomTrim, TRIM_HEIGHT, type TrimUV } from './ShowroomTrim';
 import type { ShowroomFace } from './ShowroomRaster';
@@ -16,6 +17,7 @@ function litColor(hex: number, light: number): RGB {
 }
 
 export function createShowroomCar(vehicle: VehicleSpec): ShowroomFace[] {
+  if (vehicle.id === 'tesla_model_y_lr') return createJuniper(vehicle);
   const p = showroomProfile(vehicle);
   const L = p.halfLength;
   const W = p.halfWidth;
