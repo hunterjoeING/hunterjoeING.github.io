@@ -15,6 +15,8 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
+- 🔒 in Arbeit: 3D-Explainer-Untermenü (`index.html`, `explainers.html`, `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/releases.js`) · Joe / Antigravity · `feat/3d-explainers-hub` · 2026-12-01
+
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
