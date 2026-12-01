@@ -48,6 +48,15 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.8.0", date: "2026-12-01", type: "feature", title: "Eigenes 3D-Explainer-Untermenü mit Vorschau-Galerie",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Alle fünf 3D-Technik-Explainer sind auf der Startseite jetzt in einer kompakten Sammelkarte mit Vorschau-Streifen gebündelt.",
+        "Die neue Unterseite „3D-Technik-Explainer“ präsentiert alle 3D-Modelle mit großer Spotlight-Vorschau, echten 3D-Ansichten, Kurzbeschreibung und Technik-Eckdaten.",
+        "Filter nach Bereichen (Energie & Antrieb, Schienen & Bahn, Alpin & Spezial) sowie ein aufgeräumter Eintrag im Burger-Menü erleichtern den schnellen Einstieg.",
+      ],
+    },
+    {
       app: "arcade", version: "0.7.3", date: "2026-11-29", type: "patch", title: "Mobiler Button-Abstand in der Topbar korrigiert",
       author: "Joe", model: "Hydrogen",
       highlights: [
