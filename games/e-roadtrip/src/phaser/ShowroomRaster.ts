@@ -1,11 +1,15 @@
 import { packedRGB, TRIM_HEIGHT, TRIM_WIDTH, type TrimUV } from './ShowroomTrim';
 import { SHOWROOM_HEIGHT, SHOWROOM_WIDTH, showroomProjection, type ShowroomPoint } from './ShowroomGeometry';
+import { showroomBackface, showroomLightRig, showroomShade, type ShowroomLighting } from './ShowroomShade';
 
 export interface ShowroomFace {
   color: readonly [number, number, number];
   points: readonly ShowroomPoint[];
   skin?: { pixels: Uint32Array; uv: readonly TrimUV[] };
   glass?: 'left' | 'right' | 'roof' | 'windscreen' | 'backlight';
+  // Relit for every pose and culled when it faces away. A caller that swaps
+  // in its own flat colour keeps the culling but not the shading.
+  lit?: ShowroomLighting;
 }
 
 interface Vertex {
@@ -18,7 +22,8 @@ type Pixel = ReturnType<ReturnType<typeof showroomProjection>> & { u: number; v:
 function compile(faces: readonly ShowroomFace[]) {
   const vertices: Vertex[] = [];
   const indices = new Map<string, number>();
-  const panels = faces.map(({ color, points, skin, glass }) => {
+  let lit = false;
+  const panels = faces.map(({ color, points, skin, glass, lit: lighting }) => {
     const corners = points.map((point, i) => {
       const [u, v] = skin?.uv[i] ?? [0, 0];
       const key = [point[0],point[1],point[2],u,v].join(',');
@@ -28,9 +33,11 @@ function compile(faces: readonly ShowroomFace[]) {
       indices.set(key, index);
       return index;
     });
-    return { corners, rgba: packedRGB(...color), atlas: skin?.pixels, glass };
+    if (lighting) lit = true;
+    return { corners, rgba: packedRGB(...color), atlas: skin?.pixels, glass, lighting,
+      shaded: lighting && lighting.base === color ? lighting : undefined };
   });
-  return { vertices, panels };
+  return { vertices, panels, lit };
 }
 const meshes = new WeakMap<readonly ShowroomFace[], ReturnType<typeof compile>>();
 
@@ -76,7 +83,13 @@ export class ShowroomRaster {
     const to = Math.max(bottom, this.previousBottom);
     this.rgba.fill(0, from * this.width, to * this.width);
     this.depth.fill(-Infinity, top * this.width, bottom * this.width);
-    for (const { corners, rgba, atlas, glass } of mesh.panels) {
+    const rig = mesh.lit ? showroomLightRig(yaw, reflect) : undefined;
+    for (const { corners, rgba: flat, atlas, glass, lighting, shaded } of mesh.panels) {
+      let rgba = flat;
+      if (rig && lighting) {
+        if (showroomBackface(rig, lighting)) continue;
+        if (shaded) rgba = packedRGB(...showroomShade(rig, shaded));
+      }
       for (let i = 1; i < corners.length - 1; i++) {
         const a = vertices[corners[0]], b = vertices[corners[i]], c = vertices[corners[i + 1]];
         if (glass) {

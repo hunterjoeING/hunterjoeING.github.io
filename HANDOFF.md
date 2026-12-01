@@ -15,12 +15,15 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
+🔒 in Arbeit: e-Roadtrip Juniper-Showroom, eigenes Modell (ShowroomJuniper.ts, ShowroomShade.ts, ShowroomRaster.ts, ShowroomCar.ts) · Michi / Grok Bot (Orchestrator) · codex/eroadtrip-juniper-own · 2026-12-01
+
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
+| e-Roadtrip Juniper-Showroom, eigenes Modell des Orchestrators (ohne Codex/Cursor) | Michi / Grok Bot (Orchestrator) | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (`__FEAT__`) · gepusht auf Fork, Fork-Pages auf diesem Branch, kein PR | 🟡 Zur Abnahme auf Fork-Pages |
 | Repo-Setup, Lizenz, `AGENTS.md`, `Architecture.md` | Joe / Antigravity | `main` (`3f40555`) | ✅ Abgeschlossen |
 | E-Roadtrip Bundle-Rebuild (`esbuild.mjs`, CI, `.gitattributes`) | Michael (`mic4rd`) / Cursor Cloud Agent | PR #2 (`f42c39f`) | ✅ Gemerged |
 | E-Roadtrip Planung, Reichweitenband, GTA-2-Sequenz & `AGENTS.md` Regel 9 | Michael (`mic4rd`) / Cursor Cloud Agent | `cursor/eroadtrip-planning-range-gta2-e223` ([PR #2](https://github.com/mic4rd/hunterjoeING.github.io/pull/2) im Fork) | ✅ über [Upstream-PR #3](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/3) (`826fb33`) gemergt; Fork-PR am 25.11. geschlossen |
@@ -63,6 +66,19 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip Juniper-Showroom, eigenes Modell
+
+- **Stand** · `codex/eroadtrip-juniper-own` ab `upstream/main` `6fa4bbc` (v0.8.0) · Feature und Doku `__FEAT__`, SHA-Nachtrag als eigener Commit direkt danach · vom Orchestrator selbst gebaut und committet, kein Codex, kein Cursor-Agent · gepusht: Fork `origin/codex/eroadtrip-juniper-own`, kein PR · Fork-Pages auf diesem Branch · [Test-URL](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/index.html)
+- **Erledigt** · Nur der Model Y Juniper hat ein neues Händler- und Auto-&-Abo-Modell in `ShowroomJuniper.ts`: eine glatte implizite Karosserie aus monotonen Kurven (Dachscheitel 1,624 m über den Fondsitzen, steiler werdende Heckscheibe bis zur Abrisskante auf 1,15 m, kurze Haube mit Kotflügelkämmen, runde Front- und Heckecken, Tumblehome und ansteigende Fensterlinie bis zum Dreiecksfenster). Materialien per Feldzuschnitt: schwarze Schweller und Stoßfänger, schwarzes Glasdach, getönte Front- und Heckscheibe, Türscheiben mit schwarzer B-Säule, Fugen, bündige Griffe, weiße Frontleiste in schwarzer Nut über schmalen Eckscheinwerfern, durchgehendes rotes Leuchtband mit C-Enden unter der Lippe. Dazu Radhausschalen, Spiegel, EU-Kennzeichen und 19-Zoll-Aero-Räder mit 14 geschwungenen Speichen. 12.540 Flächen, einmaliger Aufbau rund 0,12 s. `ShowroomShade.ts` beleuchtet nur diese Flächen je Drehwinkel (Haupt-, Füll- und Deckenlicht, Showroom-Spiegelung, Fresnel, Glanzpunkte) mit glatten Normalen; `ShowroomRaster.ts` verwirft Rückseiten nur für beleuchtete Flächen. Alle anderen Autos bleiben flach gefärbt wie in v0.8.0. Profil, Maße, Preise, Kamera und Händler-IDs unverändert.
+- **Glasflag** · Front-, Heck- und Dachglas sind als eine Öffnung getönt. Das Glasflag tragen nur die unteren Seiten der Frontscheibe, die untere Mitte der Heckscheibe und ein kleines Dachfeld, damit der Rahmen in den Seitenansichts- und Rotationstests jede Scheibe umschließt. Optisch gleich, die Tests prüfen damit aber nur diese Teilflächen.
+- **Referenzen** · Wikimedia-Fotos (Quicksilver-Serie, weiße Juniper aus Showroom und Straße, Pressebild) unter `/workspace/shot/eroadtrip-juniper-own-2026-12-01/ref/`. Kontaktbogen v0.8.0 | Codex-HD | eigenes Modell | Foto für 36°, 90°, 144°, 180°, 216°, 270°, 324° unter `/workspace/shot/eroadtrip-juniper-own-2026-12-01/contact-sheet.png`, Spielbilder unter `…/ingame/`.
+- **Canvas-Zeit** · Headless Chrome, vollständiger `ShowroomView.draw` mit Ein-Pixel-Readback, Zoom 1, 72 Aufwärm- und 144 Mess-Draws, drei Läufe (Median / P95 in ms): eigenes Modell 7,6–8,3 / 8,8–11,2, v0.8.0 4,7–4,9 / 5,3–5,7, Codex-HD 20,2–21,8 / 22,0–24,6.
+- **Sichtprüfung** · Alle sieben Winkel bei Zoom 1, Zoom 0,86 und 1,14, Dämmerungsthema, Händler bei 1.280 und 390 px (36°, 216°) und Auto & Abo bei 1.280 und 390 px im lokalen Server geprüft, alle POSTs gesperrt, 0 POST-Versuche, 0 Seitenfehler. Schwächen: Heckschultern neben der Heckscheibe zeigen noch leichte Facettenkanten, das Leuchtband wirkt von oben schmal, das Dach wirkt eher coupéhaft als beim echten Wagen, Spiegel ohne sichtbaren Arm. Physische Android-/iOS-Geräte offen.
+- **Regression** · 96 vollständige Canvasbilder der acht anderen Autos (Händler und Kompaktkarte, 0°, 36°, 90°, 180°, 216°, 270°) per SHA-256 bytegleich mit `6fa4bbc`.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check dist/e-roadtrip.js`, `npm test` (288/288) bestanden. `node scripts/check-release-bump.mjs upstream/main` verlangt erwartungsgemäß einen eroadtrip-Bump, bewusst nicht gebumpt (Testbranch).
+- **GitHub** · `gh issue list` und `gh pr list` für Upstream und Fork: Upstream 0 offene Issues, 0 offene PRs; Fork-Issues deaktiviert, 0 offene Fork-PRs.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): keine Version
 
 ### 2026-11-30 – Michi / Codex CLI · gpt-6.2-sol xhigh – e-Roadtrip v0.8.0 Release-Vorbereitung
 
