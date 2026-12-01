@@ -21,7 +21,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
-| e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`__REL__`) · Upstream-PR | 🚧 Release-PR offen, Merge nach Michis Go vom 01.12. |
+| e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`680b5c1`) · Upstream-PR | 🚧 Release-PR offen, Merge nach Michis Go vom 01.12. |
 | Repo-Setup, Lizenz, `AGENTS.md`, `Architecture.md` | Joe / Antigravity | `main` (`3f40555`) | ✅ Abgeschlossen |
 | E-Roadtrip Bundle-Rebuild (`esbuild.mjs`, CI, `.gitattributes`) | Michael (`mic4rd`) / Cursor Cloud Agent | PR #2 (`f42c39f`) | ✅ Gemerged |
 | E-Roadtrip Planung, Reichweitenband, GTA-2-Sequenz & `AGENTS.md` Regel 9 | Michael (`mic4rd`) / Cursor Cloud Agent | `cursor/eroadtrip-planning-range-gta2-e223` ([PR #2](https://github.com/mic4rd/hunterjoeING.github.io/pull/2) im Fork) | ✅ über [Upstream-PR #3](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/3) (`826fb33`) gemergt; Fork-PR am 25.11. geschlossen |
@@ -67,7 +67,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 ### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip v0.8.1 Release
 
-- **Stand** · `codex/eroadtrip-v0.8.1` ab `codex/eroadtrip-juniper-own` (`026d268`), Basis `upstream/main` `6fa4bbc` · Release `__REL__`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/eroadtrip-v0.8.1` · Upstream-PR nach Michis Go „super, so live gehen“
+- **Stand** · `codex/eroadtrip-v0.8.1` ab `codex/eroadtrip-juniper-own` (`026d268`), Basis `upstream/main` `6fa4bbc` · Release `680b5c1`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/eroadtrip-v0.8.1` · Upstream-PR nach Michis Go „super, so live gehen“
 - **Release** · `eroadtrip` 0.8.1, Patch, Michi · Grok 4.7, zwei Stichpunkte: neu und detaillierter modellierter Juniper mit Lichtleisten, Aero-Felgen und Türspiegeln sowie Showroom-Lichtreflexe auf Lack, Glas und Felgen. `package.json`, `package-lock.json`, die acht `?v=`-Parameter in `index.html` und `releases.test.mjs` auf 0.8.1. Eintrag 0.8.0 und alle anderen Katalog-Einträge unverändert, `arcade.js?v=0.4.1` bleibt.
 - **Lock** · e-Roadtrip-Lock von diesem Branch entfernt, Lock-Abschnitt bytegleich mit `main`. Andere Locks unberührt.
 - **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` (Bundle und `shared/releases.js`), `npm test` (288/288), `git diff --check`, `node scripts/check-release-bump.mjs upstream/main`. 96 Canvasbilder der acht anderen Autos bytegleich mit `6fa4bbc`. Alter Juniper-Zweig in `ShowroomCar.ts`/`ShowroomCabin.ts` bleibt als toter Code stehen, weil er über mehrere Dateien verteilt ist. Keine Score-POSTs, kein Worker-Deploy.
