@@ -464,24 +464,31 @@ export function createJuniper(vehicle: VehicleSpec): ShowroomFace[] {
     build.add([...rim.map(([, h, z]) => [well, h, z] as P)], 'matte', 0x20262b, [1, 0, 0]);
   }
 
-  // Mirrors on the door just behind the A-pillar base.
+  // Mirrors on the doors at the lower front corner of the side glass: a short black stalk from
+  // the belt carries a body-coloured cap that reaches the 2,129 mm mirror width, glass facing back.
   {
-    const z = 1.04, h = 1.10, x = surfaceX(h, z) - .01;
-    const ring = (dz: number, k: number): P[] => [[0, -.045], [.06, -.06], [.17, -.055], [.205, -.02], [.20, .035],
-      [.16, .062], [.06, .062], [0, .04]].map(([dx, dh]) => [x + .03 + dx * k, h + .085 + dh * k, z + dz] as P);
-    const front = ring(.04, .82), mid = ring(.012, 1), back = ring(-.035, 1);
-    const hub: P = [x + .13, h + .085, z + .052];
+    const zs = .77, xs = surfaceX(1.055, zs), x0 = xs + .035, w = 1.064 - x0, hc = 1.135;
+    const ring = (z: number, k: number): P[] => [[0, -.045], [.06, -.058], [.17, -.054], [.205, -.02], [.20, .035],
+      [.16, .06], [.06, .06], [0, .04]].map(([dx, dh]) => [x0 + dx / .205 * w * k + (1 - k) * w * .5, hc + dh * 1.15 * k, z] as P);
+    const front = ring(zs + .027, .8), mid = ring(zs + .003, 1), back = ring(zs - .043, 1);
+    const hub: P = [x0 + w * .5, hc, zs + .043];
     for (let i = 0; i < front.length; i++) {
       const j = (i + 1) % front.length;
-      build.add([front[i], front[j], hub], 'paint', vehicle.primaryColor, [front[i][0] - x - .13, front[i][1] - h - .085, .6]);
-      build.add([mid[i], mid[j], front[j], front[i]], 'paint', vehicle.primaryColor, [mid[i][0] - x - .13, mid[i][1] - h - .085, .3]);
-      build.add([back[i], back[j], mid[j], mid[i]], 'gloss', 0x1d242a, [back[i][0] - x - .13, back[i][1] - h - .085, 0]);
+      build.add([front[i], front[j], hub], 'paint', vehicle.primaryColor, [front[i][0] - hub[0], front[i][1] - hc, .6]);
+      build.add([mid[i], mid[j], front[j], front[i]], 'paint', vehicle.primaryColor, [mid[i][0] - hub[0], mid[i][1] - hc, .3]);
+      build.add([back[i], back[j], mid[j], mid[i]], 'paint', vehicle.primaryColor, [back[i][0] - hub[0], back[i][1] - hc, 0]);
     }
-    build.add(back, 'glass', 0x2a3a46, [0, 0, -1]);
-    build.add([[x - .01, h - .005, z + .03], [x + .06, h + .04, z + .03], [x + .06, h + .04, z - .03], [x - .01, h - .005, z - .03]],
-      'gloss', 0x1d242a, [0, 1, 0]);
-    build.add([[x - .01, h - .005, z + .03], [x + .06, h + .04, z + .03], [x + .05, h + .01, z + .02], [x - .01, h - .03, z + .02]],
-      'gloss', 0x1d242a, [0, 0, 1]);
+    build.add(back, 'gloss', 0x1d242a, [0, 0, -1]);
+    build.add(back.map(([x, h]) => [x0 + (x - x0) * .9 + w * .05, hc + (h - hc) * .82, zs - .047] as P), 'glass', 0x2a3a46, [0, 0, -1]);
+    // Stalk: from inside the door skin out and slightly up into the cap.
+    const a0: P[] = [[xs - .015, 1.038, zs + .02], [xs - .015, 1.068, zs + .02], [xs - .015, 1.068, zs - .02], [xs - .015, 1.038, zs - .02]];
+    const a1: P[] = [[x0 + .03, 1.088, zs + .017], [x0 + .03, 1.108, zs + .017], [x0 + .03, 1.108, zs - .017], [x0 + .03, 1.088, zs - .017]];
+    const outs: P[] = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      const o = i === 0 ? outs[3] : i === 1 ? outs[1] : i === 2 ? outs[2] : outs[0];
+      build.add([a0[i], a0[j], a1[j], a1[i]], 'gloss', 0x1d242a, o);
+    }
   }
 
   // EU plates: front on the bumper, rear in the black lower bumper.
