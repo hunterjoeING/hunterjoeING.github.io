@@ -135,4 +135,4 @@ Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke 
 
 - **2026-12-02** (`codex/bigboy-hd`, `be160b7`) – Vollständiger Centipede-Tender, neu geformte Front und Kabine, Kesselarmaturen, Radreifen und Steuerung. Versenkte Frontscheiben und gerichtete Reflexe, Kantenglättung im Ausgabepass und wiederverwendete Fahrschatten. Geometrietests prüfen Kontakt, Gelenkschluss, Fenster und Zeichenbudget.
 
-- **2026-12-02 · R3** (`codex/bigboy-hd`, SHA: (folgt)) – Federung, beweglicher Tenderübergang, Kohleschnitt, Feuergewölbe und Führerhaus überarbeitet. Endlose Wüstenstrecke mit radwegsynchroner Bewegung und automatischen Kurven, Grafikmenü mit GTAO, Schatten und FPS.
+- **2026-12-02 · R3** (`codex/bigboy-hd`, `3154353`) – Federung, beweglicher Tenderübergang, Kohleschnitt, Feuergewölbe und Führerhaus überarbeitet. Endlose Wüstenstrecke mit radwegsynchroner Bewegung und automatischen Kurven, Grafikmenü mit GTAO, Schatten und FPS.
