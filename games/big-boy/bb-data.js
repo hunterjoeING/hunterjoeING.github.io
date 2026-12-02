@@ -115,7 +115,7 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: false,
       cylinderCutaway: false,
       thermoOverlay: false,
-      curveDemo: true,
+      routeSection: 'bend',
       timeScale: 0.55,
       throttle: 0.62,
       cutoff: 0.45
@@ -134,7 +134,6 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: true,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.55,
       throttle: 0.78,
       cutoff: 0.55
@@ -153,7 +152,6 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: true,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.45,
       throttle: 0.70,
       cutoff: 0.45
@@ -172,7 +170,7 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: true,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: true,
+      routeSection: 'bend',
       timeScale: 0.40,
       throttle: 0.65,
       cutoff: 0.50
@@ -191,7 +189,6 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: false,
       cylinderCutaway: true,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.12,
       throttle: 0.75,
       cutoff: 0.65
@@ -210,7 +207,6 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: false,
       cylinderCutaway: true,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.14,
       throttle: 0.75,
       cutoff: 0.28
@@ -229,7 +225,6 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: true,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.55,
       throttle: 0.85,
       cutoff: 0.58
@@ -248,7 +243,6 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: false,
       cylinderCutaway: true,
       thermoOverlay: false,
-      curveDemo: false,
       timeScale: 0.45,
       throttle: 0.72,
       cutoff: 0.55,

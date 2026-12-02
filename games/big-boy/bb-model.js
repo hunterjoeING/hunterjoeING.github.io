@@ -6,6 +6,7 @@ import { instanceMoving } from './bb-geometry.js';
 import { buildEngineUnit } from './bb-model-chassis.js';
 import { buildTender } from './bb-model-tender.js';
 import { buildFrontPilotAssembly } from './bb-model-front.js';
+import { buildDesert } from './bb-desert.js';
 import { buildTrackSystem } from './bb-track.js';
 import { buildBogieTruck } from './bb-model-wheels.js';
 import { buildBoilerAndSuperstructure } from './bb-model-boiler.js';
@@ -14,6 +15,7 @@ const { layout, wheels } = BIG_BOY_SPECS;
 const frontParts = new Set(['articulated_chassis', 'cylinders_front', 'walschaerts_gear']);
 
 export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
+  const desert = buildDesert(scene);
   const trackSys = buildTrackSystem(mats);
   scene.add(trackSys.group);
 
@@ -94,7 +96,7 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     frontEngine.setCylinderCutaway(state.cylinderCutaway);
 
   }
-  function update(simDt, rawDt, elapsed, telemetry, articulation, state) {
+  function update(simDt, elapsed, telemetry, articulation, state) {
     // Solve exact kinematics for BOTH 4-axle engines (with 90° quartering & independent front/rear phase!)
     const rearKin = solveEngineUnitKinematics(layout.rearEngine, telemetry.rearCrankAngle, telemetry.cutoff);
     const frontKin = solveEngineUnitKinematics(layout.frontEngine, telemetry.frontCrankAngle, telemetry.cutoff);
@@ -129,10 +131,11 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed);
 
     // Update Dynamic Track Bed (bending rails/sleepers/ballast or Roller Test Stand)
+    desert.update(articulation);
     trackSys.update(simDt, telemetry.speedMs, articulation, state.rollerStand);
 
     // Update Soft-Sprite Dual-Stack Exhaust Plumes, Sparks & Thermodynamics Flow Particles
-    particleSys.update(simDt > 0 ? simDt : rawDt * 0.15, telemetry, articulation, {
+    particleSys.update(simDt, telemetry, articulation, {
       boilerCutaway: state.boilerCutaway,
       cylinderCutaway: state.cylinderCutaway,
       thermoOverlay: state.thermoOverlay,

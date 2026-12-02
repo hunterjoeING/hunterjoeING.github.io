@@ -6,6 +6,7 @@ import { BIG_BOY_SPECS } from './specs.js';
 
 import { batchShells } from './bb-shells.js';
 import { buildFace } from './bb-model-front.js';
+import { buildFirebox } from './bb-firebox.js';
 import { buildCab } from './bb-model-cab.js';
 import { buildFittings } from './bb-model-fittings.js';
 const { layout } = BIG_BOY_SPECS;
@@ -136,10 +137,10 @@ export function buildBoilerAndSuperstructure(mats) {
   fbTopRight.position.set(fbMidX, cy, 0);
 
   const fbLowerH = 1.48;
-  const fbLowerLeft = new THREE.Mesh(new THREE.BoxGeometry(fbLen, fbLowerH, B.fireboxWidth * 0.5), mats.smokeboxGraphite);
-  fbLowerLeft.position.set(fbMidX, cy - fbLowerH * 0.5, -B.fireboxWidth * 0.25);
-  const fbLowerRight = new THREE.Mesh(new THREE.BoxGeometry(fbLen, fbLowerH, B.fireboxWidth * 0.5), mats.smokeboxGraphite);
-  fbLowerRight.position.set(fbMidX, cy - fbLowerH * 0.5, B.fireboxWidth * 0.25);
+  const fbLowerLeft = new THREE.Mesh(new THREE.BoxGeometry(fbLen, fbLowerH, .085), mats.smokeboxGraphite);
+  fbLowerLeft.position.set(fbMidX, cy - fbLowerH * 0.5, -(B.fireboxWidth - .085) / 2);
+  const fbLowerRight = new THREE.Mesh(new THREE.BoxGeometry(fbLen, fbLowerH, .085), mats.smokeboxGraphite);
+  fbLowerRight.position.set(fbMidX, cy - fbLowerH * 0.5, (B.fireboxWidth - .085) / 2);
 
   fireboxGroup.add(fbTopLeft, fbTopRight, fbLowerLeft, fbLowerRight);
   exteriorRemovable.push(fbTopRight, fbLowerRight);
@@ -176,60 +177,8 @@ export function buildBoilerAndSuperstructure(mats) {
   internalsGroup.userData.partId = 'boiler_superheater';
   cutawayOnly.push(internalsGroup);
 
-  // 5a. Firebox Grate, Glowing Coal Bed & Brick Arch (Feuerbrücke)
-  const grateMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(fbLen - 0.45, 0.12, B.fireboxWidth * 0.46),
-    mats.castSteelDark
-  );
-  grateMesh.position.set(fbMidX, B.fireboxGrateY, -B.fireboxWidth * 0.22);
-  internalsGroup.add(grateMesh);
-
-  const coalBedMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(fbLen - 0.55, 0.24, B.fireboxWidth * 0.44),
-    mats.coalBed
-  );
-  coalBedMesh.position.set(fbMidX, B.fireboxGrateY + 0.16, -B.fireboxWidth * 0.22);
-  internalsGroup.add(coalBedMesh);
-
-  // Sloped Refractory Brick Arch forcing flames up and back around the combustion chamber!
-  const brickArch = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.18, B.fireboxWidth * 0.42), mats.brickArch);
-  brickArch.position.set(B.fireboxFrontX - 1.35, B.fireboxGrateY + 0.85, -B.fireboxWidth * 0.22);
-  brickArch.rotation.z = -0.34;
-  internalsGroup.add(brickArch);
-
-  // ---- ANIMATED MECHANICAL COAL STOKER AUGER SCREW (Förderschnecke: Tender -> Firebox!) ----
-  const stokerGroup = new THREE.Group();
-  stokerGroup.userData.partId = 'firebox_stoker';
-  const feedLength = -9.96 - B.cabRearX;
-  stokerGroup.position.set(B.cabRearX + feedLength / 2, B.fireboxGrateY + 0.22, -0.32);
-  const stokerTrough = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.18, feedLength, 16, 1, true, Math.PI * 0.5, Math.PI),
-    mats.castSteel
-  );
-  stokerTrough.rotation.z = Math.PI / 2;
-  stokerGroup.add(stokerTrough);
-
-  // Helical auger screw mesh that spins continuously proportional to coal rate!
-  const augerSpinGroup = new THREE.Group();
-  const augerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, feedLength, 12), mats.polishedSteel);
-  augerShaft.rotation.z = Math.PI / 2;
-  augerSpinGroup.add(augerShaft);
-
-  // Build helical blade flights using Curve + TubeGeometry
-  const helixPts = [];
-  const turns = 11;
-  for (let i = 0; i <= 110; i++) {
-    const u = i / 110;
-    const x = (u - .5) * feedLength;
-    const ang = u * turns * Math.PI * 2;
-    helixPts.push(new THREE.Vector3(x, Math.sin(ang) * 0.135, Math.cos(ang) * 0.135));
-  }
-  const helixCurve = new THREE.CatmullRomCurve3(helixPts);
-  const helixGeo = new THREE.TubeGeometry(helixCurve, 130, 0.026, 6, false);
-  const helixMesh = new THREE.Mesh(helixGeo, mats.polishedSteel);
-  augerSpinGroup.add(helixMesh);
-  stokerGroup.add(augerSpinGroup);
-  internalsGroup.add(stokerGroup);
+  const hearth = buildFirebox(mats);
+  internalsGroup.add(hearth.root);
 
   // 5b. Rear & Front Tube Sheets (Rohrwände) + Instanced Firetubes (Heizrohre) & Flue Tubes!
   for (const tx of [B.barrelRearX + 0.12, B.barrelFrontX - 0.12]) {
@@ -424,6 +373,7 @@ export function buildBoilerAndSuperstructure(mats) {
 
   function setBoilerCutaway(enabled) {
     boilerCutawayActive = enabled;
+    hearth.near.visible = !enabled;
     for (const obj of exteriorRemovable) obj.visible = !enabled;
     for (const obj of cutawayOnly) obj.visible = enabled || xrayActive;
   }
@@ -445,7 +395,7 @@ export function buildBoilerAndSuperstructure(mats) {
     placeTelescopic(exhaustSteamPipe, articulation.exhaustPipe.start, articulation.exhaustPipe.end);
 
     // Spin mechanical coal stoker auger screw proportional to firing rate!
-    augerSpinGroup.rotation.x += dt * telemetry.stokerSpeed * 2.6;
+    if (telemetry.speedMs !== 0) hearth.screw.rotation.x += dt * telemetry.stokerSpeed * 2.6;
 
     // Flickering firebox embers & dynamic warm light proportional to draft-fanned fire intensity
     const flicker =

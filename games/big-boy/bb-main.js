@@ -2,7 +2,8 @@
 // Three.js 0.170.0 (local vendored) + RoomEnvironment PMREM + ACESFilmic + UnrealBloomPass
 
 import * as THREE from 'three';
-import { solveArticulation } from './bb-kinematics.js';
+import { createGraphicsSettings } from './bb-settings.js';
+import { createJourney, simulationDelta } from './bb-route.js';
 import { buildBigBoy } from './bb-model.js';
 import { bindCamera } from './bb-camera.js';
 import { createStudio } from './bb-studio.js';
@@ -30,11 +31,14 @@ function initBigBoyApp() {
   const studio = createStudio(canvas, viewport);
   const { scene, renderer, handleResize, syncThemeLighting } = studio;
   const model = buildBigBoy(scene);
+  const settings = createGraphicsSettings(document, window, studio.graphics);
 
   // =========================================================================
   // 3. PHYSICS, p-V INDICATOR DIAGRAM & WEB AUDIO STATE
   // =========================================================================
   const physics = new BigBoyPhysics();
+  const journey = createJourney();
+  let shadowYaw = Infinity, shadowTenderYaw = Infinity;
   const pvChart = new PVIndicatorChart(document.getElementById('bb-pv-chart'));
   const audio = new BigBoyAudio();
 
@@ -43,8 +47,6 @@ function initBigBoyApp() {
     cylinderCutaway: false,
     xray: false,
     thermoOverlay: false,
-    curveDemo: false,
-    curveBlend: 0,
     rollerStand: false,
     asyncMode: true,
     showLabels: false,
@@ -304,7 +306,10 @@ function initBigBoyApp() {
     state.cylinderCutaway = Boolean(p.cylinderCutaway);
     state.xray = false;
     state.thermoOverlay = Boolean(p.thermoOverlay);
-    state.curveDemo = Boolean(p.curveDemo);
+    if (p.routeSection) {
+      state.rollerStand = false;
+      journey.visitCurve();
+    }
     state.paused = false;
     if (p.timeScale !== undefined) state.timeScale = p.timeScale;
     if (p.throttle !== undefined) physics.throttle = p.throttle;
@@ -335,6 +340,7 @@ function initBigBoyApp() {
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && settings.close(true)) return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.code === 'Space') {
       e.preventDefault();
@@ -383,6 +389,9 @@ function initBigBoyApp() {
 
   let lastUiUpdate = 0;
   let lastNow = performance.now();
+  // Returning from a hidden tab starts a new active interval, without
+  // charging the background interval to the first visible frame.
+  document.addEventListener('visibilitychange', () => { lastNow = performance.now(); });
   let elapsed = 0;
 
   // =========================================================================
@@ -390,28 +399,20 @@ function initBigBoyApp() {
   // =========================================================================
   function animate(now) {
     requestAnimationFrame(animate);
-    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    const wallDt = document.hidden ? 0 : Math.max(0, (now - lastNow) / 1000);
+    const cameraDt = Math.min(.05, wallDt);
     lastNow = now;
 
-    // Smoothly interpolate curved-track articulation demo
-    const targetCurve = state.curveDemo ? 1 : 0;
-    state.curveBlend += (targetCurve - state.curveBlend) * Math.min(1, rawDt * 2.8);
-    const articulation = solveArticulation(state.curveBlend);
-
     // Compute simulation dt (respecting Pause, Single-Step & Super-Slow-Mo down to 0.02x)
-    let simDt = 0;
-    if (pendingSingleStep) {
-      simDt = 0.035;
-      pendingSingleStep = false;
-    } else if (!state.paused) {
-      simDt = rawDt * state.timeScale;
-    }
+    const simDt = simulationDelta(wallDt, state, pendingSingleStep);
+    pendingSingleStep = false;
     elapsed += simDt;
 
     // Step real-time thermodynamics & independent front/rear wheel motion
     const telemetry = physics.step(simDt, { rollerStand: state.rollerStand });
 
-    model.update(simDt, rawDt, elapsed, telemetry, articulation, state);
+    const articulation = journey.advance(telemetry.speedMs, simDt, state.rollerStand);
+    model.update(simDt, elapsed, telemetry, articulation, state);
 
     // Synchronized Dual-Engine Web Audio Chuffs!
     if (telemetry.events.rearExhaust) {
@@ -422,7 +423,7 @@ function initBigBoyApp() {
     }
     audio.updateAmbient(telemetry, state.paused);
 
-    view.update(rawDt);
+    view.update(cameraDt);
 
     // Update p-V Indicator Diagram live at 60 FPS for buttery-smooth piston tracking!
     pvChart.update(telemetry.cutoff, telemetry.steamChestPressureBar, telemetry.cylinders.frontFront);
@@ -443,7 +444,14 @@ function initBigBoyApp() {
       if (telPhase) telPhase.textContent = state.asyncMode ? `${telemetry.phaseOffsetDeg}° (8-Schlag)` : '0° (Synchron)';
     }
 
-    studio.render(state, Math.abs(targetCurve - state.curveBlend) > .00001);
+    const shadowDirty = Math.abs(articulation.frontYaw - shadowYaw) > .001
+      || Math.abs(articulation.tenderCenter.yaw - shadowTenderYaw) > .001;
+    if (shadowDirty) {
+      shadowYaw = articulation.frontYaw;
+      shadowTenderYaw = articulation.tenderCenter.yaw;
+    }
+    settings.frame(now);
+    studio.render(state, shadowDirty, wallDt, articulation.frame);
   }
 
   requestAnimationFrame(animate);
@@ -452,6 +460,7 @@ function initBigBoyApp() {
   window.__BIG_BOY__ = {
     state,
     physics,
+    journey,
     goTourStep,
     closeTour,
     applyViewModes,

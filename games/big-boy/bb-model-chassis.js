@@ -27,20 +27,20 @@ export function buildEngineUnit(engineSpec, mats, pivotOriginX = 0, bindInstance
   const frameLen = frameFrontX - frameRearX;
   const frameMidX = (frameFrontX + frameRearX) * 0.5;
 
+  const springLift = .62;
   const frame = new THREE.Group();
   frame.userData.partId = 'articulated_chassis';
   for (const s of [-1, 1]) {
     const z = s * zPlanes.frameHalf;
     box(frame, mats.castSteelDark, frameMidX, yAxle + .23, z, frameLen, .40, zPlanes.frameThick);
     for (const ax of driverLocalXs) {
-      suspension(frame, mats, ax, yAxle, z);
+      suspension(frame, mats, ax, yAxle, z, springLift);
       const shoeX = ax - .86, shoeZ = s * zPlanes.wheelCenter;
       plate(frame, mats.castSteel, [[-.085, -.23], [.035, -.23], [.006, 0], [.041, .22], [-.074, .24]], .102, shoeX, yAxle - .03, shoeZ);
       bar(frame, mats.castSteelDark, [shoeX, yAxle, shoeZ], [ax - .68, yAxle + .43, z], .042);
-      bar(frame, mats.castSteel, [ax + .38, yAxle + .26, z], [ax + .80, yAxle + .31, z], .045);
     }
     for (const [a, b] of driverLocalXs.slice(1).map((ax, i) => [ax, driverLocalXs[i]]))
-      bar(frame, mats.castSteel, [a + .40, yAxle + .26, z], [b - .40, yAxle + .26, z], .049);
+      bar(frame, mats.castSteel, [a + .49, yAxle + springLift + .495, z], [b - .49, yAxle + springLift + .495, z], .049);
   }
   for (const ax of driverLocalXs) {
     box(frame, mats.castSteelDark, ax + .30, 1.16, 0, .24, .31, 1.19);
@@ -143,7 +143,7 @@ export function buildEngineUnit(engineSpec, mats, pivotOriginX = 0, bindInstance
     dropArm.position.set(0, valveGear.unionLinkDropDy * 0.5, s * (zPlanes.combinationLever - zPlanes.mainRod));
     crosshead.add(chPin, dropArm);
     for (const dy of [0, valveGear.unionLinkDropDy])
-      bar(crosshead, mats.rodFluteDark, [0, dy, 0], [0, dy, s * (zPlanes.combinationLever - zPlanes.mainRod + .025)], .043);
+      bar(crosshead, mats.rodFluteDark, [0, dy, 0], [0, dy, s * (zPlanes.combinationLever - zPlanes.mainRod + .038)], .043);
     gGroup.add(crosshead);
 
     // Piston Rod (Crosshead -> Piston inside cylinder)

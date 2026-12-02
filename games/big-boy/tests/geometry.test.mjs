@@ -146,7 +146,7 @@ test('Moving exterior stays within budget, including the first shadow update on 
   const scene = new T.Scene(), train = buildBigBoy(scene, m), physics = new BigBoyPhysics();
   const state = { boilerCutaway: false, cylinderCutaway: false, xray: false, thermoOverlay: false, rollerStand: false };
   train.applyModes(state);
-  train.update(.035, .05, 1, physics.step(.035, state), solveArticulation(1), state);
+  train.update(.035, 1, physics.step(.035, state), solveArticulation(1), state);
   let calls = 2, triangles = 3; // Studio floor and the AA/output triangle.
   let colourCalls = calls, movingTyreShadows = 0;
   scene.traverseVisible(o => {
@@ -201,4 +201,181 @@ test('Cut and X-ray expose the tube bank and correct cylinder and tender surface
       assert.ok(clipped > 0);
     }
   }
+});
+
+const { suspension } = await import('../bb-model-wheels.js');
+const { createJourney } = await import('../bb-route.js');
+test('Leaf spring buckle seats on the bearing; both ends of each shackle meet transverse pins', () => {
+  for (const [y, z, lift] of [
+    [wheels.leadingRadius, 0.933],
+    [wheels.trailingRadius, 0.933],
+    [layout.tender.wheelRadius, 0.945],
+    [wheels.driverRadius, Z.frameHalf, 0.62]
+  ])
+    for (const sign of [-1, 1]) {
+      const rig = new T.Group(),
+        spring = suspension(rig, m, 1, y, sign * z, lift);
+      rig.updateMatrixWorld(true);
+      const bounds = (object) => new T.Box3().setFromObject(object, true);
+      close(bounds(spring.bearing).max.y, bounds(spring.buckle).min.y, 0.005, 'buckle contact');
+      const end = (o, i) => o.localToWorld(new T.Vector3(0, i * 0.5, 0));
+      for (const { strap, eye, pivot, bracket } of spring.hangers)
+        for (const [i, pin] of [
+          [-1, eye],
+          [1, pivot]
+        ]) {
+          const axle = new T.Line3(end(pin, -1), end(pin, 1)),
+            tip = end(strap, i);
+          assert.ok(axle.closestPointToPoint(tip, true, new T.Vector3()).distanceTo(tip) < 0.005);
+          if (pin === pivot) {
+            const axis = axle.delta(new T.Vector3()).normalize();
+            assert.ok(new T.Raycaster(axle.start, axis, 0, axle.distance()).intersectObject(bracket).length);
+          }
+        }
+    }
+});
+
+test('Drawbar eyes meet their own vehicle pins through positive and negative curves', () => {
+  const trip = createJourney();
+  for (const art of [
+    solveArticulation(0),
+    solveArticulation(1),
+    ...Array.from({ length: 161 }, () => trip.advance(3, 1, false))
+  ]) {
+    tender.update(0.01, 1, art, 1);
+    tender.root.updateMatrixWorld(true);
+    const { drawbar, locoPin, tenderPin } = tender.gear;
+    for (const [x, pin] of [
+      [0, locoPin],
+      [1, tenderPin]
+    ]) {
+      const end = drawbar.localToWorld(new T.Vector3(x, 0, 0));
+      assert.ok(end.distanceTo(world(pin)) < 0.005);
+    }
+  }
+});
+
+test('Coal cross section fills the sloping hopper from floor to crest; stationary screws hold phase', () => {
+  const { face, auger } = tender;
+  tender.setMode(true, false);
+  assert.equal(face.visible, true);
+  const p = face.geometry.attributes.position,
+    h = [];
+  for (let i = 0; i < p.count; i += 19) {
+    assert.ok(p.getY(i) < 2.67);
+    h.push(p.getY(i + 18) - p.getY(i));
+  }
+  assert.ok(Math.max(...h) > 1.7 && h.at(-1) < h[24] - 0.6);
+  const art = solveArticulation(0),
+    phase = auger.rotation.x;
+  tender.update(0.3, 0, art, 5);
+  tender.update(0, 4, art, 5);
+  assert.equal(auger.rotation.x, phase);
+  tender.update(0.3, 4, art, 5);
+  assert.ok(auger.rotation.x > phase);
+  tender.setMode(false, false);
+  assert.equal(face.visible, false);
+});
+
+test('Track recycling keeps the same surveyed sleeper fixed as the locomotive crosses chunk boundaries', () => {
+  const trip = createJourney(),
+    ties = road.group.children.find((o) => o.material === m.sleeperWood);
+  const spacing = track.sleeperSpacing;
+  for (const distance of [0, 15, 17.9, 17.95, 21, -0.08, -18.05, 78.4, 672.4]) {
+    const art = trip.advance(distance - trip.distance, 1, false);
+    road.update(0, 0, art, false);
+    road.group.updateMatrixWorld(true);
+    const station = Math.round(distance / spacing) * spacing;
+    const expected = art.trackPoint(layout.rearEngine.midX + station - distance);
+    let error = Infinity;
+    for (let i = 0; i < ties.count; i++) {
+      const transform = new T.Matrix4();
+      ties.getMatrixAt(i, transform);
+      const p = new T.Vector3().setFromMatrixPosition(transform).applyMatrix4(ties.matrixWorld);
+      error = Math.min(error, Math.hypot(expected.x - p.x, expected.z - p.z));
+    }
+    assert.ok(error < 0.001);
+  }
+});
+
+test('Mesas keep their surveyed positions when a cell recycles or the train reverses', async () => {
+  const { buildDesert } = await import('../bb-desert.js');
+  const scene = new T.Scene(),
+    desert = buildDesert(scene),
+    trip = createJourney();
+  let reference;
+  for (const s of [0, 47.97, 48.02, 98, -0.1, -48.12, 0]) {
+    const art = trip.advance(s - trip.distance, 1, false);
+    desert.update(art);
+    scene.updateMatrixWorld(true);
+    const rocks = desert.root.children[0],
+      matrix = new T.Matrix4(),
+      pts = [];
+    for (let i = 0; i < rocks.count; i++) {
+      rocks.getMatrixAt(i, matrix);
+      const p = new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(rocks.matrixWorld);
+      p.x -= layout.rearEngine.midX;
+      p.applyAxisAngle(new T.Vector3(0, 1, 0), art.frame.origin.yaw);
+      p.x += art.frame.origin.x;
+      p.z += art.frame.origin.z;
+      pts.push(p);
+    }
+    reference ??= pts[Math.floor(pts.length / 2)];
+    assert.ok(pts.some((p) => p.distanceTo(reference) < 0.001));
+  }
+});
+
+test('Roller pedestals meet each driving tyre in a bend while drums turn and sleepers stay fixed', () => {
+  const trip = createJourney();
+  trip.visitCurve();
+  const art = trip.advance(7, 0.035, true);
+  road.update(0.035, 7, art, true);
+  road.group.updateMatrixWorld(true);
+  const stand = road.group.children.find((o) => o.isGroup);
+  const drivers = [...layout.rearEngine.driverXs, ...layout.frontEngine.driverXs];
+  const pedestals = stand.children.filter(o => o.isGroup);
+  assert.equal(pedestals.length, drivers.length);
+  for (const [index, x] of drivers.entries()) {
+    const pedestal = pedestals[index],
+      p = world(pedestal);
+    const yaw = index < 4 ? 0 : art.frontYaw;
+    close(p.x, layout.hingeX + (x - layout.hingeX) * Math.cos(yaw), 0.001, 'roller x');
+    close(p.z, -(x - layout.hingeX) * Math.sin(yaw), 0.001, 'roller z');
+    const axle = pedestal.children.find((o) => o.isGroup),
+      phase = axle.rotation.z;
+    road.update(0.035, 7, art, true);
+    assert.ok(axle.rotation.z > phase);
+  }
+  const bed = road.group.children.find(o => o.material?.clipIntersection);
+  assert.ok(bed.material.clippingPlanes.every(p => p.distanceToPoint(new T.Vector3(-3,0,0)) < 0));
+  assert.ok(bed.material.clippingPlanes.some(p => p.distanceToPoint(new T.Vector3(-18,0,0)) > 0));
+  road.update(0,0,art,false);
+  assert.equal(bed.material, m.ballast);
+  assert.equal(trip.distance, 78);
+});
+
+test('Arch tubes seat against the brick soffit; stoker flights have radial clearance inside the trough', async () => {
+  const { buildFirebox } = await import('../bb-firebox.js');
+  const hearth = buildFirebox(m),
+    B = layout.boiler,
+    x = B.fireboxFrontX - 1.42;
+  hearth.root.updateMatrixWorld(true);
+  const far = hearth.root.children[0],
+    brick = far.children.filter((o) => o.material.emissiveIntensity === 0.54);
+  const tube = far.children.find((o) => o.material === m.fireTubeSteel);
+  for (const frac of [0.08, 0.5, 0.94]) {
+    const z = -(B.fireboxWidth / 2 - 0.045) * frac;
+    const steel = new T.Raycaster(new T.Vector3(x, 4.4, z), new T.Vector3(0, -1, 0)).intersectObject(tube)[0];
+    const hot = new T.Raycaster(new T.Vector3(x, 2.1, z), new T.Vector3(0, 1, 0)).intersectObjects(brick)[0];
+    assert.ok(steel && hot);
+    assert.ok(steel.point.y >= hot.point.y - 0.001 && steel.point.y < hot.point.y + 0.018);
+  }
+  const trough = hearth.root.children.find((o) => o.geometry?.type === 'CylinderGeometry');
+  let radius = 0;
+  hearth.screw.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getY(i), p.getZ(i)));
+  });
+  assert.ok(trough.geometry.parameters.radiusTop - radius > 0.03);
 });

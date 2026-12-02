@@ -27,7 +27,7 @@ function wheelRim(g, m, r, side, driver) {
   }
 }
 function casting(g, shape, m, depth) {
-  const geo = new T.ExtrudeGeometry(shape, { depth, curveSegments: 9, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 2 });
+  const geo = new T.ExtrudeGeometry(shape, { depth, curveSegments: quality.low ? 6 : 8, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1 });
   return mesh(g, m, geo.translate(0, 0, -depth / 2));
 }
 function createBoxpokWheel(r, main, side, m) {
@@ -74,14 +74,67 @@ export function truckWheelset(radius, m) {
     return g;
   });
 }
-export function suspension(g, m, x, y, z) {
-  box(g, m.castSteel, x, y, z, .31, .29, .19);
-  for (let i = 0; i < 4; i++) {
-    const half = .44 - i * .065;
-    plate(g, m.castSteel, [[-half, .055], [-.12, 0], [.12, 0], [half, .055], [half, .08], [.12, .032], [-.12, .032], [-half, .08]], .115, x, y + .20 + i * .032, z, .003);
+export function suspension(g, m, x, y, z, lift = 0) {
+  const face = z + Math.sign(z) * 0.083;
+  // On the drivers the horn guides carry the spring above the tyre crown.
+  const bearing = box(g, m.castSteel, x, y + lift / 2, face, 0.34, 0.32 + lift, 0.22);
+  const buckle = box(g, m.boilerBlack, x, y + lift + 0.235, face, 0.145, 0.15, 0.175);
+  const hangers = [];
+  for (let layer = 0; layer < 5; layer++) {
+    const half = 0.23 + layer * 0.052,
+      base = lift + 0.185 + layer * 0.022;
+    const edge = [];
+    for (let j = -5; j <= 5; j++) {
+      const dx = (half * j) / 5;
+      edge.push([dx, base + 0.52 * dx * dx]);
+    }
+    const outline = [
+      ...edge,
+      ...edge
+        .slice()
+        .reverse()
+        .map(([dx, h]) => [dx, h + 0.021])
+    ];
+    plate(g, layer % 2 ? m.castSteelDark : m.castSteel, outline, 0.131, x, y, face, 0);
   }
-  box(g, m.boilerBlack, x, y + .28, z, .12, .17, .145);
-  for (const s of sides) bar(g, m.castSteelDark, [x + s * .42, y + .26, z], [x + s * .44, y + .06, z], .032);
+  for (const sign of sides) {
+    const ex = x + sign * 0.438,
+      ey = y + lift + 0.185 + 4 * 0.022 + 0.52 * 0.438 ** 2 + 0.0105;
+    const bx = x + sign * 0.49,
+      by = y + lift + 0.495;
+    // The triangular horn bracket reaches back into the original frame web.
+    const bracket = plate(
+      g,
+      m.castSteel,
+      [
+        [sign * 0.1, 0.11],
+        [sign * 0.2, 0.1],
+        [sign * 0.52, lift + 0.455],
+        [sign * 0.51, lift + 0.51],
+        [sign * 0.45, lift + 0.525]
+      ],
+      0.126,
+      x,
+      y,
+      z,
+      0
+    );
+    const eye = bar(g, m.castSteel, [ex, ey, face - 0.092], [ex, ey, face + 0.092], 0.047, 16);
+    const pivot = bar(
+      g,
+      m.rodFluteDark,
+      [bx, by, Math.min(z - 0.08, face - 0.112)],
+      [bx, by, Math.max(z + 0.08, face + 0.112)],
+      0.042,
+      16
+    );
+    for (const side of sides) {
+      const hz = face + side * 0.079;
+      const strap = bar(g, m.rodFluteDark, [ex, ey, hz], [bx, by, hz], 0.03, 10);
+      hangers.push({ eye, pivot, strap, bracket });
+    }
+  }
+  return { bearing, buckle, hangers };
 }
 export function buildBogieTruck(radius, offsets, m, partId) {
   const group = new T.Group(), frame = new T.Group();

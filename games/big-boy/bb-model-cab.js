@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { buildBackhead } from './bb-backhead.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
 
@@ -11,8 +12,22 @@ export function buildCab(m, removable, xray) {
     const z = (i / 12 - 1) * 1.66;
     roof.push([z, B.cabTopY - .235 * (z / 1.66) ** 2]);
   }
-  const curved = plate(shell, m.boilerBlack, [...roof, ...roof.slice().reverse().map(([z, y]) => [z, y - .083])], 2.96, mid - .08);
-  curved.rotation.y = Math.PI / 2;
+  // Split at the roof ridge so the near eave opens with the side in section.
+  for (const [s, arc] of [[-1, roof.slice(0, 13)], [1, roof.slice(12)]]) {
+    const cap = new T.Group();
+    const contour = [...arc, ...arc.slice().reverse().map(([z, y]) => [z, y - .083])];
+    const panel = plate(cap, m.boilerBlack, contour, 2.96, mid - .08, 0, 0, 0);
+    panel.rotation.y = -Math.PI / 2;
+    const gutter = plate(cap, m.castSteelDark, [[s*1.61,4.55],[s*1.64,4.49],
+      [s*1.70,4.49],[s*1.72,4.55],[s*1.70,4.55],[s*1.685,4.508],
+      [s*1.655,4.508],[s*1.63,4.55]], 2.96, mid-.08, 0, 0, 0);
+    gutter.rotation.y = -Math.PI / 2;
+    pipe(cap,m.castSteelDark,[[mid-1.48,4.51,s*1.67],[mid-1.41,4.43,s*1.66],
+      [mid-1.15,4.34,s*1.53],[mid-1.15,3.35,s*1.53]],.025);
+    g.add(weld(cap));
+    if (s > 0) removable.push(cap);
+    xray.push(...cap.children.filter(o => o.material === m.boilerBlack));
+  }
   box(shell, m.boilerBlack, mid + .16, B.cabTopY + .035, 0, .85, .085, .88);
   box(shell, m.castSteel, mid + .16, B.cabTopY + .097, .015, .92, .043, .94).rotation.x = .045;
   box(shell, m.castSteelDark, mid, 1.99, 0, 2.62, .17, 3.12);
@@ -62,7 +77,10 @@ export function buildCab(m, removable, xray) {
     const number = mesh(side, m.cabDecal, new T.PlaneGeometry(1.77, .84), mid, 2.74, z + s * .060);
     if (s < 0) number.rotation.y = Math.PI;
     pipe(side, m.castSteel, [[B.cabRearX, 2.21, z], [B.cabRearX - .10, 2.21, z + s * .09], [B.cabRearX - .10, 3.37, z + s * .09], [B.cabRearX, 3.37, z]], .023);
-    bar(shell, m.boilerBlack, [mid - 1.54, 4.524, s * 1.65], [mid + 1.37, 4.524, s * 1.65], .033);
+    // Lowered arm pad and the pull on the rear sliding sash.
+    box(side,m.rodFluteDark,mid-.49,3.419,z+s*.068,.81,.046,.16);
+    pipe(side,m.castSteel,[[mid-.145,3.72,z],[mid-.145,3.72,z+s*.077],
+      [mid-.145,3.87,z+s*.077],[mid-.145,3.87,z]],.013,.028);
     for (const dz of [1.17, 1.48]) bar(shell, m.castSteel, [mid - .86, .69, s * dz], [mid - 1.18, 2.02, s * dz], .036);
     for (let i = 0; i < 5; i++) box(shell, m.castSteel, mid - .87 - i * .072, .72 + i * .31, s * 1.33, .35, .046, .37);
     // Rear jambs frame the open passage. Seats, fire door, gauges and valves
@@ -75,14 +93,7 @@ export function buildCab(m, removable, xray) {
     if (s > 0) removable.push(side);
     xray.push(...side.children.filter(o => o.material === m.boilerBlack));
   }
-  box(shell, m.castSteelDark, B.cabFrontX - .11, 2.71, 0, .24, .68, .78);
-  for (const z of [-.54, -.22, .20, .53]) {
-    bar(shell, m.brass, [B.cabFrontX - .18, 3.70, z], [B.cabFrontX - .045, 3.70, z], .116, 32);
-    bar(shell, m.wheelWhitewall, [B.cabFrontX - .194, 3.70, z], [B.cabFrontX - .18, 3.70, z], .095, 24);
-    bar(shell, m.castSteelDark, [B.cabFrontX - .196, 3.70, z], [B.cabFrontX - .196, 3.76, z + .038], .006, 6);
-    pipe(shell, m.brass, [[B.cabFrontX - .09, 3.60, z], [B.cabFrontX - .10, 3.32, z], [B.cabFrontX - .14, 3.24, z + .08], [B.cabFrontX - .14, 2.73, z + .08]], .015);
-  }
-  bar(shell, m.polishedSteel, [B.cabFrontX - .08, 3.19, .64], [B.cabFrontX - .51, 3.55, .69], .033);
+  buildBackhead(shell, m);
   g.add(weld(shell));
   xray.push(...shell.children.filter(o => o.material === m.boilerBlack));
   return g;

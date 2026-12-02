@@ -3,10 +3,10 @@ import { BIG_BOY_SPECS } from './specs.js';
 const { track, layout, zPlanes } = BIG_BOY_SPECS;
 export function buildTrackSystem(mats) {
   const group = new THREE.Group();
-  const length = track.length + layout.tender.length;
-  const centerX = -layout.tender.length / 2;
+  const length = track.sleeperSpacing * 1024;
+  const centerX = 0;
   const halfLen = length / 2;
-  const segsX = 64;
+  const segsX = 288;
 
   // 1. Trapezoidal Crushed Ballast Embankment (vertex-deformable along curve!)
   const ballastGeo = new THREE.BoxGeometry(length, track.ballastHeight, 4.6, segsX, 1, 2);
@@ -37,8 +37,9 @@ export function buildTrackSystem(mats) {
   group.add(sleeperInst);
 
   // Two tie plates and four spike heads are instanced at each sleeper.
-  const plates = new THREE.InstancedMesh(new THREE.BoxGeometry(.196, .018, .256), mats.castSteelDark, sleeperCount * 2);
-  const spikes = new THREE.InstancedMesh(new THREE.CylinderGeometry(.026, .030, .031, 6), mats.castSteel, sleeperCount * 4);
+  const detailCount = 128;
+  const plates = new THREE.InstancedMesh(new THREE.BoxGeometry(.196, .018, .256), mats.castSteelDark, detailCount * 2);
+  const spikes = new THREE.InstancedMesh(new THREE.CylinderGeometry(.026, .030, .031, 6), mats.castSteel, detailCount * 4);
   group.add(plates, spikes);
 
   // 3. Deformable Left & Right Steel Rails (rusty web + polished rail head)
@@ -70,8 +71,10 @@ export function buildTrackSystem(mats) {
   const allDriverXs = [...layout.rearEngine.driverXs, ...layout.frontEngine.driverXs];
   const rollerR = 0.34;
   for (const dx of allDriverXs) {
+    const pedestal = new THREE.Group();
+    pedestal.position.x = dx;
     const rAxle = new THREE.Group();
-    rAxle.position.set(dx, -rollerR, 0);
+    rAxle.position.y = -rollerR;
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.95, 14), mats.castSteelDark);
     shaft.rotation.x = Math.PI / 2;
     rAxle.add(shaft);
@@ -81,17 +84,46 @@ export function buildTrackSystem(mats) {
       drum.position.z = side * zPlanes.wheelCenter;
       rAxle.add(drum);
       const ped = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.45, 0.20), mats.cutSectionRed);
-      ped.position.set(dx, -rollerR - 0.12, side * (zPlanes.wheelCenter + 0.24));
-      rollerGroup.add(ped);
+      ped.position.set(0, -rollerR - 0.12, side * (zPlanes.wheelCenter + 0.24));
+      pedestal.add(ped);
     }
-    rollerGroup.add(rAxle);
-    rollerMeshes.push(rAxle);
+    pedestal.add(rAxle);
+    rollerGroup.add(pedestal);
+    rollerMeshes.push({ drum: rAxle, pedestal, x: dx, front: layout.frontEngine.driverXs.includes(dx) });
+  }
+  // The pit replaces just the track beneath the driving axles. Clipping is
+  // in the fixed locomotive frame; the pilot, trailing truck and tender keep
+  // their ordinary rails at both ends, including on curved track.
+  const pitStart = Math.min(...allDriverXs) - .55, pitEnd = Math.max(...allDriverXs) + .55;
+  const pitPlanes = [new THREE.Plane(new THREE.Vector3(-1,0,0),pitStart),
+    new THREE.Plane(new THREE.Vector3(1,0,0),-pitEnd)];
+  const trackMeshes = group.children.map(mesh => ({mesh, normal: mesh.material}));
+  const pitMaterials = new Map();
+  function setStand(on) {
+    for (const {mesh, normal} of trackMeshes) {
+      if (on && !pitMaterials.has(normal)) {
+        const mat = normal.clone();
+        mat.clippingPlanes = pitPlanes;
+        mat.clipIntersection = mat.clipShadows = true;
+        pitMaterials.set(normal, mat);
+      }
+      mesh.material = on ? pitMaterials.get(normal) : normal;
+    }
+    rollerGroup.visible = on;
+  }
+  for(const z of [-1,1]) {
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(pitEnd-pitStart,.13,.48),mats.castSteelDark);
+    bed.position.set((pitEnd+pitStart)/2,-.55,z);
+    rollerGroup.add(bed);
   }
   group.add(rollerGroup);
 
+  const up = new THREE.Vector3(0, 1, 0);
+  mats.ballast.map.repeat.x = length / 3;
+  for (const obj of [sleeperInst, plates, spikes]) obj.frustumCulled = false;
   const dummy = new THREE.Object3D();
-  let lastCurveBlend = -1;
-  let scrollDistance = 0;
+  let anchor, previousBlend;
+  const meshData = new Map();
 
   function deformRibbon(ribbon, zOffset, trackPoint) {
     const { pos, base, geo } = ribbon;
@@ -99,7 +131,8 @@ export function buildTrackSystem(mats) {
       const bx = base[i * 3];
       const by = base[i * 3 + 1];
       const bz = base[i * 3 + 2] + zOffset;
-      const tp = trackPoint(bx + centerX);
+      if (!meshData.has(bx)) meshData.set(bx, trackPoint(bx + centerX));
+      const tp = meshData.get(bx);
       const c = Math.cos(tp.yaw);
       const sn = Math.sin(tp.yaw);
       // Local lateral normal for +yaw (turning +X toward -Z): right normal (+Z) rotates to (+sin yaw, +cos yaw)
@@ -107,54 +140,66 @@ export function buildTrackSystem(mats) {
     }
     pos.needsUpdate = true;
     geo.computeVertexNormals();
+    geo.computeBoundingSphere();
   }
 
   function update(dt, speedMs, articulation, rollerStand) {
-    rollerGroup.visible = rollerStand;
+    if (rollerStand !== rollerGroup.visible) setStand(rollerStand);
     if (rollerStand) {
       // Spin dynamometer rollers counter to driving wheels!
       const dRot = (speedMs * dt) / rollerR;
-      for (const r of rollerMeshes) r.rotation.z += dRot;
-    } else {
-      scrollDistance += speedMs * dt;
-      // Scroll ballast texture seamlessly along X
-      mats._ballastMap.offset.x = (scrollDistance / track.length) * 14;
-      mats._ballastBump.offset.x = (scrollDistance / track.length) * 14;
-    }
-
-    // Re-deform ballast & rail meshes only when curveBlend changes
-    if (Math.abs(articulation.blend - lastCurveBlend) > 1e-4) {
-      lastCurveBlend = articulation.blend;
-      deformRibbon({ pos: bPos, base: bBase, geo: ballastGeo }, 0, articulation.trackPoint);
-      for (const r of rails) {
-        deformRibbon(r.web, r.side * track.railCenterHalf, articulation.trackPoint);
-        deformRibbon(r.foot, r.side * track.railCenterHalf, articulation.trackPoint);
-        deformRibbon(r.head, r.side * track.railCenterHalf, articulation.trackPoint);
+      for (const { drum, pedestal, x, front } of rollerMeshes) {
+        drum.rotation.z += dRot;
+        if (front) {
+          const dx = x - layout.hingeX, yaw = articulation.frontYaw;
+          pedestal.position.set(layout.hingeX + dx * Math.cos(yaw), 0, -dx * Math.sin(yaw));
+          pedestal.rotation.y = yaw;
+        }
       }
     }
-
-    // Place instanced sleepers along curve with smooth scroll offset
-    const offset = rollerStand
-      ? 0
-      : (((-scrollDistance) % track.sleeperSpacing) + track.sleeperSpacing) % track.sleeperSpacing;
+    // Ballast, rails and sleepers share a fixed stretch of surveyed track.
+    // Slide and rotate that whole stretch; re-sample only at a sleeper joint.
+    const spacing = track.sleeperSpacing;
+    const station = Math.floor((articulation.distance ?? 0) / (32 * spacing)) * 32 * spacing;
+    let sample = articulation.trackPoint;
+    if (articulation.railway) {
+      const pose = articulation.frame.local(articulation.railway.sample(station));
+      group.position.set(layout.rearEngine.midX + pose.x, 0, pose.z); group.rotation.y = pose.yaw;
+      // The dynamometer stays under the locomotive in its own local frame.
+      rollerGroup.rotation.y = -pose.yaw;
+      rollerGroup.position.copy(group.position).multiplyScalar(-1).applyAxisAngle(up, -pose.yaw);
+      if (anchor === station) return;
+      sample = articulation.railway.frame(station).at;
+      mats.ballast.map.offset.x = (station / 3) % 1;
+    } else if (previousBlend === articulation.blend) return;
+    previousBlend = articulation.blend;
+    anchor = station;
+    meshData.clear();
+    deformRibbon({ pos: bPos, base: bBase, geo: ballastGeo }, 0, sample);
+    for (const r of rails) {
+      deformRibbon(r.web, r.side * track.railCenterHalf, sample);
+      deformRibbon(r.foot, r.side * track.railCenterHalf, sample);
+      deformRibbon(r.head, r.side * track.railCenterHalf, sample);
+    }
     for (let i = 0; i < sleeperCount; i++) {
-      const sx = centerX - halfLen + i * track.sleeperSpacing + offset;
-      const tp = articulation.trackPoint(sx);
+      const tp = sample(-halfLen + i * spacing);
       dummy.position.set(tp.x, -track.railHeight - .018 - track.sleeperHeight / 2, tp.z);
       dummy.rotation.set(0, tp.yaw, 0);
       dummy.updateMatrix();
       sleeperInst.setMatrixAt(i, dummy.matrix);
+      const near = i - Math.floor((sleeperCount - detailCount) / 2);
+      if (near < 0 || near >= detailCount) continue;
       for (let j = 0; j < 2; j++) {
         const side = j * 2 - 1;
         const z = side * track.railCenterHalf;
         dummy.position.set(tp.x + Math.sin(tp.yaw) * z, -track.railHeight - .009, tp.z + Math.cos(tp.yaw) * z);
         dummy.updateMatrix();
-        plates.setMatrixAt(i * 2 + j, dummy.matrix);
+        plates.setMatrixAt(near * 2 + j, dummy.matrix);
         for (let k = 0; k < 2; k++) {
           const dz = z + (k * 2 - 1) * .084;
           dummy.position.set(tp.x + Math.sin(tp.yaw) * dz, -track.railHeight + .009, tp.z + Math.cos(tp.yaw) * dz);
           dummy.updateMatrix();
-          spikes.setMatrixAt(i * 4 + j * 2 + k, dummy.matrix);
+          spikes.setMatrixAt(near * 4 + j * 2 + k, dummy.matrix);
         }
       }
     }

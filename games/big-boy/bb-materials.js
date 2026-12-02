@@ -129,8 +129,8 @@ export function createBigBoyMaterials() {
       roughness: 0.34
     }),
     brickArch: new THREE.MeshStandardMaterial({
-      color: 0x9a3412,
-      emissive: new THREE.Color(0x7c2d12),
+      color: 0xaf8456,
+      emissive: new THREE.Color(0x7e4528),
       emissiveIntensity: 0.35,
       roughness: 0.85,
       metalness: 0.05
@@ -213,22 +213,8 @@ export function createBigBoyMaterials() {
       transparent: true,
       opacity: 0.54, depthWrite: false
     }),
-    sleeperWood: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: trackMaps.woodMap,
-      bumpMap: trackMaps.woodBump,
-      bumpScale: 0.03,
-      roughness: 0.88,
-      metalness: 0.04
-    }),
-    ballast: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: trackMaps.ballastMap,
-      bumpMap: trackMaps.ballastBump,
-      bumpScale: 0.011,
-      roughness: 0.94,
-      metalness: 0.02
-    }),
+    sleeperWood: new THREE.MeshLambertMaterial({ map: trackMaps.woodMap }),
+    ballast: new THREE.MeshLambertMaterial({ map: trackMaps.ballastMap }),
     railWebRust: new THREE.MeshStandardMaterial({
       color: 0x33231b,
       roughness: 0.78,
@@ -253,8 +239,6 @@ export function createBigBoyMaterials() {
     sparkSpriteTex: createSoftPuffTexture('spark')
   };
 
-  mats._ballastMap = trackMaps.ballastMap;
-  mats._ballastBump = trackMaps.ballastBump;
 
   return mats;
 }

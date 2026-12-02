@@ -2,6 +2,7 @@
 // Generates genuine Albedo, Roughness, Metalness & Bump maps via Offscreen/HTML Canvas – zero external assets.
 
 import * as THREE from 'three';
+import { quality } from './bb-quality.js';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -27,7 +28,7 @@ function configureTexture(canvas, { repeatX = 1, repeatY = 1, srgb = false } = {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 8;
+  tex.anisotropy = quality.low ? 2 : 8;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -222,20 +223,14 @@ export function createTrackMaps() {
 
   // Wood sleepers
   const { canvas: cWood, ctx: gWood } = makeCanvas(S, S);
-  const { canvas: bWood, ctx: gbWood } = makeCanvas(S, S);
   gWood.fillStyle = '#332820';
   gWood.fillRect(0, 0, S, S);
-  gbWood.fillStyle = '#808080';
-  gbWood.fillRect(0, 0, S, S);
   for (let i = 0; i < 900; i++) {
     const y = rand() * S;
     const h = 1 + rand() * 3.5;
     const d = 32 + Math.floor(rand() * 34);
     gWood.fillStyle = `rgba(${d + 14},${d + 6},${d},0.42)`;
     gWood.fillRect(0, y, S, h);
-    const bv = 70 + Math.floor(rand() * 110);
-    gbWood.fillStyle = `rgba(${bv},${bv},${bv},0.4)`;
-    gbWood.fillRect(0, y, S, h);
   }
   // Creosote cracks
   for (let i = 0; i < 45; i++) {
@@ -243,17 +238,12 @@ export function createTrackMaps() {
     const y = rand() * S;
     gWood.fillStyle = 'rgba(12,9,7,0.65)';
     gWood.fillRect(x, y, 25 + rand() * 90, 1.5);
-    gbWood.fillStyle = '#202020';
-    gbWood.fillRect(x, y, 25 + rand() * 90, 1.5);
   }
 
   // Crushed stone ballast
   const { canvas: cBal, ctx: gBal } = makeCanvas(S, S);
-  const { canvas: bBal, ctx: gbBal } = makeCanvas(S, S);
   gBal.fillStyle = '#4e4842';
   gBal.fillRect(0, 0, S, S);
-  gbBal.fillStyle = '#606060';
-  gbBal.fillRect(0, 0, S, S);
   for (let i = 0; i < 7500; i++) {
     const x = rand() * S;
     const y = rand() * S;
@@ -266,18 +256,11 @@ export function createTrackMaps() {
     gBal.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
     gBal.fill();
 
-    const bv = 85 + Math.floor(rand() * 155);
-    gbBal.fillStyle = `rgb(${bv},${bv},${bv})`;
-    gbBal.beginPath();
-    gbBal.ellipse(x, y, rx * 0.9, ry * 0.9, rand() * Math.PI, 0, Math.PI * 2);
-    gbBal.fill();
   }
 
   return {
     woodMap: configureTexture(cWood, { repeatX: 1, repeatY: 1, srgb: true }),
-    woodBump: configureTexture(bWood, { repeatX: 1, repeatY: 1 }),
     ballastMap: configureTexture(cBal, { repeatX: 14, repeatY: 3, srgb: true }),
-    ballastBump: configureTexture(bBal, { repeatX: 14, repeatY: 3 })
   };
 }
 

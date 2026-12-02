@@ -4,6 +4,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { buildSand } from './bb-desert.js';
+import { createAO } from './bb-ao.js';
 import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { BIG_BOY_TOUR_STEPS } from './bb-data.js';
@@ -53,7 +55,7 @@ export function createStudio(canvas, viewport) {
   scene.environment = envTex;
   scene.environmentIntensity = 0.85;
 
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 220);
+  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 480);
   camera.position.copy(defaultPosition);
 
   const controls = new OrbitControls(camera, canvas);
@@ -87,13 +89,8 @@ export function createStudio(canvas, viewport) {
   rimLight.position.set(-10, 14, -18);
   scene.add(rimLight);
 
-  // Ground yard plane beneath track embankment
-  const groundMat = new THREE.MeshLambertMaterial({ color: 0x1e242c });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), groundMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.59;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  const sand = buildSand();
+  scene.add(sand.ground);
 
   // Post-Processing: EffectComposer + RenderPass + Subtle UnrealBloomPass + OutputPass
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
@@ -106,14 +103,26 @@ export function createStudio(canvas, viewport) {
   composer.addPass(bloomPass);
   composer.addPass(outputPass);
 
+  const graphics = createAO(renderer, scene, camera, composer, keyLight, quality.low);
+  const skies = new Map();
+  function skyTexture(dark) {
+    if (skies.has(dark)) return skies.get(dark);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d'), grad = ctx.createLinearGradient(0,0,0,128);
+    const colors = dark ? ['#182c49','#435473','#ab8077','#83675f'] : ['#487eb2','#8cb9d1','#edc8a9','#c7926e'];
+    [0,.38,.50,1].forEach((v,i)=>grad.addColorStop(v,colors[i]));
+    ctx.fillStyle=grad;ctx.fillRect(0,0,256,128);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    tex.mapping=THREE.EquirectangularReflectionMapping; skies.set(dark,tex);return tex;
+  }
   let fogDensity;
   function syncThemeLighting() {
     const dark = document.documentElement.dataset.theme === 'dark';
-    const bgHex = dark ? 0x344656 : 0xeaf0f7;
-    scene.background = new THREE.Color(bgHex);
-    fogDensity = dark ? 0.009 : 0.0065;
+    const bgHex = dark ? 0x977773 : 0xe4c3a9;
+    scene.background = skyTexture(dark);
+    fogDensity = dark ? 0.0085 : 0.0075;
     scene.fog = new THREE.FogExp2(bgHex, fogDensity);
-    groundMat.color.setHex(dark ? 0x303841 : 0xb4bdc4);
+    sand.material.color.setHex(dark ? 0x68534d : 0xcb9266);
     hemiLight.intensity = dark ? 0.86 : 1.05;
     keyLight.intensity = dark ? 2.95 : 2.85;
     rimLight.intensity = dark ? 2.2 : 1.95;
@@ -148,25 +157,24 @@ export function createStudio(canvas, viewport) {
     if (overview) camera.position.copy(defaultPosition);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
-    // On a 1× desktop screen the extra coverage preserves subpixel handrails
-    // and tyre stripes. Low quality and HiDPI use the actual drawing buffer.
-    const ratio = quality.low ? renderer.getPixelRatio() : Math.max(1.12, renderer.getPixelRatio());
+    const ratio = renderer.getPixelRatio() * quality.sceneScale;
     const width = Math.round(w * ratio), height = Math.round(h * ratio);
     composer.setSize(width, height);
     outputPass.uniforms.texel.value.set(1 / width, 1 / height);
   }
 
-  function render(state, dirty) {
+  function render(state, dirty, dt, routeFrame) {
+    sand.update(routeFrame);
     // Portrait framing needs a longer lens-to-model distance for the same train.
     scene.fog.density = fogDensity * Math.min(1, 38 / controls.getDistance());
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate ||= dirty;
     renderer.info.reset();
     bloomPass.enabled = !quality.low && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
-    composer.render();
+    graphics.render(dt);
   }
   return {
-    scene, renderer, controls, camera, defaultPosition, defaultTarget,
+    scene, renderer, controls, camera, graphics, defaultPosition, defaultTarget,
     render, handleResize, syncThemeLighting,
     leaveOverview() { overview = false; },
     enterOverview() { overview = true; }

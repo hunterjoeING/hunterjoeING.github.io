@@ -9,6 +9,7 @@
   <meta name="description" content="Interaktive 3D-Simulation &amp; Technik-Visualisierung der Union Pacific Big Boy (Class 4000 / #4014): 4-8-8-4 Gelenkfahrwerk, 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt, Live-p-V-Indikatordiagramm und 8-Stationen-Tour." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0b1018" />
+  <link rel="stylesheet" href="bb-settings.css" />
   <link rel="canonical" href="https://hunterjoeing.github.io/games/big-boy/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -78,13 +79,28 @@
           <button type="button" class="bb-mode-btn" data-bb-toggle="thermoOverlay">🔥 Thermodynamik</button>
         </div>
         <div class="bb-dock-group">
-          <button type="button" class="bb-chip-btn" data-bb-toggle="curveDemo" title="20°-Kurvenfahrt (R = 87,3 m) mit ausschwenkendem Vordergestell">↪ Kurve</button>
           <button type="button" class="bb-chip-btn" data-bb-toggle="rollerStand" title="Zwischen Fahrt und Rollenprüfstand umschalten">⚙️ Prüfstand</button>
           <button type="button" class="bb-chip-btn active" data-bb-toggle="asyncMode" title="Asynchroner Big-Boy-8-Schlag-Auspuff vs. Synchron">🥁 8-Schlag</button>
           <button type="button" class="bb-chip-btn" data-bb-toggle="showLabels" title="Klickbare 3D-Hotspots ein-/ausblenden">🏷️ Hotspots</button>
           <button type="button" class="bb-chip-btn" id="bb-btn-reset" title="Kamera zurücksetzen">↺ Reset</button>
+          <button type="button" class="bb-chip-btn" id="bb-btn-settings" aria-label="Einstellungen" title="Einstellungen" aria-expanded="false" aria-controls="bb-settings"><span aria-hidden="true">⚙︎</span></button>
           <button type="button" class="bb-chip-btn bb-collapse-btn" id="bb-btn-collapse" title="Steuerungspult ein-/ausklappen">◨ Vollbild</button>
         </div>
+        <section id="bb-settings" class="bb-settings-panel" aria-labelledby="bb-settings-heading" hidden>
+          <h2 id="bb-settings-heading">Einstellungen</h2>
+          <fieldset id="bb-ao-options" aria-describedby="bb-ao-status">
+            <legend>Ambient Occlusion</legend>
+            <small id="bb-ao-status">Kontaktschatten · automatisch</small>
+            <div class="bb-ao-options">
+              <label><input type="radio" name="bb-ao" value="0"><span>Aus</span></label>
+              <label><input type="radio" name="bb-ao" value="1"><span>Niedrig</span></label>
+              <label><input type="radio" name="bb-ao" value="2"><span>Mittel</span></label>
+              <label><input type="radio" name="bb-ao" value="3"><span>Stark</span></label>
+            </div>
+          </fieldset>
+          <label class="bb-setting-row">Schatten <input type="checkbox" id="bb-shadows" checked></label>
+          <div class="bb-setting-row bb-fps">FPS <span id="bb-settings-fps">–</span></div>
+        </section>
         <!-- Thermodynamics Color Legend (flows cleanly below dock rows, zero overlap) -->
         <div class="bb-thermo-legend hidden" id="bb-thermo-legend" aria-label="Thermodynamik-Farblegende">
           <span><i style="background:#fef08a"></i>Feuer ~1.400 °C</span>
