@@ -1338,25 +1338,58 @@ button {
   gap: 20px;
 }
 
-.location-card__map {
-  width: 100%;
-  height: 150px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  text-decoration: none;
-  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.22s ease, background-color 0.22s ease;
+.location-card__info {
+  display: grid;
+  gap: 8px;
 }
 
-.location-card__map:hover {
-  background: #ffffff;
-  border-color: rgba(74, 107, 84, 0.35);
+.location-card__desc {
+  font-size: 0.93rem;
+  color: var(--ink-muted);
+}
+
+.location-card__map-wrap {
+  position: relative;
+  width: 100%;
+  height: 270px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #e9eee9;
   box-shadow: var(--shadow-sm);
-  transform: translateY(-2px);
+}
+
+.location-card__iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.map-open-btn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1a56db;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.map-open-btn:hover {
+  background: #f8fafc;
+  color: #1644ad;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
 .location-card__address {
@@ -1371,13 +1404,6 @@ button {
   font-family: var(--font-serif);
   font-size: 1.25rem;
   margin-bottom: 4px;
-}
-
-.location-card__note {
-  font-size: 0.88rem;
-  color: var(--ink-muted);
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
 }
 
 /* ==========================================================================

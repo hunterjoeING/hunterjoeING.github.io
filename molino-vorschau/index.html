@@ -653,36 +653,36 @@
           </div>
 
           <div class="location-card reveal">
-            <a class="location-card__map" href="https://www.google.com/maps/search/?api=1&amp;query=Maarwinkel+26%2C+52080+Aachen" target="_blank" rel="noopener noreferrer" aria-label="Maarwinkel 26, 52080 Aachen-Eilendorf in Google Maps öffnen (externer Link)">
-              <svg width="280" height="128" viewBox="0 0 280 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M12 90C60 82 104 96 156 68C198 46 230 52 268 36" stroke="#4a6b54" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round"/>
-                <path d="M24 26C78 32 102 52 138 58C184 66 218 92 264 92" stroke="#be6849" stroke-opacity="0.18" stroke-width="5" stroke-linecap="round"/>
-                <circle cx="140" cy="52" r="24" fill="#e7f0e9"/>
-                <path d="M140 33C132.8 33 127 38.8 127 46C127 55.5 140 68 140 68C140 68 153 55.5 153 46C153 38.8 147.2 33 140 33Z" fill="#be6849"/>
-                <circle cx="140" cy="46" r="4.8" fill="#fbf8f3"/>
-                <rect x="16" y="84" width="248" height="28" rx="14" fill="#fbf8f3" stroke="#4a6b54" stroke-opacity="0.22"/>
-                <text x="140" y="102" text-anchor="middle" fill="#385240" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif">Aachen-Eilendorf · Maarwinkel 26</text>
-              </svg>
-            </a>
+            <div class="location-card__info">
+              <address class="location-card__address">
+                <strong>Kindergruppe Molino</strong>
+                Nadja Gonzalez<br>
+                Maarwinkel 26<br>
+                52080 Aachen-Eilendorf
+              </address>
+              <p class="location-card__desc">
+                Ruhige, naturnahe Wohnlage in Aachen-Eilendorf – ideal zum Ankommen ohne Hektik und für tägliche Spielzeit im Freien.
+              </p>
+            </div>
 
-            <address class="location-card__address">
-              <strong>Kindergruppe Molino</strong>
-              Nadja Gonzalez<br>
-              Maarwinkel 26<br>
-              52080 Aachen-Eilendorf
-            </address>
-
-            <a class="btn btn--outline btn--sm" href="https://www.google.com/maps/search/?api=1&amp;query=Maarwinkel+26%2C+52080+Aachen" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-              In Google Maps öffnen ↗
-            </a>
-
-            <p class="location-card__note">
-              Ruhige, naturnahe Wohnlage in Aachen-Eilendorf. Erst beim Klick auf die Karte oder den Button wird Google Maps extern geöffnet (kein eingebettetes Iframe).
-            </p>
+            <div class="location-card__map-wrap">
+              <a class="map-open-btn" href="https://www.google.com/maps/search/?api=1&amp;query=Maarwinkel+26%2C+52080+Aachen" target="_blank" rel="noopener noreferrer">
+                In Maps öffnen
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                  <polyline points="15 3 21 3 21 9"/>
+                  <line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+              </a>
+              <iframe
+                class="location-card__iframe"
+                title="Standort Kindergruppe Molino – Maarwinkel 26, 52080 Aachen-Eilendorf"
+                src="https://maps.google.com/maps?q=Maarwinkel+26,+52080+Aachen&amp;hl=de&amp;z=16&amp;output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen>
+              </iframe>
+            </div>
           </div>
         </div>
       </div>
@@ -811,9 +811,9 @@
           Beim Aufruf dieser Website erhebt und speichert der Hosting-Anbieter (<em>[Name und Anschrift des Hosting-Anbieters vor Livegang ergänzen]</em>) automatisch Informationen in sogenannten Server-Logfiles (z. B. abgerufene Datei, Datum und Uhrzeit des Abrufs, übertragene Datenmenge, Browsertyp und IP-Adresse). Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO zur technisch fehlerfreien und sicheren Bereitstellung der Website.
         </p>
 
-        <h3>3. Keine Cookies, kein Tracking, keine externen Dienste</h3>
+        <h3>3. Keine Cookies, kein Tracking &amp; Hinweis zu Google Maps</h3>
         <p>
-          Diese Website verzichtet vollständig auf Cookies, Analyse- und Tracking-Tools, externe Schriftarten (wie Google Fonts), Social-Media-Plugins sowie eingebettete Kartendienste (wie Google Maps). Alle Schriften, Grafiken und Inhalte werden ausschließlich lokal bereitgestellt.
+          Diese Website setzt keine eigenen Cookies, keine Analyse- oder Tracking-Tools und lädt keine externen Schriftarten (wie Google Fonts) oder Social-Media-Plugins. Zur komfortablen Anfahrtsdarstellung ist im Kontaktbereich eine Karte von <strong>Google Maps</strong> (Google Ireland Limited) eingebettet; dabei können technische Verbindungsdaten (z. B. IP-Adresse) an Google übertragen werden. <em>[Hinweis vor Livegang: Bitte rechtlich prüfen, ob die Karte direkt eingebettet bleibt oder per 2-Klick-Einwilligung geladen werden soll.]</em>
         </p>
 
         <h3>4. Kontaktaufnahme per Telefon oder E-Mail</h3>
