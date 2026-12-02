@@ -109,8 +109,8 @@ export const BIG_BOY_TOUR_STEPS = [
     num: 1,
     title: 'Das Big-Boy-Konzept (4-8-8-4 Simple Articulated)',
     partId: 'articulated_chassis',
-    cameraPos: [14.5, 5.2, 16.5],
-    cameraTarget: [0.2, 2.0, 0.0],
+    cameraPos: [15, 6.35, -29],
+    cameraTarget: [-3.8, 2.15, 0],
     preset: {
       boilerCutaway: false,
       cylinderCutaway: false,

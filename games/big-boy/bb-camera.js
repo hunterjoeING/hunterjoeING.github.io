@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import { BIG_BOY_PARTS } from './bb-data.js';
+
+export function bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart) {
+  const { camera, controls } = studio;
+  const camAnim = {
+    active: false,
+    t: 0,
+    dur: 0.95,
+    fromPos: new THREE.Vector3(),
+    toPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toTarget: new THREE.Vector3()
+  };
+
+  function flyCameraTo(posArr, targetArr, duration = 0.95) {
+    studio.leaveOverview();
+    camAnim.active = true;
+    camAnim.t = 0;
+    camAnim.dur = duration;
+    camAnim.fromPos.copy(camera.position);
+    camAnim.toPos.set(posArr[0], posArr[1], posArr[2]);
+    camAnim.fromTarget.copy(controls.target);
+    camAnim.toTarget.set(targetArr[0], targetArr[1], targetArr[2]);
+  }
+
+  controls.addEventListener('start', () => {
+    camAnim.active = false;
+  });
+
+  // Create clickable 3D Hotspot pins
+  const hotspotPins = BIG_BOY_PARTS.map((part) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bb-label-pin';
+    btn.dataset.partId = part.id;
+    btn.innerHTML = `<span class="bb-pin-num">${part.num}</span><span>${part.shortName}</span>`;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectPart(part.id, true);
+    });
+    labelLayer.appendChild(btn);
+    return {
+      part,
+      el: btn
+    };
+  });
+
+  const projVec = new THREE.Vector3();
+  function updateHotspotPins() {
+    labelLayer.classList.toggle('is-visible', state.showLabels);
+    if (!state.showLabels) return;
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    for (const item of hotspotPins) {
+      model.anchor(item.part, projVec).project(camera);
+      const visible = projVec.z >= -1 && projVec.z <= 1;
+      item.el.style.display = visible ? 'inline-flex' : 'none';
+      if (!visible) continue;
+      const sx = (projVec.x * 0.5 + 0.5) * w;
+      const sy = (-projVec.y * 0.5 + 0.5) * h;
+      item.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      item.el.classList.toggle('active', item.part.id === state.selectedPartId);
+    }
+  }
+
+  // Raycast clicking directly on 3D sub-assemblies
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerDownPos = null;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (!pointerDownPos) return;
+    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    pointerDownPos = null;
+    if (dist > 6) return; // Ignore orbit drags
+
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(model.root, true);
+    for (const hit of hits) {
+      let ancestor = hit.object;
+      while (ancestor && ancestor.visible) ancestor = ancestor.parent;
+      if (ancestor) continue;
+      let cur = hit.object;
+      while (cur) {
+        if (cur.userData && cur.userData.partId) {
+          selectPart(cur.userData.partId, false);
+          return;
+        }
+        cur = cur.parent;
+      }
+    }
+  });
+
+  function update(rawDt) {
+    // Smooth camera animation
+    if (camAnim.active) {
+      camAnim.t = Math.min(1, camAnim.t + rawDt / camAnim.dur);
+      const ease = 1 - Math.pow(1 - camAnim.t, 3);
+      camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+      controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+      if (camAnim.t >= 1) camAnim.active = false;
+    }
+    controls.update();
+
+    updateHotspotPins();
+  }
+  return { flyCameraTo, update };
+}

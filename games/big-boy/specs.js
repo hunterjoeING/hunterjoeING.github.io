@@ -107,6 +107,14 @@ export const BIG_BOY_SPECS = Object.freeze({
       axleOffsets: [0.85, -0.85] // world straight X: -10.30, -12.00
     },
 
+    // 25-C-1 Centipede coal tender. Distances aft of tenderFrontX, metres.
+    tender: {
+      length: 14.8, width: 3.22, sideTop: 4.28,
+      wheelRadius: 0.457, truckCenter: 2.30, truckHalfBase: 0.91,
+      fixedAxles: [6.85, 8.29, 9.73, 11.17, 12.61],
+      waterM3: 94.6, coalTonnes: 25.4
+    },
+
     // Boiler, Firebox, Smokebox, Cab & Tender Front (rigid with rear frame)
     boiler: {
       centerY: 3.20,          // Real Big Boy boiler CL = 10 ft 6 in = 3.20 m

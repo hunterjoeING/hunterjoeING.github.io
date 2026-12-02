@@ -2,32 +2,14 @@
 // Three.js 0.170.0 (local vendored) + RoomEnvironment PMREM + ACESFilmic + UnrealBloomPass
 
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-
-import { BIG_BOY_SPECS } from './specs.js';
-import { solveEngineUnitKinematics, solveArticulation } from './bb-kinematics.js';
+import { solveArticulation } from './bb-kinematics.js';
+import { buildBigBoy } from './bb-model.js';
+import { bindCamera } from './bb-camera.js';
+import { createStudio } from './bb-studio.js';
 import { BigBoyPhysics } from './bb-physics.js';
-import { createBigBoyMaterials } from './bb-textures.js';
-import { buildEngineUnit, buildBogieTruck, buildTrackSystem } from './bb-model-chassis.js';
-import { buildBoilerAndSuperstructure, buildFrontPilotAssembly } from './bb-model-boiler.js';
-import { BigBoyParticleSystem } from './bb-particles.js';
 import { PVIndicatorChart } from './bb-pv-chart.js';
 import { BigBoyAudio } from './bb-audio.js';
 import { BIG_BOY_PARTS, BIG_BOY_TOUR_STEPS } from './bb-data.js';
-
-const { layout, wheels } = BIG_BOY_SPECS;
-
-const DEFAULT_CAMERA_POS = new THREE.Vector3(16.2, 5.1, 19.6);
-const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0.0, 2.0, 0.0);
-
-function isDarkTheme() {
-  return document.documentElement.getAttribute('data-theme') === 'dark';
-}
 
 function fmt(num, digits = 1) {
   return Number(num).toLocaleString('de-DE', {
@@ -45,144 +27,9 @@ function initBigBoyApp() {
   // =========================================================================
   // 1. RENDERER, SCENE, PMREM HDRI, LIGHTING & POST-PROCESSING (BLOOM)
   // =========================================================================
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    powerPreference: 'high-performance'
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.85;
-
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 220);
-  camera.position.copy(DEFAULT_CAMERA_POS);
-
-  const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.065;
-  controls.target.copy(DEFAULT_CAMERA_TARGET);
-  controls.minDistance = 2.6;
-  controls.maxDistance = 42.0;
-  controls.maxPolarAngle = Math.PI * 0.495; // Keep camera cleanly above ground ballast
-
-  // Studio / Dramatic Railway Depot Lighting Rig
-  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b2f28, 0.72);
-  scene.add(hemiLight);
-
-  // Warm sunlight / depot key light casting crisp soft shadows onto track & running gear
-  const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.55);
-  keyLight.position.set(16, 22, 18);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.near = 2;
-  keyLight.shadow.camera.far = 65;
-  keyLight.shadow.camera.left = -22;
-  keyLight.shadow.camera.right = 22;
-  keyLight.shadow.camera.top = 12;
-  keyLight.shadow.camera.bottom = -12;
-  keyLight.shadow.bias = -0.0005;
-  scene.add(keyLight);
-
-  // Cool steel rim light behind locomotive to sculpt the massive UP black silhouette!
-  const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.35);
-  rimLight.position.set(-14, 11, -18);
-  scene.add(rimLight);
-
-  // Gentle right-side fill light so cutaway cylinders & Walschaerts valve gear stay razor-sharp
-  const gearFillLight = new THREE.DirectionalLight(0xe2e8f0, 0.85);
-  gearFillLight.position.set(6, 4.5, 14);
-  scene.add(gearFillLight);
-
-  // Ground yard plane beneath track embankment
-  const groundMat = new THREE.MeshStandardMaterial({
-    color: 0x1e242c,
-    roughness: 0.96,
-    metalness: 0.04
-  });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.50;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  // Post-Processing: EffectComposer + RenderPass + Subtle UnrealBloomPass + OutputPass
-  const composer = new EffectComposer(renderer);
-  const renderPass = new RenderPass(scene, camera);
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.34, 0.55, 0.96);
-  const outputPass = new OutputPass();
-  composer.addPass(renderPass);
-  composer.addPass(bloomPass);
-  composer.addPass(outputPass);
-
-  function syncThemeLighting() {
-    const dark = isDarkTheme();
-    const bgHex = dark ? 0x0b1018 : 0xeaf0f7;
-    scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, dark ? 0.011 : 0.0085);
-    groundMat.color.setHex(dark ? 0x141922 : 0xcbd4e0);
-    hemiLight.intensity = dark ? 0.62 : 1.05;
-    keyLight.intensity = dark ? 2.5 : 2.9;
-    rimLight.intensity = dark ? 1.55 : 1.15;
-    gearFillLight.intensity = dark ? 0.85 : 1.1;
-    scene.environmentIntensity = dark ? 0.78 : 1.05;
-    bloomPass.strength = dark ? 0.32 : 0.14;
-    bloomPass.threshold = dark ? 1.28 : 1.38;
-    renderer.toneMappingExposure = dark ? 1.12 : 1.06;
-  }
-
-  // =========================================================================
-  // 2. BUILD BIG BOY 4-8-8-4 LOCOMOTIVE, DYNAMIC TRACK & PARTICLE SYSTEMS
-  // =========================================================================
-  const mats = createBigBoyMaterials();
-  const trackSys = buildTrackSystem(mats);
-  scene.add(trackSys.group);
-
-  const locoRoot = new THREE.Group();
-  scene.add(locoRoot);
-
-  // Rear 4-axle Engine Unit (rigidly attached to main frame, origin at world x = 0)
-  const rearEngine = buildEngineUnit(layout.rearEngine, mats, 0);
-  locoRoot.add(rearEngine.root);
-
-  // Articulated Front 4-axle Engine Unit (pivots around hingeX = -0.70 m on curves!)
-  const frontPivotGroup = new THREE.Group();
-  frontPivotGroup.position.set(layout.hingeX, 0, 0);
-  const frontEngine = buildEngineUnit(layout.frontEngine, mats, layout.hingeX);
-  // Reset frontEngine.root.position.x since frontPivotGroup is already at hingeX
-  frontEngine.root.position.x = 0;
-  frontPivotGroup.add(frontEngine.root);
-
-  // Front Pilot (Cowcatcher) & Boiler Bearer mounted on front articulated unit
-  const frontPilot = buildFrontPilotAssembly(mats, layout.hingeX);
-  frontPivotGroup.add(frontPilot);
-
-  // Leading 2-axle truck mounted on front articulated unit at kingpinX
-  const leadingTruck = buildBogieTruck(wheels.leadingRadius, layout.leadingTruck.axleOffsets, mats, 'articulated_chassis');
-  leadingTruck.group.position.set(layout.leadingTruck.kingpinX - layout.hingeX, 0, 0);
-  frontPivotGroup.add(leadingTruck.group);
-
-  locoRoot.add(frontPivotGroup);
-
-  // Trailing 2-axle truck under firebox & cab (pivots on rear frame)
-  const trailingTruck = buildBogieTruck(wheels.trailingRadius, layout.trailingTruck.axleOffsets, mats, 'articulated_chassis');
-  trailingTruck.group.position.set(layout.trailingTruck.kingpinX, 0, 0);
-  locoRoot.add(trailingTruck.group);
-
-  // Monumental Boiler, Graphite Smokebox, Firebox, Stoker, Superheater, Double Stack, Cab & Tender Front
-  const boilerSys = buildBoilerAndSuperstructure(mats);
-  locoRoot.add(boilerSys.root);
-
-  // Soft-Sprite Exhaust Plumes, Sparks & Thermodynamics Overlay Particles
-  const particleSys = new BigBoyParticleSystem(scene, mats);
+  const studio = createStudio(canvas, viewport);
+  const { scene, renderer, handleResize, syncThemeLighting } = studio;
+  const model = buildBigBoy(scene);
 
   // =========================================================================
   // 3. PHYSICS, p-V INDICATOR DIAGRAM & WEB AUDIO STATE
@@ -211,99 +58,8 @@ function initBigBoyApp() {
   // =========================================================================
   // 4. SMOOTH CAMERA TRANSITIONS & 3D HOTSPOT PIN PROJECTION
   // =========================================================================
-  const camAnim = {
-    active: false,
-    t: 0,
-    dur: 0.95,
-    fromPos: new THREE.Vector3(),
-    toPos: new THREE.Vector3(),
-    fromTarget: new THREE.Vector3(),
-    toTarget: new THREE.Vector3()
-  };
-
-  function flyCameraTo(posArr, targetArr, duration = 0.95) {
-    camAnim.active = true;
-    camAnim.t = 0;
-    camAnim.dur = duration;
-    camAnim.fromPos.copy(camera.position);
-    camAnim.toPos.set(posArr[0], posArr[1], posArr[2]);
-    camAnim.fromTarget.copy(controls.target);
-    camAnim.toTarget.set(targetArr[0], targetArr[1], targetArr[2]);
-  }
-
-  controls.addEventListener('start', () => {
-    camAnim.active = false;
-  });
-
-  // Create clickable 3D Hotspot pins
-  const hotspotPins = BIG_BOY_PARTS.map((part) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'bb-label-pin';
-    btn.dataset.partId = part.id;
-    btn.innerHTML = `<span class="bb-pin-num">${part.num}</span><span>${part.shortName}</span>`;
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      selectPart(part.id, true);
-    });
-    labelLayer.appendChild(btn);
-    return {
-      part,
-      el: btn,
-      vec: new THREE.Vector3(part.anchor[0], part.anchor[1], part.anchor[2])
-    };
-  });
-
-  const projVec = new THREE.Vector3();
-  function updateHotspotPins() {
-    labelLayer.classList.toggle('is-visible', state.showLabels);
-    if (!state.showLabels) return;
-    const w = viewport.clientWidth;
-    const h = viewport.clientHeight;
-    for (const item of hotspotPins) {
-      projVec.copy(item.vec).project(camera);
-      const visible = projVec.z >= -1 && projVec.z <= 1;
-      item.el.style.display = visible ? 'inline-flex' : 'none';
-      if (!visible) continue;
-      const sx = (projVec.x * 0.5 + 0.5) * w;
-      const sy = (-projVec.y * 0.5 + 0.5) * h;
-      item.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      item.el.classList.toggle('active', item.part.id === state.selectedPartId);
-    }
-  }
-
-  // Raycast clicking directly on 3D sub-assemblies
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  let pointerDownPos = null;
-
-  canvas.addEventListener('pointerdown', (e) => {
-    pointerDownPos = { x: e.clientX, y: e.clientY };
-  });
-
-  canvas.addEventListener('pointerup', (e) => {
-    if (!pointerDownPos) return;
-    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-    pointerDownPos = null;
-    if (dist > 6) return; // Ignore orbit drags
-
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObject(locoRoot, true);
-    for (const hit of hits) {
-      if (!hit.object.visible) continue;
-      let cur = hit.object;
-      while (cur) {
-        if (cur.userData && cur.userData.partId) {
-          selectPart(cur.userData.partId, false);
-          return;
-        }
-        cur = cur.parent;
-      }
-    }
-  });
+  const view = bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart);
+  const { flyCameraTo } = view;
 
   // =========================================================================
   // 5. UI WIRING (SIDEBAR, CUTAWAYS, SLIDERS, TELEMETRY, TOUR & MOBILE DRAWER)
@@ -334,17 +90,14 @@ function initBigBoyApp() {
       `;
     }
     if (fly) {
-      const a = part.anchor;
+      const a = model.anchor(part, new THREE.Vector3()).toArray();
       flyCameraTo([a[0] + 4.8, a[1] + 2.0, Math.max(5.5, a[2] + 5.8)], a, 0.85);
     }
   }
 
   function applyViewModes() {
-    boilerSys.setBoilerCutaway(state.boilerCutaway);
-    boilerSys.setXRay(state.xray);
-    rearEngine.setCylinderCutaway(state.cylinderCutaway);
-    frontEngine.setCylinderCutaway(state.cylinderCutaway);
-
+    model.applyModes(state);
+    renderer.shadowMap.needsUpdate = true;
     const anyCut = state.boilerCutaway || state.cylinderCutaway || state.xray;
     document.querySelectorAll('[data-bb-toggle]').forEach((btn) => {
       const key = btn.dataset.bbToggle;
@@ -394,9 +147,10 @@ function initBigBoyApp() {
   // Camera reset
   $('bb-btn-reset')?.addEventListener('click', () => {
     flyCameraTo(
-      [DEFAULT_CAMERA_POS.x, DEFAULT_CAMERA_POS.y, DEFAULT_CAMERA_POS.z],
-      [DEFAULT_CAMERA_TARGET.x, DEFAULT_CAMERA_TARGET.y, DEFAULT_CAMERA_TARGET.z]
+      studio.defaultPosition.toArray(),
+      studio.defaultTarget.toArray()
     );
+    studio.enterOverview();
   });
 
   // Desktop sidebar collapse toggle
@@ -524,8 +278,8 @@ function initBigBoyApp() {
       <div class="bb-tour-actions">
         <button type="button" class="bb-tour-nav" id="bb-tour-prev" ${state.tourIndex === 0 ? 'disabled' : ''}>← Zurück</button>
         <div class="bb-tour-dots">${BIG_BOY_TOUR_STEPS.map((_, idx) =>
-          `<button type="button" class="bb-tour-dot ${idx === state.tourIndex ? 'active' : ''}" data-tour-dot="${idx}" aria-label="Station ${idx + 1}"></button>`
-        ).join('')}</div>
+      `<button type="button" class="bb-tour-dot ${idx === state.tourIndex ? 'active' : ''}" data-tour-dot="${idx}" aria-label="Station ${idx + 1}"></button>`
+    ).join('')}</div>
         <button type="button" class="bb-tour-nav primary" id="bb-tour-next">${state.tourIndex === total - 1 ? 'Fertig ✓' : 'Weiter →'}</button>
       </div>
     `;
@@ -563,7 +317,8 @@ function initBigBoyApp() {
     applyViewModes();
     syncSlidersToUI();
     selectPart(step.partId, false);
-    flyCameraTo(step.cameraPos, step.cameraTarget, 1.05);
+    if (idx === 0) flyCameraTo(studio.defaultPosition.toArray(), studio.defaultTarget.toArray(), 1.05);
+    else flyCameraTo(step.cameraPos, step.cameraTarget, 1.05);
     renderTourCard();
   }
 
@@ -601,15 +356,6 @@ function initBigBoyApp() {
   const themeObserver = new MutationObserver(() => syncThemeLighting());
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-  function handleResize() {
-    const w = Math.max(1, viewport.clientWidth);
-    const h = Math.max(1, viewport.clientHeight);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    composer.setSize(w, h);
-    bloomPass.resolution.set(w, h);
-  }
   handleResize();
   window.addEventListener('resize', handleResize);
   if (typeof ResizeObserver !== 'undefined') {
@@ -665,38 +411,7 @@ function initBigBoyApp() {
     // Step real-time thermodynamics & independent front/rear wheel motion
     const telemetry = physics.step(simDt, { rollerStand: state.rollerStand });
 
-    // Solve exact kinematics for BOTH 4-axle engines (with 90° quartering & independent front/rear phase!)
-    const rearKin = solveEngineUnitKinematics(layout.rearEngine, telemetry.rearCrankAngle, telemetry.cutoff);
-    const frontKin = solveEngineUnitKinematics(layout.frontEngine, telemetry.frontCrankAngle, telemetry.cutoff);
-
-    // Apply articulation yaw to Front Engine, Leading Truck & Trailing Truck!
-    frontPivotGroup.rotation.y = articulation.frontYaw;
-    leadingTruck.group.rotation.y = articulation.leadingTruckYaw;
-    trailingTruck.group.rotation.y = articulation.trailingTruckYaw;
-
-    // Spin Leading & Trailing truck wheelsets proportionally to ground speed
-    const leadRotDelta = -(telemetry.speedMs * simDt) / wheels.leadingRadius;
-    const trailRotDelta = -(telemetry.speedMs * simDt) / wheels.trailingRadius;
-    for (const ws of leadingTruck.wheelsets) ws.rotation.z += leadRotDelta;
-    for (const ws of trailingTruck.wheelsets) ws.rotation.z += trailRotDelta;
-
-    // Update all rods, Boxpok wheels, Walschaerts valve gears & cutaway cylinders!
-    rearEngine.updateKinematics(rearKin, telemetry.cylinders.rearFront, telemetry.cylinders.rearRear, state.thermoOverlay);
-    frontEngine.updateKinematics(frontKin, telemetry.cylinders.frontFront, telemetry.cylinders.frontRear, state.thermoOverlay);
-
-    // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
-    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay);
-
-    // Update Dynamic Track Bed (bending rails/sleepers/ballast or Roller Test Stand)
-    trackSys.update(simDt, telemetry.speedMs, articulation, state.rollerStand);
-
-    // Update Soft-Sprite Dual-Stack Exhaust Plumes, Sparks & Thermodynamics Flow Particles
-    particleSys.update(simDt > 0 ? simDt : rawDt * 0.15, telemetry, articulation, {
-      boilerCutaway: state.boilerCutaway,
-      cylinderCutaway: state.cylinderCutaway,
-      thermoOverlay: state.thermoOverlay,
-      rollerStand: state.rollerStand
-    });
+    model.update(simDt, rawDt, elapsed, telemetry, articulation, state);
 
     // Synchronized Dual-Engine Web Audio Chuffs!
     if (telemetry.events.rearExhaust) {
@@ -707,15 +422,7 @@ function initBigBoyApp() {
     }
     audio.updateAmbient(telemetry, state.paused);
 
-    // Smooth camera animation
-    if (camAnim.active) {
-      camAnim.t = Math.min(1, camAnim.t + rawDt / camAnim.dur);
-      const ease = 1 - Math.pow(1 - camAnim.t, 3);
-      camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
-      controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
-      if (camAnim.t >= 1) camAnim.active = false;
-    }
-    controls.update();
+    view.update(rawDt);
 
     // Update p-V Indicator Diagram live at 60 FPS for buttery-smooth piston tracking!
     pvChart.update(telemetry.cutoff, telemetry.steamChestPressureBar, telemetry.cylinders.frontFront);
@@ -736,8 +443,7 @@ function initBigBoyApp() {
       if (telPhase) telPhase.textContent = state.asyncMode ? `${telemetry.phaseOffsetDeg}° (8-Schlag)` : '0° (Synchron)';
     }
 
-    updateHotspotPins();
-    composer.render();
+    studio.render(state, Math.abs(targetCurve - state.curveBlend) > .00001);
   }
 
   requestAnimationFrame(animate);
@@ -750,7 +456,8 @@ function initBigBoyApp() {
     closeTour,
     applyViewModes,
     syncSlidersToUI,
-    flyCameraTo
+    flyCameraTo,
+    get renderStats() { return { ...renderer.info.render }; }
   };
 }
 

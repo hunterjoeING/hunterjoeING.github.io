@@ -36,7 +36,7 @@ function configureTexture(canvas, { repeatX = 1, repeatY = 1, srgb = false } = {
 /**
  * 1. Union Pacific Satin Deep Black Boiler Steel (sheet seams, bands, oil/soot patina)
  */
-function createBoilerBlackMaps() {
+export function createBoilerBlackMaps() {
   const S = 512;
   const rand = mulberry32(40141);
   const { canvas: cCol, ctx: gCol } = makeCanvas(S, S);
@@ -110,7 +110,7 @@ function createBoilerBlackMaps() {
 /**
  * 2. US Heat-Resistant Silver-Graphite Coating (Smokebox & Firebox Exterior)
  */
-function createGraphiteMaps() {
+export function createGraphiteMaps() {
   const S = 512;
   const rand = mulberry32(40142);
   const { canvas: cCol, ctx: gCol } = makeCanvas(S, S);
@@ -118,9 +118,9 @@ function createGraphiteMaps() {
   const { canvas: cBmp, ctx: gBmp } = makeCanvas(S, S);
 
   // Shimmering metallic graphite grey
-  gCol.fillStyle = '#5c636c';
+  gCol.fillStyle = '#303338';
   gCol.fillRect(0, 0, S, S);
-  gRgh.fillStyle = '#6c6c6c';
+  gRgh.fillStyle = '#bdbdbd';
   gRgh.fillRect(0, 0, S, S);
   gBmp.fillStyle = '#808080';
   gBmp.fillRect(0, 0, S, S);
@@ -130,7 +130,7 @@ function createGraphiteMaps() {
     const x = rand() * S;
     const y = rand() * S;
     const sz = 1 + rand() * 3.2;
-    const base = 76 + Math.floor(rand() * 48);
+    const base = 42 + Math.floor(rand() * 21);
     const warm = rand() > 0.72 ? 8 : 0;
     gCol.fillStyle = `rgba(${base + warm},${base + Math.floor(warm * 0.4)},${base + 6},0.35)`;
     gCol.fillRect(x, y, sz, sz);
@@ -160,7 +160,7 @@ function createGraphiteMaps() {
 /**
  * 3. Brushed & Lightly Oiled Forged Steel (Main Rods, Coupling Rods, Walschaerts Gear)
  */
-function createBrushedSteelMaps() {
+export function createBrushedSteelMaps() {
   const S = 512;
   const rand = mulberry32(40143);
   const { canvas: cCol, ctx: gCol } = makeCanvas(S, S);
@@ -169,7 +169,7 @@ function createBrushedSteelMaps() {
 
   gCol.fillStyle = '#ced4dc';
   gCol.fillRect(0, 0, S, S);
-  gRgh.fillStyle = '#383838'; // ~0.22 brushed sheen
+  gRgh.fillStyle = '#999999'; // ~0.22 brushed sheen
   gRgh.fillRect(0, 0, S, S);
   gBmp.fillStyle = '#808080';
   gBmp.fillRect(0, 0, S, S);
@@ -216,7 +216,7 @@ function createBrushedSteelMaps() {
 /**
  * 4. Weathered Dark Wood Sleepers & Grey-Brown Crushed Granite Ballast
  */
-function createTrackMaps() {
+export function createTrackMaps() {
   const S = 512;
   const rand = mulberry32(40144);
 
@@ -284,7 +284,7 @@ function createTrackMaps() {
 /**
  * 5. Crisp Union Pacific Cab Side Numbering ("4014" + "UNION PACIFIC")
  */
-function createCabDecalTexture() {
+export function createCabDecalTexture() {
   const { canvas, ctx } = makeCanvas(512, 256);
   ctx.clearRect(0, 0, 512, 256);
 
@@ -294,8 +294,12 @@ function createCabDecalTexture() {
   ctx.textBaseline = 'middle';
 
   // Crisp UP 4014 numerals
-  ctx.font = '700 112px "Outfit", "Arial Narrow", sans-serif';
-  ctx.fillText('4014', 256, 118);
+  ctx.save();
+  ctx.translate(256, 117);
+  ctx.scale(.77, 1);
+  ctx.font = '500 161px Arial, sans-serif';
+  ctx.fillText('4014', 0, 0);
+  ctx.restore();
 
   ctx.font = '700 28px "Outfit", sans-serif';
   ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
@@ -310,7 +314,7 @@ function createCabDecalTexture() {
 /**
  * 6. Glowing Angled Numberboard ("4014")
  */
-function createNumberboardTexture() {
+export function createNumberboardTexture() {
   const { canvas, ctx } = makeCanvas(256, 96);
   ctx.fillStyle = '#090b0e';
   ctx.fillRect(0, 0, 256, 96);
@@ -319,10 +323,10 @@ function createNumberboardTexture() {
   ctx.strokeRect(4, 4, 248, 88);
 
   ctx.fillStyle = '#fff8dc';
-  ctx.font = '700 66px "Outfit", sans-serif';
+  ctx.font = '600 69px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('4014', 128, 52);
+  ctx.fillText('X4014', 128, 52, 228);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -332,7 +336,7 @@ function createNumberboardTexture() {
 /**
  * 7. Iconic Historic Chalk "Big Boy" Lettering on Smokebox Door
  */
-function createChalkBigBoyTexture() {
+export function createChalkBigBoyTexture() {
   const { canvas, ctx } = makeCanvas(512, 256);
   ctx.clearRect(0, 0, 512, 256);
 
@@ -358,7 +362,7 @@ function createChalkBigBoyTexture() {
 /**
  * 8. Glowing Firebox Coal Bed Texture
  */
-function createCoalBedTexture() {
+export function createCoalBedTexture() {
   const S = 512;
   const rand = mulberry32(40148);
   const { canvas: cCol, ctx: gCol } = makeCanvas(S, S);
@@ -448,258 +452,4 @@ export function createSoftPuffTexture(mode = 'smoke') {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-/**
- * Create the complete PBR material library shared cleanly across all 3D builders.
- */
-export function createBigBoyMaterials() {
-  const boilerMaps = createBoilerBlackMaps();
-  const graphiteMaps = createGraphiteMaps();
-  const steelMaps = createBrushedSteelMaps();
-  const trackMaps = createTrackMaps();
-  const coalMaps = createCoalBedTexture();
-
-  const mats = {
-    boilerBlack: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: boilerMaps.map,
-      roughnessMap: boilerMaps.roughnessMap,
-      bumpMap: boilerMaps.bumpMap,
-      bumpScale: 0.015,
-      metalness: 0.58,
-      roughness: 0.42,
-      side: THREE.DoubleSide
-    }),
-    boilerInterior: new THREE.MeshStandardMaterial({
-      color: 0x262c34,
-      roughness: 0.62,
-      metalness: 0.48,
-      side: THREE.DoubleSide
-    }),
-    smokeboxGraphite: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: graphiteMaps.map,
-      roughnessMap: graphiteMaps.roughnessMap,
-      bumpMap: graphiteMaps.bumpMap,
-      bumpScale: 0.02,
-      metalness: 0.72,
-      roughness: 0.36,
-      side: THREE.DoubleSide
-    }),
-    castSteel: new THREE.MeshStandardMaterial({
-      color: 0x22272f,
-      roughnessMap: boilerMaps.roughnessMap,
-      bumpMap: boilerMaps.bumpMap,
-      bumpScale: 0.014,
-      metalness: 0.64,
-      roughness: 0.48
-    }),
-    castSteelDark: new THREE.MeshStandardMaterial({
-      color: 0x161a20,
-      metalness: 0.55,
-      roughness: 0.58
-    }),
-    polishedSteel: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: steelMaps.map,
-      roughnessMap: steelMaps.roughnessMap,
-      bumpMap: steelMaps.bumpMap,
-      bumpScale: 0.008,
-      metalness: 0.92,
-      roughness: 0.22
-    }),
-    rodFluteDark: new THREE.MeshStandardMaterial({
-      color: 0x5c6674,
-      metalness: 0.82,
-      roughness: 0.38
-    }),
-    wheelTireSteel: new THREE.MeshStandardMaterial({
-      color: 0xd8dee6,
-      map: steelMaps.map,
-      metalness: 0.94,
-      roughness: 0.20
-    }),
-    wheelWhitewall: new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      metalness: 0.05,
-      roughness: 0.72
-    }),
-    brass: new THREE.MeshStandardMaterial({
-      color: 0xd8a848,
-      metalness: 0.88,
-      roughness: 0.26
-    }),
-    copper: new THREE.MeshStandardMaterial({
-      color: 0xc87448,
-      metalness: 0.86,
-      roughness: 0.28
-    }),
-    cutSectionRed: new THREE.MeshStandardMaterial({
-      color: 0xdc2626,
-      metalness: 0.25,
-      roughness: 0.42,
-      side: THREE.DoubleSide
-    }),
-    cutSectionSteel: new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.78,
-      roughness: 0.28,
-      side: THREE.DoubleSide
-    }),
-    cylinderLiner: new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      metalness: 0.86,
-      roughness: 0.24,
-      side: THREE.DoubleSide
-    }),
-    pistonSteel: new THREE.MeshStandardMaterial({
-      color: 0xdbe3ec,
-      metalness: 0.9,
-      roughness: 0.22
-    }),
-    pistonRingBrass: new THREE.MeshStandardMaterial({
-      color: 0xeab308,
-      metalness: 0.85,
-      roughness: 0.28
-    }),
-    fireTubeSteel: new THREE.MeshStandardMaterial({
-      color: 0x8b6f5c,
-      metalness: 0.72,
-      roughness: 0.44
-    }),
-    superheaterPipe: new THREE.MeshStandardMaterial({
-      color: 0xe05a2b,
-      emissive: new THREE.Color(0x991b1b),
-      emissiveIntensity: 0.42,
-      metalness: 0.65,
-      roughness: 0.34
-    }),
-    brickArch: new THREE.MeshStandardMaterial({
-      color: 0x9a3412,
-      emissive: new THREE.Color(0x7c2d12),
-      emissiveIntensity: 0.35,
-      roughness: 0.85,
-      metalness: 0.05
-    }),
-    coalBed: new THREE.MeshStandardMaterial({
-      map: coalMaps.map,
-      emissive: new THREE.Color(0xff5a00),
-      emissiveMap: coalMaps.emissiveMap,
-      emissiveIntensity: 2.2,
-      roughness: 0.9,
-      metalness: 0.05
-    }),
-    boilerWater: new THREE.MeshPhysicalMaterial({
-      color: 0x0ea5e9,
-      emissive: new THREE.Color(0x0369a1),
-      emissiveIntensity: 0.32,
-      roughness: 0.14,
-      metalness: 0.08,
-      transparent: true,
-      opacity: 0.56,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    }),
-    liveSteamGlow: new THREE.MeshStandardMaterial({
-      color: 0xff3b1f,
-      emissive: new THREE.Color(0xff2a0a),
-      emissiveIntensity: 1.45,
-      roughness: 0.3,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.68,
-      depthWrite: false
-    }),
-    exhaustSteamGlow: new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      emissive: new THREE.Color(0x94a3b8),
-      emissiveIntensity: 0.35,
-      roughness: 0.6,
-      metalness: 0.0,
-      transparent: true,
-      opacity: 0.44,
-      depthWrite: false
-    }),
-    headlightGlass: new THREE.MeshStandardMaterial({
-      color: 0xfffbeb,
-      emissive: new THREE.Color(0xffdfa0),
-      emissiveIntensity: 3.4,
-      roughness: 0.1,
-      metalness: 0.1
-    }),
-    numberboard: new THREE.MeshStandardMaterial({
-      map: createNumberboardTexture(),
-      emissive: new THREE.Color(0xffe8b0),
-      emissiveMap: createNumberboardTexture(),
-      emissiveIntensity: 1.4,
-      roughness: 0.25
-    }),
-    cabDecal: new THREE.MeshStandardMaterial({
-      map: createCabDecalTexture(),
-      transparent: true,
-      alphaTest: 0.05,
-      roughness: 0.35,
-      metalness: 0.25,
-      depthWrite: false
-    }),
-    chalkDecal: new THREE.MeshStandardMaterial({
-      map: createChalkBigBoyTexture(),
-      transparent: true,
-      alphaTest: 0.04,
-      roughness: 0.85,
-      metalness: 0.05,
-      depthWrite: false
-    }),
-    cabWindowGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x93c5fd,
-      roughness: 0.12,
-      metalness: 0.15,
-      transparent: true,
-      opacity: 0.32
-    }),
-    sleeperWood: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: trackMaps.woodMap,
-      bumpMap: trackMaps.woodBump,
-      bumpScale: 0.03,
-      roughness: 0.88,
-      metalness: 0.04
-    }),
-    ballast: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: trackMaps.ballastMap,
-      bumpMap: trackMaps.ballastBump,
-      bumpScale: 0.055,
-      roughness: 0.94,
-      metalness: 0.02
-    }),
-    railWebRust: new THREE.MeshStandardMaterial({
-      color: 0x5c3824,
-      roughness: 0.78,
-      metalness: 0.45
-    }),
-    railHeadSteel: new THREE.MeshStandardMaterial({
-      color: 0xdbe4ee,
-      map: steelMaps.map,
-      metalness: 0.94,
-      roughness: 0.18
-    }),
-    xrayShell: new THREE.MeshPhysicalMaterial({
-      color: 0x64748b,
-      roughness: 0.35,
-      metalness: 0.15,
-      transparent: true,
-      opacity: 0.16,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    }),
-    smokeSpriteTex: createSoftPuffTexture('smoke'),
-    sparkSpriteTex: createSoftPuffTexture('spark')
-  };
-
-  mats._ballastMap = trackMaps.ballastMap;
-  mats._ballastBump = trackMaps.ballastBump;
-
-  return mats;
 }
