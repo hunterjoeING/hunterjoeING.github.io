@@ -103,10 +103,10 @@ Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke 
 | `bb-studio.js` / erste Station in `bb-data.js` | 40° vertikales Sichtfeld, Orbit 2,6–145 m | Start, Reset und Tourübersicht rahmen die äußeren Fahrzeugecken nach Fensterformat ein. |
 | `bb-quality.js` | Bis 4 gemeldete CPU-Threads oder 4 GB Gerätespeicher | Kleine Stufe mit 32 Profilsegmenten, 1024² Schattenkarte und maximal 1,25-facher Pixeldichte. Sonst 56 Segmente, 2048² und maximal Faktor 2. Die hohe Stufe tastet die Szene auf 1×-Displays intern mit Faktor 1,12 ab, damit dünne Radreifen und Handläufe beim Verkleinern erhalten bleiben. |
 
-**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Auf Wunsch bleibt v0.1.0 im Katalog. Der lokale Release-Check vergleicht Commits und erfasst den Arbeitsbaum vor dem Orchestrator-Commit noch nicht. Für den späteren PR ist ohne Ausnahme ein fehlender Versionsanstieg zu erwarten.
+**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Auf Wunsch bleibt v0.1.0 im Katalog. Der Release-Check meldet nach dem Commit erwartungsgemäß „Release-Bump erforderlich: big_boy“; ein Bump folgt nur auf Ansage.
 
 ## Changelog
 
 - **2026-11-27** (`main`, `913f4a3`) – Erstversion `v0.1.0`: Vollständige interaktive 3D-Simulation & Technik-Visualisierung der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit prozeduralen PBR-Texturen, Kessel- & Zylinderschnitt, exakter Walschaerts-Steuerung an beiden Triebwerken, 20°-Kurvenfahrt-Artikulation, Kugelgelenk-Dampfrohren, Live-p-V-Diagramm, Thermodynamik-Overlay, Web-Audio und 8-Stationen-Tour.
 
-- **2026-12-02** (`codex/bigboy-hd`, SHA: (folgt)) – Vollständiger Centipede-Tender, neu geformte Front und Kabine, Kesselarmaturen, Radreifen und Steuerung. Versenkte Frontscheiben und gerichtete Reflexe, Kantenglättung im Ausgabepass und wiederverwendete Fahrschatten. Geometrietests prüfen Kontakt, Gelenkschluss, Fenster und Zeichenbudget.
+- **2026-12-02** (`codex/bigboy-hd`, `be160b7`) – Vollständiger Centipede-Tender, neu geformte Front und Kabine, Kesselarmaturen, Radreifen und Steuerung. Versenkte Frontscheiben und gerichtete Reflexe, Kantenglättung im Ausgabepass und wiederverwendete Fahrschatten. Geometrietests prüfen Kontakt, Gelenkschluss, Fenster und Zeichenbudget.
