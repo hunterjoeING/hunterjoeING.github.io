@@ -8,6 +8,9 @@
     { id: 'quiz_napoli72h', icon: '🍕', title: 'Napoli72H Pizza-Quiz', path: 'games/quiz-napoli72h/index.html' },
     { id: 'quiz_herr_tutto', icon: '🎩', title: 'Herr Tutto Quiz (Eilendorf)', path: 'games/quiz-herr-tutto/index.html' }
   ];
+  const HIDDEN_PAGES = [
+    { id: 'molino_vorschau', icon: '🏡', title: 'Kindergruppe Molino (Vorschau)', path: 'molino-vorschau/' }
+  ];
 
   function B() { return window.ArcadeQuizBoard; }
   function escHtml(s) {
@@ -27,8 +30,14 @@
       '<button type="button" data-act="show" data-id="' + escHtml(q.id) + '" style="' + board.btnCss + '">🏆 Bestenliste</button>' +
       '<button type="button" data-act="reset" data-id="' + escHtml(q.id) + '" style="' + board.btnCss + '">🗑 Zurücksetzen</button>' +
       '</div></div>').join('');
-    const m = board.modal('<h3 style="margin:0 0 12px;">🔒 Versteckte Quizzes</h3>' + rows +
-      '<div style="text-align:right;"><button type="button" class="adm-close" style="' + board.btnCss + '">Schließen</button></div>');
+    const pageRows = HIDDEN_PAGES.map(p =>
+      '<div style="border:1px solid var(--border-subtle,rgba(15,23,42,.14));border-radius:12px;padding:9px 10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+      '<div style="font-weight:800;">' + escHtml(p.icon) + ' ' + escHtml(p.title) + '</div>' +
+      '<a href="./' + escHtml(p.path) + '" style="' + board.btnPrimary + 'text-decoration:none;">▶ Öffnen</a>' +
+      '</div>').join('');
+    const m = board.modal('<h3 style="margin:0 0 10px;">🔒 Versteckte Quizzes</h3>' + rows +
+      '<h3 style="margin:12px 0 8px;font-size:15px;">🔒 Versteckte Vorschau-Seiten</h3>' + pageRows +
+      '<div style="text-align:right;margin-top:8px;"><button type="button" class="adm-close" style="' + board.btnCss + '">Schließen</button></div>');
     m.querySelector('.adm-close').onclick = () => board.closeModal(m);
     m.addEventListener('click', e => {
       if (e.target === m) return board.closeModal(m);
