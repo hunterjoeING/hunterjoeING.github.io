@@ -241,6 +241,7 @@
   function detectGameId() {
     try {
       const p = (window.location.pathname || '').toLowerCase();
+      if (p.includes('/games/f14-tomcat')) return 'f14_tomcat';
       if (p.includes('/games/wind-turbine')) return 'wind_turbine';
       if (p.includes('/games/combustion-engine')) return 'combustion_engine';
       if (p.includes('/games/big-boy')) return 'big_boy';
@@ -974,6 +975,7 @@
   const FEEDBACK_TARGETS = [
     { id: 'all', title: '✨ Alle Module & Allgemein', icon: '🌐' },
     { id: 'general', title: 'Allgemein / Ganze Website', icon: '🏠' },
+    { id: 'f14_tomcat', title: 'Grumman F-14D Super Tomcat – 3D-Technik-Explainer', icon: '✈️' },
     { id: 'wind_turbine', title: 'Windkraftanlage 3D – Interaktiver Explainer', icon: '🌬️' },
     { id: 'combustion_engine', title: 'Verbrennungsmotor 3D – Interaktiver Explainer', icon: '🔥' },
     { id: 'big_boy', title: 'Union Pacific Big Boy 4014 – 3D-Technik-Explainer', icon: '🚂' },
