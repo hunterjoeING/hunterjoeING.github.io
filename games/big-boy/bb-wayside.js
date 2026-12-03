@@ -179,5 +179,9 @@ export function buildWayside(scene) {
     yard.setLights(lights);
     town.setLights(lights);
   }
-  return { update, crossing, siding, river, tower };
+  // World positions of the depot, saloon and store roof ridges at ignition.
+  function townRoofs(){
+    return town.fireSeats.map(seat => town.root.localToWorld(seat.clone()));
+  }
+  return { update, crossing, siding, river, tower, townRoofs };
 }

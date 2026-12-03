@@ -83,9 +83,12 @@ const lessons = {
 };
 
 const order = ['throttle', 'reverser', 'automatic', 'independent', 'pressure', 'air', 'reservoir', 'steam',
-  'water', 'testCock', 'injector', 'feed', 'stoker', 'jets', 'door', 'whistle', 'bell', 'sand', 'cocks', 'oil', 'blower', 'lights'];
+  'water', 'testCock', 'injector', 'feed', 'stoker', 'conveyor', 'jets', 'door', 'whistle', 'bell', 'sand', 'cocks', 'oil', 'blower', 'lights'];
 
 export const cabLessons = order.map(id => {
+  if(id==='conveyor')return {id,control:'stoker',title:'Kohle unter den Stiefeln',role:'Heizer',
+    aim:[-16.05,1.50,-.18],text:'Bei Volllast verschwinden über 300 Kilo Kohle pro Minute auf dem Rost. Eine kleine Zweizylinder-Dampfmaschine am Tender dreht die Förderschnecke über eine Querwelle. Das dicke Rohr unter den Stiefeln ist das Gleitstück zwischen zwei Kugelgelenken und folgt dem Tender in die Kurve. Der Elevator hebt die Kohle zum Verteiltisch an der Feuertür, wo drei Dampfstrahlen die Brocken über den Rost fächern.',
+    action:null,demo:null,readout:()=> 'Tendertrog → Kugelgelenke → Elevator'};
   const [, title, ...aim] = instruments.find(([key]) => key === id);
   const [role, text, action, demo, readout] = lessons[id];
   return { id, title, aim, role, text, action, demo, readout };
@@ -93,6 +96,7 @@ export const cabLessons = order.map(id => {
 
 export function cabLessonPose({ id, aim }, mobile) {
   const [x, y, z] = aim;
+  if(id==='conveyor')return {eye:mobile?[-30.1,6.4,4.6]:[-11.9,5.85,10.45],aim};
   if (id === 'independent') return { eye: [x - .66, y + .39, z * .36], aim };
   const room = id === 'door' ? 1.16 : mobile ? .95 : 1.14;
   return { eye: [x - room, Math.min(4.02, y + .09), z * .68 - .12], aim };

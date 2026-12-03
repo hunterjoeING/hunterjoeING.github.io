@@ -1,6 +1,11 @@
 export const slideAim = [3.74, 1.69, 0];
 // Optional detail cameras within a station. All coordinates are locomotive metres.
 export const views = {
+  firebox: [
+    {label:'Rost und Feuergewölbe',focus:'firebox'},
+    {label:'Schmelzpfropfen',focus:'fusible',eye:[-9.78,3.54,.87],aim:[-9.25,3.84,-.115],
+      text:'Eine kleine Portion Weichmetall wacht über viele Tonnen Stahl. Wasser kühlt den in die Feuerbüchsdecke geschraubten Bronzekörper. Liegt die Decke trocken, kann der Zinnkern schmelzen. Dampf schießt durch die Bohrung ins Feuer und warnt die Mannschaft.'}
+  ],
   concept: [
     { label: 'Drehzapfen', focus: 'hinge' },
     {

@@ -13,6 +13,7 @@ import { weld } from './bb-geometry.js';
 import { boilerBank } from './bb-steam-bank.js';
 import { boilerDistribution } from './bb-steam-circuit.js';
 import { buildFace } from './bb-model-front.js';
+import { serviceLevel } from './bb-crown.js';
 import { buildFirebox } from './bb-firebox.js';
 import { buildCab } from './bb-model-cab.js';
 import { buildFittings } from './bb-model-fittings.js';
@@ -192,27 +193,6 @@ export function buildBoilerAndSuperstructure(mats) {
   ashpan.position.set(fbMidX, B.fireboxGrateY - 0.34, 0);
   fireboxGroup.add(ashpan);
 
-  // Cutaway crimson rim around firebox opening
-  const fbCutRim = new THREE.Group();
-  const fbCutTop = new THREE.Mesh(new THREE.BoxGeometry(fbLen, 0.065, 0.025), mats.cutSectionRed);
-  fbCutTop.position.set(fbMidX, cy + B.barrelRearRadius - 0.02, 0.008);
-  const fbCutBot = new THREE.Mesh(new THREE.BoxGeometry(fbLen, 0.065, 0.025), mats.cutSectionRed);
-  fbCutBot.position.set(fbMidX, B.fireboxGrateY - 0.06, 0.008);
-  const fbCutBack = new THREE.Mesh(new THREE.BoxGeometry(0.065, 2.75, 0.025), mats.cutSectionRed);
-  fbCutBack.position.set(B.fireboxRearX + 0.03, cy + 0.02, 0.008);
-  fbCutRim.add(fbCutTop, fbCutBot, fbCutBack);
-  fireboxGroup.add(fbCutRim);
-  cutawayOnly.push(fbCutRim);
-
-  // A steel liner closes the far side when viewed from the open section.
-  const lining = mats.fireTubeSteel.clone();
-  lining.color.setHex(0x51352b);
-  lining.side = THREE.BackSide;
-  const innerCrown = new THREE.Mesh(fbTopLeft.geometry, lining);
-  innerCrown.position.copy(fbTopLeft.position);
-  innerCrown.scale.set(1, .942, .936);
-  fireboxGroup.add(innerCrown);
-  cutawayOnly.push(innerCrown);
   root.add(fireboxGroup);
 
   root.add(buildCab(mats, exteriorRemovable, xrayTargets));
@@ -223,15 +203,14 @@ export function buildBoilerAndSuperstructure(mats) {
   const internalsGroup = new THREE.Group();
   internalsGroup.userData.partId = 'boiler_superheater';
   internalsGroup.userData.assembly = 'tubes';
-
-
   const hearth = buildFirebox(mats);
-  internalsGroup.add(hearth.root);
 
   const nozzles = new THREE.Group(), bank = new THREE.Group(), distribution = new THREE.Group();
   distribution.userData.partId = 'ball_joint_pipes';
   boilerDistribution(distribution, nozzles, mats, boilerBank(bank, mats));
   root.add(distribution);
+  const housing=new THREE.Group();housing.userData.partId='cab_controls';
+  housing.add(...hearth.housing);root.add(housing);
   batchShells(root, exteriorRemovable, cutawayOnly, xrayTargets);
   cutawayOnly.push(internalsGroup);
   internalsGroup.add(weld(bank), weld(nozzles));
@@ -261,7 +240,7 @@ export function buildBoilerAndSuperstructure(mats) {
   waterSidePlane.position.set(barrelMidX, B.waterLevelY - waterBathH * 0.5, -0.04);
   internalsGroup.add(waterSidePlane);
 
-  root.add(internalsGroup);
+  root.add(internalsGroup,hearth.root);hearth.root.visible=false;
 
   // =========================================================================
   // 6. ARTICULATED BALL-JOINT & SLIP-JOINT STEAM PIPES (Live & Exhaust!)
@@ -342,19 +321,21 @@ export function buildBoilerAndSuperstructure(mats) {
   slideFinish.color.setHex(0x83bacb);
   slideFinish.emissive.setHex(0x254751);
   let boilerCutawayActive = false;
-  let xrayActive = false;
+  let xrayActive = false, hearthExposed = false, filmActive = false;
   const origMaterials = new Map();
   for (const m of xrayTargets) origMaterials.set(m, m.material);
 
   function setBoilerCutaway(enabled) {
     boilerCutawayActive = enabled;
-    hearth.near.visible = !enabled;
+    hearth.crown.near.visible=hearth.near.visible=!(enabled || xrayActive);
     for (const obj of exteriorRemovable) obj.visible = !enabled;
     for (const obj of cutawayOnly) obj.visible = enabled || xrayActive;
   }
 
   function setXRay(enabled) {
     xrayActive = enabled;
+    hearth.crown.near.visible=!(enabled || boilerCutawayActive);
+    hearth.near.visible=!(enabled || boilerCutawayActive);
     for (const m of xrayTargets) {
       m.material = enabled ? mats.xrayShell : origMaterials.get(m);
       m.castShadow = castsSolidShadow(m);
@@ -366,6 +347,9 @@ export function buildBoilerAndSuperstructure(mats) {
   setBoilerCutaway(false);
 
   function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false, focus) {
+    hearth.root.visible=boilerCutawayActive || xrayActive || Boolean(cabInterior && telemetry.cab?.door);
+    hearth.crown.setSection(boilerCutawayActive || xrayActive, focus === 'plug-film');
+    hearth.ring.visible = focus !== 'plug-film';
     bank.visible = focus !== 'exhaust';
     const joint = focus === 'joint' || focus === 'joint-slide';
     liveSteamPipe.ballStart.material = liveSteamPipe.ballEnd.material = joint ? jointFinish : mats.smokeboxGraphite;
@@ -384,7 +368,7 @@ export function buildBoilerAndSuperstructure(mats) {
       0.14 * Math.sin(elapsed * 19.3) * Math.cos(elapsed * 11.7) +
       0.06 * Math.sin(elapsed * 37.1);
     const fire = telemetry.fireIntensity * flicker;
-    mats.coalBed.emissiveIntensity = 1.4 + fire * 2.8;
+    mats.coalBed.emissiveIntensity = .48 + fire * .86;
     fireboxLight.intensity = (boilerCutawayActive || xrayActive ? 3.4 : 0.1) * fire;
     // Steel floor and backhead screen the crew from the ashpan and hearth.
     const exposeFire=boilerCutawayActive||xrayActive;
@@ -396,9 +380,15 @@ export function buildBoilerAndSuperstructure(mats) {
     mats.superheaterPipe.emissiveIntensity = thermoOverlay ? 1.55 : 0.35 + 0.45 * fire;
 
     // Gently ripple water surface inside cutaway boiler!
-    if (internalsGroup.visible) {
-      const lift = telemetry.lessonWaterY === undefined
-        ? ((telemetry.cab?.water ?? .59) - .59) * .4 : telemetry.lessonWaterY - B.waterLevelY;
+    const level=telemetry.lessonWaterY ?? serviceLevel+((telemetry.cab?.water ?? .59)-.59)*.4;
+    const leavingFilm=filmActive && telemetry.lessonTime===undefined;
+    filmActive=telemetry.lessonTime!==undefined;
+    if(hearth.root.visible || hearthExposed || leavingFilm)hearth.crown.update(level,telemetry.lessonTime);
+    hearthExposed=hearth.root.visible;
+    hearth.fire.material.uniforms.clock.value=telemetry.lessonTime ?? elapsed;
+    hearth.jets(telemetry.lessonTime ?? elapsed,exposeFire && (telemetry.cab?.jets ?? true),telemetry.stokerSpeed>0);
+    if (internalsGroup.visible || leavingFilm) {
+      const lift=level-B.waterLevelY;
       waterMesh.position.y=B.waterLevelY+lift;
       waterSidePlane.position.y=B.waterLevelY-waterBathH*.5+lift*.5;
       waterSidePlane.scale.y=1+lift/waterBathH;

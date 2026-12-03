@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { buildBackhead } from './bb-backhead.js';
+import { buildBackhead, firingSheet } from './bb-backhead.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
@@ -24,6 +24,9 @@ export function cabDeck(shell, m, mid) {
       [r*.82,-.012],[flange,-.012],[flange,0],[radius,0],[radius,.17],
       [flange,.17],[flange,.182],[r*.82,.182],[r*.82,-.012]
     ],16);
+  }
+  for(const [cx,z,r] of [[x+.30,-.32,.19],[x+.16,-.60,.045]]){
+    const hole=new T.Path();hole.absarc(cx-mid,-z,r,0,Math.PI*2,true);shape.holes.push(hole);
   }
   const geo = new T.ExtrudeGeometry(shape,{depth:.17,bevelEnabled:false,curveSegments:8});
   return mesh(shell,m.castSteelDark,geo.rotateX(-Math.PI/2),mid,1.905,0);
@@ -70,10 +73,10 @@ export function buildCab(m, removable, xray, detached = false) {
   box(shell, m.boilerBlack, mid + .16, B.cabTopY + .035, 0, .85, .085, .88);
   box(shell, m.castSteel, mid + .16, B.cabTopY + .097, .015, .92, .043, .94).rotation.x = .045;
   cabDeck(shell, m, mid);
-  box(shell, m.castSteelDark, mid, 1.64, 0, 2.83, .56, 1.13);
+  for(const z of [-.72,.42])box(shell,m.castSteelDark,mid,1.64,z,2.83,.56,.27);
   // The boiler backhead occupies the centre. Leave a real opening above
   // each outboard sill, with daylight between the glass and the driver's seat.
-  box(shell, m.boilerBlack, B.cabFrontX, 2.82, 0, .112, 1.60, 2.76);
+  firingSheet(shell,m.boilerBlack,[[-1.38,2.02],[-1.38,3.62],[1.38,3.62],[1.38,2.02]],.112,B.cabFrontX);
   box(shell, m.boilerBlack, B.cabFrontX, 3.98, 0, .112, .72, 1.87);
   // The arched front lintel and rear header follow the underside of the roof.
   for (const x of [B.cabFrontX, B.cabRearX]) {

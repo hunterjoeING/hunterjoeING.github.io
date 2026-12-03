@@ -200,46 +200,6 @@ export function buildCabInstruments(m) {
       fill.scale.y = h;
     });
   }
-  const glow = new T.MeshBasicMaterial({ color: 0xffe6b1 });
-  if (typeof document !== 'undefined') {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 64;
-    const ctx = c.getContext('2d'),
-      wash = ctx.createRadialGradient(64, 39, 3, 64, 35, 80);
-    wash.addColorStop(0, '#fff6aa');
-    wash.addColorStop(0.38, '#ffb32a');
-    wash.addColorStop(0.72, '#e55210');
-    wash.addColorStop(1, '#4e150b');
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, 128, 64);
-    for (let i = 0; i < 94; i++) {
-      const tx = (i * 67) % 129,
-        ty = 46 + ((i * 29) % 19);
-      ctx.fillStyle = ['#a4270e', '#d0410d', '#f69e24', '#73210d'][i % 4];
-      ctx.beginPath();
-      ctx.ellipse(tx, ty, 3 + (i % 6), 2 + (i % 4), (i % 7) * 0.23, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = T.SRGBColorSpace;
-    glow.map = tex;
-  }
-  const mouth = new T.Shape(
-    [
-      [-0.33, 0],
-      [-0.33, 0.16],
-      [-0.22, 0.269],
-      [0, 0.333],
-      [0.22, 0.269],
-      [0.33, 0.16],
-      [0.33, 0]
-    ].map(([z, y]) => new T.Vector2(z, y))
-  );
-  const opening = new T.ShapeGeometry(mouth),
-    pos = opening.attributes.position;
-  for (let i = 0; i < pos.count; i++) opening.attributes.uv.setXY(i, 0.5 + pos.getX(i) / 0.66, pos.getY(i) / 0.333);
-  mesh(root, glow, opening, f - 0.115, 2.447, 0).rotation.y = -Math.PI / 2;
   for (const s of sides) {
     const hinge = [f - 0.139, 2.44, s * 0.354];
     pivot(

@@ -220,6 +220,7 @@ export function buildTown(low) {
   // Depot with a cross-gabled operator's bay, stone foundation and long platform.
   const dx = -8,
     dz = 14.1;
+  const fireSeats = [new T.Vector3(dx, 5.8, dz)];
   platform(dx, 10.05, 29, 6.45, 0.64);
   shell(dx, dz, 18.3, 5.6, 3.8, m.depot, 0.65);
   gable(dx, dz, 18.3, 5.6, 4.45, 1.69);
@@ -251,6 +252,7 @@ export function buildTown(low) {
       front = z - d / 2,
       base = 0.4,
       top = base + h;
+    if (n === 1 || n === 2) fireSeats.push(new T.Vector3(x, top + .34, z));
     platform(x, front - 1.05, w + 0.63, 2.89, base);
     shell(x, z, w, d, h, paint, base);
     gable(x, z, w, d, top - 0.24, 0.91);
@@ -328,7 +330,7 @@ export function buildTown(low) {
   glows.visible = false;
   let lit = false;
   return {
-    root,
+    root, fireSeats,
     setLights(on) {
       if (on === lit) return;
       lit = glows.visible = on;

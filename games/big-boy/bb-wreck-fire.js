@@ -2,54 +2,19 @@ import * as T from 'three';
 import { blastFloor, looseWheelPose, rollout } from './bb-blast-motion.js';
 import { createBoxpokWheel } from './bb-model-wheels.js';
 import { BIG_BOY_SPECS } from './specs.js';
+import { clinkerBed } from './bb-clinker.js';
+import { volumeFire } from './bb-volume-fire.js';
 import { rupture } from './bb-explosion-data.js';
 
-// One batch per optical layer. View-facing flame sheets have an eroded,
-// time-dependent contour; smoke darkens towards the base of the column.
-function sheets(root, count, smoke) {
-  const g = new T.PlaneGeometry(1, 1);
-  const m = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { clock: { value: 0 } },
-    blending: T.NormalBlending,
-    vertexShader: `varying vec2 p;varying float seed;void main(){
-      p=uv; seed=float(gl_InstanceID)*5.743;
-      vec4 mv=modelViewMatrix*vec4(instanceMatrix[3].xyz,1.);
-      mv.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
-      gl_Position=projectionMatrix*mv;
-    }`,
-    fragmentShader: `uniform float clock;varying vec2 p;varying float seed;
-      float hash(vec2 i){return fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);}
-      float n(vec2 v){vec2 i=floor(v),f=fract(v); f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-      void main(){
-        vec2 q=vec2(2.*p.x-1.,p.y); vec2 u=q*vec2(3.2,3.8)+vec2(seed,-clock*2.);
-        float f=.62*n(u)+.27*n(u*2.08)+.11*n(u*4.18);
-        ${
-          smoke
-            ? `float r=length(vec2(q.x,2.*q.y-1.));
-        float a=smoothstep(.03,.52,1.-r+(f-.5)*.8);
-        gl_FragColor=vec4(mix(vec3(.016,.012,.014),vec3(.13,.105,.106),f),a*.82);`
-            : `float edge=(1.-abs(q.x))*(1.-q.y*.77)+(f-.51)*.88-q.y*.41;
-        float a=smoothstep(.12,.48,edge)*smoothstep(0.,.16,q.y)*(1.-smoothstep(.80,1.,q.y));
-        vec3 col=mix(vec3(.70,.035,.005),vec3(3.3,1.24,.104),smoothstep(.23,.82,edge));
-        gl_FragColor=vec4(col,a*.86);`
-        }
-      }`
-  });
-  const mesh = new T.InstancedMesh(g, m, count);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = smoke ? 7 : 9;
-  root.add(mesh);
-  return mesh;
-}
 export function burningWreck(parent, low, materials) {
   const root = new T.Group();
   parent.add(root);
   root.visible = false;
-  const fire = sheets(root, low ? 30 : 60, false),
-    smoke = sheets(root, low ? 28 : 46, true);
+  const fire=volumeFire(low?17:28,false,low);
+  const fuel = clinkerBed(low);
+  root.add(fire, fuel.mesh);
+  const smoke = volumeFire(low ? 28 : 46, false, low, true);
+  root.add(smoke);
   const steel = new T.MeshStandardMaterial({ color: 0x432d24, metalness: 0.65, roughness: 0.65 });
   const wheel = createBoxpokWheel(BIG_BOY_SPECS.wheels.driverRadius, false, -1, materials);
   const remaining = createBoxpokWheel(BIG_BOY_SPECS.wheels.driverRadius, false, 1, materials);
@@ -114,11 +79,13 @@ export function burningWreck(parent, low, materials) {
       m: o.isInstancedMesh ? o.instanceMatrix.array.slice() : null
     })
   );
-  function update(t, station, phases, stones) {
+  function update(t, station, phases, stones, town) {
     root.visible = t > 0;
     if (!root.visible) return;
     const run = rollout(t, 3.8, 8.4),
       loose = looseWheelPose(t, station);
+    fuel.mesh.visible = t > 1.9;
+    if (fuel.mesh.visible) fuel.place(station);
     remaining.position.set(
       BIG_BOY_SPECS.layout.frontEngine.driverXs[3] + run,
       BIG_BOY_SPECS.wheels.driverRadius,
@@ -161,6 +128,7 @@ export function burningWreck(parent, low, materials) {
       write(embers, i, p.x + Math.sin(i * 2.39) * scatter, p.y + 0.08, p.z + Math.cos(i * 2.39) * scatter, 0.7, 0.42, 0.55);
     }
     const burst = Math.exp(-((t - 0.52) ** 2) / 0.68);
+    fire.count = t < 1.9 ? (low ? 4 : 6) : fire.instanceMatrix.count;
     for (let i = 0; i < fire.count; i++) {
       const s = i * 2.399,
         island = i % 4;
@@ -180,21 +148,30 @@ export function burningWreck(parent, low, materials) {
         z = Math.cos(s) * (2 + t * 3);
         y = 3 + t * 4 + Math.sin(s * 3);
       }
-      write(fire, i, x, y, z, h * (0.78 + burst * 2.8), h * (1.12 + burst * 2.9));
+      if(t>2 && town?.length && i%4===2){
+        const seat=town[Math.floor(i/4)%town.length];
+        const rise=T.MathUtils.smoothstep(t,2,7);
+        h=(4.8+1.8*Math.sin(s))*rise;
+        x=seat.x+Math.sin(s)*1.3;z=seat.z+Math.cos(s)*1.2;y=seat.y+h*.35;
+      }
+      const w=h*(1.03+.23*Math.sin(s*3.7)+burst*1.6);
+      write(fire,i,x,y,z,w,h*(1.22+burst*2.2),w*.88);
     }
     for (let i = 0; i < smoke.count; i++) {
       const u = (i * 0.618034 + t * 0.085) % 1,
         s = i * 2.4,
         base = [run - 4, -28, rupture[0], 25][i % 4];
       const size = (2.1 + u * 7.4) * Math.min(1, t / 2);
+      const site=t>2 && i%4===2 && town?.length ? town[Math.floor(i/4)%town.length] : null;
       write(
         smoke,
         i,
-        base + u * u * 7 + Math.sin(s + u * 4) * 1.5,
-        1.14 + u * [11, 18, 8, 15][i % 4],
-        (i % 4 === 3 ? 17 : 0) + Math.cos(s) * 1.3,
+        (site?.x ?? base) + u * u * 7 + Math.sin(s + u * 4) * 1.5,
+        (site?.y ?? 1.14) + u * [11, 18, 8, 15][i % 4],
+        (site?.z ?? (i % 4 === 3 ? 17 : 0)) + Math.cos(s) * 1.3,
         size,
-        size * 0.94
+        size * 0.94,
+        size * 0.88
       );
     }
     for (const node of [fire, smoke]) node.material.uniforms.clock.value = t;
@@ -214,6 +191,8 @@ export function burningWreck(parent, low, materials) {
           o.instanceMatrix.needsUpdate = true;
         }
       }
+      fuel.reset();
+      fire.count = fire.instanceMatrix.count;
       fire.material.uniforms.clock.value = smoke.material.uniforms.clock.value = 0;
     }
   };

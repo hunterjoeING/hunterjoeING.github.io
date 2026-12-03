@@ -181,8 +181,6 @@ test('Three full bursts reuse the debris and particle pools and restore the effe
     });
     assert.deepEqual(pools, [budget.clouds, budget.dust, budget.sparks]);
     for (let cycle = 0; cycle < 3; cycle++) {
-      fx.showStudy('crown', 3.4, 0.25);
-      fx.showStudy('plug', 3.3, 0.5);
       fx.ignite(235);
       for (let frame = 0; frame < 160; frame++) fx.advance(0.1);
       assert.ok(fx.clock >= 15);

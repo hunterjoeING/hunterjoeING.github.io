@@ -55,11 +55,14 @@ export class BigBoyAudio {
     this.enabled = Boolean(on);
     if (this.enabled) {
       this._initContext();
+      this.masterGain?.gain.setTargetAtTime(.38,this.ctx.currentTime,.015);
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
     } else {
+      this.masterGain?.gain.setTargetAtTime(0,this.ctx.currentTime,.015);
       this.stopBoilerBurst();
+      this.plugJet?.();
       this.hissGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
     }
   }
@@ -83,6 +86,24 @@ export class BigBoyAudio {
       tone.connect(gain);tone.start();tone.stop(now+3);return tone;
     });
     return ()=>{gain.disconnect();for(const tone of sources){tone.stop();tone.disconnect();}};
+  }
+
+  soundPlugJet() {
+    if (!this.enabled || !this.noiseBuffer) return;
+    this.plugJet?.();
+    const ctx=this.ctx, now=ctx.currentTime;
+    const jet=ctx.createBufferSource(), nozzle=ctx.createBiquadFilter(), level=ctx.createGain();
+    jet.buffer=this.noiseBuffer;jet.loop=true;
+    nozzle.type='highpass';nozzle.frequency.value=2300;
+    level.gain.setValueAtTime(.001,now);
+    level.gain.exponentialRampToValueAtTime(.11,now+.20);
+    level.gain.exponentialRampToValueAtTime(.035,now+4.8);
+    level.gain.exponentialRampToValueAtTime(.001,now+6);
+    jet.connect(nozzle).connect(level).connect(this.masterGain);
+    this.plugJet=()=>{
+      jet.onended=null;jet.stop();jet.disconnect();nozzle.disconnect();level.disconnect();this.plugJet=null;
+    };
+    jet.onended=this.plugJet;jet.start();jet.stop(now+6.05);
   }
 
   stopBoilerBurst() {

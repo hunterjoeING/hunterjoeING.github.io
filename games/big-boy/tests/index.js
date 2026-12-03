@@ -15,3 +15,4 @@ import './shadows.test.mjs';
 import './version.test.mjs';
 import './cab-tour.test.mjs';
 import './explosion.test.mjs';
+import './firebox-film.test.mjs';

@@ -75,46 +75,10 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   const texture = steamTexture();
   const clouds = new SoftPuffPool(root, texture, budget.clouds);
   const dust = new SoftPuffPool(root, texture, budget.dust);
-  const flame = new SoftPuffPool(root, materials.spark, budget.sparks, true);
+  const cinders = new SoftPuffPool(root, materials.spark, budget.sparks, true);
   clouds.mesh.renderOrder = 8;
   dust.mesh.renderOrder = 7;
-  flame.mesh.renderOrder = 9;
-
-  const crownMat = new T.MeshBasicMaterial({ color: 0x7d4237, vertexColors: true, side: T.DoubleSide });
-  const crownGeo = new T.BoxGeometry(4.44, .092, 1.84, 18, 1, 8);
-  const crownColors = [];
-  const crownPositions = crownGeo.attributes.position;
-  for (let i = 0; i < crownPositions.count; i++) {
-    const x = crownPositions.getX(i), z = crownPositions.getZ(i);
-    const heat = .82 + .13 * Math.sin(x * 4.7 + z * 2.2) + .1 * Math.cos(x * 1.3 - z * 6.7);
-    crownColors.push(heat, heat, heat * .84);
-  }
-  crownGeo.setAttribute('color', new T.Float32BufferAttribute(crownColors, 3));
-  const crown = new T.Mesh(crownGeo, crownMat);
-  crown.position.set(rupture[0], rupture[1], -.35);
-  const study = new T.Group();
-  study.add(crown);
-  root.add(study);
-  const plug = new T.Group();
-  plug.position.set(rupture[0] + .30, rupture[1], .23);
-  const brass = new T.MeshBasicMaterial({ color: 0xc89255 });
-  const scale = new T.MeshBasicMaterial({ color: 0xe9d9c2 });
-  const sleeve = new T.Mesh(new T.CylinderGeometry(.13, .182, .23, 8), brass);
-  const cap = new T.Mesh(new T.CylinderGeometry(.125, .095, .045, 12), scale);
-  cap.position.y = .123;
-  plug.add(sleeve, cap);
-  study.add(plug);
-
-  const wet = new T.Group();
-  const wetMat = new T.MeshBasicMaterial({ color: 0x329bb4, transparent: true, opacity: .31,
-    depthWrite: false, side: T.DoubleSide });
-  const lineMat = new T.MeshBasicMaterial({ color: 0x79dff2, transparent: true, opacity: .88, depthWrite: false });
-  const face = new T.Mesh(new T.PlaneGeometry(5.2, 1), wetMat);
-  const line = new T.Mesh(new T.BoxGeometry(5.22, .029, .027), lineMat);
-  face.position.z = line.position.z = .032;
-  wet.position.x = rupture[0];
-  wet.add(face, line);
-  study.add(wet);
+  cinders.mesh.renderOrder = 9;
 
   const wreck = new T.Group();
   const darkSteel = materials.metal;
@@ -207,13 +171,7 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   air.renderOrder = 8;
   root.add(air);
 
-  const coreMat = new T.SpriteMaterial({ map: materials.spark, color: 0xffffff,
-    transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-  const core = new T.Sprite(coreMat);
-  core.position.fromArray(rupture);
-  core.position.y += .35;
-  core.renderOrder = 11;
-  root.add(core);
+
   const streaks = Array.from({ length: low ? 24 : 51 }, () => ({ origin: new T.Vector3(), speed: new T.Vector3(), life: 0 }));
   const lines = new T.BufferGeometry();
   const trails = new T.BufferAttribute(new Float32Array(streaks.length * 6), 3).setUsage(T.DynamicDrawUsage);
@@ -233,41 +191,24 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   function reset() {
     clock = nextPuff = plumePulse = coalPulse = 0;
     playing = false;
-    study.visible = wreck.visible = tornEnd.visible = halo.visible = air.visible = core.visible = sparks.visible = false;
+    wreck.visible = tornEnd.visible = halo.visible = air.visible = sparks.visible = false;
     debris.reset();
     aftermath.reset();
     wreck.position.set(0,0,0);
     clouds.reset();
     dust.reset();
-    flame.reset();
-    haloMat.uniforms.opacity.value = coreMat.opacity = 0;
+    cinders.reset();
+    haloMat.uniforms.opacity.value = 0;
     trailMat.opacity = 0;
     lines.setDrawRange(0, 0);
     halo.position.set(0, 0, 0);
     halo.scale.setScalar(1);
-    core.scale.setScalar(1);
+
     air.position.set(0, 0, 0);
     air.scale.setScalar(1);
     air.material.uniforms.opacity.value = air.material.uniforms.time.value = 0;
     tornEnd.position.copy(end);
     tornEnd.quaternion.identity();
-    face.position.y = line.position.y = 0;
-    face.scale.y = 1;
-    crownMat.color.setHex(0x7d4237);
-    plug.visible = wet.visible = true;
-
-  }
-
-  function showStudy(id, waterY, time) {
-    study.visible = ['feed', 'crown', 'plug'].includes(id);
-    if (!study.visible) return;
-    plug.visible = id === 'plug';
-    wet.visible = id !== 'plug';
-    const hot = id === 'feed' ? .06 : .87 + Math.sin(time * 5) * .07;
-    crownMat.color.setRGB(.22 + hot * 1.25, .085 + hot * .046, .085 - hot * .067);
-    line.position.y = waterY;
-    face.scale.y = .26;
-    face.position.y = waterY - face.scale.y / 2;
   }
 
   function puff(pool, color, x, y, z, vx, vy, vz, size, life, alpha) {
@@ -275,9 +216,11 @@ export function createBlastEffects(parent, materials, low = quality.low) {
       endScale: size, life, opacity: alpha, drag: pool === clouds ? .989 : .994 });
   }
 
+  let town=[];
   let phases={front:0,rear:0};
   function ignite(at, initialPhases=phases) {
     phases=initialPhases;
+    town=materials.townRoofs?.() ?? [];
     reset();
     station = at;
     random = seededRandom();
@@ -295,10 +238,10 @@ export function createBlastEffects(parent, materials, low = quality.low) {
 
     for (let i = 0; i < budget.sparks; i++) {
       const large = i < (low ? 8 : 13), spread = large ? 2.8 : 13;
-      flame.spawn({
+      cinders.spawn({
         x: rupture[0] + (random() - .5) * 3.7, y: rupture[1] + random() * .8, z: (random() - .5) * 2.1,
         vx: (random() - .5) * spread * 2, vy: 2.8 + random() * (large ? 5 : 12), vz: (random() - .35) * spread * 1.6,
-        startScale: large ? 5.0 : .19, endScale: large ? 9.0 : .075,
+        startScale: large ? .29 : .19, endScale: large ? .09 : .075,
         life: large ? .5 + random() * .78 : .8 + random() * 1.55,
         opacity: large ? .29 : .91, color: i % 4 === 0 ? 0xffd982 : 0xffa43e, drag: .988
       });
@@ -336,9 +279,6 @@ export function createBlastEffects(parent, materials, low = quality.low) {
     tornEnd.position.copy(end).sub(vessel.pivot).applyQuaternion(vessel.rotation).add(vessel.position);
     tornEnd.quaternion.copy(vessel.rotation);
 
-    core.visible = clock < .51;
-    coreMat.opacity = .64 * (1 - smooth(clock / .51));
-    core.scale.setScalar(13 + clock * 22);
     halo.visible = clock < 1.62;
     haloMat.uniforms.opacity.value = .77 * (1 - smooth(clock / 1.62));
     halo.position.set(rupture[0], ground(rupture[0], 0) + .28, 0);
@@ -381,8 +321,8 @@ export function createBlastEffects(parent, materials, low = quality.low) {
       for (let i = Math.floor(clock * 10) % skip; i < debris.stones.length; i += skip) {
         const { position: p } = debris.stones[i];
         puff(dust, 0x584844, p.x, p.y + .22, p.z, -.42, .65, .15, 2.15, 1.85, .55);
-        if (clock < 3.7) flame.spawn({ x: p.x, y: p.y, z: p.z, vy: .44, startScale: .51,
-          endScale: .16, opacity: .82, life: .54, color: 0xff9a45 });
+        if (clock < 3.7) cinders.spawn({ x: p.x, y: p.y, z: p.z, vx: -.28, vy: .7, startScale: .12,
+          endScale: .035, opacity: .85, life: .54, color: 0xffb35d });
       }
     }
     for (let remaining = dt; remaining > 1e-6;) {
@@ -391,14 +331,14 @@ export function createBlastEffects(parent, materials, low = quality.low) {
       remaining -= interval;
     }
     debris.render();
-    aftermath.update(clock,station,phases,debris.stones);
+    aftermath.update(clock,station,phases,debris.stones,town);
     clouds.update(dt, -1.6);
     dust.update(dt, -1.2);
-    flame.update(dt, -.4);
+    cinders.update(dt, -.4);
     traceSparks(clock);
 
   }
 
   reset();
-  return { root, debris:debris.bodies, showStudy, ignite, advance, reset, get clock() { return clock; } };
+  return { root, debris:debris.bodies, ignite, advance, reset, get clock() { return clock; } };
 }

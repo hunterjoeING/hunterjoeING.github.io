@@ -63,8 +63,18 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     bearing: ['Gleitlager',4.2,2.01,.52],
     joint: ['Kugelsitz', ...Object.values(STEAM_PIPE_ANCHORS.liveRearBall)],
     'joint-slide': ['Schieberohr', ...slideAim],
+    conveyor: ['Gleitstück · zwei Kugelsitze',-13.35,1.58,-.32],
     oil: ['Schmierpresse',-1.96,2.53,1.40]
   };
+  const feedLabels = [
+    ['Tendertrog mit Schnecke', -18.4, 1.65, -.32],
+    ['Steigrohr und Verteiltisch', -10.67, 2.55, .1]
+  ].map(([text,x,y,z]) => {
+    const node = featureLabel.cloneNode(false);
+    node.textContent = text;
+    viewport.append(node);
+    return {node, at:new THREE.Vector3(x,y,z)};
+  });
   const card = viewport.querySelector('.bb-tour-card');
   const explosionCard = viewport.querySelector('#bb-explosion-card');
   const sizes = new Map();
@@ -80,9 +90,12 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     const mobile = width <= 660;
     const activeCard = state.explosionMode ? explosionCard : card;
     const [cardWidth, cardHeight] = sizes.get(activeCard) ?? [activeCard.offsetWidth, activeCard.offsetHeight];
-    const shiftY = (state.tourIndex >= 0 || state.cabTourActive || state.explosionMode) && mobile
-      ? Math.round(cardHeight * (state.explosionMode ? .25 : .42)) : 0;
-    const shiftX = state.cabTourActive && !state.explosionMode && !mobile ? -Math.round(cardWidth * .30) : 0;
+    const feedDesk = state.cabTourActive && state.tourFocus === 'conveyor' && !mobile;
+    // The entire horizontal feed path fits above the desktop reading card.
+    const shiftY = feedDesk ? Math.round(height * .07)
+      : (state.tourIndex >= 0 || state.cabTourActive || state.explosionMode) && mobile
+        ? Math.round(cardHeight * (state.explosionMode ? .25 : .42)) : 0;
+    const shiftX = state.cabTourActive && !state.explosionMode && !mobile && !feedDesk ? -Math.round(cardWidth * .30) : 0;
     const view = camera.view;
     if (shiftX || shiftY) {
       if (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.width !== width || view.height !== height) {
@@ -100,6 +113,14 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       featureLabel.textContent = marker[0];
       featureLabel.style.left = (50+50*projVec.x)+'%';
       featureLabel.style.top = (50-50*projVec.y)+'%';
+    }
+    for (const {node, at} of feedLabels) {
+      node.hidden = state.tourFocus !== 'conveyor' || viewport.clientWidth <= 660;
+      if (node.hidden) continue;
+      projVec.copy(at).project(camera);
+      node.hidden = Math.abs(projVec.x) > .87 || Math.abs(projVec.y) > .82 || Math.abs(projVec.z) > 1;
+      node.style.left = (50 + 50 * projVec.x) + '%';
+      node.style.top = (50 - 50 * projVec.y) + '%';
     }
     labelLayer.classList.toggle('is-visible', state.showLabels);
     if (!state.showLabels) return;

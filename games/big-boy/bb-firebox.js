@@ -1,18 +1,22 @@
+import { markConveyor } from './bb-stoker-view.js';
 import * as T from 'three';
 import { bar, box, mesh, weld } from './bb-geometry.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { makeScrew, makeTrough } from './bb-fuel.js';
-import { feedY, feedZ } from './bb-drawgear.js';
+import { feedY, feedZ, elbowX, firingTable } from './bb-stoker.js';
+import { archWidth, buildCrown } from './bb-crown.js';
+import { volumeFire } from './bb-volume-fire.js';
 import { pipePort } from './bb-pipes.js';
 
 const B = BIG_BOY_SPECS.layout.boiler;
-const half = B.fireboxWidth / 2 - 0.085; // Between the two inner sheets.
+const half = archWidth;
+const springY = 2.34, archLength = 7 * .452;
 const rise = 0.67,
   rake = 0.16,
   tubeR = 0.07;
 const radius = (half * half + rise * rise) / (2 * rise);
 function soffit(x, z) {
-  return 2.34 + (B.fireboxFrontX - x) * rake + rise - radius + Math.sqrt(radius * radius - z * z);
+  return springY + (B.fireboxFrontX - x) * rake + rise - radius + Math.sqrt(radius * radius - z * z);
 }
 
 // A water tube is tangent to the arch on a line parallel to its longitudinal rake.
@@ -88,7 +92,7 @@ function brick(g, mat, bottom, top, lo, hi, a, b, clip, keep) {
   const buckets = new Map();
   function point([x, z], upper) {
     const y = soffit(x, z);
-    // Fan the joints towards the extrados; the two springers bed against the sheets.
+    // Fan the joints towards the extrados, retaining the lateral expansion gap.
     const endFade = clip ? Math.min(1, Math.abs(clip(z) - x) / 0.22) : 1;
     const zz = upper ? z + endFade * 0.089 * (z / half) * (1 - (z / half) ** 2) : z;
     return [x, y + (upper ? 0.225 : 0), zz];
@@ -176,8 +180,8 @@ export function buildFirebox(m) {
     far = new T.Group(),
     near = new T.Group();
   root.userData.partId = 'firebox_stoker';
-  const ring = new T.Group();
-  root.add(far, near, ring);
+  const ring = new T.Group(), grate=new T.Group();
+  root.add(far, near, ring, grate);
   const tubeSteel = m.castSteelDark.clone();
   tubeSteel.color.setHex(0x453731);
   tubeSteel.roughness = 0.78;
@@ -197,10 +201,10 @@ export function buildFirebox(m) {
     [-1, far],
     [1, near]
   ]) {
-    const archEnd = front - 7 * 0.452;
+    const archEnd = front - archLength;
     const reveal = (z) => archEnd + 0.31 + 1.94 * (1 - z / half);
     for (let row = 0; row < 7; row++) {
-      const hi = front - row * 0.452,
+      const hi = front - row * 0.452 - (row === 0 ? .045 : 0),
         lo = hi - 0.452 + (row === 6 ? 0 : 0.009);
       for (let j = -1; j < 5; j++) {
         const start = ((j + (row % 2) * 0.5) * half) / 5;
@@ -222,15 +226,36 @@ export function buildFirebox(m) {
     }
     const mid = (front + rear) / 2;
     for (let x = rear + 0.09; x < front; x += 0.116)
-      box(group, m.castSteel, x, B.fireboxGrateY, (side * half) / 2, 0.083, 0.105, half);
-    box(group, m.coalBed, mid, B.fireboxGrateY + 0.11, (side * half) / 2, front - rear - 0.1, 0.12, half);
+      box(grate, m.castSteel, x, B.fireboxGrateY, (side * half) / 2, 0.083, 0.105, half);
+    box(grate, m.coalBed, mid, B.fireboxGrateY + 0.11, (side * half) / 2, front - rear - 0.1, 0.12, half);
     weld(group);
   }
-  weld(ring);
-  const end = rear + 0.49;
-  makeTrough(root, m, B.cabRearX, end);
-  const screw = makeScrew(m, end - B.cabRearX, 9);
-  screw.position.set(B.cabRearX, feedY, feedZ);
-  root.add(screw);
-  return { root, screw, near, ring };
+  weld(ring);weld(grate);
+  const crown=buildCrown(m);root.add(crown.root);
+  const fire=volumeFire(1,true);
+  const placement=new T.Object3D();
+  placement.position.set((rear+front)/2,2.77,0);
+  placement.scale.set(front-rear-.10,1.45,2*archWidth);
+  placement.updateMatrix();fire.setMatrixAt(0,placement.matrix);root.add(fire);
+  const field=fire.material.uniforms;
+  field.bed.value.set(rear+.05,front-.05,placement.position.y,placement.scale.y);
+  field.vault.value.set(half,rise,rake,radius);
+  field.springY.value=springY;field.vaultDepth.value=front-archLength;
+  const chunks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),m.coal,185);
+  for(let i=0;i<chunks.count;i++){
+    const u=(i*.618034)%1,v=(i*.754878)%1;
+    placement.position.set(rear+.10+u*(front-rear-.20),2.055+.013*Math.sin(i), (2*v-1)*(archWidth-.07));
+    placement.scale.set(.07+.07*u,.035+.035*v,.06+.06*v);
+    placement.rotation.set(i,2*i,.21);placement.updateMatrix();chunks.setMatrixAt(i,placement.matrix);
+  }
+  root.add(chunks);
+  const end=elbowX, start=B.cabRearX+.15;
+  const trough=makeTrough(root,m,start,end);
+  markConveyor(trough);
+  const table=firingTable(root,m);
+  const jets=table.finish(trough);
+  const screw = makeScrew(m, end - start, 9);
+  screw.position.set(start, feedY, feedZ);
+  root.add(markConveyor(screw));
+  return { root, screw, near, ring, crown, fire, jets, housing:[trough,table.g] };
 }

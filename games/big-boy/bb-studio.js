@@ -1,3 +1,4 @@
+import { conveyorLayer, inspectionBackground } from './bb-stoker-view.js';
 import { rupture } from './bb-explosion-data.js';
 import { reflectScenery } from './bb-river.js';
 import * as THREE from 'three';
@@ -90,6 +91,7 @@ export function createStudio(canvas, viewport) {
   const inspectionLight = new THREE.PointLight(0xffe6c6, 6, 4);
   inspectionLight.visible = false;
   scene.add(inspectionLight);
+  for (const lamp of [inspectionLight, hemiLight, keyLight, rimLight]) lamp.layers.enable(conveyorLayer);
   const sand = buildTerrain(quality.low);
   // Fill the large sand triangles after the opaque train, mesas and track.
   // Early depth rejection then skips hidden terrain, including lamp shading.
@@ -277,6 +279,7 @@ export function createStudio(canvas, viewport) {
         await new Promise(resolve=>setTimeout(resolve,16));
     } finally {gl.deleteSync(fence);}
   }
+  let lastInspection = false;
   const flashOrigin = new THREE.Vector3();
   function render(state, moving, dt, articulation, river) {
     const far = Math.max(480, Math.ceil(controls.getDistance() / 100) * 180);
@@ -293,7 +296,7 @@ export function createStudio(canvas, viewport) {
       // The wide track batch can be attached after the player switches off.
       showShadowReceivers(scene, false);
     }
-    const inspect = ['hinge', 'bearing', 'joint', 'joint-slide'].includes(state.tourFocus);
+    const inspect = ['hinge', 'bearing', 'joint', 'joint-slide', 'conveyor'].includes(state.tourFocus);
     inspectionLight.visible = inspect || Boolean(state.cabTourActive && state.cabNear);
     inspectionLight.intensity = inspect ? 6 : 1.65;
     if (inspectionLight.visible) inspectionLight.position.copy(camera.position).addScaledVector(camera.up, .24);
@@ -317,12 +320,26 @@ export function createStudio(canvas, viewport) {
     const lamps = state.lights && !state.explosionWreck && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     river.prepare(renderer, scene, camera, skyMaterial.uniforms.panorama.value,
       Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps, graphics.shadows && keyLight.shadow.map !== null);
-    if (aaMode === 'taa') {
-      const buffer = composer.readBuffer;
-      const stable = temporal.begin(moving || state.explosionMode || !state.paused, buffer.width, buffer.height);
-      outputPass.uniforms.aaMode.value = Number(!stable);
-      try { graphics.render(dt, !state.explosionMode); } finally { temporal.end(); }
-    } else graphics.render(dt, !state.explosionMode);
+    const isolated = state.tourFocus === 'conveyor';
+    const background = scene.background, mask = camera.layers.mask;
+    if (isolated !== lastInspection) temporal.reset();
+    lastInspection = isolated;
+    if (isolated) {
+      camera.layers.set(conveyorLayer);
+      scene.background = inspectionBackground;
+    }
+    try {
+      if (aaMode === 'taa') {
+        const buffer = composer.readBuffer;
+        const stable = temporal.begin(moving || state.explosionMode || !state.paused, buffer.width, buffer.height);
+        outputPass.uniforms.aaMode.value = Number(!stable);
+      }
+      graphics.render(dt, !state.explosionMode, isolated);
+    } finally {
+      if (aaMode === 'taa') temporal.end();
+      camera.layers.mask = mask;
+      scene.background = background;
+    }
     scene.userData.shadowViewProjection = null;
   }
   return {

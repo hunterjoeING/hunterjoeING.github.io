@@ -88,7 +88,12 @@ test('All installed pipe ends meet their physical sockets throughout both bends 
   for (const pose of poses) {
     model.update(0.035, 1, physics.step(0.035), pose, state);
     const runs = checkMates(pipeSurvey(model.root));
+    for (const end of runs.get('stoker-slip')) {
+      assert.ok(end.at[1]+.23<1.92,'Both slip joints must clear the underside of the deck');
+    }
     for (const prefix of [
+      'stoker-slip','stoker-drive-shaft','stoker-engine-feed','stoker-supply','stoker-steam-jumper',
+      'stoker-cab-trough','stoker-elevator','stoker-jet-steam','stoker-nozzle',
       'dry-barrel',
       'superheater-element-',
       'rear-live-trunk',

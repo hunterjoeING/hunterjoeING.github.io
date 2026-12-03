@@ -361,7 +361,7 @@ test('Arch tubes seat against the brick soffit; stoker flights have radial clear
     B = layout.boiler,
     x = B.fireboxFrontX - 1.42;
   hearth.root.updateMatrixWorld(true);
-  const width = B.fireboxWidth/2-.085;
+  const { archWidth: width } = await import('../bb-crown.js');
   for (const [group, sign] of [[hearth.root.children[0],-1],[hearth.near,1]]) {
     const solids = sign > 0 ? [...group.children,...hearth.ring.children] : group.children;
     const brick = solids.filter(o=>o.material.emissive?.getHex() === 0xff9a32);
@@ -387,11 +387,11 @@ test('Arch tubes seat against the brick soffit; stoker flights have radial clear
     const solids = (
       side > 0 ? [...hearth.near.children, ...hearth.ring.children] : hearth.root.children[0].children
     ).filter((o) => o.material.map && o.material !== m.coalBed);
-    for (const z of [0.06, 0.34, 0.57, 0.93, 1.19].map((z) => side * z)) {
+    for (const z of [0.06, 0.34, 0.57, 0.93, 1.09].map((z) => side * z)) {
       const radius = (width ** 2 + 0.67 ** 2) / (2 * 0.67);
       const crown = 2.34 + 0.67 - radius + Math.sqrt(radius ** 2 - z * z);
       for (const [from, dir, end] of [
-        [B.fireboxFrontX + 0.02, -1, B.fireboxFrontX],
+        [B.fireboxFrontX + 0.02, -1, B.fireboxFrontX-.045],
         [B.fireboxFrontX - 3.2, 1, B.fireboxFrontX - 3.164]
       ]) {
         const y = crown + (B.fireboxFrontX - end) * 0.16 + 0.11;

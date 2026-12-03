@@ -37,7 +37,9 @@ export function createCabTour({ state, physics, crew, studio, viewport, flyCamer
       cutoff: lesson.id === 'reverser' ? .7 : .45,
       cab: { ...saved.physics.cab, door: false, bell: false, whistle: 0, testCock: 0, injector: false, feed: false }
     });
-    crew.select(lesson.id);
+    state.boilerCutaway=lesson.id==='conveyor';
+    state.tourFocus=state.boilerCutaway?'conveyor':null;
+    crew.select(lesson.control ?? lesson.id);
     const { eye, aim } = cabLessonPose(lesson, viewport.clientWidth <= 660);
     flyCameraTo(eye, aim, .62);
     refresh();

@@ -1,10 +1,25 @@
+import * as T from 'three';
 import { bar, box, plate, sides } from './bb-geometry.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { valveBonnet } from './bb-service-pipes.js';
 import { BIG_BOY_SPECS, CAB_GAUGES } from './specs.js';
+// Rotate the extruded Y/Z sheet about Y, matching the original plate axes.
+export function firingSheet(g,mat,outline,depth,x,withSteamPassage=true){
+  const shape=new T.Shape(outline.map(([z,y])=>new T.Vector2(z,y)));
+  const mouth=new T.Path();
+  mouth.moveTo(-.34,2.275);mouth.lineTo(-.34,2.62);mouth.quadraticCurveTo(0,2.96,.34,2.62);
+  mouth.lineTo(.34,2.275);mouth.closePath();shape.holes.push(mouth);
+  if(withSteamPassage){
+    const passage=new T.Path();passage.absarc(.65,2.51,.031,0,Math.PI*2,true);shape.holes.push(passage);
+  }
+  const geom=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:12});
+  geom.translate(0,0,-depth/2);
+  const sheet=new T.Mesh(geom,mat);sheet.position.x=x;sheet.rotation.y=Math.PI/2;g.add(sheet);return sheet;
+}
+
 export function buildBackhead(g, m) {
   const { cabFrontX: x, cabRearX: rear } = BIG_BOY_SPECS.layout.boiler;
-  const head = plate(
+  const head = firingSheet(
     g,
     m.smokeboxGraphite,
     [
@@ -24,27 +39,28 @@ export function buildBackhead(g, m) {
   );
   head.rotation.y = Math.PI / 2;
   for (let z = -1.42; z < 1.46; z += 0.2)
-    box(g, m.sleeperWood, (x + rear) / 2, 2.086, z, x - rear - 0.065, 0.04, 0.192);
+    for(const [a,b] of z>-.65 && z<-.06 ? [[rear+.032,x-.66],[x-.048,x-.032]] : [[rear+.032,x-.032]])
+      box(g,m.sleeperWood,(a+b)/2,2.086,z,b-a,.04,.192);
   const face = x - 0.29;
   const dial = (y, z, r) => {
     bar(g, m.brass, [face + 0.027, y, z], [face - 0.074, y, z], r, 32);
     bar(g, m.wheelWhitewall, [face - 0.074, y, z], [face - 0.085, y, z], r * 0.85, 32);
   };
   for (const { y, z, radius } of CAB_GAUGES) dial(y, z, radius);
-  const fireDoor = plate(
+  const fireDoor = firingSheet(
     g,
     m.castSteelDark,
     [
-      [-0.43, 2.4],
+      [-0.43, 2.235],
       [-0.43, 2.7],
       [-0.31, 2.86],
       [0, 2.92],
       [0.31, 2.86],
       [0.43, 2.7],
-      [0.43, 2.4]
+      [0.43, 2.235]
     ],
     0.095,
-    face - 0.042
+    face - 0.042, false
   );
   fireDoor.rotation.y = Math.PI / 2;
   for (const s of sides) {

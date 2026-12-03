@@ -159,7 +159,15 @@ export function createAO(renderer, scene, camera, composer, setAntialias, low) {
     pass.setSize(composer.readBuffer.width, composer.readBuffer.height);
   }
   select();
-  function render(dt, adaptive = true) {
+  function render(dt, adaptive = true, isolated = false) {
+    if (isolated) {
+      // The detail camera intentionally sees only the conveyor layer.
+      const active = pass?.enabled;
+      if (active) pass.enabled = overlay.enabled = false;
+      try { composer.render(); }
+      finally { if (active) pass.enabled = overlay.enabled = true; }
+      return;
+    }
     // Start with the cheap pass during shader warm-up. Two seconds of measured
     // headroom enable automatic contact shadows; explicit choices always win.
     if (adaptive && shadows && !low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden) {

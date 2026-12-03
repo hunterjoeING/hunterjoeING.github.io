@@ -1,3 +1,4 @@
+import { conveyorInspection } from './bb-stoker-view.js';
 import { buildTourFlow } from './bb-tour-flow.js';
 import { buildBrakes } from './bb-brake-rig.js';
 import { buildCrewEffects } from './bb-crew-effects.js';
@@ -145,7 +146,9 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   }
 
 
+  const inspectConveyor = conveyorInspection(locoRoot);
   function applyModes(state) {
+    inspectConveyor(state.tourFocus === 'conveyor');
     setLamps(Boolean(state.lights && !(state.explosionWreck || state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
     serviceFlex.setCutaway(state.boilerCutaway);
     boilerSys.setBoilerCutaway(state.boilerCutaway);
@@ -251,5 +254,5 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   return { get waterTowerMoving() { return wayside.tower.moving; }, cabAnchor: instruments.anchor, river: wayside.river,
     root: locoRoot, applyModes, anchor, update, wreckage, tenderSkin:tender.shell, wreckSite:{track:trackSys, desert, siding:wayside.siding}, buildWreckCab, syncMoving: () => updates.forEach(sync => sync()),
     visibleWater: [boilerSys.waterMesh, boilerSys.waterSidePlane],
-    effectMaterials: { wheel:mats, spark: mats.sparkSpriteTex, metal: mats.smokeboxGraphite, steel: mats.castSteel, brass: mats.brass } };
+    effectMaterials: { townRoofs:wayside.townRoofs, wheel:mats, spark: mats.sparkSpriteTex, metal: mats.smokeboxGraphite, steel: mats.castSteel, brass: mats.brass } };
 }

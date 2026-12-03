@@ -21,8 +21,8 @@ export const failureSteps = [
     kicker: 'Red Butte · Ein Gedankenexperiment',
     body: 'Der Kessel gibt Dampf ab. Über der Feuerbüchse schrumpft das schützende Wasserpolster.',
     section: true,
-    eye: [-4.3, 4.75, 6.7],
-    aim: [-7.8, 3.35, 0]
+    eye: [-4.85, 5.12, 6.35],
+    aim: [-8.23, 3.21, 0]
   },
   {
     at: 4,
@@ -48,18 +48,18 @@ export const failureSteps = [
     kicker: 'Feuerbüchse · Kühlung fehlt',
     body: 'Freiliegendes Deckenblech verliert Festigkeit. Schon normaler Betriebsdruck kann es jetzt überfordern.',
     section: true,
-    eye: [-6, 4.4, 6],
-    aim: [rupture[0], rupture[1] - 0.36, 0]
+    eye: [-4.85, 5.12, 6.35],
+    aim: [-8.23, 3.21, 0]
   },
   {
     at: 16,
     id: 'plug',
-    title: 'Die Warnung bleibt aus',
+    title: 'Der Zinnkern schmilzt',
     kicker: 'Schmelzpfropfen · Lehrbeispiel',
-    body: 'Bei entsprechend ausgerüsteten Kesseln soll ein Schmelzpfropfen vor Überhitzung warnen. Hier versagt er.',
+    body: 'Der Bronzekörper bleibt im Gewinde. Durch seine frei gewordene Bohrung zischt Dampf ins Feuer. Das warnt die Mannschaft, ersetzt aber kein Kühlwasser.',
     section: true,
-    eye: [-9, 4.55, 3.8],
-    aim: [rupture[0] + 0.3, rupture[1], 0.2]
+    eye: [-10.38, 3.12, .91],
+    aim: [-9.05, 3.44, -.45]
   },
   {
     at: 19,
@@ -128,18 +128,18 @@ export const failureSteps = [
     id: 'embers',
     title: 'Über Red Butte',
     kicker: 'Abendlicht · Zeitlupe',
-    body: 'Verstreute Kohle glüht weiter. Über dem abgerissenen Tender steigt schwarzer Rauch.',
-    eye: [18, 12, -51],
-    aim: [-4, 5, 4]
+    body: 'Verstreute Kohle glüht weiter. Funken haben das Depot und zwei Läden in Red Butte erreicht.',
+    eye: [-31, 16, 44],
+    aim: [-5, 4, 10]
   },
   {
     at: duration,
     id: 'after',
-    title: 'Was in echt geholfen hätte',
+    title: 'Das Inferno',
     kicker: 'Lehrbeispiel · kein Unfall der 4014',
     body: prevention.join(' '),
-    eye: [17, 12, -56],
-    aim: [-4, 5, 5]
+    eye: [-35, 18, 46],
+    aim: [-5, 4, 10]
   }
 ];
 
@@ -154,6 +154,6 @@ export function failureView(step, mobile) {
       mobile
     );
   const { eye, aim } = step,
-    scale = mobile ? (step.section ? 1.12 : 1.38) : 1;
+    scale = mobile && step.id !== 'plug' ? (step.section ? 1.12 : 1.38) : 1;
   return { eye: eye.map((v, i) => aim[i] + (v - aim[i]) * scale), aim };
 }

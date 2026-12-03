@@ -13,17 +13,22 @@ const { BIG_BOY_SPECS } = await import('../specs.js');
 
 test('All 22 fitted cab controls have a unique lesson, explanatory copy and a viewpoint inside the cab', () => {
   const built = buildCabInstruments(materials());
-  assert.equal(cabLessons.length, 22);
-  assert.deepEqual(new Set(cabLessons.map(s => s.id)), new Set(instruments.map(([id]) => id)));
+  assert.equal(cabLessons.length, 23);
+  assert.deepEqual(new Set(cabLessons.map(s => s.control ?? s.id)), new Set(instruments.map(([id]) => id)));
   const physics = new BigBoyPhysics();
   for (const lesson of cabLessons) {
-    assert.ok(built.hasControl(lesson.id), lesson.id);
+    assert.ok(built.hasControl(lesson.control ?? lesson.id), lesson.id);
     assert.ok(lesson.title.trim() && lesson.role.trim());
     assert.ok(lesson.readout(physics, physics.step(0), { lights: false }).trim());
     for (const mobile of [false, true]) {
       const { eye, aim } = cabLessonPose(lesson, mobile);
       assert.ok([...eye, ...aim].every(Number.isFinite));
       const { cabRearX, cabFrontX } = BIG_BOY_SPECS.layout.boiler;
+      if (lesson.id === 'conveyor') {
+        assert.ok(aim[1] < 2 && aim[0] < cabRearX);
+        assert.ok(eye[1] > aim[1] && Math.abs(eye[2]) > 1.44);
+        continue;
+      }
       assert.ok(eye[0] > cabRearX && eye[0] < cabFrontX && Math.abs(eye[2]) < 1.44);
       const anchor = built.anchor(lesson.id, new Vector3(...aim), new Vector3());
       assert.ok(anchor.distanceTo(new Vector3(...eye)) > .45);
