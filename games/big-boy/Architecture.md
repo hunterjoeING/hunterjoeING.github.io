@@ -415,4 +415,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 - **2026-12-03 · R8** (`codex/bigboy-021`, `51c501c`) – Schaltbare Echtzeitschatten und Kantenglättung, Schatten im ganzen Nahbereich, Versionsdialog und neues Vorschaubild. Klarere Gelenk- und Bremsansichten, mobiler Bildausschnitt, Pfeiler, Manometer-Siphons und Wasserfassen am Turm.
 
 - **2026-12-03 · R9** (`codex/bigboy-021`, `8c42701`) – Führerhaus-Tour mit 22 quellengeprüften Technikerklärungen, Baugruppen-Explosionsansicht und sieben Stationen zum Kesselbruch mit abhebendem Kessel, Zeitlupe und Wrackansicht (später ersetzt durch den Film in R10). Drei AA-Stufen, Brückenvorschau mit Spiegelung, Kacheltext, angeschlossene Manometer und Detailkorrekturen an Wasser und Gelände.
-- **2026-12-03 · R10 (`codex/bigboy-021`, `__R10__`)** – Fünf AA-Stufen und direkt startender Unfallfilm mit Druckwelle, ausrollendem Wrack, Schäden am Gleis und brennendem Wrack vor Red Butte.
+- **2026-12-03 · R10 (`codex/bigboy-021`, `9528c7f`)** – Fünf AA-Stufen und direkt startender Unfallfilm mit Druckwelle, ausrollendem Wrack, Schäden am Gleis und brennendem Wrack vor Red Butte.
