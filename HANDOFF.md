@@ -15,6 +15,8 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
+🔒 in Arbeit: games/f14-tomcat/ + 3D-Explainer-Integration · Joe / Antigravity · feat/f14-tomcat-3d · 2026-12-03
+
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
