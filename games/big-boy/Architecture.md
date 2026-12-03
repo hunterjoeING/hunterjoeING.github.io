@@ -295,4 +295,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 
 - **2026-12-03 · R7** (`codex/bigboy-hd`, `5ed1d08`) – Zwölf Tourstationen mit Gelenk-Nahansicht, 32-V-Turbogenerator, Tenderverbrauch und Wartungswegen. Einklappbare Mobilkarte, farbige Leitungspfade und druckabhängig markierte Bremssohlen.
 
-- **2026-12-03 · v0.2.0** (`codex/bigboy-hd`, `__REL__`) – Release von R1–R7 als Feature v0.2.0 (fünf Stichpunkte, Michi · Astra 6.2). Release-Katalog geprüft (Regel 10).
+- **2026-12-03 · v0.2.0** (`codex/bigboy-hd`, `bcbd32a`) – Release von R1–R7 als Feature v0.2.0 (fünf Stichpunkte, Michi · Astra 6.2). Release-Katalog geprüft (Regel 10).
