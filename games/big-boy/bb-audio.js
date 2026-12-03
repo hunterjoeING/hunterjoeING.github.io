@@ -55,17 +55,98 @@ export class BigBoyAudio {
     this.enabled = Boolean(on);
     if (this.enabled) {
       this._initContext();
+      this.masterGain?.gain.setTargetAtTime(.38,this.ctx.currentTime,.015);
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-    } else if (this.hissGain && this.ctx) {
-      this.hissGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+    } else {
+      this.masterGain?.gain.setTargetAtTime(0,this.ctx.currentTime,.015);
+      this.stopBoilerBurst();
+      this.plugJet?.();
+      this.hissGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
     }
   }
 
   toggle() {
     this.setEnabled(!this.enabled);
     return this.enabled;
+  }
+
+  valveAlarm() {
+    if(!this.enabled || !this.ctx)return;
+    const ctx=this.ctx, now=ctx.currentTime, gain=ctx.createGain();
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.052,now+.20);
+    gain.gain.exponentialRampToValueAtTime(.001,now+2.9);
+    gain.connect(this.masterGain);
+    // High valve shriek over the lower, beating whistle chord.
+    const sources=[1810,1873,247,294,370,440,587].map((hz,i)=>{
+      const tone=ctx.createOscillator();tone.type=i<2?'sine':'triangle';
+      tone.frequency.setValueAtTime(hz*.93,now);tone.frequency.exponentialRampToValueAtTime(hz,now+.24);
+      tone.connect(gain);tone.start();tone.stop(now+3);return tone;
+    });
+    return ()=>{gain.disconnect();for(const tone of sources){tone.stop();tone.disconnect();}};
+  }
+
+  soundPlugJet() {
+    if (!this.enabled || !this.noiseBuffer) return;
+    this.plugJet?.();
+    const ctx=this.ctx, now=ctx.currentTime;
+    const jet=ctx.createBufferSource(), nozzle=ctx.createBiquadFilter(), level=ctx.createGain();
+    jet.buffer=this.noiseBuffer;jet.loop=true;
+    nozzle.type='highpass';nozzle.frequency.value=2300;
+    level.gain.setValueAtTime(.001,now);
+    level.gain.exponentialRampToValueAtTime(.11,now+.20);
+    level.gain.exponentialRampToValueAtTime(.035,now+4.8);
+    level.gain.exponentialRampToValueAtTime(.001,now+6);
+    jet.connect(nozzle).connect(level).connect(this.masterGain);
+    this.plugJet=()=>{
+      jet.onended=null;jet.stop();jet.disconnect();nozzle.disconnect();level.disconnect();this.plugJet=null;
+    };
+    jet.onended=this.plugJet;jet.start();jet.stop(now+6.05);
+  }
+
+  stopBoilerBurst() {
+    this.boilerBurst?.();
+  }
+
+  playBoilerBurst(impact = false) {
+    if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+    this.stopBoilerBurst();
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource(), boom = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gust = this.ctx.createGain(), bass = this.ctx.createGain();
+    noise.buffer = this.noiseBuffer;
+    noise.loop = true;
+    filter.type = impact ? 'bandpass' : 'lowpass';
+    filter.Q.value = impact ? 2.25 : .76;
+    filter.frequency.setValueAtTime(impact ? 2160 : 5100, now);
+    filter.frequency.exponentialRampToValueAtTime(impact ? 375 : 720, now + (impact ? .46 : 2.05));
+    boom.type = impact ? 'square' : 'triangle';
+    boom.frequency.setValueAtTime(impact ? 122 : 115, now);
+    boom.frequency.exponentialRampToValueAtTime(impact ? 46 : 21, now + .58);
+    for (const [envelope, level, end] of [[gust, impact ? .38 : .68, impact ? .87 : 2.85],
+      [bass, impact ? .087 : .57, .68]]) {
+      envelope.gain.setValueAtTime(.001, now);
+      envelope.gain.linearRampToValueAtTime(level, now + .026);
+      envelope.gain.exponentialRampToValueAtTime(.001, now + end);
+      envelope.connect(this.masterGain);
+    }
+    noise.connect(filter).connect(gust);
+    boom.connect(bass);
+    const stop = () => {
+      noise.onended = null;
+      for (const source of [noise, boom]) source.stop();
+      for (const node of [noise, boom, filter, gust, bass]) node.disconnect();
+      this.boilerBurst = null;
+    };
+    this.boilerBurst = stop;
+    noise.onended = stop;
+    noise.start(now);
+    noise.stop(now + (impact ? .9 : 2.87));
+    boom.start(now);
+    boom.stop(now + .7);
   }
 
   updateAmbient(telemetry, paused) {

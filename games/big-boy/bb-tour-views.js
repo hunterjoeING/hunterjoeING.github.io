@@ -1,5 +1,11 @@
+export const slideAim = [3.74, 1.69, 0];
 // Optional detail cameras within a station. All coordinates are locomotive metres.
 export const views = {
+  firebox: [
+    {label:'Rost und Feuergewölbe',focus:'firebox'},
+    {label:'Schmelzpfropfen',focus:'fusible',eye:[-9.78,3.54,.87],aim:[-9.25,3.84,-.115],
+      text:'Eine kleine Portion Weichmetall wacht über viele Tonnen Stahl. Wasser kühlt den in die Feuerbüchsdecke geschraubten Bronzekörper. Liegt die Decke trocken, kann der Zinnkern schmelzen. Dampf schießt durch die Bohrung ins Feuer und warnt die Mannschaft.'}
+  ],
   concept: [
     { label: 'Drehzapfen', focus: 'hinge' },
     {
@@ -14,15 +20,22 @@ export const views = {
   four_cylinders: [
     { label: 'Kugelgelenk', focus: 'joint' },
     {
+      label: 'Schieberohr',
+      focus: 'joint-slide',
+      eye: [3.02, 1.25, 2.24],
+      aim: slideAim,
+      text: 'Das Schieberohr bewegt sich in der Außenhülse. Die Kugelsitze erlauben, dass das Rohr beim Ausschwenken seinen Winkel ändert.'
+    },
+    {
       label: 'Vordere Zylinder',
-      focus: 'joint',
+      focus: 'joint-cylinders',
       part: 'cylinders_front',
       eye: [8.95, 1.86, 4.2],
       aim: [7.52, 1.43, 0.57]
     },
     {
       label: 'Hintere Zylinder',
-      focus: 'joint',
+      focus: 'joint-cylinders',
       part: 'cylinders_rear',
       eye: [-0.1, 1.84, 4.22],
       aim: [-1.42, 1.4, 0.61]
@@ -91,6 +104,7 @@ export const views = {
 };
 export const stationFocus = { firebox: 'firebox', superheater: 'superheat', piston_valve: 'piston', double_blastpipe: 'exhaust' };
 
+const jointKey = [['#ff9b61', 'Kugelsitze und Außenhülse'], ['#83bacb', 'Schieberohr']];
 const keys = {
   generator: [
     ['#65d6ff', 'Hilfsdampf'],
@@ -109,7 +123,9 @@ const keys = {
     ['#ffbf6a', 'Expansion'],
     ['#c5ceda', 'Auslass · Abdampf']
   ],
-  joint: [['#ff6549', 'Frischdampf zum Zylinder']],
+  joint: jointKey,
+  'joint-slide': jointKey,
+  'joint-cylinders': [['#ff6549', 'Frischdampf zum Zylinder']],
   exhaust: [
     ['#ff9249', 'Vorderes Triebwerk'],
     ['#56baff', 'Hinteres Triebwerk']

@@ -1,3 +1,4 @@
+import { markConveyor } from './bb-stoker-view.js';
 import { bakePaint } from './bb-scenery-batch.js';
 import * as T from 'three';
 import { bar, box, mesh, sides, weld } from './bb-geometry.js';
@@ -7,8 +8,7 @@ import { cabWiring, tenderWiring } from './bb-generator.js';
 import { engineLines, tenderLines } from './bb-trainline.js';
 import { BIG_BOY_SPECS } from './specs.js';
 const { cabRearX, tenderFrontX } = BIG_BOY_SPECS.layout.boiler;
-export const feedY = 2.27,
-  feedZ = -0.32;
+import { feedY, feedZ, stokerEngine } from './bb-stoker.js';
 
 // Pins are children of their own vehicle. Each moving span is modelled on
 // the +X axis from zero to one and placed between those two physical seats.
@@ -25,7 +25,8 @@ export function buildDrawgear(root, body, fixed, m) {
     box(g, m.castSteelDark, x + dir * 0.34, 1.48, 0, 1.04, 0.23, 1.18);
     box(g, m.castSteel, x, 1.21, 0, 0.49, 0.085, 0.48);
     box(g, m.castSteel, x, 1.44, 0, 0.49, 0.075, 0.48);
-    box(g, m.castSteelDark, x - dir * 0.17, 1.64, 0, 0.17, 0.27, 1.69);
+    for (const [left,right] of [[-.845,feedZ-.25],[feedZ+.25,.845]])
+      box(g,m.castSteelDark,x-dir*.17,1.64,(left+right)/2,.17,.27,right-left);
     for (const z of [-0.62, 0.62]) {
       box(g, m.castSteel, x - dir * 0.28, 1.67, z, 0.21, 0.23, 0.31);
       bar(g, m.castSteel, [x, 1.48, z], [x, 1.81, z], 0.05);
@@ -33,8 +34,9 @@ export function buildDrawgear(root, body, fixed, m) {
     box(g, m.castSteel, x, 1.98, 0, 0.64, 0.12, 2.38);
     bar(g, m.rodFluteDark, [x, 2.04, -1.15], [x, 2.04, 1.15], 0.043);
   }
-  const locoPin = pin(loco, a),
-    tenderPin = pin(fixed, b);
+  const locoPin = new T.Object3D(),
+    tenderPin = new T.Object3D();
+  pin(fixed,b);tenderPin.position.set(b,1.34,0);
   const spans = [],
     start = new T.Vector3(),
     end = new T.Vector3(),
@@ -62,9 +64,10 @@ export function buildDrawgear(root, body, fixed, m) {
     [loco, cabRearX, 1],
     [fixed, -0.04, -1]
   ]) {
+    const first = housing.children.length;
     mesh(housing, m.castSteel, ball, x, feedY, feedZ);
     pipePort(housing,m.castSteel,direction>0?'stoker-engine-ball':'stoker-tender-ball',
-      [x-direction*.145,feedY,feedZ],[-direction,0,0],.181,'flange');
+      [x-direction*.145,feedY,feedZ],[-direction,0,0],.17,'socket');
     bar(
       housing,
       m.castSteelDark,
@@ -73,8 +76,9 @@ export function buildDrawgear(root, body, fixed, m) {
       0.23,
       20
     );
+    housing.children.slice(first).forEach(markConveyor);
   }
-  span(weld(feed), cabRearX-.145, feedY, feedZ, -.04+.145, feedY, feedZ);
+  span(markConveyor(weld(feed)), cabRearX-.145, feedY, feedZ, -.04+.145, feedY, feedZ);
   const hoses=new T.Group(), hardEngine={}, hardTender={};
   root.add(hoses);
   for(const [name,y,z,r] of [['brake',1.60,.79,.036],['heat',1.60,-.79,.044],['wire',1.81,-.97,.020],
@@ -101,14 +105,15 @@ export function buildDrawgear(root, body, fixed, m) {
       .map(([u,sag,bow])=>[start.at[0]-length*u,y-sag,z+dir*bow]);
     pipeRun(hoses,m.castSteelDark,name+'-jumper',start,end,via,r,.081);
   }
+  stokerEngine(loco,fixed,hoses,m);
   cabWiring(loco,m,hardEngine.wire);
   tenderWiring(fixed,m,hardTender.wire);
   engineLines(loco,m,hardEngine);
   tenderLines(fixed,m,hardTender);
   const poseHoses=bindHoses(hoses,tenderFrontX);
-  // The witness pins remain accessible for inspection after the fixed plates
-  // have been batched. Reparent pins before welding their surrounding castings.
-  root.attach(locoPin);
+  // Survey pivots stay accessible after welding the pins into their respective frames.
+  locoPin.position.set(a,1.34,0);root.add(locoPin);
+  bar(loco,m.castSteel,[a,1.16,0],[a,1.52,0],.08,20);
   body.add(tenderPin);
   weld(loco);
   function update() {

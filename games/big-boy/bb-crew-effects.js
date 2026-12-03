@@ -83,7 +83,14 @@ export function buildCrewEffects(root, front, m) {
       [0.104, 0.21],
       [0.082, 0.245],
       [0.033, 0.26],
-      [0.025, 0.34]
+      [0.025, 0.34],
+      [0.014, 0.34],
+      [0.014, 0.253],
+      [0.070, 0.226],
+      [0.100, 0.145],
+      [0.125, 0.082],
+      [0.157, 0.030],
+      [0.155, 0.018]
     ],
     36
   );
@@ -161,6 +168,7 @@ export function buildCrewEffects(root, front, m) {
     bell.rotation.z = c.bell ? 0.53 * Math.sin(time * 5.2) : 0;
     pumps.position.y = b.pumping ? 0.047 * Math.sin(time * 12) : 0;
     count = 0;
+    if (state.explosionWreck) { particles.visible=false; return; }
     if (
       state.selectedPartId === 'air_brake' ||
       b.pumping ||
@@ -183,7 +191,7 @@ export function buildCrewEffects(root, front, m) {
     if (state.tourFocus === 'safety' && t.boilerPressureBar > BIG_BOY_SPECS.thermo.ratedPressureBar) {
       for (const { x, y: lip, z } of safetyOutlets) {
         for (let j = 0; j < 28; j++) {
-          const u = (time * 2.7 + j / 28) % 1;
+          const u = ((state.explosionMode ? state.warningClock : time) * 2.7 + j / 28) % 1;
           write(
             x + u * u * (0.055 * Math.sin(j * 2.4) - 0.16),
             lip + u * 0.88,
@@ -272,5 +280,6 @@ export function buildCrewEffects(root, front, m) {
       for (const attr of Object.values(geo.attributes)) attr.needsUpdate = true;
     }
   }
+  update.bell = bell;
   return update;
 }

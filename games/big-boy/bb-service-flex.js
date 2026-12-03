@@ -146,6 +146,7 @@ export function buildServiceFlex(root, m) {
     return { group, s, apply: bindHoses(group, hingeX) };
   });
   return {
+    groups: bundles.map(h => h.group),
     setCutaway(cut) {
       for (const h of bundles) h.group.visible = !cut || h.s < 0;
     },

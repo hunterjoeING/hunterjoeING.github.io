@@ -1,7 +1,9 @@
+import { slideAim } from './bb-tour-views.js';
 import * as THREE from 'three';
 import { viewClearance } from './bb-terrain.js';
 import { quality } from './bb-quality.js';
 import { BIG_BOY_PARTS } from './bb-data.js';
+import { BIG_BOY_SPECS, STEAM_PIPE_ANCHORS } from './specs.js';
 
 export function bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart, useControl) {
   const { camera, controls } = studio;
@@ -57,11 +59,50 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
   featureLabel.hidden = true;
   viewport.append(featureLabel);
   const featureTargets = {
-    hinge: ['Drehzapfen',-.70,1.19,0],
+    hinge: ['Drehzapfen',BIG_BOY_SPECS.layout.hingeX,1.31,0],
     bearing: ['Gleitlager',4.2,2.01,.52],
-    joint: ['Kugelsitz',-.92,1.85,0],
+    joint: ['Kugelsitz', ...Object.values(STEAM_PIPE_ANCHORS.liveRearBall)],
+    'joint-slide': ['Schieberohr', ...slideAim],
+    conveyor: ['Gleitstück · zwei Kugelsitze',-13.35,1.58,-.32],
     oil: ['Schmierpresse',-1.96,2.53,1.40]
   };
+  const feedLabels = [
+    ['Tendertrog mit Schnecke', -18.4, 1.65, -.32],
+    ['Steigrohr und Verteiltisch', -10.67, 2.55, .1]
+  ].map(([text,x,y,z]) => {
+    const node = featureLabel.cloneNode(false);
+    node.textContent = text;
+    viewport.append(node);
+    return {node, at:new THREE.Vector3(x,y,z)};
+  });
+  const card = viewport.querySelector('.bb-tour-card');
+  const explosionCard = viewport.querySelector('#bb-explosion-card');
+  const sizes = new Map();
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) sizes.set(target, [target.offsetWidth, target.offsetHeight]);
+    });
+    observer.observe(card);
+    if (explosionCard) observer.observe(explosionCard);
+  }
+  function offsetTourView() {
+    const width = Math.max(1, viewport.clientWidth), height = Math.max(1, viewport.clientHeight);
+    const mobile = width <= 660;
+    const activeCard = state.explosionMode ? explosionCard : card;
+    const [cardWidth, cardHeight] = sizes.get(activeCard) ?? [activeCard.offsetWidth, activeCard.offsetHeight];
+    const feedDesk = state.cabTourActive && state.tourFocus === 'conveyor' && !mobile;
+    // The entire horizontal feed path fits above the desktop reading card.
+    const shiftY = feedDesk ? Math.round(height * .07)
+      : (state.tourIndex >= 0 || state.cabTourActive || state.explosionMode) && mobile
+        ? Math.round(cardHeight * (state.explosionMode ? .25 : .42)) : 0;
+    const shiftX = state.cabTourActive && !state.explosionMode && !mobile && !feedDesk ? -Math.round(cardWidth * .30) : 0;
+    const view = camera.view;
+    if (shiftX || shiftY) {
+      if (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.width !== width || view.height !== height) {
+        camera.setViewOffset(width, height, shiftX, shiftY, width, height);
+      }
+    } else if (view?.enabled) camera.clearViewOffset();
+  }
   const projVec = new THREE.Vector3();
   function updateHotspotPins() {
     const marker = featureTargets[state.tourFocus];
@@ -72,6 +113,14 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       featureLabel.textContent = marker[0];
       featureLabel.style.left = (50+50*projVec.x)+'%';
       featureLabel.style.top = (50-50*projVec.y)+'%';
+    }
+    for (const {node, at} of feedLabels) {
+      node.hidden = state.tourFocus !== 'conveyor' || viewport.clientWidth <= 660;
+      if (node.hidden) continue;
+      projVec.copy(at).project(camera);
+      node.hidden = Math.abs(projVec.x) > .87 || Math.abs(projVec.y) > .82 || Math.abs(projVec.z) > 1;
+      node.style.left = (50 + 50 * projVec.x) + '%';
+      node.style.top = (50 - 50 * projVec.y) + '%';
     }
     labelLayer.classList.toggle('is-visible', state.showLabels);
     if (!state.showLabels) return;
@@ -99,7 +148,7 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
   });
 
   canvas.addEventListener('pointerup', (e) => {
-    if (!pointerDownPos) return;
+    if (!pointerDownPos || state.explosionMode) return;
     const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     pointerDownPos = null;
     if (dist > 6) return; // Ignore orbit drags
@@ -151,8 +200,9 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
       if (camAnim.t >= 1) camAnim.active = false;
     }
-    controls.maxPolarAngle = state.tourIndex >= 0 ? Math.PI * .72 : Math.PI * .495;
-    controls.minDistance = state.tourIndex >= 0 ? .42 : controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
+    const guided = state.tourIndex >= 0 || state.cabTourActive || state.explosionMode;
+    controls.maxPolarAngle = guided ? Math.PI * .72 : Math.PI * .495;
+    controls.minDistance = guided ? .42 : controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
     controls.update();
     const lowAngle = camera.position.y - controls.target.y < .65 * Math.abs(camera.position.z - controls.target.z);
     if (camera.position.y < 21 || lowAngle) {
@@ -170,15 +220,15 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
         camera.updateMatrixWorld();
       }
     }
-    // In the two underframe inspection views the near plane opens the
-    // foreground tyre and shoe, leaving the full pin or sliding pad in view.
-    const underframe = state.tourFocus==='hinge' || state.tourFocus==='bearing';
+    // The near plane slices foreground wheels and rods in the underframe views.
+    const underframe = ['hinge', 'bearing', 'joint', 'joint-slide'].includes(state.tourFocus);
     const distance = controls.getDistance();
-    const near = underframe && distance<3.6 ? Math.max(.12,distance-.54) : .12;
+    const near = underframe && distance<3.6 ? Math.max(.12,distance-(state.tourFocus?.startsWith('joint') ? .46 : .64)) : .12;
     if (Math.abs(camera.near-near)>.0005) {
       camera.near=near;
       camera.updateProjectionMatrix();
     }
+    offsetTourView();
     updateHotspotPins();
   }
   return { flyCameraTo, update, get settled() { return !camAnim.active; } };

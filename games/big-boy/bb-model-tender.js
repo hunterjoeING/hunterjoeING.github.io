@@ -1,9 +1,13 @@
+import { markConveyor } from './bb-stoker-view.js';
+import { castsSolidShadow } from './bb-shadows.js';
 import * as T from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, instanceMoving, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
 import { buildBogieTruck, suspension, truckWheelset } from './bb-model-wheels.js';
 import { bunkerLoad, makeScrew, screwCharge, makeTrough } from './bb-fuel.js';
-import { buildDrawgear, feedY, feedZ } from './bb-drawgear.js';
+import { pipePort } from './bb-pipes.js';
+import { buildDrawgear } from './bb-drawgear.js';
+import { feedY, feedZ } from './bb-stoker.js';
 import { buildTankFrames, buildTankWater } from './bb-tender-water.js';
 import { coupler } from './bb-model-front.js';
 
@@ -27,8 +31,8 @@ export function buildTender(m) {
     [
       [-w, 2.01],
       [-w, 3.69],
-      [-w + 0.12, 3.79],
-      [w - 0.12, 3.79],
+      [-w + 0.12, D.waterDeckY],
+      [w - 0.12, D.waterDeckY],
       [w, 3.69],
       [w, 2.01],
       [w - 0.16, 1.78],
@@ -40,7 +44,8 @@ export function buildTender(m) {
     -11.055
   );
   tank.rotation.y = Math.PI / 2;
-  box(shell, m.boilerBlack, -4.24, 1.77, 0, 7.25, 0.17, 2.77);
+  for(const [a,b] of [[-1.385,feedZ-.24],[feedZ+.24,1.385]])
+    box(shell,m.boilerBlack,-4.24,1.77,(a+b)/2,7.25,.17,b-a);
   for (const side of sides) box(shell, m.boilerBlack, -4.24, 2.72, side * (w - 0.045), 7.25, 1.97, 0.09);
   for (const x of [-0.65, -7.84]) box(shell, m.boilerBlack, x, 2.75, 0, 0.09, 1.96, 3.1);
   // Sloping front and rear bunker sheets close the hopper around the load.
@@ -70,8 +75,18 @@ export function buildTender(m) {
     );
     const label = mesh(shell, m.lettering, labelGeo, -7.65, 2.82, s * (w + 0.034));
     if (s < 0) label.rotation.y = Math.PI;
-    box(fixed, m.castSteelDark, -7.3, 1.42, s * 0.99, 14.06, 0.4, 0.21);
-    box(fixed, m.castSteel, -7.3, 1.6, s * 1.12, 14.02, 0.08, 0.28);
+    for(const [steel,y,z,h,w,len] of [[m.castSteelDark,1.42,.99,.40,.21,14.06],[m.castSteel,1.60,1.12,.08,.28,14.02]]){
+      const spans=s>0?[[-7.3-len/2,-1.92],[-1.74,-7.3+len/2]]:[[-7.3-len/2,-7.3+len/2]];
+      for(const [a,b] of spans)box(fixed,steel,(a+b)/2,y,s*z,b-a,h,w);
+    }
+    if(s>0){
+      // A bearing bridge carries the frame past the drive shaft at x = −1.83.
+      box(fixed,m.castSteelDark,-1.83,1.37,1.05,.24,.25,.28);
+      for(const z of [.94,1.12]){
+        const bearing=lathe(fixed,m.castSteel,-1.83,feedY,z,[[.051,-.047],[.106,-.047],[.106,.047],[.051,.047],[.051,-.047]],18);
+        bearing.rotation.x=Math.PI/2;
+      }
+    }
     for (let x = -1.6; x > -14.1; x -= 1.62) {
       box(shell, m.castSteel, x, 2.77, s * (w + 0.003), 0.028, 1.52, 0.018);
       for (let y = 2.06; y < 3.61; y += 0.155)
@@ -122,13 +137,17 @@ export function buildTender(m) {
     bar(fixed, m.ruby, [rear + 0.42, 2.99, s * 1.31], [rear + 0.399, 2.99, s * 1.31], 0.078, 24);
   }
   box(fixed, m.castSteelDark, -7.36, 1.25, 0, 14.35, 0.3, 0.71);
-  for (const x of [-1.7, -3.15, -7, -9.6, -12.5, -14.22])
-    box(fixed, m.castSteelDark, x, 1.55, 0, 0.23, 0.27, 2.91);
+  for (const x of [-1.59, -3.15, -7, -9.6, -12.5, -14.22])
+    if(x>=-7.9){
+      for(const [a,b] of [[-1.455,feedZ-.21],[feedZ+.21,1.455]])
+        box(fixed,m.castSteelDark,x,1.55,(a+b)/2,.23,.27,b-a);
+    }else box(fixed,m.castSteelDark,x,1.55,0,.23,.27,2.91);
   box(fixed, m.castSteel, -0.38, 1.88, 0, 0.73, 0.11, 2.75);
   box(fixed, m.castSteel, rear + 0.29, 1.07, 0, 0.24, 0.31, 2.95);
   coupler(fixed, m, rear + 0.263, 0.92, -1);
 
   // Rear ladder, lamp housing and uncoupling lever are mounted on the end sheet.
+  const ladderStart=fixed.children.length;
   const end = -14.25;
   for (const z of [0.34, 0.71])
     pipe(
@@ -151,6 +170,7 @@ export function buildTender(m) {
       [end - 0.16, 1.53 + i * 0.293, 0.71],
       0.022
     );
+  for(const o of fixed.children.slice(ladderStart))o.userData.breakId='ladder';
   box(shell, m.castSteel, end, 3.26, 0, 0.18, 0.27, 0.25);
   bar(shell, m.boilerBlack, [end + 0.025, 3.37, 0], [end - 0.19, 3.37, 0], 0.148, 32);
   bar(shell, m.headlightGlass, [end - 0.19, 3.37, 0], [end - 0.204, 3.37, 0], 0.106, 24);
@@ -165,12 +185,17 @@ export function buildTender(m) {
     ],
     0.019
   );
-  for (const x of [-9.34, -11.7]) {
+  const hatch = new T.Group();
+  D.waterHatches.forEach((x, i) => {
+    const lid = i === 0 ? hatch : shell;
+    const hinge = i === 0 ? x + .52 : 0;
+    lathe(shell, m.castSteel, x, D.waterDeckY, 0,
+      [[.44, 0], [.51, 0], [.51, .055], [.44, .055], [.44, 0]], 32);
     lathe(
-      shell,
+      lid,
       m.castSteel,
-      x,
-      3.79,
+      x - hinge,
+      D.waterDeckY,
       0,
       [
         [0.49, -0.035],
@@ -183,17 +208,23 @@ export function buildTender(m) {
       40
     );
     pipe(
-      shell,
+      lid,
       m.castSteel,
       [
-        [x - 0.14, 3.91, 0],
-        [x - 0.14, 4.0, 0],
-        [x + 0.14, 4.0, 0],
-        [x + 0.14, 3.91, 0]
+        [x - hinge - .14, D.waterDeckY + .12, 0],
+        [x - hinge - .14, D.waterDeckY + .21, 0],
+        [x - hinge + .14, D.waterDeckY + .21, 0],
+        [x - hinge + .14, D.waterDeckY + .12, 0]
       ],
       0.018
     );
-  }
+  });
+  const lid = new T.Group();
+  const lidHinge = D.waterHatches[0] + .52;
+  hatch.position.y = -D.waterDeckY;
+  lid.position.set(lidHinge, D.waterDeckY, 0);
+  lid.add(weld(hatch));
+  body.add(lid);
   for (const x of [-8.45, -13.27]) {
     for (const s of sides) bar(shell, m.castSteel, [x, 3.75, s * 1.29], [x, 4.03, s * 1.29], 0.023);
   }
@@ -201,7 +232,35 @@ export function buildTender(m) {
   const {face,setFill} = bunkerLoad(coal, m),
     gear = buildDrawgear(root, body, fixed, m);
   const auger = makeScrew(m, 7.68, 19);
+  markConveyor(auger);
   auger.position.set(-7.72, feedY, feedZ);
+  const trough = fixed;
+  const channel=makeTrough(trough,m,-7.72,-.04);
+  markConveyor(channel);
+  const rows=channel.geometry.parameters.radialSegments+1;
+  channel.geometry.userData.pipeRings=[-.04,-7.72].map((x,i)=>{
+    const port=pipePort(trough,m.castSteel,'stoker-tender-trough-'+i,[x,feedY,feedZ],[i?-1:1,0,0],.16,'socket');
+    return {kind:'end',id:'stoker-tender-trough',port:port.id,indices:[i*rows,i*rows+rows-1]};
+  });
+  const nearSlope = new T.Group();
+  for (const s of sides) {
+    const inner = 0.175,
+      outer = s < 0 ? 1.09 : 1.75,
+      width = outer - inner;
+    const z = (inner + outer) / 2;
+    const floor = box(
+      s > 0 ? nearSlope : trough,
+      m.castSteelDark,
+      -4.36,
+      feedY + 0.015 + 0.74 * z,
+      feedZ + s * z,
+      6.85,
+      0.055,
+      width * Math.hypot(1, 0.74)
+    );
+    floor.rotation.x = -s * Math.atan(0.74);
+  }
+  body.add(nearSlope);
   body.add(weld(shell), weld(fixed), coal, auger, face);
   const conveyCoal=screwCharge(body,m.coal,-7.72,7.68,19);
   const truck = buildBogieTruck(D.wheelRadius, [D.truckHalfBase, -D.truckHalfBase], m, 'tender_supplies');
@@ -233,27 +292,6 @@ export function buildTender(m) {
       }
       modeMaterials.push({ obj, original, section: clipped.get(original) });
     });
-  const trough = new T.Group();
-  makeTrough(trough, m, -7.72, -0.04);
-  const nearSlope = new T.Group();
-  for (const s of sides) {
-    const inner = 0.175,
-      outer = s < 0 ? 1.09 : 1.75,
-      width = outer - inner;
-    const z = (inner + outer) / 2;
-    const floor = box(
-      s > 0 ? nearSlope : trough,
-      m.castSteelDark,
-      -4.36,
-      feedY + 0.015 + 0.74 * z,
-      feedZ + s * z,
-      6.85,
-      0.055,
-      width * Math.hypot(1, 0.74)
-    );
-    floor.rotation.x = -s * Math.atan(0.74);
-  }
-  body.add(weld(trough), nearSlope);
   const tankWater = buildTankWater();
   const tankFrames = buildTankFrames();
   body.add(tankWater.water, tankFrames);
@@ -261,13 +299,16 @@ export function buildTender(m) {
   function setMode(cut, xray) {
     sectionActive = cut;
     xrayActive = xray;
+    lid.visible = !cut && !xray;
     tankWater.water.visible = tankFrames.visible = cut;
     face.visible = cut;
     nearSlope.visible = !cut && xray;
-    for (const { obj, original, section } of modeMaterials)
+    for (const { obj, original, section } of modeMaterials) {
       obj.material = cut ? section : xray ? m.xrayShell : original;
+      obj.castShadow = castsSolidShadow(obj);
+    }
     coal.visible = !xray || cut;
-    auger.visible = trough.visible = cut || xray;
+    auger.visible = cut || xray;
   }
   const v = new T.Vector3(),
     inverse = new T.Matrix4();
@@ -307,5 +348,6 @@ export function buildTender(m) {
     gear.update();
   }
   setMode(false, false);
-  return { root, body, truck, wheelsets, auger, face, gear, update, setMode };
+  return { root, body, shell, coal, truck, wheelsets, auger, face, gear, update, setMode,
+    setHatch(amount) { lid.rotation.z = -1.88 * amount; } };
 }

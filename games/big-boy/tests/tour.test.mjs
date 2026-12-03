@@ -211,7 +211,7 @@ test('Moving oil, feedwater, current and exhaust overlays use two bounded draws 
   journey.visitCurve();
   const pose = journey.advance(0, 0),
     layer = model.root.getObjectByName('tour-flow');
-  for (const mode of ['joint', 'superheat', 'generator', 'tender', 'exhaust', 'oil', 'sand', null]) {
+  for (const mode of ['joint-cylinders', 'superheat', 'generator', 'tender', 'exhaust', 'oil', 'sand', null]) {
     const state = { tourFocus: mode, lights: mode === 'generator', boilerCutaway: mode === 'tender' };
     model.applyModes(state);
     model.update(0.05, 1, physics.step(0.05), pose, state);

@@ -703,6 +703,10 @@
       gap: 6px;
       margin: 2px 0;
     }
+    .explainer-hub-big-boy-note {
+      min-width: 0;
+      line-height: 1.4;
+    }
     .explainer-hub-thumb {
       position: relative;
       aspect-ratio: 16 / 10;
@@ -959,9 +963,9 @@
 
   <script src="./shared/arcade.js?v=0.4.1"></script>
   <script src="./shared/hidden-admin.js"></script>
-  <script src="./shared/releases.js?v=0.9.0"></script>
+  <script src="./shared/releases.js?v=0.9.1"></script>
   <script src="./shared/update-banner.js?v=0.4.0"></script>
-  <script src="./shared/explainers-catalog.js?v=0.9.0"></script>
+  <script src="./shared/explainers-catalog.js?v=0.9.1"></script>
   <script>
     (function () {
       const GAMES = [
@@ -1020,10 +1024,10 @@
           catLabel: '3D Explainer · Technik',
           featured: true,
           noHighscore: true,
-          footerNote: '🔬 Kessel-/Zylinderschnitt · p-V · 8-Stationen-Tour',
+          footerNote: 'Interaktive Tour führt durch viele technische Details',
           cta: '3D starten →',
           title: 'Union Pacific Big Boy 4014 – 3D-Technik-Explainer',
-          desc: 'Die legendäre 4-8-8-4-Gelenkdampflok in Echtzeit-3D: 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt (Stoker, Überhitzer, Doppel-Blasrohr), Kurvenfahrt-Gelenk, Live-p-V-Diagramm &amp; 8-Stationen-Tour.',
+          desc: 'Die legendäre 4-8-8-4-Gelenkdampflok in Echtzeit-3D: 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt (Stoker, Überhitzer, Doppel-Blasrohr), Kurvenfahrt-Gelenk und Live-p-V-Diagramm.',
           accent: '#d97706',
           glow: 'rgba(217, 119, 6, 0.30)',
           icon: `<svg width="38" height="38" viewBox="0 0 40 40" fill="none">
@@ -1987,6 +1991,7 @@
 
       function buildExplainersHubCard() {
         const explainers = window.ARCADE_EXPLAINERS?.items || [];
+        const bigBoyNote = GAMES.find(game => game.id === 'big_boy').footerNote;
         const count = explainers.length || GAMES.filter(g => g.explainer).length;
         const unreadIds = explainers.filter(e => (window.ArcadeUpdates?.badgeHtml(e.id) || '').includes('arcade-update-dot'));
         const activeBadges = explainers.filter(e => Boolean(window.ArcadeUpdates?.badgeHtml(e.id)));
@@ -2023,6 +2028,7 @@
           </div>
           <h3 class="card-title">3D-Technik-Explainer (${count} Modelle)</h3>
           <div class="explainer-hub-strip" aria-hidden="true">${thumbsHtml}</div>
+          <p class="card-desc explainer-hub-big-boy-note"><strong>Big Boy 4014</strong> · ${escapeHubHtml(bigBoyNote)}</p>
           <p class="card-desc">Alle interaktiven Echtzeit-3D-Explainer im eigenen Vorschau-Untermenü: Windkraftanlage 3D, Verbrennungsmotor (bis W16 &amp; V16), Big Boy 4014, PistenBully 800 W &amp; 2-Etagen-Funitel.</p>
           <div class="card-footer">
             <span class="card-best note-info">🔬 Cutaway · X-Ray · Live-Physik · Touren</span>

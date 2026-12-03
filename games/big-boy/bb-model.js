@@ -1,7 +1,9 @@
+import { conveyorInspection } from './bb-stoker-view.js';
 import { buildTourFlow } from './bb-tour-flow.js';
 import { buildBrakes } from './bb-brake-rig.js';
 import { buildCrewEffects } from './bb-crew-effects.js';
 import { buildCabInstruments } from './bb-cab-instruments.js';
+import { setSolidShadows } from './bb-shadows.js';
 import { reflectionLayer } from './bb-river.js';
 import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
@@ -15,9 +17,11 @@ import { buildFrontPilotAssembly } from './bb-model-front.js';
 import { buildLamps } from './bb-lights.js';
 import { buildWayside } from './bb-wayside.js';
 import { buildDesert } from './bb-desert.js';
+import { WATER_TOWER, stationOffset } from './bb-route.js';
 import { buildTrackSystem } from './bb-track.js';
 import { buildBogieTruck } from './bb-model-wheels.js';
 import { buildBoilerAndSuperstructure } from './bb-model-boiler.js';
+import { buildCab } from './bb-model-cab.js';
 import { buildSteamFlow } from './bb-steam-flow.js';
 import { BigBoyParticleSystem } from './bb-particles.js';
 const { layout, wheels } = BIG_BOY_SPECS;
@@ -91,16 +95,6 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     locoRoot.add(layer);
     updates.push(instanceMoving(layer, pivots));
   }
-  // Only pose-invariant silhouettes cast into the cached directional map.
-  // A tyre has the same outline at every crank angle. Rods and counterweights
-  // would leave a stale shadow as the wheels rotate on the scrolling track.
-  const shadowCasters = new Set([mats.boilerBlack, mats.smokeboxGraphite, mats.castSteel, mats.castSteelDark]);
-  locoRoot.traverse(obj => {
-    if (!obj.isMesh) return;
-    if (obj.material === mats.coal) obj.castShadow = true;
-    else if (obj.isInstancedMesh) obj.castShadow = obj.material === mats.wheelTireSteel;
-    else obj.castShadow = shadowCasters.has(obj.material);
-  });
   // Large painted masses, tyres and lamps read in the broken reflection.
   // Omit fine valve gear and fasteners from the half-resolution pass.
   const reflected = new Set([
@@ -126,10 +120,36 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   const steamFlow = buildSteamFlow(locoRoot);
   const tourFlow = buildTourFlow(locoRoot, steamFlow);
   const particleSys = new BigBoyParticleSystem(scene, mats, steamFlow);
+  setSolidShadows(locoRoot);
+  const hatchPoint = new THREE.Vector3();
+  const shell = (id) => boilerSys.root.children.filter(o => (o.userData.assembly ?? o.userData.partId) === id);
+  const fireLights=boilerSys.root.children.filter(o=>o.isPointLight);
+  const firebox = shell('firebox_stoker');
+  const cab = [...boilerSys.root.children.filter(o => o.userData.partId === 'cab_controls'), instruments.root];
+  const pipes = [...shell('ball_joint_pipes'), ...serviceFlex.groups];
+  const hidden = [...firebox, ...cab, boilerSys.internalsGroup, tender.coal,
+    ...tender.root.children.filter(o=>o!==tender.body)];
+  const vessel = boilerSys.root.children.filter(o => !hidden.includes(o) && !pipes.includes(o) && !o.isLight);
+  const frame = [frontPivotGroup,rearEngine.root,trailingTruck.group];
+  const rods = locoRoot.children.filter(o => o.userData.partId === 'walschaerts_gear');
+  const wreckage = {vessel, hidden, frame, rods, pipes, looseAxle:[frontEngine.wheelsets[3]], bell:[crewEffects.bell], tender:[tender.root]};
+  function buildWreckCab(parent) {
+    const shell = buildCab(mats, [], [], true);
+    parent.add(shell);
+    setSolidShadows(shell);
+    const panels = { roof: [], left: [], right: [], windows: [] };
+    for (const panel of shell.children) {
+      panel.visible = false;
+      panels[panel.userData.assembly].push(panel);
+    }
+    return panels;
+  }
 
 
+  const inspectConveyor = conveyorInspection(locoRoot);
   function applyModes(state) {
-    setLamps(Boolean(state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
+    inspectConveyor(state.tourFocus === 'conveyor');
+    setLamps(Boolean(state.lights && !(state.explosionWreck || state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
     serviceFlex.setCutaway(state.boilerCutaway);
     boilerSys.setBoilerCutaway(state.boilerCutaway);
     boilerSys.setXRay(state.xray);
@@ -166,21 +186,22 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     rearEngine.updateKinematics(rearKin, telemetry.cylinders.rearFront, telemetry.cylinders.rearRear, state.thermoOverlay);
     frontEngine.updateKinematics(frontKin, telemetry.cylinders.frontFront, telemetry.cylinders.frontRear, state.thermoOverlay);
 
-    instruments.root.visible = Boolean(state.cabVisible || state.boilerCutaway || state.xray);
+    instruments.root.visible = Boolean(telemetry.cab?.door || state.explosionCab || state.cabVisible || state.boilerCutaway || state.xray);
     const prioritizeCab = Boolean(state.cabNear && !state.xray);
     if (cabFirst !== prioritizeCab) {
       cabFirst = prioritizeCab;
       // The solid backhead writes depth before the much larger boiler seen behind it.
       for (const mesh of cabShell) mesh.renderOrder = cabFirst ? -3 : 0;
     }
-    instruments.highlight(state.cabNear ? state.cabSelection : null);
-    instruments.update(telemetry);
+    instruments.highlight(state.explosionCab ?? (state.cabNear ? state.cabSelection : null));
+    instruments.update(telemetry, state.lights);
     for (const sync of updates) sync();
 
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
-    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior, state.tourFocus);
+    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior, state.tourFocus, state.cabNear || state.cabInterior);
 
-    tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand, telemetry.supplies, state.tourFocus==='tender');
+    if(state.explosionMode) for(const light of fireLights) light.visible=false;
+    tender.update(simDt, telemetry.tenderSpeed ?? telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand, telemetry.supplies, state.tourFocus==='tender');
     generator.update(simDt, state.tourFocus === 'generator', state.lights);
     tourFlow(simDt, state.tourFocus, articulation);
 
@@ -192,6 +213,12 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     const lit =
       state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     wayside.update(articulation, lit, wide);
+    if (!state.explosionMode) {
+      const parked = !state.rollerStand && !state.cabTourActive && Math.abs(telemetry.speedMs) < .025 &&
+        Math.abs(stationOffset(articulation.distance, WATER_TOWER)) < layout.tender.length * 2;
+      if (parked) tender.body.localToWorld(hatchPoint.set(layout.tender.waterHatches[0], layout.tender.waterDeckY + .05, 0));
+      tender.setHatch(wayside.tower.update(simDt, parked, hatchPoint, telemetry.supplies));
+    }
     if (telemetry.speedMs && !state.rollerStand) wayside.river.advance(simDt);
     if (wide && !yardTrack) {
       yardTrack = buildTrackSystem(mats, true, scene);
@@ -204,7 +231,8 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     activeTrack.update(simDt, telemetry.speedMs, articulation, state.rollerStand, wayside.siding.visible);
 
     // Update Soft-Sprite Dual-Stack Exhaust Plumes, Sparks & Thermodynamics Flow Particles
-    particleSys.update(simDt, telemetry, articulation, {
+    if (state.explosionMode) particleSys.show(false);
+    else particleSys.update(simDt, telemetry, articulation, {
       boilerCutaway: state.boilerCutaway,
       cylinderCutaway: state.cylinderCutaway,
       thermoOverlay: state.thermoOverlay,
@@ -223,5 +251,8 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     }
     return point;
   }
-  return { cabAnchor: instruments.anchor, river: wayside.river, root: locoRoot, applyModes, anchor, update };
+  return { get waterTowerMoving() { return wayside.tower.moving; }, cabAnchor: instruments.anchor, river: wayside.river,
+    root: locoRoot, applyModes, anchor, update, wreckage, tenderSkin:tender.shell, wreckSite:{track:trackSys, desert, siding:wayside.siding}, buildWreckCab, syncMoving: () => updates.forEach(sync => sync()),
+    visibleWater: [boilerSys.waterMesh, boilerSys.waterSidePlane],
+    effectMaterials: { townRoofs:wayside.townRoofs, wheel:mats, spark: mats.sparkSpriteTex, metal: mats.smokeboxGraphite, steel: mats.castSteel, brass: mats.brass } };
 }

@@ -22,7 +22,8 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
 | 3D-Explainer: Grumman F-14D Super Tomcat (`games/f14-tomcat/`) v0.1.0 + Arcade v0.9.0 Integration (Kategorie „Luftfahrt“, 3D-WebP-Vorschau, Hub-/Burger-/Worker-/Sitemap-Verknüpfung) | Joe / Antigravity · Neon | `feat/f14-tomcat-3d` (`9450685`) · [Upstream-PR #38](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/38) | 🚧 PR #38 offen, bereit zum Merge |
-| Big Boy 4014 3D v0.2.0 · Komplett neues Modell mit verbundenen Rohrleitungen, Feuergewölbe und Grafikmenü, endlose Wüstenstrecke mit Fluss, Brücke, Nebengleis und Westernstadt, Lichtschalter, Druckluftbremse, bedienbarer Führerstand und Technik-Tour mit 12 Stationen | Michi / Codex CLI · gpt-6.2-astra high · Orchestrator | `codex/bigboy-hd` (R1–R7, zuletzt `5ed1d08` / `92e8336`) · Release `bcbd32a` · Upstream-PR | ✅ Gemerged (`07c1c20`) und live |
+| Big Boy 4014 3D v0.3.0 · Explosionsansicht als Kinosequenz mit Volumenfeuer und Klaviermusik, Führerhaus-Tour mit 22 Stationen, Unterflur-Stoker, korrekt aufgebaute Feuerbüchse mit Schmelzpfropfen, Schatten- und fünf Kantenglättungs-Stufen im Grafikmenü | Michi / Codex CLI · gpt-6.2-astra high (R10–R12), gpt-6.2-sol high (R8–R9) · Orchestrator | `codex/bigboy-021` (R8–R12, zuletzt `c8cd6c7` / `f6fc7d0`) · Release `6c84d3b` · Upstream-PR [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) | 🚧 Upstream-PR #39 zum Merge |
+| Arcade v0.9.1 · Big-Boy-Kachel mit neuer Vorschau (Lok auf der Brücke mit Spiegelung) und neuem Kacheltext | Michi / Grok Bot (Orchestrator) | `codex/bigboy-021` · Release `6c84d3b` · Upstream-PR [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) | 🚧 Upstream-PR #39 zum Merge |
 | Arcade v0.8.0 · 3D-Explainer-Untermenü (`explainers.html`), 1 Hub-Sammelkarte mit Vorschau-Streifen, echte 3D-WebP-Vorschauen (`shared/explainer-previews/`), `shared/explainers-catalog.js` & Burger-Menü-Untermenü | Joe / Antigravity · Neon | `feat/3d-explainers-hub` (`3104631`) · [Upstream-PR #32](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/32) | 🚧 PR #32 offen, bereit zum Merge |
 | e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`680b5c1`) · [Upstream-PR #31](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/31) | ✅ Gemerged (`15abde8`) und live |
 | Repo-Setup, Lizenz, `AGENTS.md`, `Architecture.md` | Joe / Antigravity | `main` (`3f40555`) | ✅ Abgeschlossen |
@@ -62,11 +63,22 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 | Arcade v0.7.3 (mobiler Topbar-/Header-Button-Rand) & Revert Windkraftanlage 3D auf v0.2.0 | Joe / Antigravity · Hydrogen | `fix/topbar-and-wind-direction` ([PR #28](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/28)) & `revert/wind-turbine-direction` | ✅ Gemerged (`97d8039`) / Revert bereit |
 | e-Roadtrip v0.8.0 · Ladeparks, Autohöfe und Dorfstopps aus Runden 1–5 mit Anbietersäulen, regionalen Gebäuden, Autogrill-Brücken, getrennten Rampen und Kreisverkehren, vier Buchtzufahrten, Durchfahrtsbuchten und Tag-/Nachtvorschau. Große Höfe mit Freizeitangeboten, Lkw-Parkfeldern, Tankbetrieb, laufendem Autobahnverkehr, Hundegängern, spielenden Kindern bei trockenem Wetter und Fahrern auf dem Weg zwischen Fahrzeug und Gebäude. Model Y Juniper mit Foto-Hülle. Frühes Einfädeln an Baustellen, bei 20 % der geeigneten Zonen Bautrupps und Baugeräte. Touch-Tasten und Wischlenkung ohne Joysticks und Handbremse. Stadtkamera mit Norden oben, Minimap-UI entfernt. Drehbares eigenes Auto in Auto & Abo, Händler-Slide und Zoom 0,86–1,14 in beiden Ansichten | Michi / Codex CLI · gpt-6.2-sol xhigh (Runde 1 und Release), gpt-6.2-astra xhigh (Runden 2 und 4), gpt-6.2-astra high (Runden 3 und 5, Baustellen und Joysticks) · 3D-Ansichten und Stadt-Kamera/Touch: Codex CLI · gpt-6.2-sol xhigh · Nordausrichtung: Codex CLI · gpt-6.2-sol high · Juniper-Hülle: Cursor · Grok 4.7 xhigh · Merge: Grok Bot (Orchestrator) | `codex/eroadtrip-v0.8.0` ab `upstream/main` (`1c89528`) · Feat `49c5e3d` · Doku `7fb2b12` · Juniper `cursor/eroadtrip-juniper-photo-b722` (Hülle `50e0c20`, Doku `3c34789`, `97c9a11`) · Merge `bba8f2c` · Baustellen und Joysticks Feat `38807cd` · Doku `1f0f661` · 3D-Ansichten Feat `767b3fa` · Doku `b59264e` · Stadt-Kamera und Touch Feat `d1ac062` · Doku `a72e524` · Norden oben Feat `72aab27` · Doku `07e26de` · Paketstand `ff6b9b3` · Release `27509a0` · Doku `e503821` · [Upstream-PR #30](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/30) | ✅ Gemerged (`6fa4bbc`) und live |
 
-**Aktuelle Versionen** · `arcade` v0.9.0 (`feat/f14-tomcat-3d`, live nach Merge) · `f14_tomcat` v0.1.0 (`feat/f14-tomcat-3d`, live nach Merge) · `eroadtrip` v0.8.1 · `tower` v0.3.1 · `wind_turbine` v0.2.0 · `combustion_engine` v0.6.0 · `big_boy` v0.2.0 · `pistenbully_800w` v0.1.0 · `gondola_station` v0.2.0 · `podracer` v0.2.0
+**Aktuelle Versionen** · `arcade` v0.9.1 · `f14_tomcat` v0.1.0 (`feat/f14-tomcat-3d`, live nach Merge) · `eroadtrip` v0.8.1 · `tower` v0.3.1 · `wind_turbine` v0.2.0 · `combustion_engine` v0.6.0 · `big_boy` v0.3.0 · `pistenbully_800w` v0.1.0 · `gondola_station` v0.2.0 · `podracer` v0.2.0
 
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-03 – Michi / Grok Bot (Orchestrator) – Big Boy 4014 v0.3.0 Release
+
+- **Stand** · `codex/bigboy-021` ab `upstream/main` `07c1c20`, danach Merge von `upstream/main` `42b962b` (F-14-PR #38) · R8–R12 von Codex CLI · gpt-6.2-sol high (R8–R9) und gpt-6.2-astra high (R10–R12), zuletzt `c8cd6c7` / Doku `f6fc7d0` · Release `6c84d3b`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/bigboy-021` · [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) nach Michis Go „Perfekt, so live gehen“
+- **Release** · `big_boy` 0.3.0, Feature, Michi · Astra 6.2, fünf Stichpunkte: Explosionsansicht als Kinosequenz, Führerhaus-Tour mit 22 Stationen, korrekt aufgebaute Feuerbüchse mit Volumenfeuer und Schmelzpfropfen, Unterflur-Stoker, Grafikmenü mit Schatten und fünf Kantenglättungs-Stufen. `?v=` für `styles.css`, `bb-main.js` und `shared/releases.js` sowie die Versionsplakette in `games/big-boy/index.html` auf 0.3.0. Eintrag 0.2.0 und 0.1.0 unverändert.
+- **Arcade** · `arcade` 0.9.1, Patch, Michi · Astra 6.2, ein Stichpunkt: Big-Boy-Kachel mit neuer Vorschau und neuem Text (`shared/explainer-previews/big-boy.webp`, `shared/explainers-catalog.js`, `index.html`). `?v=` für `releases.js` und `explainers-catalog.js` in `index.html`, `explainers.html` und `changelogs.html` auf 0.9.1.
+- **Lock** · Kein Big-Boy-Lock gesetzt, Lock-Abschnitt bytegleich mit `main`.
+- **Geprüft** · `node --test games/big-boy/tests/` (101/101), Windkraftanlage (64/64), Verbrennungsmotor (168/168), `node --check shared/releases.js`, `git diff --check`, `node scripts/check-release-bump.mjs upstream/main`. Einzelrunden R8–R12 stehen im [Handoff-Archiv](HANDOFF-archive.md).
+- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; 0 offene Fork-PRs.
+- **Offen** · Michis Prüfung auf dem Handy (Leistung der Führerstandsansicht mit offener Feuertür und des Unfallfilms). Fork-Pages nach dem Release zurück auf `codex/eroadtrip-ux-quick` @ `80d0829`.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `big_boy` 0.3.0 (Feature) und `arcade` 0.9.1 (Patch)
 
 ### 2026-12-03 – Joe / Antigravity · Neon – 3D-Explainer: Grumman F-14D Super Tomcat (`games/f14-tomcat/`, v0.1.0 & Arcade v0.9.0)
 
@@ -84,7 +96,6 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 - **Lock** · Kein Big-Boy-Lock gesetzt, Lock-Abschnitt bytegleich mit `main`.
 - **Geprüft** · `node --test games/big-boy/tests/` (66/66), Windkraftanlage (64/64), Verbrennungsmotor (168/168), `node --check shared/releases.js`, `git diff --check`, `node scripts/check-release-bump.mjs upstream/main` (bestanden: big_boy). Upstream-`main` unverändert seit `592772f`, kein Rebase nötig. Vorschaubild `shared/explainer-previews/big-boy.webp` bleibt vorerst alt, weil eine Änderung unter `shared/` einen eigenen Arcade-Release erfordern würde.
 - **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; 0 offene Fork-PRs.
-- **Offen** · Nach dem Merge Live-Seite prüfen und Fork-Pages zurück auf `codex/eroadtrip-ux-quick` @ `80d0829`.
 - Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `big_boy` 0.2.0 (Feature)
 
 ### 2026-12-02 – Michi / Codex CLI · gpt-6.2-astra high – Big Boy 4014 mit Centipede-Tender
@@ -142,14 +153,5 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 - **Geprüft** · `node --check` für `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/releases.js`, `shared/update-banner.js`; `releases.test.mjs` (7/7 PASS); `node scripts/check-release-bump.mjs origin/main`; `git diff --check`.
 - **GitHub** · `gh issue list` und `gh pr list` vor Arbeitsbeginn geprüft: 0 offene Issues, 0 offene PRs. Lock in `HANDOFF.md` in diesem PR wieder entfernt.
 - Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10): `arcade` v0.8.0 (Feature, Joe · Neon, 3 Stichpunkte).
-
-### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip v0.8.1 Release
-
-- **Stand** · `codex/eroadtrip-v0.8.1` ab `codex/eroadtrip-juniper-own` (`026d268`), Basis `upstream/main` `6fa4bbc` · Release `680b5c1`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/eroadtrip-v0.8.1` · Upstream-PR nach Michis Go „super, so live gehen“
-- **Release** · `eroadtrip` 0.8.1, Patch, Michi · Grok 4.7, zwei Stichpunkte: neu und detaillierter modellierter Juniper mit Lichtleisten, Aero-Felgen und Türspiegeln sowie Showroom-Lichtreflexe auf Lack, Glas und Felgen. `package.json`, `package-lock.json`, die acht `?v=`-Parameter in `index.html` und `releases.test.mjs` auf 0.8.1. Eintrag 0.8.0 und alle anderen Katalog-Einträge unverändert, `arcade.js?v=0.4.1` bleibt.
-- **Lock** · e-Roadtrip-Lock von diesem Branch entfernt, Lock-Abschnitt bytegleich mit `main`. Andere Locks unberührt.
-- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` (Bundle und `shared/releases.js`), `npm test` (288/288), `git diff --check`, `node scripts/check-release-bump.mjs upstream/main`. 96 Canvasbilder der acht anderen Autos bytegleich mit `6fa4bbc`. Alter Juniper-Zweig in `ShowroomCar.ts`/`ShowroomCabin.ts` bleibt als toter Code stehen, weil er über mehrere Dateien verteilt ist. Keine Score-POSTs, kein Worker-Deploy.
-- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; Fork-Issues deaktiviert, 0 offene Fork-PRs.
-- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `eroadtrip` 0.8.1 (Patch)
 
 Ältere Einträge stehen im [Handoff-Archiv](HANDOFF-archive.md).

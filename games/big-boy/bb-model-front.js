@@ -46,6 +46,7 @@ export function buildFace(smokebox, m) {
     bar(face, m.castSteel, [x + .22, y + .07, 0], [x + .22, y + .07 + .12 * Math.sin(a), .12 * Math.cos(a)], .011);
   }
   // Backplate and reflector behind the ribbed headlight lens.
+  const lampStart=face.children.length;
   const lampY = B.headlightY - .18;
   box(face, m.castSteel, x + .24, lampY, 0, .36, .19, .28);
   lens(face, m, x + .57, lampY, 0, .214, m.headlightGlass);
@@ -56,6 +57,7 @@ export function buildFace(smokebox, m) {
   box(face, m.castSteel, x + .44, lampY - .245, 0, .18, .27, .12);
   const badge = mesh(face, m.shield, new T.PlaneGeometry(.40, .465), x + .56, lampY - .395, 0);
   badge.rotation.y = Math.PI / 2;
+  for(const o of face.children.slice(lampStart))o.userData.breakId='lamp';
   for (const s of sides) {
     lens(face, m, x + .15, y + .62, s * .99, .087, m.markerGlass);
     const board = new T.Group();
@@ -118,8 +120,10 @@ export function buildFrontPilotAssembly(m, hinge) {
       box(g, m.castSteel, 11.58, y, s * 1.28, .35, .052, .39);
       bar(g, m.castSteelDark, [11.42, y, s * 1.39], [11.44, 1.15, s * 1.39], .025);
     }
+    const railingStart=g.children.length;
     pipe(g, m.boilerBlack, [[11.68, 1.38, s * 1.43], [11.68, 1.94, s * 1.43], [10.78, 2.58, s * 1.42], [9.75, 2.58, s * 1.42], [9.58, 2.29, s * 1.40], [9.58, 1.42, s * 1.40]], .030);
     bar(g, m.castSteel, [10.76, 1.42, s * 1.42], [10.76, 2.58, s * 1.42], .022);
+    for(const o of g.children.slice(railingStart))o.userData.breakId=s<0?'leftRail':'rightRail';
     pilotServiceSockets(g, m, s);
     const pumps = 10.76;
     for (const y of [1.71, 2.07]) bar(g, m.castSteelDark, [pumps - .20, y - .126, s * .77], [pumps - .20, y + .126, s * .77], .20, 24);

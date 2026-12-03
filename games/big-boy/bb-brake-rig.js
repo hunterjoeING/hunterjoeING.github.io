@@ -7,7 +7,8 @@ import { pipePort, pipeRun } from './bb-pipes.js';
 import { quality } from './bb-quality.js';
 import { BIG_BOY_SPECS } from './specs.js';
 const { layout, wheels } = BIG_BOY_SPECS;
-const clearance = 0.044;
+export const brakeContactBar = 1.05;
+const clearance = 0.067;
 const paint = quality.low
   ? new T.MeshPhongMaterial({ vertexColors: true, specular: 0x413b30, shininess: 34 })
   : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.64, metalness: 0.39 });
@@ -54,7 +55,7 @@ function axleGroup(carrier, m, id, axles, r, tap, withCylinder = true) {
   }
   for (const s of sides) bar(shoes, m.castSteel, [last, r, s * 0.53], [first, r, s * 0.53], 0.031, 10);
   const piston = new T.Group(),
-    armRadius = 0.23;
+    armRadius = 0.27;
   const x = first + 0.8,
     y = r + height + armRadius,
     z = 1.035;
@@ -183,6 +184,10 @@ function axleGroup(carrier, m, id, axles, r, tap, withCylinder = true) {
     g.add(bakePaint(extension, paint));
     // The clevis pin has enough angular freedom for the small arc at the lever tip.
     bar(piston, m.polishedSteel, [first, y, z], [x - 0.15, y, z], 0.032);
+    for (const mark of [0, .018, .036]) {
+      bar(piston, mark === 0 ? m.brass : m.castSteelDark, [x - .407 - mark, y, z],
+        [x - .399 - mark, y, z], .034, 12);
+    }
     for (const s of sides)
       bar(piston, m.castSteel, [first, y, z + s * 0.038], [first + 0.106, y, z + s * 0.026], 0.019);
     bar(fixed, m.brass, [x - 0.35, y, z], [x - 0.31, y, z], 0.06);
@@ -224,19 +229,20 @@ function axleGroup(carrier, m, id, axles, r, tap, withCylinder = true) {
   for (let i = 0; i < color.count; i++) {
     if (skinIndex.getX(i) === 1 && Math.abs(color.getX(i) - lining.color.r) < 0.0001) liningVertices.push(i);
   }
-  let marked = false;
+  let marked = null;
   function mark(contact) {
     if (marked === contact) return;
     marked = contact;
     const { r, g, b } = lining.color;
-    for (const i of liningVertices) color.setXYZ(i, contact ? 0.98 : r, contact ? 0.34 : g, contact ? 0.048 : b);
+    const tint = contact === null ? [r, g, b] : contact ? [.98, .34, .048] : [.19, .45, .55];
+    for (const i of liningVertices) color.setXYZ(i, ...tint);
     color.needsUpdate = true;
   }
   let lastBar = NaN;
   function update(barValue) {
     if (lastBar === barValue) return;
     lastBar = barValue;
-    const dx = -clearance * (1 - Math.min(1, barValue / 1.05)),
+    const dx = -clearance * (1 - Math.min(1, barValue / brakeContactBar)),
       angle = Math.asin(dx / height);
     pistonRod.position.x = -armRadius * Math.sin(angle);
     for (const h of joints) h.rotation.z = angle;
@@ -291,8 +297,8 @@ export function buildBrakes(m, rear, front, tender, lead, trail) {
   }
   return (b, inspect = false) => {
     paint.emissive.setHex(inspect ? 0x224d59 : 0);
-    for (const r of engine) { r.update(b.engineBar); r.mark(inspect && b.engineBar>=1.05); }
-    for (const r of tank) { r.update(b.tenderBar); r.mark(inspect && b.tenderBar>=1.05); }
+    for (const r of engine) { r.update(b.engineBar); r.mark(inspect ? b.engineBar >= brakeContactBar : null); }
+    for (const r of tank) { r.update(b.tenderBar); r.mark(inspect ? b.tenderBar >= brakeContactBar : null); }
     bridges.forEach(([left, i, right, j], n) => {
       end(left, i, a);
       end(right, j, v);

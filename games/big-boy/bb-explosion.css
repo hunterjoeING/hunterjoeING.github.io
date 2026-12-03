@@ -1,0 +1,128 @@
+#bb-btn-explosion[aria-pressed='true'] {
+  background: #98451c;
+  color: white;
+  border-color: #ffc48c;
+}
+.bb-in-explosion :is(#bb-tour-card, #bb-crew-picker, #bb-cab-pins, .bb-thermo-legend) {
+  display: none;
+}
+#bb-explosion-card {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  padding: 44px clamp(16px, 3vw, 48px) 18px;
+  pointer-events: none;
+  color: #fff4e2;
+  background: linear-gradient(transparent, rgba(16, 12, 17, 0.83) 54%, #131016eb);
+}
+#bb-explosion-card[hidden] {
+  display: none;
+}
+.bb-film-caption {
+  max-width: min(65ch, 76%);
+  font-family: var(--font-ui);
+  text-shadow: 0 2px 6px #160c08;
+}
+.bb-film-caption small {
+  font-size: 0.7rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 750;
+  color: #ffca91;
+}
+.bb-film-caption h3 {
+  margin: 0.16em 0 0.11em;
+  font: 900 clamp(1.7rem, 3.3vw, 3.9rem) / 0.99 var(--font-ui);
+  letter-spacing: -0.043em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: #fff8ee;
+}
+.bb-film-caption p,
+.bb-film-caption li {
+  margin: 0.3em 0;
+  font-size: clamp(0.78rem, 1.08vw, 1.03rem);
+  line-height: 1.35;
+}
+.bb-film-caption ul {
+  margin: 0.5em 0;
+  padding-left: 1.15em;
+}
+.bb-film-actions {
+  position: absolute;
+  right: 2%;
+  bottom: 18px;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.bb-film-actions button {
+  background: #201c1ce8;
+  border: 1px solid #d5aa80;
+  border-radius: 4px;
+  padding: 0.5em 0.7em;
+  color: #ffe9ca;
+  font: 600 0.77rem var(--font-ui);
+  cursor: pointer;
+}
+#bb-explosion-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  background: radial-gradient(ellipse at 48% 49%, #fff8df 2%, #ffe0aa 25%, #f9b37d55 65%, transparent);
+}
+@media (max-width: 850px) {
+  .bb-film-actions {
+    position: static;
+    margin-top: 8px;
+  }
+  .bb-film-caption {
+    max-width: 100%;
+  }
+}
+@media (max-width: 660px) {
+  .bb-in-explosion .bb-mode-dock :is(.bb-mode-btn, .bb-chip-btn):not(#bb-btn-explosion, #bb-btn-settings, #bb-btn-reset) {
+    display: none;
+  }
+  #bb-explosion-card {
+    padding: 27px 12px 9px;
+  }
+  .bb-film-caption h3 {
+    font-size: clamp(1.42rem, 6.6vw, 2rem);
+  }
+  .bb-film-caption p,
+  .bb-film-caption li {
+    font-size: 0.75rem;
+  }
+  .bb-film-caption small {
+    font-size: 0.59rem;
+  }
+}
+
+.bb-in-explosion .bb-bottom-bar,
+.bb-in-explosion .bb-mode-dock,
+.bb-in-explosion #bb-settings {
+  display: none;
+}
+.bb-workspace:has(.bb-in-explosion) {
+  grid-template-columns: minmax(0, 1fr) 0;
+  transition: none;
+}
+.bb-workspace:has(.bb-in-explosion) .bb-side-panel {
+  visibility: hidden;
+}
+
+.bb-history {
+  pointer-events: auto;
+  max-height: 29vh;
+  overflow-y: auto;
+  padding: .5em .7em;
+  background: #211e20f2;
+  border-left: 2px solid #e6aa73;
+  font-size: .86rem;
+  line-height: 1.4;
+}
+.bb-history summary { cursor: pointer; color: #ffdaaa; }
+.bb-history p { margin-top: .65em; }

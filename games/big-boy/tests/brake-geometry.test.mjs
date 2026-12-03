@@ -47,7 +47,7 @@ test('Shoe crowns clear the tread on release and seat under the pressure of thei
             shoe.getVertexPosition(i, v);
             min = Math.min(min, Math.hypot(v.x - axle, v.y - r) - r);
           }
-          assert.ok(bar ? min >= 0 && min < 0.005 : min > 0.035 && min < 0.05, 'shoe clearance ' + min);
+          assert.ok(bar ? min >= 0 && min < 0.005 : min > 0.058 && min < 0.073, 'shoe clearance ' + min);
         }
     }
   }
@@ -56,10 +56,12 @@ test('Shoe crowns clear the tread on release and seat under the pressure of thei
   const enginePaint = colours(rear), tenderPaint = colours(bogie);
   const released = enginePaint.slice(), tenderReleased = tenderPaint.slice();
   pose({ engineBar: 1.04, tenderBar: 0 }, true);
-  assert.deepEqual(enginePaint, released);
+  const free = enginePaint.slice(), tenderFree = tenderPaint.slice();
+  assert.notDeepEqual(free, released);
   pose({ engineBar: 1.05, tenderBar: 0 }, true);
   assert.ok(enginePaint.some((v, i) => v > released[i] + 0.3));
-  assert.deepEqual(tenderPaint, tenderReleased);
+  assert.deepEqual(tenderPaint, tenderFree);
+  assert.notDeepEqual(tenderPaint, tenderReleased);
   pose({ engineBar: 1.05, tenderBar: 0 }, false);
   assert.deepEqual(enginePaint, released);
 });

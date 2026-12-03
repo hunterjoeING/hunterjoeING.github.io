@@ -133,3 +133,44 @@ test('Mirror updates only for a visible wet reach on high quality, reusing and r
   low.prepare(renderer, scene, camera, sky, 0, false);
   assert.equal(passCount, 2);
 });
+
+test('The tower opens over a parked tender, delivers only once aligned and caps the tank at capacity', async () => {
+  const { Scene } = await import('three');
+  const { buildBigBoy } = await import('../bb-model.js');
+  const { materials } = await import('./model-fixture.mjs');
+  const { createJourney, WATER_TOWER } = await import('../bb-route.js');
+  const { BigBoyPhysics } = await import('../bb-physics.js');
+  const { BIG_BOY_SPECS } = await import('../specs.js');
+  const { waterFillRate } = await import('../bb-water-tower.js');
+  const scene = new Scene();
+  const model = buildBigBoy(scene, materials());
+  const journey = createJourney();
+  const physics = new BigBoyPhysics();
+  physics.speedMs = physics.throttle = physics.cutoff = 0;
+  const { tender, boiler, rearEngine } = BIG_BOY_SPECS.layout;
+  const stop = WATER_TOWER - (boiler.tenderFrontX + tender.waterHatches[0] - rearEngine.midX);
+  const telemetry = physics.step(0);
+  physics.supplies.waterM3 = 55;
+  function tick(station, elapsed) {
+    journey.setStation(station);
+    model.update(elapsed, elapsed, telemetry, journey.advance(0, 0), {});
+  }
+  tick(stop + 2, 2);
+  assert.equal(physics.supplies.waterM3, 55);
+  tick(stop, .6);
+  assert.equal(physics.supplies.waterM3, 55);
+  tick(stop, 1);
+  assert.ok(physics.supplies.waterM3 > 55);
+  const filled = physics.supplies.waterM3;
+  tick(stop, 0);
+  assert.equal(physics.supplies.waterM3, filled);
+  tick(stop, 1);
+  assert.ok(Math.abs(physics.supplies.waterM3 - filled - waterFillRate) < 1e-10);
+  physics.supplies.waterM3 = tender.waterM3 - .16;
+  tick(stop, 1);
+  assert.equal(physics.supplies.waterM3, tender.waterM3);
+  telemetry.speedMs = 1;
+  physics.supplies.waterM3 = 55;
+  tick(stop, 2);
+  assert.equal(physics.supplies.waterM3, 55);
+});

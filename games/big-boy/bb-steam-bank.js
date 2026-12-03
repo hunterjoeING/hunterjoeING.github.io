@@ -61,7 +61,7 @@ export function boilerBank(g, m) {
   for (let row = -5; row <= 1; row++)
     for (let col = 0; col < 5; col++) {
       const y = cy + row * 0.16 - 0.08,
-        z = -0.13 - col * 0.185;
+        z = -0.11 - col * 0.185;
       if (archTubeBores.some(([ay, az, r]) => Math.hypot(ay - y, az - z) < r + 0.052)) continue;
       if (Math.hypot(y - cy, z) < B.barrelFrontRadius - 0.12) small.push([y, z, 0.044]);
     }

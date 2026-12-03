@@ -85,8 +85,10 @@ export function buildTown(low) {
     m[name].userData.grain = true;
   const glass = new T.MeshLambertMaterial({ color: 0x547175, emissive: 0xffae51, emissiveIntensity: 0 });
   const lantern = glass.clone();
+  glass.userData.shadowSurface = 'glass';
   const skyPane = glass.clone();
   skyPane.color.setHex(0x93a7a5);
+  skyPane.userData.shadowSurface = 'glass';
   const ink = new T.MeshLambertMaterial({
     map: signAtlas(),
     color: 0xffffff,
@@ -94,14 +96,7 @@ export function buildTown(low) {
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -6
   });
-  const shade = new T.Group();
-  const shadeMat = new T.MeshBasicMaterial({
-    map: glowMap(),
-    color: 0x3c2b22,
-    transparent: true,
-    opacity: 0.48,
-    depthWrite: false
-  });
+  ink.userData.shadowSurface = 'decal';
   const glow = new T.MeshBasicMaterial({
     map: glowMap(),
     transparent: true,
@@ -163,8 +158,6 @@ export function buildTown(low) {
   function shell(x, z, w, d, h, paint, base) {
     box(solid, m.stone, x, base / 2, z, w + 0.12, base, d + 0.12);
     box(solid, paint, x, base + h / 2, z, w, h, d);
-    const shadow = mesh(shade, shadeMat, new T.PlaneGeometry(w + 5.0, d + 5.2), x, 0.02, z - 1.6);
-    shadow.rotation.x = -Math.PI / 2;
     for (const a of [-1, 1])
       for (const b of [-1, 1])
         box(solid, m.trim, x + a * (w / 2 - 0.085), base + h / 2, z + (b * d) / 2, 0.17, h, 0.15);
@@ -227,6 +220,7 @@ export function buildTown(low) {
   // Depot with a cross-gabled operator's bay, stone foundation and long platform.
   const dx = -8,
     dz = 14.1;
+  const fireSeats = [new T.Vector3(dx, 5.8, dz)];
   platform(dx, 10.05, 29, 6.45, 0.64);
   shell(dx, dz, 18.3, 5.6, 3.8, m.depot, 0.65);
   gable(dx, dz, 18.3, 5.6, 4.45, 1.69);
@@ -258,6 +252,7 @@ export function buildTown(low) {
       front = z - d / 2,
       base = 0.4,
       top = base + h;
+    if (n === 1 || n === 2) fireSeats.push(new T.Vector3(x, top + .34, z));
     platform(x, front - 1.05, w + 0.63, 2.89, base);
     shell(x, z, w, d, h, paint, base);
     gable(x, z, w, d, top - 0.24, 0.91);
@@ -330,12 +325,12 @@ export function buildTown(low) {
     crate(solid, m, -20, 0, 22);
     crate(solid, m, -20.8, 0, 22, 0.55);
   }
-  root.add(bakePaint(solid, paintedBoards()), weld(windows), weld(lettering), weld(glows), weld(shade));
+  root.add(bakePaint(solid, paintedBoards()), weld(windows), weld(lettering), weld(glows));
   root.position.y = FORMATION;
   glows.visible = false;
   let lit = false;
   return {
-    root,
+    root, fireSeats,
     setLights(on) {
       if (on === lit) return;
       lit = glows.visible = on;

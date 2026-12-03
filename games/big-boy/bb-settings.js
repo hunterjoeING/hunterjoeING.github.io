@@ -1,12 +1,22 @@
+import { aaModes, defaultAA } from './bb-quality.js';
+
 const STORAGE_KEY = 'big_boy_settings';
 
 export function loadSettings(win) {
   let saved;
   try { saved = JSON.parse(win.localStorage.getItem(STORAGE_KEY)); } catch { /* Storage can be unavailable. */ }
   const level = saved?.aoLevel;
+  const legacy = {true:'fxaa', false:'off', ssaa:'ssaa4'};
+  const previous = saved?.antialias;
+  const migrated = typeof previous === 'boolean' || previous === 'ssaa' ? legacy[previous] : null;
+  if (migrated) {
+    try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify({...saved,antialias:migrated})); }
+    catch { /* The in-memory choice still applies with read-only storage. */ }
+  }
   return {
     lights: saved?.lights === true,
     aoLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : null,
+    antialias: migrated ?? (aaModes.includes(previous) ? previous : defaultAA(win)),
     shadows: typeof saved?.shadows === 'boolean' ? saved.shadows : true
   };
 }
@@ -17,7 +27,7 @@ export function createGraphicsSettings(doc, win, pipe) {
   const toggle = byId('bb-btn-settings'), panel = byId('bb-settings');
   const group = byId('bb-ao-options'), status = byId('bb-ao-status');
   const levels = Array.from(doc.querySelectorAll('[name="bb-ao"]'));
-  const shadows = byId('bb-shadows');
+  const shadows = byId('bb-shadows'), antialias = byId('bb-antialias');
   const fps = byId('bb-settings-fps');
   let displayedLevel, since = null, frames = 0;
 
@@ -27,8 +37,9 @@ export function createGraphicsSettings(doc, win, pipe) {
   function showAO() {
     displayedLevel = pipe.aoLevel;
     for (const radio of levels) radio.checked = Number(radio.value) === displayedLevel;
-    group.disabled = !pipe.capable || pipe.forcedLevel !== null;
-    if (!pipe.capable) status.textContent = 'Kontaktschatten auf diesem Gerät nicht verfügbar';
+    group.disabled = !settings.shadows || !pipe.capable || pipe.forcedLevel !== null;
+    if (!settings.shadows) status.textContent = 'Kontaktschatten · Schatten ausgeschaltet';
+    else if (!pipe.capable) status.textContent = 'Kontaktschatten auf diesem Gerät nicht verfügbar';
     else if (pipe.forcedLevel !== null) status.textContent = 'Kontaktschatten · per URL vorgegeben';
     else status.textContent = settings.aoLevel === null ? 'Kontaktschatten · automatisch' : 'Kontaktschatten · manuell';
   }
@@ -50,6 +61,22 @@ export function createGraphicsSettings(doc, win, pipe) {
   shadows.addEventListener('change', () => {
     settings.shadows = shadows.checked;
     pipe.setShadows(settings.shadows);
+    showAO();
+    resetFps();
+    save();
+  });
+  const multisample = antialias.querySelector?.('[value="msaa"]');
+  if (multisample && !pipe.supportsMSAA) {
+    multisample.disabled = true;
+    multisample.textContent += ' · nicht verfügbar';
+    if (settings.antialias === 'msaa') settings.antialias = 'fxaa';
+  }
+  antialias.value = settings.antialias;
+  pipe.setAntialias(settings.antialias);
+  antialias.addEventListener('change', () => {
+    settings.antialias = antialias.value;
+    pipe.setAntialias(settings.antialias);
+    resetFps();
     save();
   });
   pipe.setAoLevel(settings.aoLevel);

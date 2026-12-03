@@ -1,3 +1,5 @@
+import { cabLessons } from './bb-cab-tour-data.js';
+import { createCabTour } from './bb-cab-tour.js';
 import { views, stationFocus } from './bb-tour-views.js';
 import { BIG_BOY_TOUR_STEPS } from './bb-data.js';
 export function bindTour({
@@ -22,7 +24,9 @@ export function bindTour({
   let viewIndex = 0,
     priorLights,
     compact = viewport.clientWidth <= 660,
-    live;
+    live, cabCompact = compact;
+  const cab = createCabTour({ state, physics, crew, studio, viewport, flyCameraTo, applyViewModes,
+    syncSlidersToUI, setMobileDrawer, renderCard: renderTourCard });
   const number = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function endDemo() {
     if (priorLights !== undefined) {
@@ -37,6 +41,7 @@ export function bindTour({
     crew.leave();
   }
   function advance(dt) {
+    if (cab.active) return;
     if (overviewTimer > 0 && dt) {
       overviewTimer -= dt;
       if (overviewTimer <= 0) chooseView(2);
@@ -82,13 +87,19 @@ export function bindTour({
       if (detail.focus === 'drains') physics.speedMs = 1.1;
       syncSlidersToUI();
     }
+    if (step.id === 'four_cylinders') state.thermoOverlay = detail.focus === 'joint-cylinders';
     selectPart(detail.part ?? step.partId, false);
     applyViewModes();
     pointCamera(step, detail);
     renderTourCard();
   }
-  function values(art) {
+  function values(art, telemetry) {
     if (!live) return;
+    if (cab.active) {
+      const reading = cab.readout(telemetry);
+      if (live.textContent !== reading) live.textContent = reading;
+      return;
+    }
     const id = BIG_BOY_TOUR_STEPS[state.tourIndex]?.id;
     let value = '';
     if (id === 'concept') value = 'Ausschwenkwinkel · ' + number.format((art.frontYaw * 180) / Math.PI) + '°';
@@ -105,57 +116,77 @@ export function bindTour({
   function renderTourCard() {
     if (!elTourCard) return;
     live = null;
-    if (state.tourIndex < 0) {
+    if (state.tourIndex < 0 && !cab.active) {
       elTourCard.classList.add('hidden');
       return;
     }
-    const step = BIG_BOY_TOUR_STEPS[state.tourIndex];
-    const total = BIG_BOY_TOUR_STEPS.length;
-    const details = views[step.id] || [];
-    elTourCard.classList.toggle('bb-tour-compact', compact);
+    const isCab = cab.active;
+    const steps = isCab ? cabLessons : BIG_BOY_TOUR_STEPS;
+    const index = isCab ? cab.index : state.tourIndex;
+    const step = steps[index], total = steps.length;
+    const details = isCab ? [] : views[step.id] || [];
+    const folded = isCab ? cabCompact : compact;
+    elTourCard.setAttribute?.('aria-label', isCab ? 'Führerhaus-Tour' : 'Geführte Technik-Tour');
+    elTourCard.classList.toggle('bb-tour-compact', folded);
+    elTourCard.classList.toggle('bb-cab-tour-card', isCab);
     elTourCard.classList.remove('hidden');
     elTourCard.innerHTML = `
       <div class="bb-tour-head">
-        <span class="bb-tour-step-badge">Station ${step.num} / ${total}</span>
-        <button type="button" class="bb-tour-fold" aria-expanded="${!compact}">${compact ? 'Details ▴' : 'Einklappen ▾'}</button>
+        <span class="bb-tour-step-badge">${isCab ? 'Führerhaus' : 'Station'} ${index + 1} / ${total}</span>
+        <button type="button" class="bb-tour-fold" aria-expanded="${!folded}">${folded ? 'Details ▴' : 'Einklappen ▾'}</button>
         <button type="button" class="bb-tour-close" id="bb-tour-close" aria-label="Tour beenden">✕</button>
       </div>
       <h3 class="bb-tour-title">${step.title}</h3>
       <output class="bb-tour-live" aria-live="off"></output>
-      <p class="bb-tour-body">${details[viewIndex]?.text ?? step.body}</p>
+      <p class="bb-tour-body">${isCab ? '<strong>' + step.role + '.</strong> ' + step.text : details[viewIndex]?.text ?? step.body}</p>
       <div class="bb-tour-views">${details.map((d, i) => `<button type="button" data-bb-view="${i}" aria-pressed="${i === viewIndex}">${d.label}</button>`).join('')}</div>
+      ${isCab && step.action ? `<button type="button" class="bb-tour-nav bb-cab-demo" id="bb-cab-demo">${step.action}</button>` : ''}
+      ${!isCab && (step.id === 'crew' || step.id === 'automatic_brake') ? '<button type="button" class="bb-tour-nav bb-cab-entry" id="bb-cab-entry">Führerhaus-Tour starten</button>' : ''}
       <div class="bb-tour-actions">
-        <button type="button" class="bb-tour-nav" id="bb-tour-prev" ${state.tourIndex === 0 ? 'disabled' : ''}>← Zurück</button>
-        <div class="bb-tour-dots">${BIG_BOY_TOUR_STEPS.map(
+        <button type="button" class="bb-tour-nav" id="bb-tour-prev" ${index === 0 ? 'disabled' : ''}>← Zurück</button>
+        <div class="bb-tour-dots">${steps.map(
           (_, idx) =>
-            `<button type="button" class="bb-tour-dot ${idx === state.tourIndex ? 'active' : ''}" data-tour-dot="${idx}" aria-label="Station ${idx + 1}"></button>`
+            `<button type="button" class="bb-tour-dot ${idx === index ? 'active' : ''}" data-tour-dot="${idx}" ${idx === index ? 'aria-current="step"' : ''} aria-label="Station ${idx + 1}"></button>`
         ).join('')}</div>
-        <button type="button" class="bb-tour-nav primary" id="bb-tour-next">${state.tourIndex === total - 1 ? 'Fertig ✓' : 'Weiter →'}</button>
+        <button type="button" class="bb-tour-nav primary" id="bb-tour-next">${index === total - 1 ? 'Fertig ✓' : 'Weiter →'}</button>
       </div>
     `;
 
     live = elTourCard.querySelector('.bb-tour-live');
     elTourCard.querySelector('.bb-tour-fold').onclick = () => {
-      compact = !compact;
+      if (isCab) cabCompact = !cabCompact;
+      else compact = !compact;
       renderTourCard();
       elTourCard.querySelector('.bb-tour-fold').focus();
     };
     elTourCard
       .querySelectorAll('[data-bb-view]')
       .forEach((btn) => (btn.onclick = () => chooseView(+btn.dataset.bbView)));
-    $('bb-tour-close')?.addEventListener('click', () => closeTour());
-    $('bb-tour-prev')?.addEventListener('click', () => goTourStep(state.tourIndex - 1));
+    const go = isCab ? cab.show : goTourStep;
+    const close = isCab ? cab.close : closeTour;
+    function move(next, focusId) {
+      go(next);
+      if (isCab) $(focusId)?.focus();
+    }
+    $('bb-cab-entry')?.addEventListener('click', (e) => startCabTour(e.currentTarget));
+    $('bb-cab-demo')?.addEventListener('click', cab.demo);
+    $('bb-tour-close')?.addEventListener('click', close);
+    $('bb-tour-prev')?.addEventListener('click', () => move(index - 1, 'bb-tour-prev'));
     $('bb-tour-next')?.addEventListener('click', () => {
-      if (state.tourIndex >= total - 1) closeTour();
-      else goTourStep(state.tourIndex + 1);
+      if (index >= total - 1) close();
+      else move(index + 1, 'bb-tour-next');
     });
     elTourCard.querySelectorAll('[data-tour-dot]').forEach((dot) => {
-      dot.addEventListener('click', () => goTourStep(Number(dot.dataset.tourDot)));
+      dot.addEventListener('click', () => {
+        go(Number(dot.dataset.tourDot));
+        if (isCab) elTourCard.querySelector(`[data-tour-dot="${dot.dataset.tourDot}"]`)?.focus();
+      });
     });
   }
 
   function goTourStep(idx) {
     if (idx < 0 || idx >= BIG_BOY_TOUR_STEPS.length) return;
+    cab.close();
     endDemo();
     state.cabSurvey = false;
     state.tourIndex = idx;
@@ -210,6 +241,7 @@ export function bindTour({
   }
 
   function closeTour() {
+    if (cab.close()) return;
     endDemo();
     state.crewTour = false;
     viewport.classList.remove('bb-crew-tour');
@@ -218,11 +250,17 @@ export function bindTour({
     renderTourCard();
   }
 
+  function startCabTour(from) {
+    cab.start(from);
+    elTourCard.querySelector('.bb-tour-close')?.focus();
+  }
+  for (const id of ['bb-visit-cab', 'bb-cab-picker-tour'])
+    $(id)?.addEventListener('click', (e) => startCabTour(e.currentTarget));
   $('bb-btn-tour')?.addEventListener('click', () => {
     setMobileDrawer(false);
-    if (state.tourIndex >= 0) closeTour();
+    if (state.tourIndex >= 0 || cab.active) closeTour();
     else goTourStep(0);
   });
 
-  return { goTourStep, closeTour, advance, values };
+  return { goTourStep, closeTour, advance, values, startCabTour, cab, cabCount: cabLessons.length };
 }

@@ -247,5 +247,7 @@ export function createBigBoyMaterials() {
     for (const mat of [mats.boilerBlack, mats.smokeboxGraphite, mats.castSteel, mats.polishedSteel])
       mat.bumpMap = null;
   }
+  for (const lens of [mats.markerGlass, mats.headlightGlass, mats.cabWindowGlass]) lens.userData.shadowSurface = 'glass';
+  for (const decal of [mats.lettering, mats.cabDecal, mats.chalkDecal]) decal.userData.shadowSurface = 'decal';
   return mats;
 }

@@ -48,15 +48,16 @@
   }
   </script>
   <link rel="stylesheet" href="../../shared/arcade.css" />
-  <link rel="stylesheet" href="./styles.css?v=0.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.3.0" />
   <link rel="stylesheet" href="bb-crew.css">
+  <link rel="stylesheet" href="bb-explosion.css">
 </head>
 <body>
   <header class="arcade-topbar bb-topbar">
     <div class="topbar-left">
       <a class="back-hub-btn" href="../../index.html" aria-label="Zurück zur HunterJoe Arcade">← Arcade</a>
       <h1 class="topbar-title">🚂 Big Boy 4014 · 3D</h1>
-      <button type="button" class="bb-version-pill" id="bb-version-btn" title="Änderungen dieser Version anzeigen">v0.2.0</button>
+      <button type="button" class="bb-version-pill" id="bb-version-btn" aria-haspopup="dialog" title="Änderungen dieser Version anzeigen">v0.3.0</button>
     </div>
     <div class="topbar-right">
       <button type="button" class="bb-whistle-top-btn" id="bb-btn-whistle" title="Big-Boy-Dampfpfeife auslösen">🎺 Pfeife</button>
@@ -71,7 +72,7 @@
       <div class="bb-label-layer" id="bb-label-layer" aria-label="3D-Baugruppen-Hotspots"></div>
 
       <div id="bb-cab-pins" hidden aria-label="Armaturen"></div>
-      <div id="bb-crew-picker" hidden><label for="bb-cab-select">Führerstand</label><select id="bb-cab-select" aria-label="Armatur im Führerstand"></select><button type="button" id="bb-operate">Bedienen</button></div>
+      <div id="bb-crew-picker" hidden><label for="bb-cab-select">Führerstand</label><select id="bb-cab-select" aria-label="Armatur im Führerstand"></select><button type="button" id="bb-operate">Bedienen</button><button type="button" id="bb-cab-picker-tour" aria-haspopup="dialog">Tour</button></div>
 
       <!-- Top View Mode & Demo Dock -->
       <div class="bb-mode-dock" role="toolbar" aria-label="Schnittansichten und Demo-Modi">
@@ -80,6 +81,7 @@
           <button type="button" class="bb-mode-btn" data-bb-toggle="boilerCutaway"><span class="bb-mode-num">01</span> Kesselschnitt</button>
           <button type="button" class="bb-mode-btn" data-bb-toggle="cylinderCutaway"><span class="bb-mode-num">02</span> Zylinderschnitt</button>
           <button type="button" class="bb-mode-btn" data-bb-toggle="xray"><span class="bb-mode-num">03</span> X-Ray</button>
+          <button type="button" class="bb-mode-btn" id="bb-btn-explosion" aria-pressed="false" aria-controls="bb-explosion-card"><span class="bb-mode-num">04</span> Explosionsansicht</button>
           <button type="button" class="bb-mode-btn" data-bb-toggle="thermoOverlay">🔥 Thermodynamik</button>
         </div>
         <div class="bb-dock-group">
@@ -103,7 +105,17 @@
               <label><input type="radio" name="bb-ao" value="3"><span>Stark</span></label>
             </div>
           </fieldset>
-          <label class="bb-setting-row">Schatten <input type="checkbox" id="bb-shadows" checked></label>
+          <label class="bb-setting-row">Echtzeitschatten <input type="checkbox" id="bb-shadows" checked></label>
+          <label class="bb-setting-row" for="bb-antialias">Kantenglättung
+            <select id="bb-antialias">
+              <option value="off">Aus</option>
+              <option value="fxaa" selected>FXAA</option>
+              <option value="msaa">MSAA 4×</option>
+              <option value="taa">TAA</option>
+              <option value="ssaa4">Supersampling 4× · langsam¹</option>
+            </select>
+          </label>
+          <small>¹ Mobil und auf schwacher Hardware auf 1,25× je Achse begrenzt.</small>
           <div class="bb-setting-row bb-fps">FPS <span id="bb-settings-fps">–</span></div>
         </section>
         <!-- Thermodynamics Color Legend (flows cleanly below dock rows, zero overlap) -->
@@ -118,6 +130,8 @@
 
       <!-- Guided Engineering Tour Card -->
       <div class="bb-tour-card hidden" id="bb-tour-card" role="dialog" aria-label="Geführte Technik-Tour"></div>
+      <div id="bb-explosion-flash" aria-hidden="true"></div>
+      <section id="bb-explosion-card" aria-label="Explosionsansicht und Unfallsequenz" hidden></section>
 
       <div class="bb-bottom-bar">
         <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour</button>
@@ -168,7 +182,7 @@
           <div class="bb-air-dials" id="bb-air-dials"></div>
           <div class="bb-brake-result">Verzögerung <output id="bb-deceleration">0 m/s²</output></div>
           <div class="bb-brake-result">Bremsweg <output id="bb-stop-distance">0 m</output></div>
-          <button type="button" class="bb-preset-btn" id="bb-visit-cab">In den Führerstand</button>
+          <button type="button" class="bb-preset-btn" id="bb-visit-cab" aria-haspopup="dialog">In den Führerstand</button>
         </fieldset>
 
         <div class="bb-speed-wrap">
@@ -242,9 +256,9 @@
   </main>
 
   <script src="../../shared/arcade.js?v=0.4.4"></script>
-  <script src="../../shared/releases.js?v=0.2.0"></script>
+  <script src="../../shared/releases.js?v=0.3.0"></script>
   <script src="../../shared/update-banner.js?v=0.4.0"></script>
   <script src="../../shared/burger-menu.js?v=0.4.5"></script>
-  <script type="module" src="./bb-main.js?v=0.2.0"></script>
+  <script type="module" src="./bb-main.js?v=0.3.0"></script>
 </body>
 </html>

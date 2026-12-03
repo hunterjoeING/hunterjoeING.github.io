@@ -99,7 +99,7 @@ export const BIG_BOY_PARTS = [
     anchor: [-11.9, 3.35, 1.65],
     spec: 'Regler · Umsteuerung · Stoker-Ventile · Manometer',
     summary:
-      'Im riesigen Stahl-Führerhaus bedient der Lokführer Regler (Dampfmenge) und Umsteuerung (Cut-Off / Füllung), während der Heizer Kesseldruck (300 psi), Wasserstand und die Dampfmaschine des Kohle-Stokers regelt.'
+      'Die Umsteuerung muss beide Triebwerke erreichen, auch wenn das vordere in der Kurve ausschwenkt. Darum sitzt selbst in ihrer Welle ein Gelenk.'
   },
   {
     id: 'air_brake',
@@ -151,8 +151,8 @@ export const BIG_BOY_TOUR_STEPS = [
     num: 1,
     title: 'Das Big-Boy-Konzept (4-8-8-4 Simple Articulated)',
     partId: 'articulated_chassis',
-    cameraPos: [-0.3, 0.58, 1.49],
-    cameraTarget: [-0.7, 1.34, 0],
+    cameraPos: [-0.10, 0.76, 2.02],
+    cameraTarget: [-0.70, 1.31, 0],
     preset: {
       boilerCutaway: false,
       cylinderCutaway: false,
@@ -203,12 +203,12 @@ export const BIG_BOY_TOUR_STEPS = [
     num: 4,
     title: '4 Frischdampfzylinder & Kugelgelenk-Rohre',
     partId: 'ball_joint_pipes',
-    cameraPos: [-0.39, 1.52, 1.54],
-    cameraTarget: [-0.88, 1.83, 0.01],
+    cameraPos: [-1.77, 1.39, 2.16],
+    cameraTarget: [-0.78, 1.81, 0.02],
     preset: {
       boilerCutaway: false,
       cylinderCutaway: false,
-      thermoOverlay: true,
+      thermoOverlay: false,
       routeSection: 'bend',
       timeScale: 0.4,
       throttle: 0.65,
@@ -293,7 +293,7 @@ export const BIG_BOY_TOUR_STEPS = [
     cameraPos: [-13.35, 3.43, 0.04],
     cameraTarget: [-10.86, 3.23, 0],
     preset: { timeScale: 0.65 },
-    body: 'Folge den markierten Armaturen. Tippe auf einen Griff, um ihn zu bedienen. Links speist der Heizer Wasser und Kohle nach, rechts bedient der Lokführer Umsteuerung und Bremse.'
+    body: 'Rechts bestimmt der Lokführer, wie viel Dampf die Zylinder verbrauchen. Links hält der Heizer mit Wasser und Feuer dagegen, damit der Kessel unter Last genug Dampf liefert. Die 4014 ging 1941 als Kohlelok mit mechanischem Stoker in Dienst und wurde 1961 ausgemustert. Seit ihrer Rückkehr 2019 feuert sie mit Öl.'
   },
   {
     id: 'automatic_brake',

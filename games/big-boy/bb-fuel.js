@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mesh, bar, weld } from './bb-geometry.js';
-import { feedY, feedZ } from './bb-drawgear.js';
+import { feedY, feedZ } from './bb-stoker.js';
 
 export function makeScrew(m, length, turns) {
   const g = new T.Group();
@@ -78,9 +78,24 @@ export function makeTrough(g, m, start, end) {
   // while the viewer sees the flights through the open near quadrant.
   const geo = new T.CylinderGeometry(0.186, 0.186, len, 32, 1, true, Math.PI * 0.5, Math.PI);
   geo.rotateZ(-Math.PI / 2);
-  const mat = m.castSteelDark.clone();
-  mat.side = T.DoubleSide;
-  return mesh(g, mat, geo, (start + end) / 2, feedY, feedZ);
+  // Give the open trough an inner liner and two rim faces. Both faces can
+  // then share the ordinary one-sided frame steel in the opaque batch.
+  const positions=geo.attributes.position, normals=geo.attributes.normal, uv=geo.attributes.uv;
+  const points=[...positions.array], directions=[...normals.array], tex=[...uv.array], indices=[...geo.index.array];
+  const count=positions.count;
+  for(let i=0;i<count;i++){
+    points.push(positions.getX(i),positions.getY(i)*.97,positions.getZ(i)*.97);
+    directions.push(-normals.getX(i),-normals.getY(i),-normals.getZ(i));
+    tex.push(uv.getX(i),uv.getY(i));
+  }
+  for(let i=0;i<geo.index.count;i+=3){
+    indices.push(count+geo.index.getX(i),count+geo.index.getX(i+2),count+geo.index.getX(i+1));
+  }
+  for(const [a,b] of [[0,33],[65,32]])indices.push(a,b,b+count,a,b+count,a+count);
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.setAttribute('normal',new T.Float32BufferAttribute(directions,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));geo.setIndex(indices);
+  return mesh(g, m.castSteelDark, geo, (start + end) / 2, feedY, feedZ);
 }
 export function bunkerLoad(g, m) {
   let seed = 4014;

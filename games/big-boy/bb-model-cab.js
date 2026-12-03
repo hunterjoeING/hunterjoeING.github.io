@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { buildBackhead } from './bb-backhead.js';
+import { buildBackhead, firingSheet } from './bb-backhead.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
@@ -25,11 +25,14 @@ export function cabDeck(shell, m, mid) {
       [flange,.17],[flange,.182],[r*.82,.182],[r*.82,-.012]
     ],16);
   }
+  for(const [cx,z,r] of [[x-.10,-.255,.217],[x+.16,-.60,.045]]){
+    const hole=new T.Path();hole.absarc(cx-mid,-z,r,0,Math.PI*2,true);shape.holes.push(hole);
+  }
   const geo = new T.ExtrudeGeometry(shape,{depth:.17,bevelEnabled:false,curveSegments:8});
   return mesh(shell,m.castSteelDark,geo.rotateX(-Math.PI/2),mid,1.905,0);
 }
 
-export function buildCab(m, removable, xray) {
+export function buildCab(m, removable, xray, detached = false) {
   const B = BIG_BOY_SPECS.layout.boiler, mid = (B.cabFrontX + B.cabRearX) / 2;
   const g = new T.Group(), shell = new T.Group();
   g.userData.partId = 'cab_controls';
@@ -41,6 +44,7 @@ export function buildCab(m, removable, xray) {
   // Split at the roof ridge so the near eave opens with the side in section.
   for (const [s, arc] of [[-1, roof.slice(0, 13)], [1, roof.slice(12)]]) {
     const cap = new T.Group();
+    if (detached) cap.userData.assembly = 'roof';
     const contour = [...arc, ...arc.slice().reverse().map(([z, y]) => [z, y - .083])];
     const panel = plate(cap, m.boilerBlack, contour, 2.96, mid - .08, 0, 0, 0);
     panel.rotation.y = -Math.PI / 2;
@@ -69,11 +73,21 @@ export function buildCab(m, removable, xray) {
   box(shell, m.boilerBlack, mid + .16, B.cabTopY + .035, 0, .85, .085, .88);
   box(shell, m.castSteel, mid + .16, B.cabTopY + .097, .015, .92, .043, .94).rotation.x = .045;
   cabDeck(shell, m, mid);
-  box(shell, m.castSteelDark, mid, 1.64, 0, 2.83, .56, 1.13);
+  for(const z of [-.72,.42])box(shell,m.castSteelDark,mid,1.64,z,2.83,.56,.27);
   // The boiler backhead occupies the centre. Leave a real opening above
   // each outboard sill, with daylight between the glass and the driver's seat.
-  box(shell, m.boilerBlack, B.cabFrontX, 2.82, 0, .112, 1.60, 2.76);
+  firingSheet(shell,m.boilerBlack,[[-1.38,2.02],[-1.38,3.62],[1.38,3.62],[1.38,2.02]],.112,B.cabFrontX);
   box(shell, m.boilerBlack, B.cabFrontX, 3.98, 0, .112, .72, 1.87);
+  // The radial wrapper terminates behind the front windows. Its back plate
+  // stays steel when the cut removes the longitudinal half of the jacket.
+  const radius = B.fireboxWidth / 2;
+  const rearSection = [[-radius, B.centerY - 1.48], [-radius, B.centerY]];
+  for (let i = 1; i <= 32; i++) {
+    const angle = Math.PI * i / 32;
+    rearSection.push([-radius * Math.cos(angle), B.centerY + radius * Math.sin(angle)]);
+  }
+  rearSection.push([radius, B.centerY - 1.48]);
+  firingSheet(shell, m.smokeboxGraphite, rearSection, .038, B.cabFrontX + .026);
   // The arched front lintel and rear header follow the underside of the roof.
   for (const x of [B.cabFrontX, B.cabRearX]) {
     const header = plate(shell, m.boilerBlack, [...roof.slice(1, -1).map(([z, y]) => [z, y - .055]), [1.52, 4.32], [-1.52, 4.32]], .10, x);
@@ -81,10 +95,14 @@ export function buildCab(m, removable, xray) {
   }
   for (const s of sides) {
     const side = new T.Group(), z = s * 1.514;
+    if (detached) side.userData.assembly = s < 0 ? 'left' : 'right';
     box(shell, m.boilerBlack, B.cabFrontX, 3.2, s * 1.445, .13, 2.31, .14);
     const front = new T.Group();
     front.position.set(B.cabFrontX, 3.975, s * 1.17);
-    shell.add(front);
+    if (detached) {
+      front.userData.assembly = 'windows';
+      g.add(weld(front));
+    } else shell.add(front);
     for (const y of [-.35, .35]) box(front, m.castSteel, .013, y, 0, .142, .060, .53);
     for (const zz of [-.233, .233]) box(front, m.castSteel, .012, 0, zz, .14, .68, .055);
     box(front, m.cabWindowGlass, -.019, 0, 0, .012, .65, .423);
@@ -131,8 +149,10 @@ export function buildCab(m, removable, xray) {
     if (s > 0) removable.push(side);
     xray.push(...side.children.filter(o => o.material === m.boilerBlack));
   }
-  buildBackhead(shell, m);
-  g.add(weld(shell));
-  xray.push(...shell.children.filter(o => o.material === m.boilerBlack));
+  if (!detached) {
+    buildBackhead(shell, m);
+    g.add(weld(shell));
+    xray.push(...shell.children.filter(o => o.material === m.boilerBlack));
+  }
   return g;
 }

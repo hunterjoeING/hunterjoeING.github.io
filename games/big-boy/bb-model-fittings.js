@@ -9,14 +9,18 @@ const B = BIG_BOY_SPECS.layout.boiler;
 export function buildFittings(root, m, remove, xray) {
   const top = new T.Group();
   top.userData.partId = 'boiler_superheater';
+  top.userData.assembly = 'smokebox';
   for (const s of sides) {
     const fittings = new T.Group();
     fittings.userData.partId = 'boiler_superheater';
+    const domes = new T.Group();
+    domes.userData.assembly = 'domes';
     for (const x of [B.frontSandDomeX, B.steamDomeX, B.rearSandDomeX]) {
       const sand = x !== B.steamDomeX;
-      const d = lathe(fittings, m.boilerBlack, x, B.centerY + jacketRadius(x) - .19, 0,
+      const d = lathe(domes, m.boilerBlack, x, B.centerY + jacketRadius(x) - .19, 0,
         [[.83, 0], [.82, .12], [.75, .165], [.68, .22], [.646, .31], [.625, .425], [.60, .485], [.53, .521], [.39, .54], [0, .546]],
         quality.radial / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI);
+      d.userData.breakId = x===B.steamDomeX ? 'steamDome' : x===B.frontSandDomeX ? 'frontDome' : 'rearDome';
       d.scale.x = sand ? 1.54 : 1.04;
     }
     steamWalkway(fittings, m, s);
@@ -41,10 +45,12 @@ export function buildFittings(root, m, remove, xray) {
     }
     serviceSide(fittings, m, s);
     topServices(fittings, m, s);
+    fittings.traverse(o => { if (o.isMesh && !o.userData.breakId) o.userData.breakId = 'loose'; });
     weld(fittings);
     if (s > 0) remove.push(fittings);
-    xray.push(...fittings.children.filter(o => o.material === m.boilerBlack));
-    root.add(fittings);
+    if (s > 0) remove.push(domes);
+    xray.push(domes, ...fittings.children.filter(o => o.material === m.boilerBlack));
+    root.add(fittings, domes);
   }
   for (const x of [B.stackFrontX, B.stackRearX]) {
     lathe(top, m.smokeboxGraphite, x, B.stackTopY, 0, [[.43, -.68], [.43, -.52], [.354, -.43], [.34, -.24], [.354, -.10], [.384, -.073], [.384, -.012], [.368, 0], [.276, 0], [.269, -.064], [.264, -.54]], quality.radial);
@@ -55,6 +61,9 @@ export function buildFittings(root, m, remove, xray) {
   for (const s of sides) {
     box(top, m.castSteelDark, 8.94, 4.24, s * .47, .24, .19, .13);
   }
-  boilerWiring(top,m);
+  const conduit = new T.Group();
+  boilerWiring(conduit,m);
+  conduit.traverse(o => { if (o.isMesh) o.userData.breakId = 'loose'; });
+  top.add(conduit);
   root.add(weld(top));
 }

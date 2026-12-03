@@ -1,4 +1,5 @@
 import { reflectScenery } from './bb-river.js';
+import { setSolidShadows } from './bb-shadows.js';
 import { cullSurveyedInstances } from './bb-scenery-batch.js';
 import { gritPatches } from './bb-gravel.js';
 import * as T from 'three';
@@ -211,7 +212,19 @@ export function buildDesert(scene) {
             else dummy.scale.setScalar(0.52 + rand() * (kind === 2 ? 1.12 : 1.55));
             if (kind === 4) dummy.scale.multiplyScalar(0.62);
             if (kind < 2) dummy.scale.multiplyScalar(1.4);
-            if (talus) dummy.scale.set(1 + 3.4 * rand(), 0.65 + 1.6 * rand(), 1 + 1.6 * rand());
+            if (talus) {
+              dummy.scale.set(1 + 3.4 * rand(), 0.65 + 1.6 * rand(), 1 + 1.6 * rand());
+              // A broad sandstone layer may overhang downhill even when its
+              // centre is buried. Seat the twelve corners on the tessellated slope.
+              const yaw = dummy.rotation.y - p.yaw;
+              const co = Math.cos(yaw), sn = Math.sin(yaw);
+              for (let k = 0; k < 12; k++) {
+                const a = k * Math.PI / 6;
+                const x = 1.33 * dummy.scale.x * Math.cos(a), z = 1.33 * dummy.scale.z * Math.sin(a);
+                const foot = groundLevel(station + x * co + z * sn, side - x * sn + z * co, quality.low ? 8 : 4);
+                dummy.position.y = Math.min(dummy.position.y, foot - .07);
+              }
+            }
             if (
               (kind >= 2 || talus) &&
               (yardFactor(station, side) > 0.3 || Math.abs(stationOffset(station, riverCenter(side))) < 20)
@@ -234,6 +247,7 @@ export function buildDesert(scene) {
     root.position.set(BIG_BOY_SPECS.layout.rearEngine.midX + p.x, 0, p.z);
     root.rotation.y = -art.frame.origin.yaw;
   }
+  setSolidShadows(root);
   reflectScenery(root);
-  return { update, root };
+  return { edit:refreshVisibility.edit, update, root, cacti:sets[2] };
 }

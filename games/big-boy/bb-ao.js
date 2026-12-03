@@ -1,3 +1,4 @@
+import { showShadowReceivers } from './bb-shadows.js';
 import { AdditiveBlending } from 'three';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from './vendor/three-0.170.0-addons/postprocessing/GTAOPass.js';
@@ -122,11 +123,12 @@ class OverlayPass extends RenderPass {
   }
 }
 
-export function createAO(renderer, scene, camera, composer, key, low) {
+export function createAO(renderer, scene, camera, composer, setAntialias, low) {
   const capable = renderer.extensions.has('EXT_color_buffer_float');
   const flag = new URLSearchParams(location.search).get('ao');
   const forcedLevel = flag === '0' ? 0 : flag === '1' ? 2 : null;
-  let preference = null,
+  let shadows = true,
+    preference = null,
     automatic = 0,
     pass,
     overlay,
@@ -134,6 +136,9 @@ export function createAO(renderer, scene, camera, composer, key, low) {
     seconds = 0;
   let automaticTooSlow = false;
   function select() {
+    // Keep an already compiled AO pass available for the master switch.
+    if (pass) pass.enabled = overlay.enabled = shadows;
+    if (!shadows) return;
     const level = capable ? (forcedLevel ?? preference ?? automatic) : 0;
     if (level === (pass?.level ?? 0)) return;
     if (!level) {
@@ -154,10 +159,18 @@ export function createAO(renderer, scene, camera, composer, key, low) {
     pass.setSize(composer.readBuffer.width, composer.readBuffer.height);
   }
   select();
-  function render(dt) {
+  function render(dt, adaptive = true, isolated = false) {
+    if (isolated) {
+      // The detail camera intentionally sees only the conveyor layer.
+      const active = pass?.enabled;
+      if (active) pass.enabled = overlay.enabled = false;
+      try { composer.render(); }
+      finally { if (active) pass.enabled = overlay.enabled = true; }
+      return;
+    }
     // Start with the cheap pass during shader warm-up. Two seconds of measured
     // headroom enable automatic contact shadows; explicit choices always win.
-    if (!low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden) {
+    if (adaptive && shadows && !low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden) {
       seconds += dt;
       frames++;
       if (seconds >= 2) {
@@ -171,7 +184,7 @@ export function createAO(renderer, scene, camera, composer, key, low) {
         select();
       }
     }
-    if (!pass) {
+    if (!pass?.enabled) {
       composer.render();
       return;
     }
@@ -188,16 +201,21 @@ export function createAO(renderer, scene, camera, composer, key, low) {
     render,
     capable,
     forcedLevel,
+    get shadows() { return shadows; },
     get aoLevel() {
-      return pass?.level ?? 0;
+      return pass?.enabled ? pass.level : 0;
     },
     setAoLevel(level) {
       preference = level;
       select();
     },
     setShadows(on) {
-      key.castShadow = renderer.shadowMap.enabled = on;
+      if (shadows === on) return;
+      shadows = on;
+      showShadowReceivers(scene, on);
       renderer.shadowMap.needsUpdate = on;
-    }
+      select();
+    },
+    setAntialias
   };
 }
