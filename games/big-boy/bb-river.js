@@ -125,7 +125,9 @@ export function buildRiver(low) {
         float absorption=1.-exp(-max(depth,0.)*.65/incidence);
         float fresnel=.065+.83*pow(1.-clamp(dot(n,eye),0.,1.),4.);
         vec3 liquid=mix(vec3(.23,.44,.37),vec3(.034,.15,.16),absorption)*mix(1.,.32,night);
-        liquid *= mix(.62, 1., getShadowMask());
+        float sunlight = getShadowMask();
+        liquid *= mix(.64, 1., sunlight);
+        reflection *= mix(.88, 1., sunlight);
         float shore=(1.-smoothstep(.035,.31,abs(depth)))*smoothstep(.18,.37,a.y+b.y);
         vec3 lamp=vec3(9.8,3.06,0.)-world;
         float glint=pow(max(0.,dot(ray,normalize(lamp))),80.)*lit*110./(35.+dot(lamp,lamp));

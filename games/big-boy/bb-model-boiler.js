@@ -222,6 +222,7 @@ export function buildBoilerAndSuperstructure(mats) {
   // =========================================================================
   const internalsGroup = new THREE.Group();
   internalsGroup.userData.partId = 'boiler_superheater';
+  internalsGroup.userData.assembly = 'tubes';
 
 
   const hearth = buildFirebox(mats);
@@ -396,7 +397,8 @@ export function buildBoilerAndSuperstructure(mats) {
 
     // Gently ripple water surface inside cutaway boiler!
     if (internalsGroup.visible) {
-      const lift=((telemetry.cab?.water ?? .59)-.59)*.4;
+      const lift = telemetry.lessonWaterY === undefined
+        ? ((telemetry.cab?.water ?? .59) - .59) * .4 : telemetry.lessonWaterY - B.waterLevelY;
       waterMesh.position.y=B.waterLevelY+lift;
       waterSidePlane.position.y=B.waterLevelY-waterBathH*.5+lift*.5;
       waterSidePlane.scale.y=1+lift/waterBathH;
@@ -414,7 +416,7 @@ export function buildBoilerAndSuperstructure(mats) {
   }
 
   return {
-    root,
+    root, internalsGroup, waterMesh, waterSidePlane,
     generator, setBoilerCutaway,
     setXRay,
     update

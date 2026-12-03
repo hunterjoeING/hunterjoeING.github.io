@@ -20,6 +20,7 @@ import { WATER_TOWER, stationOffset } from './bb-route.js';
 import { buildTrackSystem } from './bb-track.js';
 import { buildBogieTruck } from './bb-model-wheels.js';
 import { buildBoilerAndSuperstructure } from './bb-model-boiler.js';
+import { buildCab } from './bb-model-cab.js';
 import { buildSteamFlow } from './bb-steam-flow.js';
 import { BigBoyParticleSystem } from './bb-particles.js';
 const { layout, wheels } = BIG_BOY_SPECS;
@@ -120,10 +121,41 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   const particleSys = new BigBoyParticleSystem(scene, mats, steamFlow);
   setSolidShadows(locoRoot);
   const hatchPoint = new THREE.Vector3();
+  const shell = (id) => boilerSys.root.children.filter(o => (o.userData.assembly ?? o.userData.partId) === id);
+  const exploded = {
+    boiler: [...shell('boiler_superheater'), ...shell('firebox_stoker')],
+    firebox: shell('firebox_stoker'),
+    smokebox: [...shell('smokebox'), ...shell('smokebox_blastpipe')],
+    cab: [...boilerSys.root.children.filter(o => o.userData.partId === 'cab_controls'), instruments.root],
+    domes: shell('domes'),
+    tubes: [boilerSys.internalsGroup],
+    pipes: [...shell('ball_joint_pipes'), ...serviceFlex.groups],
+    front: [frontPivotGroup],
+    rear: [rearEngine.root, trailingTruck.group],
+    frontCylinders: [frontEngine.leftCyl.group, frontEngine.rightCyl.group],
+    rearCylinders: [rearEngine.leftCyl.group, rearEngine.rightCyl.group],
+    tender: [tender.root]
+  };
+  const wreckage = {
+    vessel: [...exploded.boiler.filter(o => !exploded.firebox.includes(o)),
+      ...exploded.smokebox, ...exploded.domes, ...shell('turbogenerator')],
+    cab: exploded.cab
+  };
+  function buildWreckCab(parent) {
+    const shell = buildCab(mats, [], [], true);
+    parent.add(shell);
+    setSolidShadows(shell);
+    const panels = { roof: [], left: [], right: [], windows: [] };
+    for (const panel of shell.children) {
+      panel.visible = false;
+      panels[panel.userData.assembly].push(panel);
+    }
+    return panels;
+  }
 
 
   function applyModes(state) {
-    setLamps(Boolean(state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
+    setLamps(Boolean(state.lights && !(state.explosionWreck || state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
     serviceFlex.setCutaway(state.boilerCutaway);
     boilerSys.setBoilerCutaway(state.boilerCutaway);
     boilerSys.setXRay(state.xray);
@@ -160,15 +192,15 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     rearEngine.updateKinematics(rearKin, telemetry.cylinders.rearFront, telemetry.cylinders.rearRear, state.thermoOverlay);
     frontEngine.updateKinematics(frontKin, telemetry.cylinders.frontFront, telemetry.cylinders.frontRear, state.thermoOverlay);
 
-    instruments.root.visible = Boolean(state.cabVisible || state.boilerCutaway || state.xray);
+    instruments.root.visible = Boolean(state.explosionCab || state.cabVisible || state.boilerCutaway || state.xray);
     const prioritizeCab = Boolean(state.cabNear && !state.xray);
     if (cabFirst !== prioritizeCab) {
       cabFirst = prioritizeCab;
       // The solid backhead writes depth before the much larger boiler seen behind it.
       for (const mesh of cabShell) mesh.renderOrder = cabFirst ? -3 : 0;
     }
-    instruments.highlight(state.cabNear ? state.cabSelection : null);
-    instruments.update(telemetry);
+    instruments.highlight(state.explosionCab ?? (state.cabNear ? state.cabSelection : null));
+    instruments.update(telemetry, state.lights);
     for (const sync of updates) sync();
 
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
@@ -186,11 +218,12 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     const lit =
       state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     wayside.update(articulation, lit, wide);
-    const parked = !state.rollerStand && Math.abs(telemetry.speedMs) < .025 &&
-      Math.abs(stationOffset(articulation.distance, WATER_TOWER)) < layout.tender.length * 2;
-    if (parked) tender.body.localToWorld(hatchPoint.set(layout.tender.waterHatches[0], layout.tender.waterDeckY + .05, 0));
-    const hatchOpen = wayside.tower.update(simDt, parked, hatchPoint, telemetry.supplies);
-    tender.setHatch(hatchOpen);
+    if (!state.explosionMode) {
+      const parked = !state.rollerStand && !state.cabTourActive && Math.abs(telemetry.speedMs) < .025 &&
+        Math.abs(stationOffset(articulation.distance, WATER_TOWER)) < layout.tender.length * 2;
+      if (parked) tender.body.localToWorld(hatchPoint.set(layout.tender.waterHatches[0], layout.tender.waterDeckY + .05, 0));
+      tender.setHatch(wayside.tower.update(simDt, parked, hatchPoint, telemetry.supplies));
+    }
     if (telemetry.speedMs && !state.rollerStand) wayside.river.advance(simDt);
     if (wide && !yardTrack) {
       yardTrack = buildTrackSystem(mats, true, scene);
@@ -203,7 +236,8 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     activeTrack.update(simDt, telemetry.speedMs, articulation, state.rollerStand, wayside.siding.visible);
 
     // Update Soft-Sprite Dual-Stack Exhaust Plumes, Sparks & Thermodynamics Flow Particles
-    particleSys.update(simDt, telemetry, articulation, {
+    if (state.explosionMode) particleSys.show(false);
+    else particleSys.update(simDt, telemetry, articulation, {
       boilerCutaway: state.boilerCutaway,
       cylinderCutaway: state.cylinderCutaway,
       thermoOverlay: state.thermoOverlay,
@@ -222,5 +256,8 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     }
     return point;
   }
-  return { get waterTowerMoving() { return wayside.tower.moving; }, cabAnchor: instruments.anchor, river: wayside.river, root: locoRoot, applyModes, anchor, update };
+  return { get waterTowerMoving() { return wayside.tower.moving; }, cabAnchor: instruments.anchor, river: wayside.river,
+    root: locoRoot, applyModes, anchor, update, exploded, wreckage, buildWreckCab, syncMoving: () => updates.forEach(sync => sync()),
+    visibleWater: [boilerSys.waterMesh, boilerSys.waterSidePlane],
+    effectMaterials: { spark: mats.sparkSpriteTex, metal: mats.smokeboxGraphite, steel: mats.castSteel, brass: mats.brass } };
 }

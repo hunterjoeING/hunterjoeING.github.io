@@ -74,6 +74,11 @@ export class SoftPuffPool {
     p.spin = (Math.random() - .5) * 1.4; p.angle = Math.random() * 2 * Math.PI;
     p.color.setHex(opts.color ?? 0xd8dee6);
   }
+  reset() {
+    this.cursor = 0;
+    for (const p of this.particles) p.active = false;
+    this.update(0);
+  }
   update(dt, windX = -1.5) {
     this.active.length = 0;
     for (const p of this.particles) {

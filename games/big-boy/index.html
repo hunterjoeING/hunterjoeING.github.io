@@ -50,6 +50,7 @@
   <link rel="stylesheet" href="../../shared/arcade.css" />
   <link rel="stylesheet" href="./styles.css?v=0.2.0" />
   <link rel="stylesheet" href="bb-crew.css">
+  <link rel="stylesheet" href="bb-explosion.css">
 </head>
 <body>
   <header class="arcade-topbar bb-topbar">
@@ -71,7 +72,7 @@
       <div class="bb-label-layer" id="bb-label-layer" aria-label="3D-Baugruppen-Hotspots"></div>
 
       <div id="bb-cab-pins" hidden aria-label="Armaturen"></div>
-      <div id="bb-crew-picker" hidden><label for="bb-cab-select">Führerstand</label><select id="bb-cab-select" aria-label="Armatur im Führerstand"></select><button type="button" id="bb-operate">Bedienen</button></div>
+      <div id="bb-crew-picker" hidden><label for="bb-cab-select">Führerstand</label><select id="bb-cab-select" aria-label="Armatur im Führerstand"></select><button type="button" id="bb-operate">Bedienen</button><button type="button" id="bb-cab-picker-tour" aria-haspopup="dialog">Tour</button></div>
 
       <!-- Top View Mode & Demo Dock -->
       <div class="bb-mode-dock" role="toolbar" aria-label="Schnittansichten und Demo-Modi">
@@ -80,6 +81,7 @@
           <button type="button" class="bb-mode-btn" data-bb-toggle="boilerCutaway"><span class="bb-mode-num">01</span> Kesselschnitt</button>
           <button type="button" class="bb-mode-btn" data-bb-toggle="cylinderCutaway"><span class="bb-mode-num">02</span> Zylinderschnitt</button>
           <button type="button" class="bb-mode-btn" data-bb-toggle="xray"><span class="bb-mode-num">03</span> X-Ray</button>
+          <button type="button" class="bb-mode-btn" id="bb-btn-explosion" aria-pressed="false" aria-controls="bb-explosion-card"><span class="bb-mode-num">04</span> Explosionsansicht</button>
           <button type="button" class="bb-mode-btn" data-bb-toggle="thermoOverlay">🔥 Thermodynamik</button>
         </div>
         <div class="bb-dock-group">
@@ -104,7 +106,13 @@
             </div>
           </fieldset>
           <label class="bb-setting-row">Echtzeitschatten <input type="checkbox" id="bb-shadows" checked></label>
-          <label class="bb-setting-row">Kantenglättung (AA) <input type="checkbox" id="bb-antialias" checked></label>
+          <label class="bb-setting-row" for="bb-antialias">Kantenglättung
+            <select id="bb-antialias">
+              <option value="off">Aus</option>
+              <option value="fxaa" selected>FXAA</option>
+              <option value="ssaa">Supersampling</option>
+            </select>
+          </label>
           <div class="bb-setting-row bb-fps">FPS <span id="bb-settings-fps">–</span></div>
         </section>
         <!-- Thermodynamics Color Legend (flows cleanly below dock rows, zero overlap) -->
@@ -119,6 +127,9 @@
 
       <!-- Guided Engineering Tour Card -->
       <div class="bb-tour-card hidden" id="bb-tour-card" role="dialog" aria-label="Geführte Technik-Tour"></div>
+      <div id="bb-explosion-labels" aria-hidden="true"></div>
+      <div id="bb-explosion-flash" aria-hidden="true"></div>
+      <section class="bb-tour-card" id="bb-explosion-card" aria-label="Explosionsansicht und Unfallsequenz" hidden></section>
 
       <div class="bb-bottom-bar">
         <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour</button>
@@ -169,7 +180,7 @@
           <div class="bb-air-dials" id="bb-air-dials"></div>
           <div class="bb-brake-result">Verzögerung <output id="bb-deceleration">0 m/s²</output></div>
           <div class="bb-brake-result">Bremsweg <output id="bb-stop-distance">0 m</output></div>
-          <button type="button" class="bb-preset-btn" id="bb-visit-cab">In den Führerstand</button>
+          <button type="button" class="bb-preset-btn" id="bb-visit-cab" aria-haspopup="dialog">In den Führerstand</button>
         </fieldset>
 
         <div class="bb-speed-wrap">

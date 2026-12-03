@@ -64,11 +64,16 @@ export function buildBackhead(g, m) {
     bar(g, m.polishedSteel, [face-.135,3.03,z], [face-.135,3.43,z], .014,16);
     for(const dz of [-.034,.034]) bar(g,m.brass,[face-.135,3.025,z+dz],[face-.135,3.44,z+dz],.005,8);
   }
-  for (const [i, { y, z, radius: r }] of CAB_GAUGES.slice(0, -1).entries()) {
+  for (const [i, { y, z, radius: r }] of CAB_GAUGES.slice(0, 2).entries()) {
     const stem = face - .069, shoulder = y - r, bottom = shoulder - .135, bend = .035, tube = .006;
-    const wall = pipePort(g, m.brass, 'gauge-'+i+'-tap', [face-.017, bottom + .054, z-2*bend], [-1,0,0], tube);
+    const tapY = bottom + .066, tapZ = z - 2 * bend;
+    const takeoffX = face - .034;
+    // The branch union threads into a visible boss through the backhead.
+    bar(g, m.castSteel, [face + .036, tapY, tapZ], [face - .007, tapY, tapZ], .026, 12);
+    bar(g, m.brass, [face - .003, tapY, tapZ], [takeoffX + .005, tapY, tapZ], .018, 6);
+    const wall = pipePort(g, m.brass, 'gauge-'+i+'-tap', [takeoffX, tapY, tapZ], [-1,0,0], tube);
     const gauge = pipePort(g, m.brass, 'gauge-'+i+'-socket', [stem, shoulder-.004, z], [0,-1,0], tube);
-    const turns = [[stem, bottom + .054, z - 2 * bend]];
+    const turns = [[stem, tapY, tapZ]];
     for (let k = 0; k <= 12; k++) {
       const angle = Math.PI * k / 12;
       turns.push([stem,bottom-bend*Math.sin(angle),z-bend*(1+Math.cos(angle))]);
@@ -78,6 +83,22 @@ export function buildBackhead(g, m) {
     bar(g, m.brass, [stem, shoulder-.067, z], [stem-.026, shoulder-.067, z], .008);
     bar(g, m.castSteel, [stem-.028, shoulder-.067, z-.019], [stem-.028, shoulder-.067, z+.019], .0045);
     bar(g, m.brass, [stem, shoulder-.016, z], [stem, shoulder+.002, z], .0135, 6);
+  }
+  const air = CAB_GAUGES[2];
+  const terminal = [face - .039, air.y - air.radius - .205, air.z - .09];
+  box(g, m.castSteel, terminal[0] + .025, terminal[1], terminal[2], .095, .071, .105);
+  for (const [i, dz] of [-.027, .027].entries()) {
+    const radius = .008;
+    const lineZ = air.z + dz, blockZ = terminal[2] + dz;
+    const source = pipePort(g, m.brass, 'dual-air-' + i + '-distributor',
+      [terminal[0], terminal[1] + .035, blockZ], [0, 1, 0], radius);
+    const dialY = air.y - Math.sqrt(air.radius ** 2 - dz ** 2);
+    const sink = pipePort(g, m.brass, 'dual-air-' + i + '-dial',
+      [face - .057, dialY, lineZ], [0, -1, 0], radius);
+    pipeRun(g, m.brass, 'dual-air-' + i, source, sink, [
+      [terminal[0], terminal[1] + .10 + dz, blockZ],
+      [face - .057, terminal[1] + .10 + dz, lineZ]
+    ], radius, .022);
   }
   // Regulator on the boiler face, reverser quadrant and automatic brake valve
   // at the engineer's right hand, with their own supports down to the deck.

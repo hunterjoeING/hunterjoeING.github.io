@@ -93,9 +93,9 @@ export function buildWaterTower(girder) {
   g.add(bakePaint(spout));
   const stay = bar(g, iron, anchor.toArray(), hinge.toArray(), .025);
   const streamMat = new T.MeshPhongMaterial({
-    color: 0x85d7e9, emissive: 0x1e687b, transparent: true, opacity: .76, depthWrite: false
+    color: 0x9fe5ee, emissive: 0x348b9b, transparent: true, opacity: .83, depthWrite: false
   });
-  const stream = new T.Mesh(new T.CylinderGeometry(.113, .078, 1, 12, 3, true), streamMat);
+  const stream = new T.Mesh(new T.CylinderGeometry(.134, .096, 1, 12, 3, true), streamMat);
   stream.visible = false;
   g.add(stream);
 
@@ -139,7 +139,7 @@ export function buildWaterTower(girder) {
       stream.scale.y = length;
       delivered += dt;
       stream.rotation.y = delivered * 4;
-      streamMat.opacity = .74 + Math.sin(delivered * 24) * .12;
+      streamMat.opacity = .83 + Math.sin(delivered * 24) * .07;
       supplies.waterM3 = Math.min(capacity, supplies.waterM3 + flowingDt * waterFillRate);
     }
     return aligned ? progress : 0;

@@ -10,7 +10,7 @@ import { buildTerrain } from './bb-terrain.js';
 import { createAO } from './bb-ao.js';
 import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
-import { quality } from './bb-quality.js';
+import { aaModes, antialiasBuffer, defaultAA, quality } from './bb-quality.js';
 import { followShadows, showShadowReceivers } from './bb-shadows.js';
 
 export function createStudio(canvas, viewport) {
@@ -106,7 +106,13 @@ export function createStudio(canvas, viewport) {
   composer.addPass(bloomPass);
   composer.addPass(outputPass);
 
-  const graphics = createAO(renderer, scene, camera, composer, outputPass, quality.low);
+  let aaMode = defaultAA;
+  function setAntialias(mode) {
+    if (mode === aaMode) return;
+    aaMode = mode;
+    resizeSceneBuffer();
+  }
+  const graphics = createAO(renderer, scene, camera, composer, setAntialias, quality.low);
   // The panorama follows camera rotation only. Drawing the far plane last
   // lets the depth buffer mask out every pixel already covered by the world.
   const skyMaterial = new THREE.ShaderMaterial({
@@ -212,10 +218,41 @@ export function createStudio(canvas, viewport) {
     if (overview) camera.position.copy(defaultPosition);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
-    const ratio = renderer.getPixelRatio() * quality.sceneScale;
-    const width = Math.round(w * ratio), height = Math.round(h * ratio);
-    composer.setSize(width, height);
+    resizeSceneBuffer();
+  }
+
+  function resizeSceneBuffer() {
+    const { width, height } = antialiasBuffer(aaMode, Math.max(1, viewport.clientWidth),
+      Math.max(1, viewport.clientHeight), renderer.getPixelRatio(), quality);
+    if (composer.readBuffer.width !== width || composer.readBuffer.height !== height) composer.setSize(width, height);
+    outputPass.uniforms.aaMode.value = aaModes.indexOf(aaMode);
     outputPass.uniforms.texel.value.set(1 / width, 1 / height);
+    outputPass.uniforms.outputPixel.value.set(1 / Math.max(1, canvas.width), 1 / Math.max(1, canvas.height));
+  }
+
+  function warmEffects(root) {
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(composer.readBuffer);
+    try { return renderer.compileAsync(root, camera, scene); }
+    finally { renderer.setRenderTarget(target); }
+  }
+
+  let effectProbe;
+  function drawEffectProbe(eye, aim) {
+    effectProbe ??= new THREE.WebGLRenderTarget(96, 96, { type: composer.readBuffer.texture.type });
+    const target = renderer.getRenderTarget();
+    const probe = camera.clone();
+    if (eye) {
+      probe.position.fromArray(eye);
+      probe.lookAt(new THREE.Vector3().fromArray(aim));
+    }
+    renderer.setRenderTarget(effectProbe);
+    renderer.shadowMap.needsUpdate = graphics.shadows;
+    try { renderer.render(scene, probe); }
+    finally {
+      renderer.setRenderTarget(target);
+      renderer.shadowMap.needsUpdate = graphics.shadows;
+    }
   }
 
   function render(state, moving, dt, articulation, river) {
@@ -234,8 +271,9 @@ export function createStudio(canvas, viewport) {
       showShadowReceivers(scene, false);
     }
     const inspect = ['hinge', 'bearing', 'joint', 'joint-slide'].includes(state.tourFocus);
-    inspectionLight.visible = inspect;
-    if (inspect) inspectionLight.position.copy(camera.position).addScaledVector(camera.up, .24);
+    inspectionLight.visible = inspect || Boolean(state.cabTourActive && state.cabNear);
+    inspectionLight.intensity = inspect ? 6 : 1.65;
+    if (inspectionLight.visible) inspectionLight.position.copy(camera.position).addScaledVector(camera.up, .24);
     renderer.info.reset();
     // In the cylinder lesson the chamber colours must leave the piston rings readable.
     bloomPass.enabled = !quality.low && state.tourFocus !== 'piston' && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
@@ -247,7 +285,8 @@ export function createStudio(canvas, viewport) {
   }
   return {
     scene, renderer, controls, camera, graphics, defaultPosition, defaultTarget,
-    render, handleResize, syncThemeLighting,
+    render, handleResize, syncThemeLighting, warmEffects, drawEffectProbe,
+    get overview() { return overview; },
     leaveOverview() { overview = false; },
     enterOverview() { overview = true; }
   };

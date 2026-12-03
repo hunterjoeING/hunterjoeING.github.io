@@ -7,3 +7,11 @@ export function modelQuality(hardware = {}) {
     pixelRatio: low ? 1.25 : medium ? 1.5 : 2, sceneScale: low ? .80 : medium ? .93 : 1 };
 }
 export const quality = modelQuality(globalThis.navigator);
+
+export const aaModes = ['off', 'fxaa', 'ssaa'];
+export const defaultAA = 'fxaa';
+
+export function antialiasBuffer(mode, width, height, pixelRatio, profile) {
+  const scale = mode === 'ssaa' ? (width <= 660 || height <= 480 ? 1.25 : 1.5) : profile.sceneScale;
+  return { width: Math.round(width * pixelRatio * scale), height: Math.round(height * pixelRatio * scale) };
+}

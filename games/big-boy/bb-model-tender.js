@@ -323,5 +323,5 @@ export function buildTender(m) {
   }
   setMode(false, false);
   return { root, body, truck, wheelsets, auger, face, gear, update, setMode,
-    setHatch(amount) { lid.rotation.z = -1.32 * amount; } };
+    setHatch(amount) { lid.rotation.z = -1.88 * amount; } };
 }

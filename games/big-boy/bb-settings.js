@@ -1,3 +1,5 @@
+import { aaModes, defaultAA } from './bb-quality.js';
+
 const STORAGE_KEY = 'big_boy_settings';
 
 export function loadSettings(win) {
@@ -7,7 +9,7 @@ export function loadSettings(win) {
   return {
     lights: saved?.lights === true,
     aoLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : null,
-    antialias: saved?.antialias !== false,
+    antialias: aaModes.includes(saved?.antialias) ? saved.antialias : saved?.antialias === false ? 'off' : defaultAA,
     shadows: typeof saved?.shadows === 'boolean' ? saved.shadows : true
   };
 }
@@ -56,10 +58,10 @@ export function createGraphicsSettings(doc, win, pipe) {
     resetFps();
     save();
   });
-  antialias.checked = settings.antialias;
+  antialias.value = settings.antialias;
   pipe.setAntialias(settings.antialias);
   antialias.addEventListener('change', () => {
-    settings.antialias = antialias.checked;
+    settings.antialias = antialias.value;
     pipe.setAntialias(settings.antialias);
     resetFps();
     save();

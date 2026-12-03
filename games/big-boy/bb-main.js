@@ -1,6 +1,7 @@
 import { bindFlowLegend } from './bb-tour-views.js';
 import { bindTour } from './bb-tour.js';
 import { bindCrewDesk } from './bb-crew-desk.js';
+import { bindExplosion } from './bb-explosion.js';
 // Main Entry & 3D Orchestrator for Union Pacific Big Boy (Class 4000 / #4014) Explainer
 // Three.js 0.170.0 (local vendored) + RoomEnvironment PMREM + ACESFilmic + UnrealBloomPass
 
@@ -59,6 +60,9 @@ function initBigBoyApp() {
     asyncMode: true,
     showLabels: false,
     showGhostPV: true,
+    explosionMode: false,
+    explosionWreck: false,
+    explosionCab: null,
     timeScale: 0.65,
     paused: false,
     selectedPartId: 'articulated_chassis',
@@ -118,7 +122,9 @@ function initBigBoyApp() {
     const anyCut = state.boilerCutaway || state.cylinderCutaway || state.xray;
     document.querySelectorAll('[data-bb-toggle]').forEach((btn) => {
       const key = btn.dataset.bbToggle;
-      if (key === 'exterior') {
+      if (state.explosionMode && btn.classList.contains('bb-mode-btn')) {
+        btn.classList.remove('active');
+      } else if (key === 'exterior') {
         btn.classList.toggle('active', !anyCut);
       } else {
         btn.classList.toggle('active', Boolean(state[key]));
@@ -148,13 +154,14 @@ function initBigBoyApp() {
   document.querySelectorAll('[data-bb-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.bbToggle;
+      explosion.close(false, false);
       if (key === 'exterior') {
         state.boilerCutaway = false;
         state.cylinderCutaway = false;
         state.xray = false;
       } else if (key in state) {
         state[key] = !state[key];
-        if (key === 'lights' && !state.generatorLighting) settings.setLights(state.lights);
+        if (key === 'lights' && !state.generatorLighting && !state.cabTourActive) settings.setLights(state.lights);
         if (key === 'asyncMode') physics.asyncMode = state.asyncMode;
       }
       applyViewModes();
@@ -163,6 +170,7 @@ function initBigBoyApp() {
 
   // Camera reset
   $('bb-btn-reset')?.addEventListener('click', () => {
+    if (explosion.close()) return;
     flyCameraTo(
       studio.defaultPosition.toArray(),
       studio.defaultTarget.toArray()
@@ -250,7 +258,7 @@ function initBigBoyApp() {
     syncAudioButtons();
   });
   $('bb-btn-whistle')?.addEventListener('click', () => {
-    physics.cab.whistle = 1.7;
+    if (!explosion.active) physics.cab.whistle = 1.7;
     audio.blowWhistle(1.7);
     syncAudioButtons();
   });
@@ -272,14 +280,28 @@ function initBigBoyApp() {
 
   const crew = bindCrewDesk(physics, state, studio, viewport, audio, syncSlidersToUI, syncAudioButtons,
     flyCameraTo, setMobileDrawer, applyViewModes, model.cabAnchor);
-  const { goTourStep, closeTour, advance, values } = bindTour({
+  const { goTourStep, closeTour, advance, values, startCabTour, cab, cabCount } = bindTour({
     state, physics, studio, journey, viewport, crew, flyCameraTo, applyViewModes, syncSlidersToUI, selectPart, setMobileDrawer
   });
+  const explosion = bindExplosion({ viewport, studio, model, state, view, audio, setMobileDrawer,
+    applyViewModes() { applyViewModes(); syncSlidersToUI(); } });
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && settings.close(true)) return;
+    if (explosion.active) {
+      if (e.key === 'Escape') explosion.close();
+      else if (e.key === 'ArrowRight' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) explosion.goNext();
+      return;
+    }
+    if (e.key === 'Escape' && cab.close()) return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (cab.active && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      cab.show(THREE.MathUtils.clamp(cab.index + (e.key === 'ArrowRight' ? 1 : -1), 0, cabCount - 1));
+      $('bb-tour-close').focus();
+      return;
+    }
     if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
       state.paused = !state.paused;
@@ -330,6 +352,7 @@ function initBigBoyApp() {
   // charging the background interval to the first visible frame.
   document.addEventListener('visibilitychange', () => { lastNow = performance.now(); });
   let elapsed = 0;
+  let runningTelemetry;
 
   // =========================================================================
   // 8. MAIN 60 FPS REAL-TIME SIMULATION & RENDER LOOP
@@ -341,15 +364,17 @@ function initBigBoyApp() {
     lastNow = now;
 
     // Compute simulation dt (respecting Pause, Single-Step & Super-Slow-Mo down to 0.02x)
-    const simDt = simulationDelta(wallDt, state, pendingSingleStep);
+    const simDt = explosion.active ? 0 : cab.active ? cab.delta(wallDt) : simulationDelta(wallDt, state, pendingSingleStep);
     pendingSingleStep = false;
     elapsed += simDt;
-    advance(simDt);
+    if (!explosion.active) advance(simDt);
 
     // Step real-time thermodynamics & independent front/rear wheel motion
-    const telemetry = physics.step(simDt, { rollerStand: state.rollerStand });
+    if (!explosion.active || !runningTelemetry) runningTelemetry = physics.step(simDt, { rollerStand: state.rollerStand });
+    const telemetry = explosion.telemetry(runningTelemetry);
 
-    const articulation = journey.advance(telemetry.speedMs, simDt, state.rollerStand);
+    const articulation = journey.advance(telemetry.speedMs, simDt, state.rollerStand || cab.active || explosion.active);
+    explosion.restorePose();
     model.update(simDt, elapsed, telemetry, articulation, state, studio.controls.getDistance() > 210);
 
     // Synchronized Dual-Engine Web Audio Chuffs!
@@ -362,7 +387,7 @@ function initBigBoyApp() {
     audio.updateAmbient(telemetry, state.paused);
 
     view.update(cameraDt, articulation);
-    crew.frame(wallDt, simDt);
+    if (!explosion.active) crew.frame(wallDt, simDt);
 
     // Update p-V Indicator Diagram live at 60 FPS for buttery-smooth piston tracking!
     pvChart.update(telemetry.cutoff, telemetry.steamChestPressureBar, telemetry.cylinders.frontFront);
@@ -370,7 +395,7 @@ function initBigBoyApp() {
     // Update telemetry text readouts at ~12 Hz to keep DOM crisp and fast
     if (now - lastUiUpdate > 80) {
       lastUiUpdate = now;
-      values(articulation);
+      values(articulation, telemetry);
       crew.readouts();
       if (telSpeed) telSpeed.textContent = `${fmt(telemetry.speedKmh, 1)} km/h`;
       if (telSpeedSub) telSpeedSub.textContent = `${fmt(telemetry.speedMph, 1)} mph · ${fmt(telemetry.rpmDrivers, 0)} U/min`;
@@ -387,7 +412,10 @@ function initBigBoyApp() {
 
     settings.frame(now);
     const moving = simDt > 0 && (telemetry.speedMs !== 0 || state.tourIndex >= 0 || model.waterTowerMoving);
-    studio.render(state, moving, wallDt, articulation, model.river);
+    const explosionMoving = explosion.update(wallDt, articulation.distance);
+    explosion.applyFrame();
+    studio.render(state, moving || explosionMoving, wallDt, articulation, model.river);
+    explosion.finishFrame();
   }
 
   requestAnimationFrame(animate);
@@ -401,11 +429,16 @@ function initBigBoyApp() {
     setRouteStation: metres => journey.setStation(metres),
     goTourStep,
     closeTour,
+    startCabTour,
+    goCabStep: cab.show,
+    get cabStep() { return cab.active ? cab.index : -1; },
     applyViewModes,
     syncSlidersToUI,
     flyCameraTo,
     get cameraSettled() { return view.settled; },
     get reflectionStats() { return { ...model.river.stats }; },
+    get explosionStatus() { return explosion.debug; },
+    get shaderPrograms() { return renderer.info.programs.length; },
     get renderStats() { return { ...renderer.info.render }; }
   };
 }

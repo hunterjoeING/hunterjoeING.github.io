@@ -30,7 +30,7 @@ test('AO levels allocate at half resolution, preserve camera layers, retain manu
   t.after(() => (previous === undefined ? delete globalThis.location : (globalThis.location = previous)));
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(),
-    output = { uniforms: { antialias: { value: true } } };
+    aaModes = [];
   const renderer = { extensions: { has: () => true }, shadowMap: { enabled: true } };
   const composer = {
     passes: [{}, {}],
@@ -48,7 +48,7 @@ test('AO levels allocate at half resolution, preserve camera layers, retain manu
   const receiver = new T.Mesh();
   receiver.receiveShadow = true;
   scene.add(receiver);
-  const pipe = createAO(renderer, scene, camera, composer, output, true);
+  const pipe = createAO(renderer, scene, camera, composer, mode => aaModes.push(mode), true);
   assert.equal(pipe.aoLevel, 0);
   for (const level of [1, 2, 3]) {
     pipe.setAoLevel(level);
@@ -65,8 +65,8 @@ test('AO levels allocate at half resolution, preserve camera layers, retain manu
     assert.equal(pipe.aoLevel, 0);
     assert.equal(pass.enabled, false);
     assert.equal(composer.passes[2].enabled, false);
-    pipe.setAntialias(false);
-    assert.equal(output.uniforms.antialias.value, false);
+    pipe.setAntialias('off');
+    assert.equal(aaModes.at(-1), 'off');
     pipe.setShadows(true);
     assert.equal(pipe.shadows, true);
     assert.equal(receiver.receiveShadow, true);
@@ -94,11 +94,10 @@ test('Automatic AO uses sustained frame rate; manual, URL and hardware capabilit
     else globalThis.document = priorDocument;
   });
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(),
-    output = { uniforms: { antialias: { value: true } } };
+    camera = new T.PerspectiveCamera();
   const composer = { readBuffer: { width: 128, height: 72 }, insertPass() {}, removePass() {}, render() {} };
   const make = (capable) =>
-    createAO({ extensions: { has: () => capable }, shadowMap: { enabled: true } }, scene, camera, composer, output, false);
+    createAO({ extensions: { has: () => capable }, shadowMap: { enabled: true } }, scene, camera, composer, () => {}, false);
   const pipe = make(true);
   for (let i = 0; i < 130; i++) pipe.render(1 / 60);
   assert.equal(pipe.aoLevel, 1);

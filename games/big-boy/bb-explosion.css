@@ -1,0 +1,68 @@
+#bb-btn-explosion[aria-pressed='true'] {
+  background: #d97706;
+  border-color: #d97706;
+  color: #fff;
+}
+#bb-explosion-card[hidden],
+.bb-in-explosion :is(#bb-tour-card, #bb-crew-picker, #bb-cab-pins, .bb-thermo-legend) {
+  display: none;
+}
+#bb-explosion-card {
+  width: min(390px, calc(100% - 24px));
+}
+#bb-explosion-card.bb-tour-compact .bb-tour-title { max-width: none; }
+.bb-explosion-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.bb-explosion-actions .primary { margin-left: auto; }
+.bb-explosion-actions [aria-pressed='true'] {
+  border-color: #d97706;
+  box-shadow: inset 0 -2px #d97706;
+}
+#bb-explosion-flash,
+#bb-explosion-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#bb-explosion-flash {
+  z-index: 3;
+  opacity: 0;
+  background: radial-gradient(ellipse at 48% 49%, #fff8df 2%, #ffe0aa 25%, #f9b37d55 65%, transparent);
+}
+#bb-explosion-labels { z-index: 4; }
+.bb-exploded-label {
+  position: absolute;
+  transform: translate(-50%, -145%);
+  white-space: nowrap;
+  border: 1px solid #e8b36c;
+  border-radius: 5px;
+  padding: 3px 7px;
+  color: #fff3dc;
+  background: #211b17ed;
+  font: 650 11px var(--font-ui);
+  box-shadow: 0 2px 6px #0005;
+}
+.bb-exploded-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 8px;
+  background: #edb15f;
+}
+.bb-exploded-mark { color: #ffe4ab; }
+@media (max-width: 660px) {
+  .bb-in-explosion .bb-mode-dock :is(.bb-mode-btn, .bb-chip-btn):not(#bb-btn-explosion, #bb-btn-settings, #bb-btn-reset) {
+    display: none;
+  }
+  #bb-explosion-card { max-height: 39%; }
+  #bb-explosion-card.bb-tour-compact .bb-tour-live { max-width: none; }
+  .bb-explosion-actions { gap: 4px; }
+  .bb-explosion-actions .bb-tour-nav { white-space: nowrap; }
+  .bb-exploded-label { font-size: 9px; padding: 2px 3px; }
+}

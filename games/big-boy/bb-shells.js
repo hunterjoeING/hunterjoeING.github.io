@@ -6,24 +6,26 @@ import { weld } from './bb-geometry.js';
 export function batchShells(root, removable, inside, xray) {
   const batches = new Map(), separate = [];
   root.updateMatrixWorld(true);
-  function visit(o, cut, inner, glass, id) {
+  function visit(o, cut, inner, glass, id, assembly) {
     cut ||= removable.includes(o);
     inner ||= inside.includes(o);
     glass ||= xray.includes(o);
     id = o.userData.partId || id;
-    if (o.isInstancedMesh) { separate.push({ o, cut, inner, glass, id }); return; }
+    assembly = o.userData.assembly || assembly;
+    if (o.isInstancedMesh) { separate.push({ o, cut, inner, glass, id, assembly }); return; }
     if (o.isMesh) {
-      const key = [id, cut, inner, glass].join('/');
-      if (!batches.has(key)) batches.set(key, { group: new T.Group(), cut, inner, glass, id });
+      const key = [id, cut, inner, glass, assembly].join('/');
+      if (!batches.has(key)) batches.set(key, { group: new T.Group(), cut, inner, glass, id, assembly });
       batches.get(key).group.attach(o);
     }
-    for (const child of [...o.children]) visit(child, cut, inner, glass, id);
+    for (const child of [...o.children]) visit(child, cut, inner, glass, id, assembly);
   }
   visit(root, false, false, false, 'boiler_superheater');
   root.clear();
   removable.length = inside.length = xray.length = 0;
-  function collect(o, { cut, inner, glass, id }) {
+  function collect(o, { cut, inner, glass, id, assembly }) {
     o.userData.partId = id;
+    if (assembly) o.userData.assembly = assembly;
     root.add(o);
     if (cut) removable.push(o);
     if (inner) inside.push(o);

@@ -5,7 +5,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // fullscreen triangle. A flat pixel only needs the four diagonal neighbours.
 export function createOutputPass() {
   return new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2() }, antialias: { value: true } },
+    uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2() }, outputPixel: { value: new Vector2() }, aaMode: { value: 1 } },
     vertexShader: `
       varying vec2 uv0;
       void main() {
@@ -15,7 +15,8 @@ export function createOutputPass() {
     fragmentShader: `
       uniform sampler2D tDiffuse;
       uniform vec2 texel;
-      uniform bool antialias;
+      uniform vec2 outputPixel;
+      uniform int aaMode;
       varying vec2 uv0;
       float luma(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
       vec3 smoothEdge(vec3 centre) {
@@ -37,9 +38,20 @@ export function createOutputPass() {
         }
         return centre;
       }
+      vec3 downsample() {
+        vec2 d = outputPixel * .25;
+        return .25 * (texture2D(tDiffuse, uv0 + d).rgb + texture2D(tDiffuse, uv0 - d).rgb +
+                      texture2D(tDiffuse, uv0 + vec2(d.x, -d.y)).rgb +
+                      texture2D(tDiffuse, uv0 + vec2(-d.x, d.y)).rgb);
+      }
       void main() {
-        vec3 centre = texture2D(tDiffuse, uv0).rgb;
-        gl_FragColor = vec4(antialias ? smoothEdge(centre) : centre, 1.0);
+        vec3 colour;
+        if (aaMode == 2) colour = downsample();
+        else {
+          colour = texture2D(tDiffuse, uv0).rgb;
+          if (aaMode == 1) colour = smoothEdge(colour);
+        }
+        gl_FragColor = vec4(colour, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

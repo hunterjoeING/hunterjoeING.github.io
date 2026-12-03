@@ -144,3 +144,20 @@ test('Steam markers follow the surveyed branch into all four valve chests in eit
     }
   }
 });
+
+test('Steam siphons seat in backhead bosses and both air gauge lines meet the distributor', async () => {
+  const { buildBackhead } = await import('../bb-backhead.js');
+  const root = new T.Group(), m = materials();
+  buildBackhead(root, m);
+  const rings = pipeSurvey(root);
+  const runs = checkMates(rings);
+  for (const id of ['gauge-0-siphon', 'gauge-1-siphon', 'dual-air-0', 'dual-air-1']) assert.ok(runs.has(id));
+  root.updateMatrixWorld(true);
+  for (const id of ['gauge-0-tap', 'gauge-1-tap', 'dual-air-0-distributor', 'dual-air-1-distributor']) {
+    const at = new T.Vector3(...rings.find(port => port.id === id).at);
+    const direction = id.includes('distributor') ? new T.Vector3(0,-1,0) : new T.Vector3(1,0,0);
+    const from = at.clone().addScaledVector(direction, -.011);
+    const carrier = new T.Raycaster(from, direction, 0, .13).intersectObjects(root.children);
+    assert.ok(carrier.some(hit => hit.object.material === m.castSteel), id + ' is unsupported');
+  }
+});

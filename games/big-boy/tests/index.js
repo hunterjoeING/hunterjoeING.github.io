@@ -13,3 +13,5 @@ import './brake-geometry.test.mjs';
 import './tour.test.mjs';
 import './shadows.test.mjs';
 import './version.test.mjs';
+import './cab-tour.test.mjs';
+import './explosion.test.mjs';

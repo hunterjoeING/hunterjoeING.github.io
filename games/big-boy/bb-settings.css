@@ -40,3 +40,14 @@ label.bb-setting-row { min-height: 42px; cursor: pointer; }
 .bb-setting-row input[type="checkbox"] { width: 20px; height: 20px; }
 .bb-settings-panel output, .bb-fps span { font-variant-numeric: tabular-nums; }
 .bb-fps { border-top: 1px solid var(--border-subtle); padding-top: 8px; }
+
+#bb-antialias {
+  min-height: 36px;
+  max-width: 58%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 3px 4px;
+}

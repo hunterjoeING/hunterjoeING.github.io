@@ -283,3 +283,18 @@ html[data-theme='light'] .bb-brake-desk select {
   color: #fff4db;
 }
 .bb-feature-label::after { background: #d7ad64; }
+
+.bb-cab-tour-card .bb-tour-dots {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.bb-cab-entry, .bb-cab-demo { margin-bottom: 7px; }
+@media (max-width: 660px) {
+  .bb-cab-tour-active .bb-tour-card { max-height: 38%; }
+  .bb-cab-tour-card .bb-tour-actions .bb-tour-nav { white-space: nowrap; }
+  .bb-cab-tour-card.bb-tour-compact .bb-tour-actions { position: static; }
+  .bb-cab-tour-card.bb-tour-compact :is(.bb-cab-demo, .bb-tour-dots) { display: none; }
+  .bb-cab-tour-card.bb-tour-compact #bb-tour-prev { display: inline-block; }
+  .bb-cab-tour-card.bb-tour-compact .bb-tour-title { max-width: none; }
+}
+.bb-cab-tour-card .bb-tour-dot { min-width: 9px; min-height: 9px; }

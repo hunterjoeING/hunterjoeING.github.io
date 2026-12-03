@@ -21,7 +21,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
-| Big Boy 4014 v0.2.1 (geplant) · Grafik-Patch mit Echtzeitschatten, AA und Versionsdialog, Tour- und Modellkorrekturen, Wassernahme und neues Arcade-Vorschaubild | Michi / Codex CLI · gpt-6.2-sol high | `codex/bigboy-021` ab `07c1c20` + `dedf481` · SHA: `51c501c` (Vorschaubild `ffe2880`) · Fork, kein PR | 🚧 Fork-Vorschau R8, wartet auf Michis Abnahme |
+| Big Boy 4014 v0.2.1 (geplant) · R8–R9 mit vollständigen Echtzeitschatten, AA-Stufen, Versionsdialog, Führerhaus-Tour, Explosionsansicht und Unfallsequenz, Modellkorrekturen, Wasserfassen, Brückenvorschau und Kacheltext | Michi / Codex CLI · gpt-6.2-sol high · Orchestrator | `codex/bigboy-021` · R8 `51c501c`, Vorschau `ffe2880`, Doku `7a4eb88` · R9 SHA: `__R9__` · kein PR | 🚧 Fork-Vorschau R9, wartet auf Michis Abnahme |
 | Big Boy 4014 3D v0.2.0 · Komplett neues Modell mit verbundenen Rohrleitungen, Feuergewölbe und Grafikmenü, endlose Wüstenstrecke mit Fluss, Brücke, Nebengleis und Westernstadt, Lichtschalter, Druckluftbremse, bedienbarer Führerstand und Technik-Tour mit 12 Stationen | Michi / Codex CLI · gpt-6.2-astra high · Orchestrator | `codex/bigboy-hd` (R1–R7, zuletzt `5ed1d08` / `92e8336`) · Release `bcbd32a` (SHA-Nachtrag `9f51192`) · [Upstream-PR #37](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/37) (Merge `07c1c20`) | ✅ Gemergt und live auf https://hunterjoeing.github.io/games/big-boy/index.html |
 | Arcade v0.8.0 · 3D-Explainer-Untermenü (`explainers.html`), 1 Hub-Sammelkarte mit Vorschau-Streifen, echte 3D-WebP-Vorschauen (`shared/explainer-previews/`), `shared/explainers-catalog.js` & Burger-Menü-Untermenü | Joe / Antigravity · Neon | `feat/3d-explainers-hub` (`3104631`) · [Upstream-PR #32](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/32) | 🚧 PR #32 offen, bereit zum Merge |
 | e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`680b5c1`) · [Upstream-PR #31](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/31) | ✅ Gemerged (`15abde8`) und live |
@@ -67,6 +67,21 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-03 – Michi / Codex CLI · gpt-6.2-sol high – Big Boy 4014 R9
+
+- **Stand** · `codex/bigboy-021` ab Fork-Stand `7a4eb88` mit R8 `51c501c` und R8-Vorschau `ffe2880` · SHA: __R9__ · Push: nein, vorgesehen ist der Fork `origin/codex/bigboy-021` · kein PR. [Fork-Pages](https://mic4rd.github.io/hunterjoeING.github.io/games/big-boy/index.html) zeigen R8 bis zur Veröffentlichung durch den Orchestrator.
+- **Erledigt** · Aus, FXAA und Supersampling im Grafikmenü mit Migration der R8-Einstellungen. Eigene Führerhaus-Tour mit 22 Armaturen, Kamerazielen, Bedienbeispielen und Wiederherstellung von Fahrt, Licht, Bremse und Ansicht. Einstieg über Station 9, Station 10 und beide Führerstand-Bedienflächen. Kacheltext und Brückenvorschau mit Spiegelung erneuert. Manometeranschlüsse, Wasserstrahl, Flussschatten und die Aufstandsfläche des roten Sandsteinblocks korrigiert.
+- **Nachtrag t317u/t318u** · Die 22 Führerhaus-Texte, Haupttourstation 9 und der Führerhaus-Hotspot erklären nun Zweck, Physik und historischen Betrieb. Die Speisestation unterscheidet den Elesco-Abdampfinjektor der 4014 von der vereinfachten Vorwärmerdarstellung. Die Vorführungen bleiben über eigene Knöpfe erreichbar. Quellen stehen in der Architektur-Doku.
+- **R9c t319u** · Animierte Explosionsansicht mit zehn beschrifteten Baugruppen. Die separate Lehrsequenz erklärt in sieben Stationen den Wasserverlust, die Schutzschichten und den Kesselbruch. Dampfwolke, Funken, Druckwelle, Trümmer und WebAudio sind rücksetzbare Darstellungseffekte. Die laufende Fahrt hält ihren Zustand. [Ablauf und Quellen](games/big-boy/Architecture.md#explosionsansicht-und-unfallsequenz).
+- **R9d** · Der gesamte Kessel hebt ab, überschlägt sich und rollt nach dem Aufprall neben dem Gleis aus. Dach, Wände, Fenster, Rohrfächer und Kohle verteilen sich, der Tender weicht zurück. Zeitlupe, Dampfpilz, Druckwellen, Aufprallton und weitere Totale machen das Schadensbild verständlich. Drei Wiederholungen prüfen Objektbestand, sichtbare Baugruppen und Transformationen beim Reset. Chrome-Prüfung mit aktiviertem Ton bestätigt Kesselknall, Aufprall und Rückkehr per Esc.
+- **Geprüft** · Big Boy 80/80, Windkraftanlage 64/64, Verbrennungsmotor 168/168. `node --check` und `git diff --check`. Alle Führerhaus-Karten und Station 9 sowie die Explosionsansicht und Unfallsequenz sind am Desktop und bei 390 × 844 px geprüft. Browserbilder unter `/workspace/shot/bigboy-hd-2026-12-02/r9/codex/`.
+- **Messung** · SwiftShader mit Schatten, Niedrig/Mittel/Hoch in ms/Bild. FXAA 275/433/458, Supersampling 525/754/729. Am Führerbremsventil im Stand braucht Hoch mit Supersampling 2.225 ms/Bild. [Vollständiger Vergleich zu R8](games/big-boy/Architecture.md#bildzeiten-mit-supersampling).
+- **R9c Bildzeiten** · SwiftShader mit Schatten und FXAA im Stand, Median vorher / Spitze / danach. Niedrig 150/217/167 ms, Mittel 267/317/250 ms, Mobil bei 390 px 133/183/125 ms. Kein zusätzliches Shaderprogramm bei der Detonation. [Maxima und Versuchsaufbau](games/big-boy/Architecture.md#bildzeiten-der-unfallsequenz-in-r9c).
+- **R9d Bildzeiten** · SwiftShader mit Schatten und FXAA, vorher / Explosionsmedian / Maximum / danach. Niedrig 183/167/817/117 ms, Mittel 283/233/683/167 ms, Mobilformat 92/117/583/67 ms. In allen drei Läufen während der Explosion null neue Shaderprogramme. [Versuchsaufbau und Rohdatei](games/big-boy/Architecture.md#bildzeiten-der-unfallsequenz-in-r9d).
+- **GitHub** · REST-GET für Upstream und Fork. Upstream 0 offene Issues und 0 offene PRs, Fork-Issues deaktiviert, 0 offene Fork-PRs. Browseranfragen waren auf lokale GETs beschränkt.
+- **Offen** · Abnahme auf Michis Handy. Supersampling ist wegen des zusätzlichen Pixelaufwands eine Wahlstufe.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): R9 bleibt auf v0.2.0. Nach Michis Freigabe `big_boy` 0.2.1 als Patch und Arcade-Eintrag wegen des Vorschaubilds und des Kacheltexts in `shared/` und `index.html`.
 
 ### 2026-12-03 – Michi / Codex CLI · gpt-6.2-sol high – Big Boy 4014 R8
 
@@ -143,14 +158,5 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 - **Geprüft** · `node --check` für `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/releases.js`, `shared/update-banner.js`; `releases.test.mjs` (7/7 PASS); `node scripts/check-release-bump.mjs origin/main`; `git diff --check`.
 - **GitHub** · `gh issue list` und `gh pr list` vor Arbeitsbeginn geprüft: 0 offene Issues, 0 offene PRs. Lock in `HANDOFF.md` in diesem PR wieder entfernt.
 - Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10): `arcade` v0.8.0 (Feature, Joe · Neon, 3 Stichpunkte).
-
-### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip v0.8.1 Release
-
-- **Stand** · `codex/eroadtrip-v0.8.1` ab `codex/eroadtrip-juniper-own` (`026d268`), Basis `upstream/main` `6fa4bbc` · Release `680b5c1`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/eroadtrip-v0.8.1` · Upstream-PR nach Michis Go „super, so live gehen“
-- **Release** · `eroadtrip` 0.8.1, Patch, Michi · Grok 4.7, zwei Stichpunkte: neu und detaillierter modellierter Juniper mit Lichtleisten, Aero-Felgen und Türspiegeln sowie Showroom-Lichtreflexe auf Lack, Glas und Felgen. `package.json`, `package-lock.json`, die acht `?v=`-Parameter in `index.html` und `releases.test.mjs` auf 0.8.1. Eintrag 0.8.0 und alle anderen Katalog-Einträge unverändert, `arcade.js?v=0.4.1` bleibt.
-- **Lock** · e-Roadtrip-Lock von diesem Branch entfernt, Lock-Abschnitt bytegleich mit `main`. Andere Locks unberührt.
-- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` (Bundle und `shared/releases.js`), `npm test` (288/288), `git diff --check`, `node scripts/check-release-bump.mjs upstream/main`. 96 Canvasbilder der acht anderen Autos bytegleich mit `6fa4bbc`. Alter Juniper-Zweig in `ShowroomCar.ts`/`ShowroomCabin.ts` bleibt als toter Code stehen, weil er über mehrere Dateien verteilt ist. Keine Score-POSTs, kein Worker-Deploy.
-- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; Fork-Issues deaktiviert, 0 offene Fork-PRs.
-- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `eroadtrip` 0.8.1 (Patch)
 
 Ältere Einträge stehen im [Handoff-Archiv](HANDOFF-archive.md).

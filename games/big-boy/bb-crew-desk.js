@@ -70,29 +70,28 @@ export function bindCrewDesk(
   }
   const choose = (n, steps) => steps.find((v) => v > n + 0.005) ?? steps[0];
   let selected = 'throttle',
-    timer = 0,
     lastBell = 0,
     autoDoor = false,
     aimRequested = false,
     gazeTime = 0,
     gazePreview = false;
-  const indicators = new Set(['air', 'water', 'steam', 'pressure', 'reservoir']);
-  function select(id, automatic = false) {
+  const indicators = new Set(['air', 'water', 'steam', 'pressure', 'reservoir', 'oil']);
+  function select(id, aim = true, previewDoor = true) {
     operate.disabled = indicators.has(id);
-    aimRequested = true;
+    aimRequested = aim;
     state.cabSelection = selected = id;
     list.value = id;
-    if (!automatic) timer = 0;
     if (autoDoor && id !== 'door') {
       c.door = false;
       autoDoor = false;
     }
-    if (id === 'door' && !c.door) {
+    if (previewDoor && !state.cabTourActive && id === 'door' && !c.door) {
       c.door = true;
       autoDoor = true;
     }
   }
   function use(id) {
+    if (state.cabTourActive || indicators.has(id)) return;
     const previouslyOpen = c.door,
       preview = autoDoor && id === 'door';
     select(id);
@@ -115,7 +114,8 @@ export function bindCrewDesk(
         lastBell = 0;
         syncSound();
       }
-    } else if (id === 'door') c.door = preview || !previouslyOpen;
+    } else if (id === 'lights') document.querySelector('[data-bb-toggle="lights"]').click();
+    else if (id === 'door') c.door = preview || !previouslyOpen;
     else if (typeof c[id] === 'boolean') c[id] = !c[id];
     sync();
     readouts();
@@ -134,9 +134,9 @@ export function bindCrewDesk(
     el.append(name);
     layer.append(el);
     el.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') select(id);
+      if (e.pointerType === 'mouse' && !state.cabTourActive) select(id);
     });
-    el.onfocus = () => select(id);
+    el.onfocus = () => { if (!state.cabTourActive) select(id); };
     el.onclick = () => use(id);
     return { id, label, at: new Vector3(...at), el };
   });
@@ -149,7 +149,6 @@ export function bindCrewDesk(
     if (id === 'automatic' && viewport.clientWidth >= 600) fly([-12.72, 3.31, 0.64], [-11.38, 2.94, 1.17], 0.8);
     else fly(cabEye, cabAim, 0.75);
   }
-  $('bb-visit-cab').onclick = () => inspect();
   list.onchange = () => select(list.value);
   operate.onclick = () => use(selected);
   const callouts = [
@@ -181,9 +180,11 @@ export function bindCrewDesk(
       cam.position.y < 4.4 &&
       Math.abs(cam.position.z) < 1.5;
     state.cabVisible = cam.position.distanceToSquared(backhead) < 225;
-    if (layer.hidden === near) layer.hidden = picker.hidden = !near;
+    layer.hidden = !near;
+    picker.hidden = !near || state.cabTourActive;
     const survey = state.crewTour || state.cabSurvey;
-    const fov = near && viewport.clientWidth < 600 ? 76 : near && survey && cam.position.x < -12.8 ? 48 : 40;
+    const fov = state.cabTourActive && near ? (viewport.clientWidth <= 660 ? 61 : 36)
+      : near && viewport.clientWidth < 600 ? 76 : near && survey && cam.position.x < -12.8 ? 48 : 40;
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
@@ -211,15 +212,8 @@ export function bindCrewDesk(
       gazePreview = false;
       return;
     }
-    const cabTour = state.tourIndex >= 0 && state.crewTour;
-    if (cabTour && !state.paused) {
-      timer += dt;
-      if (timer >= 3.3) {
-        timer = 0;
-        select(instruments[(instruments.findIndex(([id]) => id === selected) + 1) % instruments.length][0], true);
-      }
-    }
-    if (aimRequested && viewport.clientWidth < 600) {
+    const cabTour = state.cabTourActive || state.crewTour;
+    if (!state.cabTourActive && aimRequested && viewport.clientWidth < 600) {
       const pin = pins.find((p) => p.id === selected);
       cabAnchor(selected, pin.at, vp);
       fly(cabEye, [vp.x, vp.y - 0.17, vp.z * 0.93], 0.38);
@@ -242,7 +236,7 @@ export function bindCrewDesk(
           gazePreview = true;
         }
       }
-      el.hidden = !inView;
+      el.hidden = !inView || Boolean(state.cabTourActive && id !== selected);
       if (inView) {
         el.style.left = 50 + 50 * vp.x + '%';
         el.style.top = 50 - 50 * vp.y + '%';
@@ -268,6 +262,7 @@ export function bindCrewDesk(
             fmt(id === 'pressure' ? physics.boilerPressureBar : c.stoker ? physics.boilerPressureBar * 0.63 : 0) +
             ' bar';
         else if (id === 'door') status = c.door ? 'Offen' : 'Geschlossen';
+        else if (id === 'lights') status = state.lights ? 'Ein' : 'Aus';
         else if (typeof c[id] === 'boolean') status = c[id] ? 'Ein' : 'Aus';
       }
     }
@@ -280,6 +275,9 @@ export function bindCrewDesk(
     inspect,
     select,
     use,
+    previewSound(id) {
+      if (id === 'whistle' && audio.enabled) audio.blowWhistle();
+    },
     leave() {
       if (autoDoor) c.door = false;
       autoDoor = false;

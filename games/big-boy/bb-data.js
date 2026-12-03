@@ -99,7 +99,7 @@ export const BIG_BOY_PARTS = [
     anchor: [-11.9, 3.35, 1.65],
     spec: 'Regler · Umsteuerung · Stoker-Ventile · Manometer',
     summary:
-      'Im riesigen Stahl-Führerhaus bedient der Lokführer Regler (Dampfmenge) und Umsteuerung (Cut-Off / Füllung), während der Heizer Kesseldruck (300 psi), Wasserstand und die Dampfmaschine des Kohle-Stokers regelt.'
+      'Die Umsteuerung muss beide Triebwerke erreichen, auch wenn das vordere in der Kurve ausschwenkt. Darum sitzt selbst in ihrer Welle ein Gelenk.'
   },
   {
     id: 'air_brake',
@@ -293,7 +293,7 @@ export const BIG_BOY_TOUR_STEPS = [
     cameraPos: [-13.35, 3.43, 0.04],
     cameraTarget: [-10.86, 3.23, 0],
     preset: { timeScale: 0.65 },
-    body: 'Folge den markierten Armaturen. Tippe auf einen Griff, um ihn zu bedienen. Links speist der Heizer Wasser und Kohle nach, rechts bedient der Lokführer Umsteuerung und Bremse.'
+    body: 'Rechts bestimmt der Lokführer, wie viel Dampf die Zylinder verbrauchen. Links hält der Heizer mit Wasser und Feuer dagegen, damit der Kessel unter Last genug Dampf liefert. Die 4014 ging 1941 als Kohlelok mit mechanischem Stoker in Dienst und wurde 1961 ausgemustert. Seit ihrer Rückkehr 2019 feuert sie mit Öl.'
   },
   {
     id: 'automatic_brake',

@@ -103,6 +103,13 @@ export class BigBoyParticleSystem {
     }
   }
 
+  show(visible) {
+    for (const pool of [this.smokePool, this.sparkPool]) {
+      pool.mesh.visible = visible && pool.active.length > 0;
+    }
+    if (!visible) this.thermoPoints.visible = false;
+  }
+
   update(dt, telemetry, articulation, flags) {
     const { boilerCutaway, cylinderCutaway, thermoOverlay, rollerStand } = flags;
     const windX = rollerStand ? -1.4 : -(Math.max(1.8, Math.abs(telemetry.speedMs) * 0.65));

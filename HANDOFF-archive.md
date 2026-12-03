@@ -2,6 +2,15 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip v0.8.1 Release
+
+- **Stand** · `codex/eroadtrip-v0.8.1` ab `codex/eroadtrip-juniper-own` (`026d268`), Basis `upstream/main` `6fa4bbc` · Release `680b5c1`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/eroadtrip-v0.8.1` · Upstream-PR nach Michis Go „super, so live gehen“
+- **Release** · `eroadtrip` 0.8.1, Patch, Michi · Grok 4.7, zwei Stichpunkte: neu und detaillierter modellierter Juniper mit Lichtleisten, Aero-Felgen und Türspiegeln sowie Showroom-Lichtreflexe auf Lack, Glas und Felgen. `package.json`, `package-lock.json`, die acht `?v=`-Parameter in `index.html` und `releases.test.mjs` auf 0.8.1. Eintrag 0.8.0 und alle anderen Katalog-Einträge unverändert, `arcade.js?v=0.4.1` bleibt.
+- **Lock** · e-Roadtrip-Lock von diesem Branch entfernt, Lock-Abschnitt bytegleich mit `main`. Andere Locks unberührt.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check` (Bundle und `shared/releases.js`), `npm test` (288/288), `git diff --check`, `node scripts/check-release-bump.mjs upstream/main`. 96 Canvasbilder der acht anderen Autos bytegleich mit `6fa4bbc`. Alter Juniper-Zweig in `ShowroomCar.ts`/`ShowroomCabin.ts` bleibt als toter Code stehen, weil er über mehrere Dateien verteilt ist. Keine Score-POSTs, kein Worker-Deploy.
+- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; Fork-Issues deaktiviert, 0 offene Fork-PRs.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `eroadtrip` 0.8.1 (Patch)
+
 ### 2026-12-01 – Michi / Grok Bot (Orchestrator) – Juniper-Spiegel an die Türen
 
 - **Stand** · `codex/eroadtrip-juniper-own` · Spiegel `4b6fe2c`, SHA-Nachtrag als eigener Commit direkt danach · vom Orchestrator selbst gebaut und committet · gepusht: Fork `origin/codex/eroadtrip-juniper-own`, kein PR · Fork-Pages auf diesem Branch · [Test-URL](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/index.html)

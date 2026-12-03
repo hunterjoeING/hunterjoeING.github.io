@@ -1,3 +1,4 @@
+import { buildCabFittings, lightSwitch, oilGlass } from './bb-cab-fittings.js';
 import * as T from 'three';
 import { bar, box, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
@@ -26,7 +27,9 @@ export const instruments = [
   ['cocks', 'Zylinderhähne', f - 0.18, 2.96, 0.55],
   ['blower', 'Bläser', f - 0.18, 3.04, 0.05],
   ['whistle', 'Pfeifenzug', f - 0.23, 3.96, -0.63],
-  ['bell', 'Glockenventil', f - 0.17, 3.98, 0.49]
+  ['bell', 'Glockenventil', f - 0.17, 3.98, 0.49],
+  ['oil', 'Sichtöler', ...oilGlass],
+  ['lights', 'Lichtschalter · 32 V', ...lightSwitch]
 ];
 const brassPaint = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.48 });
 const red = new T.MeshStandardMaterial({ color: 0x9b3928 }),
@@ -83,7 +86,7 @@ export function buildCabInstruments(m) {
     root.add(g);
     if (id) g.userData.cabControl = id;
     if (handle) handles.set(id, { g, handle: new T.Vector3(...handle) });
-    moves.push((t) => pose(g, t));
+    moves.push((t, lights) => pose(g, t, lights));
   };
   function quadrant(at, axis, r, span) {
     const piece = new T.Group();
@@ -185,6 +188,7 @@ export function buildCabInstruments(m) {
   root.add(weld(faces));
   for (const s of sides) {
     const fill = bar(root, m.boilerWater, [f - 0.143, 3.03, s * 0.7], [f - 0.143, 3.43, s * 0.7], 0.025, 12);
+    fill.userData.cabControl = 'water';
     moves.push((t) => {
       const h = 0.4 * t.cab.water;
       fill.position.y = 3.03 + h * 0.5;
@@ -285,14 +289,15 @@ export function buildCabInstruments(m) {
       (g) => {
         const ring = mesh(
           g,
-          id === 'injector' || id === 'stoker' ? red : black,
-          new T.TorusGeometry(0.049, 0.009, 6, 16)
+          red,
+          new T.TorusGeometry(.049, .0105, 6, 20)
         );
         ring.rotation.y = Math.PI / 2;
-        for (let i = 0; i < 3; i++) {
-          const a = (i * 2 * Math.PI) / 3;
-          bar(g, m.brass, [0, 0, 0], [0, 0.048 * Math.cos(a), 0.048 * Math.sin(a)], 0.005, 6);
+        for (let i = 0; i < 5; i++) {
+          const a = (i * 2 * Math.PI) / 5;
+          bar(g, red, [0, 0, 0], [0, .048 * Math.cos(a), .048 * Math.sin(a)], .0048, 6);
         }
+        bar(g, m.brass, [.007, 0, 0], [-.012, 0, 0], .015, 8);
       },
       (g, t) => (g.rotation.x = t.cab[id] ? 1.45 : 0),
       id
@@ -329,7 +334,8 @@ export function buildCabInstruments(m) {
       ['SAND', 3.22, 0.52],
       ['DRAINS', 2.86, 0.55],
       ['BLOWER', 2.96, 0.05],
-      ['BELL', 4.055, 0.49]
+      ['BELL', 4.055, 0.49],
+      ['32 VOLT', lightSwitch[1] + .15, lightSwitch[2]]
     ];
     const tag = signMaterial(256, 64 * tags.length, (c) => {
       c.textAlign = 'center';
@@ -412,6 +418,7 @@ export function buildCabInstruments(m) {
     cord.scale.y = 0.119 + pull;
     cord.position.y = 4.075 - cord.scale.y * 0.5;
   });
+  buildCabFittings(fixed, m, pivot);
   root.add(fixed);
   const bones = batchRig(root, [fixed, ...root.children.filter((child) => child.isBone)], brassPaint);
   const { color, skinIndex } = root.children.find((child) => child.isSkinnedMesh).geometry.attributes;
@@ -454,12 +461,13 @@ export function buildCabInstruments(m) {
   return {
     root,
     highlight,
+    hasControl(id) { return ranges.has(id) || root.children.some(child => child.userData.cabControl === id && child.isMesh); },
     anchor(id, at, out) {
       const h = handles.get(id);
       return h ? h.g.localToWorld(out.copy(h.handle)) : out.copy(at);
     },
-    update(t) {
-      if (root.visible) for (const pose of moves) pose(t);
+    update(t, lights = false) {
+      if (root.visible) for (const pose of moves) pose(t, lights);
     }
   };
 }

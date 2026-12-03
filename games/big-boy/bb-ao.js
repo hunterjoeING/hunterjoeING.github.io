@@ -123,7 +123,7 @@ class OverlayPass extends RenderPass {
   }
 }
 
-export function createAO(renderer, scene, camera, composer, output, low) {
+export function createAO(renderer, scene, camera, composer, setAntialias, low) {
   const capable = renderer.extensions.has('EXT_color_buffer_float');
   const flag = new URLSearchParams(location.search).get('ao');
   const forcedLevel = flag === '0' ? 0 : flag === '1' ? 2 : null;
@@ -208,8 +208,6 @@ export function createAO(renderer, scene, camera, composer, output, low) {
       renderer.shadowMap.needsUpdate = on;
       select();
     },
-    setAntialias(on) {
-      output.uniforms.antialias.value = on;
-    }
+    setAntialias
   };
 }

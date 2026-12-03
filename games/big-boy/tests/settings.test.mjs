@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { antialiasBuffer, modelQuality } from '../bb-quality.js';
 import { createGraphicsSettings, loadSettings } from '../bb-settings.js';
 
 test('Invalid or blocked storage restores defaults', () => {
-  const defaults = { aoLevel: null, shadows: true, lights: false, antialias: true };
+  const defaults = { aoLevel: null, shadows: true, lights: false, antialias: 'fxaa' };
   for (const win of [{}, { get localStorage() { throw Error('blocked'); } },
     ...['null', '5', '{', '{"aoLevel":"3","shadows":0}'].map(s => ({ localStorage: { getItem: () => s } }))]) {
     assert.deepEqual(loadSettings(win), defaults);
@@ -43,15 +44,15 @@ test('The settings menu applies live choices, persists them and samples FPS whil
   assert.equal(controls.get('bb-ao-options').disabled, true);
   assert.ok(!shadows.disabled);
   const antialias = controls.get('bb-antialias');
-  antialias.checked = false; antialias.emit('change');
-  assert.equal(pipe.antialias, false);
+  antialias.value = 'ssaa'; antialias.emit('change');
+  assert.equal(pipe.antialias, 'ssaa');
   assert.deepEqual([...data.keys()], ['big_boy_settings']);
   graphics.setLights(true);
-  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, lights: true, antialias: false });
+  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, lights: true, antialias: 'ssaa' });
   assert.equal(createGraphicsSettings(doc, win, pipe).lights, true);
-  assert.equal(antialias.checked, false);
+  assert.equal(antialias.value, 'ssaa');
   assert.equal(shadows.checked, false);
-  assert.equal(pipe.antialias, false);
+  assert.equal(pipe.antialias, 'ssaa');
   shadows.checked = true; shadows.emit('change');
   assert.equal(controls.get('bb-ao-options').disabled, false);
   assert.equal(pipe.aoLevel, 3);
@@ -60,4 +61,16 @@ test('The settings menu applies live choices, persists them and samples FPS whil
   graphics.close(true);
   assert.ok(panel.hidden);
   assert.equal(doc.activeElement, toggle);
+});
+
+
+test('R8 booleans migrate and the supersampling buffer is bounded in a narrow viewport', () => {
+  for (const [stored, expected] of [[true, 'fxaa'], [false, 'off'], ['ssaa', 'ssaa'], ['invalid', 'fxaa']]) {
+    const win = { localStorage: { getItem: () => JSON.stringify({ antialias: stored }) } };
+    assert.equal(loadSettings(win).antialias, expected);
+  }
+  const low = modelQuality({ hardwareConcurrency: 4 });
+  assert.deepEqual(antialiasBuffer('fxaa', 390, 844, 1, low), { width: 312, height: 675 });
+  assert.deepEqual(antialiasBuffer('ssaa', 390, 844, 1, low), { width: 488, height: 1055 });
+  assert.deepEqual(antialiasBuffer('ssaa', 1400, 785, 1, low), { width: 2100, height: 1178 });
 });

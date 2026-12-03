@@ -66,19 +66,29 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     oil: ['Schmierpresse',-1.96,2.53,1.40]
   };
   const card = viewport.querySelector('.bb-tour-card');
-  let cardHeight;
+  const explosionCard = viewport.querySelector('#bb-explosion-card');
+  const sizes = new Map();
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => { cardHeight = card.offsetHeight; }).observe(card);
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) sizes.set(target, [target.offsetWidth, target.offsetHeight]);
+    });
+    observer.observe(card);
+    if (explosionCard) observer.observe(explosionCard);
   }
   function offsetTourView() {
-    const width = viewport.clientWidth, height = viewport.clientHeight;
-    const shift = state.tourIndex >= 0 && width <= 660
-      ? Math.round((cardHeight ?? card.offsetHeight) * .42) : 0;
-    if (shift) {
-      if (!camera.view?.enabled || camera.view.offsetY !== shift || camera.view.width !== width || camera.view.height !== height) {
-        camera.setViewOffset(width, height, 0, shift, width, height);
+    const width = Math.max(1, viewport.clientWidth), height = Math.max(1, viewport.clientHeight);
+    const mobile = width <= 660;
+    const activeCard = state.explosionMode ? explosionCard : card;
+    const [cardWidth, cardHeight] = sizes.get(activeCard) ?? [activeCard.offsetWidth, activeCard.offsetHeight];
+    const shiftY = (state.tourIndex >= 0 || state.cabTourActive || state.explosionMode) && mobile
+      ? Math.round(cardHeight * .42) : 0;
+    const shiftX = (state.cabTourActive || state.explosionMode) && !mobile ? -Math.round(cardWidth * .30) : 0;
+    const view = camera.view;
+    if (shiftX || shiftY) {
+      if (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.width !== width || view.height !== height) {
+        camera.setViewOffset(width, height, shiftX, shiftY, width, height);
       }
-    } else if (camera.view?.enabled) camera.clearViewOffset();
+    } else if (view?.enabled) camera.clearViewOffset();
   }
   const projVec = new THREE.Vector3();
   function updateHotspotPins() {
@@ -117,7 +127,7 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
   });
 
   canvas.addEventListener('pointerup', (e) => {
-    if (!pointerDownPos) return;
+    if (!pointerDownPos || state.explosionMode) return;
     const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     pointerDownPos = null;
     if (dist > 6) return; // Ignore orbit drags
@@ -169,8 +179,9 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
       if (camAnim.t >= 1) camAnim.active = false;
     }
-    controls.maxPolarAngle = state.tourIndex >= 0 ? Math.PI * .72 : Math.PI * .495;
-    controls.minDistance = state.tourIndex >= 0 ? .42 : controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
+    const guided = state.tourIndex >= 0 || state.cabTourActive || state.explosionMode;
+    controls.maxPolarAngle = guided ? Math.PI * .72 : Math.PI * .495;
+    controls.minDistance = guided ? .42 : controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
     controls.update();
     const lowAngle = camera.position.y - controls.target.y < .65 * Math.abs(camera.position.z - controls.target.z);
     if (camera.position.y < 21 || lowAngle) {
