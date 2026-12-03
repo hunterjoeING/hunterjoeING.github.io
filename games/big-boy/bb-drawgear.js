@@ -1,7 +1,10 @@
 import * as T from 'three';
 import { bar, box, mesh, sides, weld } from './bb-geometry.js';
+import { pipePort, pipeRun } from './bb-pipes.js';
+import { bindHoses } from './bb-service-flex.js';
+import { engineLines, tenderLines } from './bb-trainline.js';
 import { BIG_BOY_SPECS } from './specs.js';
-const { cabRearX } = BIG_BOY_SPECS.layout.boiler;
+const { cabRearX, tenderFrontX } = BIG_BOY_SPECS.layout.boiler;
 export const feedY = 2.27,
   feedZ = -0.32;
 
@@ -48,7 +51,9 @@ export function buildDrawgear(root, body, fixed, m) {
   for (let i = 1; i < 8; i++) box(apron, m.castSteel, i / 8, 0.035, 0, 0.025, 0.014, 2.06);
   span(weld(apron), a + 0.12, 2.075, 0, b - 0.14, 2.035, 0);
   const feed = new T.Group();
-  bar(feed, m.castSteelDark, [0, 0, 0], [1, 0, 0], 0.195, 24);
+  pipeRun(feed,m.castSteelDark,'stoker-slip',
+    {id:'stoker-engine-ball',at:[0,0,0],axis:[1,0,0]},
+    {id:'stoker-tender-ball',at:[1,0,0],axis:[-1,0,0]},[],.195);
   for (const x of [0.06, 0.78]) bar(feed, m.castSteel, [x, 0, 0], [x + 0.13, 0, 0], 0.222, 24);
   const ball = new T.SphereGeometry(0.218, 16, 10);
   for (const [housing, x, direction] of [
@@ -56,6 +61,8 @@ export function buildDrawgear(root, body, fixed, m) {
     [fixed, -0.04, -1]
   ]) {
     mesh(housing, m.castSteel, ball, x, feedY, feedZ);
+    pipePort(housing,m.castSteel,direction>0?'stoker-engine-ball':'stoker-tender-ball',
+      [x-direction*.145,feedY,feedZ],[-direction,0,0],.181,'flange');
     bar(
       housing,
       m.castSteelDark,
@@ -65,35 +72,43 @@ export function buildDrawgear(root, body, fixed, m) {
       20
     );
   }
-  span(weld(feed), cabRearX, feedY, feedZ, -0.04, feedY, feedZ);
-  for (const s of sides) {
-    const z = s * 0.83;
-    const hose = new T.Group();
-    const pts = [
-      [0, 0, 0],
-      [0.1, -0.04, 0],
-      [0.25, -0.28, s * 0.07],
-      [0.46, -0.37, s * 0.12],
-      [0.62, -0.36, s * 0.12],
-      [0.82, -0.21, s * 0.06],
-      [1, 0, 0]
-    ];
-    const path = new T.CatmullRomCurve3(pts.map((v) => new T.Vector3(...v)));
-    mesh(hose, m.castSteelDark, new T.TubeGeometry(path, 24, 0.05, 8));
-    bar(hose, m.brass, pts[3], pts[4], 0.073, 12);
-    for (const [g, x] of [
-      [loco, a],
-      [fixed, b]
-    ])
-      bar(g, m.castSteel, [x, 1.6, s * 0.56], [x, 1.6, z], 0.078);
-    span(weld(hose), a, 1.6, z, b, 1.6, z);
+  span(weld(feed), cabRearX-.145, feedY, feedZ, -.04+.145, feedY, feedZ);
+  const hoses=new T.Group(), hardEngine={}, hardTender={};
+  root.add(hoses);
+  for(const [name,y,z,r] of [['brake',1.60,.79,.036],['heat',1.60,-.79,.044],
+    ...sides.map(s=>['water-'+s,1.70,s*1.07,.064])]) {
+    const [xa,xb]=[a+.05,b-.05];
+    // Double-ended angle cock castings bolt to angle irons on the rear sill
+    // and the tender's front platform. The free ends point into the gap.
+    function seat(g,nameplate,x,dir) {
+      const prefix=name.startsWith('water')?'water':name;
+      const side=name.startsWith('water')?'-'+Math.sign(z):'';
+      const center=x-dir*.085;
+      box(g,m.castSteel,center,y+.106,z,.085,.185,.092);
+      box(g,m.castSteel,center,y+.17,z*.72,.11,.050,Math.abs(z)*.70);
+      bar(g,m.castSteel,[x,y,z],[x-dir*.14,y,z],r*1.30,12);
+      const hard=pipePort(g,m.castSteel,prefix+'-'+nameplate+'-hard'+side,[x-dir*.15,y,z],[-dir,0,0],r);
+      const soft=pipePort(g,m.castSteel,prefix+'-'+nameplate+'-rubber'+side,[x+dir*.018,y,z],[dir,0,0],r,'flange');
+      return {hard,soft};
+    }
+    const engine=seat(loco,'engine',xa,-1), tender=seat(fixed,'tender',xb,1);
+    hardEngine[name]=engine.hard; hardTender[name]=tender.hard;
+    const start=engine.soft, end={...tender.soft,at:[tenderFrontX+tender.soft.at[0],y,z]};
+    const length=start.at[0]-end.at[0], dir=Math.sign(z);
+    const via=[[.17,.06,.025],[.32,.27,.055],[.51,.34,.075],[.66,.35,.075],[.83,.18,.036]]
+      .map(([u,sag,bow])=>[start.at[0]-length*u,y-sag,z+dir*bow]);
+    pipeRun(hoses,m.castSteelDark,name+'-jumper',start,end,via,r,.081);
   }
+  engineLines(loco,m,hardEngine);
+  tenderLines(fixed,m,hardTender);
+  const poseHoses=bindHoses(hoses,tenderFrontX);
   // The witness pins remain accessible for inspection after the fixed plates
   // have been batched. Reparent pins before welding their surrounding castings.
   root.attach(locoPin);
   body.add(tenderPin);
   weld(loco);
   function update() {
+    poseHoses(body.rotation.y,body.position.x-tenderFrontX,body.position.z);
     for (const v of spans) {
       start.set(v.fx, v.fy, v.fz);
       end.set(v.tx, v.ty, v.tz).applyMatrix4(body.matrix);

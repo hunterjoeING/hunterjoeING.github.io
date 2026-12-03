@@ -1,13 +1,16 @@
+import { cullSurveyedInstances } from './bb-scenery-batch.js';
+import { reflectionLayer } from './bb-river.js';
 import * as THREE from 'three';
-import { RIVER, BRIDGE_HALF, stationOffset } from './bb-route.js';
+import { frogOffset, frogHalf } from './bb-siding.js';
+import { RIVER, BRIDGE_HALF, TURNOUT, SIDING_LENGTH, stationOffset } from './bb-route.js';
 import { BIG_BOY_SPECS } from './specs.js';
 const { track, layout, zPlanes } = BIG_BOY_SPECS;
-export function buildTrackSystem(mats) {
+export function buildTrackSystem(mats, wide = false, scene) {
   const group = new THREE.Group();
-  const length = track.sleeperSpacing * 1024;
+  const length = track.sleeperSpacing * (wide ? 2304 : 1024);
   const centerX = 0;
   const halfLen = length / 2;
-  const segsX = 288;
+  const segsX = wide ? 648 : 288;
 
   // 1. Trapezoidal Crushed Ballast Embankment (vertex-deformable along curve!)
   const ballastGeo = new THREE.BoxGeometry(length, track.ballastHeight, 4.6, segsX, 1, 2);
@@ -36,6 +39,7 @@ export function buildTrackSystem(mats) {
   const sleeperInst = new THREE.InstancedMesh(sleeperGeo, mats.sleeperWood, sleeperCount);
   sleeperInst.receiveShadow = true;
   group.add(sleeperInst);
+  sleeperInst.layers.enable(reflectionLayer);
 
   // Two tie plates and four spike heads are instanced at each sleeper.
   const detailCount = 128;
@@ -59,6 +63,7 @@ export function buildTrackSystem(mats) {
   for (const side of [1, -1]) {
     const web = makeRailRibbon(0.044, track.railHeight * 0.76, -track.railHeight * 0.62, mats.railWebRust);
     const head = makeRailRibbon(track.railHeadWidth, track.railHeight * 0.28, -track.railHeight * 0.14, mats.railHeadSteel);
+    head.mesh.layers.enable(reflectionLayer);
     group.add(web.mesh, head.mesh);
     const foot = makeRailRibbon(.124, .026, -track.railHeight + .012, mats.railWebRust);
     group.add(foot.mesh);
@@ -120,36 +125,49 @@ export function buildTrackSystem(mats) {
   group.add(rollerGroup);
 
   const up = new THREE.Vector3(0, 1, 0);
-  mats.ballast.map.repeat.x = length / 3;
+  function activate() { mats.ballast.map.repeat.x = length / 3; }
+  activate();
   for (const obj of [sleeperInst, plates, spikes]) obj.frustumCulled = false;
   const dummy = new THREE.Object3D();
-  let anchor, previousBlend;
+  const refreshVisibility = scene && cullSurveyedInstances(scene, group);
+  let anchor, previousBlend, hadYard;
   const meshData = new Map();
 
-  // Snap two ballast cross-sections to the bridge seats and omit the faces
-  // between them. The continuous rail and sleeper geometry is independent.
+  // Snap grid columns to real construction joints and omit only the faces
+  // between them. The siding owns the cast frog heads and their flangeways.
   const sourceIndices = ballastGeo.index.array.slice();
-  function bridgeOpening(station) {
-    const center = -stationOffset(station, RIVER);
-    const left = center - BRIDGE_HALF, right = center + BRIDGE_HALF;
-    if (left > halfLen || right < -halfLen) {
-      ballastGeo.index.array.set(sourceIndices);
-      ballastGeo.index.needsUpdate = true;
-      ballastGeo.setDrawRange(0, sourceIndices.length);
-      return x => x;
+  const stockHead = rails.find((r) => r.side === 1).head;
+  const stockIndices = stockHead.geo.index.array.slice();
+  const grid = (x) => Math.round(((x + halfLen) * segsX) / length);
+  function openSections(geo, base, indices, intervals) {
+    const cuts = intervals.filter(([a, b]) => a < halfLen && b > -halfLen);
+    if (!cuts.length) {
+      if (geo.drawRange.count !== indices.length) {
+        geo.index.array.set(indices);
+        geo.index.needsUpdate = true;
+        geo.setDrawRange(0, indices.length);
+      }
+      return null;
     }
-    const grid = x => Math.round((x + halfLen) * segsX / length);
-    const a = grid(left), b = grid(right);
+    const snaps = new Map(),
+      limits = [];
+    for (const [left, right] of cuts) {
+      const first = grid(left),
+        last = grid(right);
+      snaps.set(first, left);
+      snaps.set(last, right);
+      limits.push([first, last]);
+    }
     let count = 0;
-    for (let i = 0; i < sourceIndices.length; i += 3) {
-      const row = k => grid(bBase[3 * sourceIndices[i + k]]);
-      const centroid = (row(0) + row(1) + row(2)) / 3;
-      if (centroid > a && centroid < b) continue;
-      for (let j = 0; j < 3; j++) ballastGeo.index.array[count++] = sourceIndices[i + j];
+    for (let i = 0; i < indices.length; i += 3) {
+      const row = (k) => grid(base[3 * indices[i + k]]);
+      const center = (row(0) + row(1) + row(2)) / 3;
+      if (limits.some(([a, b]) => center > a && center < b)) continue;
+      for (let k = 0; k < 3; k++) geo.index.array[count++] = indices[i + k];
     }
-    ballastGeo.index.needsUpdate = true;
-    ballastGeo.setDrawRange(0, count);
-    return x => grid(x) === a ? left : grid(x) === b ? right : x;
+    geo.index.needsUpdate = true;
+    geo.setDrawRange(0, count);
+    return (x) => snaps.get(grid(x)) ?? x;
   }
 
   function deformRibbon(ribbon, zOffset, trackPoint, snap) {
@@ -170,7 +188,7 @@ export function buildTrackSystem(mats) {
     geo.computeBoundingSphere();
   }
 
-  function update(dt, speedMs, articulation, rollerStand) {
+  function update(dt, speedMs, articulation, rollerStand, yardVisible = true) {
     if (rollerStand !== rollerGroup.visible) setStand(rollerStand);
     if (rollerStand) {
       // The clipped receivers share the active headlamp shader. Switching the
@@ -203,18 +221,33 @@ export function buildTrackSystem(mats) {
       // The dynamometer stays under the locomotive in its own local frame.
       rollerGroup.rotation.y = -pose.yaw;
       rollerGroup.position.copy(group.position).multiplyScalar(-1).applyAxisAngle(up, -pose.yaw);
-      if (anchor === station) return;
+      if (anchor === station && hadYard === yardVisible) return;
       sample = articulation.railway.frame(station).at;
       mats.ballast.map.offset.x = (station / 3) % 1;
     } else if (previousBlend === articulation.blend) return;
     previousBlend = articulation.blend;
     anchor = station;
+    hadYard = yardVisible;
     meshData.clear();
-    deformRibbon({ pos: bPos, base: bBase, geo: ballastGeo }, 0, sample, bridgeOpening(station));
+    const bridge = -stationOffset(station, RIVER);
+    const bridgeSnap = openSections(ballastGeo, bBase, sourceIndices, [
+      [bridge - BRIDGE_HALF, bridge + BRIDGE_HALF]
+    ]);
+    const frogs = [TURNOUT + frogOffset, TURNOUT + SIDING_LENGTH - frogOffset].map((s) => {
+      const center = -stationOffset(station, s);
+      return [center - frogHalf, center + frogHalf];
+    });
+    const frogSnap = openSections(
+      stockHead.geo,
+      stockHead.base,
+      stockIndices,
+      articulation.railway && yardVisible ? frogs : []
+    );
+    deformRibbon({ pos: bPos, base: bBase, geo: ballastGeo }, 0, sample, bridgeSnap);
     for (const r of rails) {
       deformRibbon(r.web, r.side * track.railCenterHalf, sample);
       deformRibbon(r.foot, r.side * track.railCenterHalf, sample);
-      deformRibbon(r.head, r.side * track.railCenterHalf, sample);
+      deformRibbon(r.head, r.side * track.railCenterHalf, sample, r.head === stockHead ? frogSnap : null);
     }
     for (let i = 0; i < sleeperCount; i++) {
       const tp = sample(-halfLen + i * spacing);
@@ -238,8 +271,12 @@ export function buildTrackSystem(mats) {
         }
       }
     }
-    sleeperInst.instanceMatrix.needsUpdate = plates.instanceMatrix.needsUpdate = spikes.instanceMatrix.needsUpdate = true;
+    for (const set of [sleeperInst, plates, spikes]) {
+      set.count = set.instanceMatrix.count;
+      set.instanceMatrix.needsUpdate = true;
+    }
+    refreshVisibility?.();
   }
 
-  return { group, update };
+  return { group, update, activate };
 }

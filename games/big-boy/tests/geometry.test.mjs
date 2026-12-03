@@ -134,9 +134,13 @@ test('Cylinder saddles join frame, cylinder shell and lower boiler envelope', ()
       const saddle = new T.Box3().setFromObject(cyl.saddle, true);
       const shell = new T.Box3().setFromObject(cyl.outerShellGroup, true);
       assert.ok(saddle.intersectsBox(frame) && saddle.intersectsBox(shell));
-      const ray = new T.Raycaster(new T.Vector3(spec.cylinderX, 0, .02), new T.Vector3(0, 1, 0));
+      const x = spec.cylinderX + (spec.id === 'front' ? -.39 : .08);
+      const z = cyl === unit.rightCyl ? .4 : -.4;
+      const ray = new T.Raycaster(new T.Vector3(x, 0, z), new T.Vector3(0, 1, 0));
       const hits = ray.intersectObject(boiler.root, true).filter(h => [m.smokeboxGraphite, m.boilerBlack].includes(h.object.material) && h.point.y > 1.8);
-      assert.ok(hits.length && hits[0].point.y < saddle.max.y);
+      ray.set(new T.Vector3(x, 2.3, z),new T.Vector3(0,-1,0));
+      const shoe = ray.intersectObject(cyl.saddle,true)[0];
+      assert.ok(shoe && hits.length && hits[0].point.y <= shoe.point.y, 'Sliding shoe must reach the boiler beside the exhaust passage');
     }
   }
 });
@@ -377,6 +381,28 @@ test('Arch tubes seat against the brick soffit; stoker flights have radial clear
         const hot=new T.Raycaster(new T.Vector3(xx,2.1,z),new T.Vector3(0,1,0)).intersectObjects(brick)[0];
         assert.ok(steel && hot);
         close(steel.point.y,hot.point.y,.005,'tube contact');
+      }
+    }
+  }
+  // Probe the front and back faces of the actual voussoirs. The visible free
+  // end is one transverse plane from springer to keystone, in both courses.
+  for (const side of [-1, 1]) {
+    const solids = (
+      side > 0 ? [...hearth.near.children, ...hearth.ring.children] : hearth.root.children[0].children
+    ).filter((o) => o.material.map && o.material !== m.coalBed);
+    for (const z of [0.06, 0.34, 0.57, 0.93, 1.19].map((z) => side * z)) {
+      const radius = (width ** 2 + 0.67 ** 2) / (2 * 0.67);
+      const crown = 2.34 + 0.67 - radius + Math.sqrt(radius ** 2 - z * z);
+      for (const [from, dir, end] of [
+        [B.fireboxFrontX + 0.02, -1, B.fireboxFrontX],
+        [B.fireboxFrontX - 3.2, 1, B.fireboxFrontX - 3.164]
+      ]) {
+        const y = crown + (B.fireboxFrontX - end) * 0.16 + 0.11;
+        const hit = new T.Raycaster(new T.Vector3(from, y, z), new T.Vector3(dir, 0, 0)).intersectObjects(
+          solids
+        )[0];
+        assert.ok(hit);
+        close(hit.point.x, end, 0.001, 'transverse end');
       }
     }
   }

@@ -36,7 +36,7 @@ test('Terrain, yard, channel and vegetation roots agree on the rendered surface 
         close(hit.point.y, groundLevel(s + x, z, low ? 8 : 4));
       }
       if (s === RIVER) assert.ok(terrainHeight(s, 0) < WATER_Y - 1);
-      if (s === TURNOUT + 80) for (const z of [0, 5.8, 13, 16]) close(terrainHeight(s, z), FORMATION);
+      if (s === TURNOUT + 80) for (const z of [0, 4.4, 13, 16]) close(terrainHeight(s, z), FORMATION);
     }
     const heights = Array.from(
       { length: ROUTE_PERIOD / 8 },
@@ -91,6 +91,19 @@ test('Two bridge spans carry the unbroken main rails and ties above open water i
   }
 });
 
+test('The cutwater has a projecting upstream waterline, rounded tail and narrower bearing seat', async () => {
+  const {bridgeSeat}=await import('../bb-pier.js');
+  const g=new T.Group(), mat=new T.MeshLambertMaterial();
+  bridgeSeat(g,0,-4.35,true,mat,mat,true);
+  g.updateMatrixWorld(true);
+  const top=(x,z)=>below(g,x,z)[0]?.point.y;
+  assert.ok(top(0,-4.65)>WATER_Y);
+  assert.ok(top(0,-4.65)<WATER_Y+.20);
+  assert.ok(top(.95,-4.65)<WATER_Y); // triangular nose at the waterline
+  assert.ok(top(0,2.38)>top(.88,2.38)); // rounded downstream cap
+  assert.ok(top(1.19,0)>top(1.46,0)); // battered shoulders under the cornice
+});
+
 test('Turnout blades diverge into a parallel siding on the surveyed flat, with ties matched to the main', () => {
   const trip = createJourney(),
     scene = new T.Scene(),
@@ -100,12 +113,12 @@ test('Turnout blades diverge into a parallel siding on the surveyed flat, with t
   update(art);
   scene.updateMatrixWorld(true);
   assert.ok(siding.visible);
-  assert.ok(SIDING_LENGTH >= 200 && SIDING_LENGTH <= 300);
+  assert.ok(SIDING_LENGTH - 96 >= 600 && TURNOUT+SIDING_LENGTH < ROUTE_PERIOD);
   close(sidingOffset(0), 0);
   assert.ok(sidingOffset(12) > 0 && sidingOffset(20) > sidingOffset(12));
-  for (const u of [50, 120, SIDING_LENGTH - 2]) {
-    close(sidingOffset(u), 5.8);
-    for (const z of [5.8 - track.railCenterHalf, 5.8 + track.railCenterHalf])
+  for (const u of [50, 120, SIDING_LENGTH - 50]) {
+    close(sidingOffset(u), 4.4);
+    for (const z of [4.4 - track.railCenterHalf, 4.4 + track.railCenterHalf])
       close(below(siding, mid + u, z, 0.2)[0].point.y, -0.001);
   }
   const station = Math.round((TURNOUT + 18) / track.sleeperSpacing) * track.sleeperSpacing;
@@ -114,7 +127,7 @@ test('Turnout blades diverge into a parallel siding on the surveyed flat, with t
   // The field-side edge of the foot reaches the same sleeper top as the web.
   const atTie = Math.round((TURNOUT + 120) / track.sleeperSpacing) * track.sleeperSpacing - TURNOUT;
   close(
-    below(siding, mid + atTie, 5.8 + track.railCenterHalf + 0.055, 0.02)[0].point.y,
+    below(siding, mid + atTie, 4.4 + track.railCenterHalf + 0.055, 0.02)[0].point.y,
     -track.railHeight - 0.018 + 0.029
   );
   const old = siding.matrixWorld.clone();
@@ -214,6 +227,62 @@ test('A low orbit in the cutting clears the intervening ridge all the way to the
       const t = i / 29,
         p = { x: x + (eye.x - x) * t, z: eye.z * t };
       assert.ok(0.32 + (floor - 0.32) * t >= orbitFloor(art, p, 4) - 0.35);
+    }
+  }
+});
+
+test('Both main-line frog heads have a flange groove and meet the stock rail at both joints', async () => {
+  const { frogOffset, frogHalf } = await import('../bb-siding.js');
+  const scene = new T.Scene(),
+    trip = createJourney(),
+    m = materials(),
+    road = buildTrackSystem(m);
+  const { siding, update } = buildWayside(scene);
+  scene.add(road.group);
+  for (const [datum, sign] of [
+    [TURNOUT, 1],
+    [TURNOUT + SIDING_LENGTH, -1]
+  ]) {
+    const c = datum + sign * frogOffset;
+    trip.setStation(c);
+    const art = trip.advance(0, 0, false);
+    update(art);
+    road.update(0, 0, art, false);
+    scene.updateMatrixWorld(true);
+    function railHeight(dx, z) {
+      const hits = [...below(road.group, mid + dx, z, 0.08), ...below(siding, mid + dx, z, 0.08)];
+      return Math.max(...hits.map((h) => h.point.y));
+    }
+    for (const dir of [-1, 1])
+      for (const delta of [-0.012, 0.012])
+        close(railHeight(dir * (frogHalf + delta), track.railCenterHalf), 0, 0.001);
+    const u = frogOffset - 0.48;
+    const slot = sidingOffset(u) - track.railCenterHalf + track.railHeadWidth / 2 + 0.022;
+    assert.ok(Math.abs(slot - track.railCenterHalf) < track.railHeadWidth / 2);
+    assert.ok(railHeight(sign * (u - frogOffset), slot) < -0.03);
+  }
+});
+
+test('Desert instances retain their surveyed transforms across alternating camera passes and recycled cells', async () => {
+  const { buildDesert } = await import('../bb-desert.js');
+  const scene = new T.Scene(), desert = buildDesert(scene), journey = createJourney();
+  const camera = new T.PerspectiveCamera(40, 16/9, .12, 550), matrix = new T.Matrix4(), clip = new T.Matrix4();
+  const frustum = new T.Frustum(), sphere = new T.Sphere();
+  for(const station of [0, 144, -48]) {
+    journey.setStation(station); desert.update(journey.advance(0,0,false));
+    scene.updateMatrixWorld(true);
+    const surveyed = desert.root.children.map(set => Array.from({length:set.count}, (_,i) => new T.Matrix4().fromArray(set.instanceMatrix.array,16*i)));
+    for(const z of [30, -30, 30]) {
+      camera.position.set(12,6,z);camera.lookAt(-6,2,0);camera.updateMatrixWorld(true);
+      scene.onBeforeRender(null,scene,camera,null);
+      desert.root.children.forEach((set,k) => {
+        frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+        const expected = surveyed[k].filter(transform => frustum.intersectsSphere(sphere.copy(set.geometry.boundingSphere)
+          .applyMatrix4(matrix.multiplyMatrices(set.matrixWorld,transform))));
+        assert.equal(set.count,expected.length);
+        assert.ok(set.visible, 'Empty batches stay available for the next AO or reflection pass');
+        expected.forEach((m,i) => {set.getMatrixAt(i,matrix); assert.ok(matrix.equals(m));});
+      });
     }
   }
 });

@@ -1,7 +1,33 @@
 import * as T from 'three';
 import { buildBackhead } from './bb-backhead.js';
+import { pipePort, pipeRun } from './bb-pipes.js';
 import { BIG_BOY_SPECS } from './specs.js';
-import { bar, box, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
+import { bar, box, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
+
+// Air from both main reservoirs and the brake delivery pipe cross the crew deck.
+export function cabDeck(shell, m, mid) {
+  const shape = new T.Shape();
+  shape.moveTo(-1.31,-1.56);
+  shape.lineTo(1.31,-1.56);
+  shape.lineTo(1.31,1.56);
+  shape.lineTo(-1.31,1.56);
+  shape.closePath();
+  const x = BIG_BOY_SPECS.layout.boiler.cabFrontX - .56;
+  for (const [z,r] of [[-1.22,.043],[1.22,.043],[1.11,.033]]) {
+    const radius = r * 1.16;
+    const hole = new T.Path();
+    hole.absarc(x-mid,-z,radius,0,Math.PI*2,true);
+    shape.holes.push(hole);
+    // Opposed shoulders capture the deck plate around its bored hole.
+    const flange = radius * 1.28;
+    lathe(shell,m.castSteel,x,1.905,z,[
+      [r*.82,-.012],[flange,-.012],[flange,0],[radius,0],[radius,.17],
+      [flange,.17],[flange,.182],[r*.82,.182],[r*.82,-.012]
+    ],16);
+  }
+  const geo = new T.ExtrudeGeometry(shape,{depth:.17,bevelEnabled:false,curveSegments:8});
+  return mesh(shell,m.castSteelDark,geo.rotateX(-Math.PI/2),mid,1.905,0);
+}
 
 export function buildCab(m, removable, xray) {
   const B = BIG_BOY_SPECS.layout.boiler, mid = (B.cabFrontX + B.cabRearX) / 2;
@@ -22,15 +48,27 @@ export function buildCab(m, removable, xray) {
       [s*1.70,4.49],[s*1.72,4.55],[s*1.70,4.55],[s*1.685,4.508],
       [s*1.655,4.508],[s*1.63,4.55]], 2.96, mid-.08, 0, 0, 0);
     gutter.rotation.y = -Math.PI / 2;
-    pipe(cap,m.castSteelDark,[[mid-1.48,4.51,s*1.67],[mid-1.41,4.43,s*1.66],
-      [mid-1.15,4.34,s*1.53],[mid-1.15,3.35,s*1.53]],.025);
+    const drain = 'cab-eave-' + s;
+    const spoutX = mid - 1.16, spoutZ = s * 1.594;
+    const inlet = pipePort(cap,m.castSteelDark,drain+'-cup',[mid-1.41,4.466,s*1.67],[0,-1,0],.024,'socket');
+    const shoe = pipePort(cap,m.castSteelDark,drain+'-shoe',[spoutX,2.24,spoutZ],[0,1,0],.024,'socket');
+    const tip = new T.CylinderGeometry(.036,.030,.106,12,1,true);
+    mesh(cap,m.castSteelDark,tip,spoutX,2.168,spoutZ).rotation.x=-s*.18;
+    pipeRun(cap,m.castSteelDark,drain,inlet,shoe,[
+      [mid-1.41,4.41,s*1.67],[spoutX,4.33,spoutZ]
+    ],.024,.055);
+    // Stand-offs on the rear jamb carry the downpipe clear of the cab lettering.
+    for(const y of [2.28,3.32,4.30]){
+      bar(cap,m.castSteelDark,[spoutX,y,s*1.492],[spoutX,y,spoutZ],.028,10);
+      bar(cap,m.castSteel,[spoutX,y-.015,spoutZ],[spoutX,y+.015,spoutZ],.031,12);
+    }
     g.add(weld(cap));
     if (s > 0) removable.push(cap);
     xray.push(...cap.children.filter(o => o.material === m.boilerBlack));
   }
   box(shell, m.boilerBlack, mid + .16, B.cabTopY + .035, 0, .85, .085, .88);
   box(shell, m.castSteel, mid + .16, B.cabTopY + .097, .015, .92, .043, .94).rotation.x = .045;
-  box(shell, m.castSteelDark, mid, 1.99, 0, 2.62, .17, 3.12);
+  cabDeck(shell, m, mid);
   box(shell, m.castSteelDark, mid, 1.64, 0, 2.83, .56, 1.13);
   // The boiler backhead occupies the centre. Leave a real opening above
   // each outboard sill, with daylight between the glass and the driver's seat.

@@ -6,8 +6,10 @@ const mid = layout.rearEngine.midX;
 export const ROUTE_PERIOD = 2016;
 export const RIVER = 504,
   BRIDGE_HALF = 28,
-  TURNOUT = 1112,
-  SIDING_LENGTH = 246;
+  TURNOUT = 1008,
+  TOWN = 1224,
+  WATER_TOWER = 1193,
+  SIDING_LENGTH = 728;
 const period = ROUTE_PERIOD,
   step = 2;
 const wrap = (v, n) => ((v % n) + n) % n;
@@ -20,8 +22,7 @@ export function createRailway(seed = 4014) {
   const bends = [];
   for (const [first, second, sign, ramp, arc, r] of [
     [30, 230, 1, 24, 52, radius],
-    [626, 843, -1, 36, 76, radius + 68],
-    [1442, 1738, 1, 32, 90, radius + 37]
+    [626, 843, -1, 36, 76, radius + 68]
   ]) {
     const sweep = (ramp + arc) / r;
     for (const [start, direction, yaw] of [
@@ -81,7 +82,7 @@ export function createRailway(seed = 4014) {
     function local(p) {
       const dx = p.x - origin.x,
         dz = p.z - origin.z;
-      return { x: dx * co - dz * si, z: dx * si + dz * co, yaw: p.yaw - origin.yaw };
+      return { x: dx * co - dz * si, z: dx * si + dz * co, yaw: p.yaw - origin.yaw, curvature: p.curvature };
     }
     return { origin, local, at: (offset) => local(sample(s + offset)) };
   }
@@ -120,6 +121,7 @@ export function createJourney(railway = createRailway()) {
       distance,
       frame,
       railway,
+      tenderCurvature: tenderCenter.curvature,
       tenderCenter
     };
     return cached;

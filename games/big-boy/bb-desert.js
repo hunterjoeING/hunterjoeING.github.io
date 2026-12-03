@@ -1,3 +1,6 @@
+import { reflectScenery } from './bb-river.js';
+import { cullSurveyedInstances } from './bb-scenery-batch.js';
+import { gritPatches } from './bb-gravel.js';
 import * as T from 'three';
 import { groundLevel, riverCenter, yardFactor, terrainPoint } from './bb-terrain.js';
 import { stationOffset, ROUTE_PERIOD } from './bb-route.js';
@@ -72,22 +75,23 @@ function mergeGeometries(pieces) {
 // loose scree at the base of a slope from the bedded rock of the distant mesas.
 function scree() {
   const pos = [],
-    colors = [];
+    colors = [], normals = [];
   for (const [x, z, r, tilt] of [
     [0, 0, 0.68, 0.28],
     [0.82, 0.24, 0.31, -0.46],
     [-0.65, 0.42, 0.24, 0.65],
     [0.29, 0.71, 0.18, -0.34]
   ]) {
-    const piece = new T.DodecahedronGeometry(1)
+    const piece = new T.IcosahedronGeometry(1, r > .4 ? 1 : 0)
       .rotateZ(tilt)
       .rotateY(tilt * 2)
-      .scale(r, r * 0.8, r * 0.84)
-      .translate(x, 0.4 * r, z);
+      .scale(r, r * 0.55, r * 0.77)
+      .translate(x, 0.14 * r, z);
     const points = piece.attributes.position,
       normal = piece.attributes.normal;
     for (let i = 0; i < points.count; i++) {
-      const c = new T.Color(normal.getY(i) > 0.42 ? 0xc98d68 : normal.getX(i) > 0.15 ? 0x9b624c : 0x825640);
+      const c = new T.Color(0xa98266).lerp(new T.Color(0xbd997a),.45+.32*normal.getY(i));
+      normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
       pos.push(points.getX(i), points.getY(i), points.getZ(i));
       colors.push(c.r, c.g, c.b);
     }
@@ -96,7 +100,7 @@ function scree() {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
+  geo.setAttribute('normal', new T.Float32BufferAttribute(normals,3));
   return geo;
 }
 function cactus() {
@@ -151,18 +155,21 @@ export function buildDesert(scene) {
       '#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= 0.60;\n#endif'
     );
   };
+  const rubble = new T.MeshLambertMaterial({vertexColors:true});
   const green = new T.MeshLambertMaterial({ color: 0x697249, flatShading: true });
   const sage = new T.MeshLambertMaterial({ color: 0x899075, flatShading: true });
   const counts = quality.low ? [2, 1, 2, 6, 2] : [3, 2, 5, 12, 4],
     span = 48,
     cells = 13;
   const sets = [sandstone(false), sandstone(true), cactus(), shrub(), scree()].map((geo, i) => {
-    const inst = new T.InstancedMesh(geo, [rock, rock, green, sage, rock][i], counts[i] * cells);
+    const inst = new T.InstancedMesh(geo, [rock, rock, green, sage, rubble][i], counts[i] * cells);
     inst.frustumCulled = false;
     root.add(inst);
     return inst;
   });
   const dummy = new T.Object3D();
+  const placeGrit = gritPatches(root, quality.low);
+  const refreshVisibility = cullSurveyedInstances(scene, root);
   let last, anchor;
   function update(art) {
     if (!art.railway) return;
@@ -170,6 +177,7 @@ export function buildDesert(scene) {
     if (index !== last) {
       last = index;
       anchor = art.railway.sample(index * span);
+      placeGrit(art, index, anchor);
       const used = sets.map(() => 0);
       for (let j = 0; j < cells; j++) {
         const cell = index + j - 6;
@@ -220,10 +228,12 @@ export function buildDesert(scene) {
         set.count = used[k];
         set.instanceMatrix.needsUpdate = true;
       });
+      refreshVisibility();
     }
     const p = art.frame.local(anchor);
     root.position.set(BIG_BOY_SPECS.layout.rearEngine.midX + p.x, 0, p.z);
     root.rotation.y = -art.frame.origin.yaw;
   }
+  reflectScenery(root);
   return { update, root };
 }

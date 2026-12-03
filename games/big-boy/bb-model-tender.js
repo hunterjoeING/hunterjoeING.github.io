@@ -4,6 +4,7 @@ import { bar, box, instanceMoving, lathe, mesh, pipe, plate, sides, weld } from 
 import { buildBogieTruck, suspension, truckWheelset } from './bb-model-wheels.js';
 import { bunkerLoad, makeScrew, makeTrough } from './bb-fuel.js';
 import { buildDrawgear, feedY, feedZ } from './bb-drawgear.js';
+import { buildTankFrames, buildTankWater } from './bb-tender-water.js';
 import { coupler } from './bb-model-front.js';
 
 const { boiler: B, tender: D } = BIG_BOY_SPECS.layout;
@@ -252,9 +253,13 @@ export function buildTender(m) {
     floor.rotation.x = -s * Math.atan(0.74);
   }
   body.add(weld(trough), nearSlope);
+  const tankWater = buildTankWater();
+  const tankFrames = buildTankFrames();
+  body.add(tankWater.water, tankFrames);
   let sectionActive = false;
   function setMode(cut, xray) {
     sectionActive = cut;
+    tankWater.water.visible = tankFrames.visible = cut;
     face.visible = cut;
     nearSlope.visible = !cut && xray;
     for (const { obj, original, section } of modeMaterials)
@@ -264,7 +269,10 @@ export function buildTender(m) {
   }
   const v = new T.Vector3(),
     inverse = new T.Matrix4();
-  function update(dt, speed, art, stokerSpeed) {
+  function update(dt, speed, art, stokerSpeed, stand = false) {
+    const speedOverGround = stand ? 0 : speed;
+    const curvature = art.tenderCurvature ?? art.frame?.origin.curvature ?? 0;
+    tankWater.update(dt, speedOverGround, curvature);
     const station = (distance) => art.trackPoint(B.tenderFrontX - distance);
     const p = art.tenderCenter ?? station(fixedCenter),
       yaw = p.yaw;

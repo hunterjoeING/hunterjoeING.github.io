@@ -1,3 +1,4 @@
+import { quality } from './bb-quality.js';
 import * as THREE from 'three';
 import { tenderLettering, shield } from './bb-lettering.js';
 import { createBoilerBlackMaps, createGraphiteMaps, createBrushedSteelMaps, createTrackMaps, createCoalBedTexture, createNumberboardTexture, createCabDecalTexture, createChalkBigBoyTexture, createSoftPuffTexture } from './bb-textures.js';
@@ -239,5 +240,12 @@ export function createBigBoyMaterials() {
   };
 
 
+  // At phone resolution these submillimetre relief maps are subpixel.
+  // Keep the paint grain, steel grain, roughness and environment reflections.
+  if (quality.low) {
+    mats.boilerBlack.clearcoat = 0;
+    for (const mat of [mats.boilerBlack, mats.smokeboxGraphite, mats.castSteel, mats.polishedSteel])
+      mat.bumpMap = null;
+  }
   return mats;
 }

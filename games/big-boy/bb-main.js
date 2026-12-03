@@ -1,6 +1,7 @@
 // Main Entry & 3D Orchestrator for Union Pacific Big Boy (Class 4000 / #4014) Explainer
 // Three.js 0.170.0 (local vendored) + RoomEnvironment PMREM + ACESFilmic + UnrealBloomPass
 
+import { pipeSurvey } from './bb-pipes.js';
 import * as THREE from 'three';
 import { createGraphicsSettings } from './bb-settings.js';
 import { quality } from './bb-quality.js';
@@ -418,7 +419,7 @@ function initBigBoyApp() {
     const telemetry = physics.step(simDt, { rollerStand: state.rollerStand });
 
     const articulation = journey.advance(telemetry.speedMs, simDt, state.rollerStand);
-    model.update(simDt, elapsed, telemetry, articulation, state);
+    model.update(simDt, elapsed, telemetry, articulation, state, studio.controls.getDistance() > 210);
 
     // Synchronized Dual-Engine Web Audio Chuffs!
     if (telemetry.events.rearExhaust) {
@@ -457,7 +458,7 @@ function initBigBoyApp() {
       shadowTenderYaw = articulation.tenderCenter.yaw;
     }
     settings.frame(now);
-    studio.render(state, shadowDirty, wallDt, articulation);
+    studio.render(state, shadowDirty, wallDt, articulation, model.river);
   }
 
   requestAnimationFrame(animate);
@@ -467,12 +468,14 @@ function initBigBoyApp() {
     state,
     physics,
     journey,
+    pipeSurvey: () => pipeSurvey(model.root),
     setRouteStation: metres => journey.setStation(metres),
     goTourStep,
     closeTour,
     applyViewModes,
     syncSlidersToUI,
     flyCameraTo,
+    get reflectionStats() { return { ...model.river.stats }; },
     get renderStats() { return { ...renderer.info.render }; }
   };
 }

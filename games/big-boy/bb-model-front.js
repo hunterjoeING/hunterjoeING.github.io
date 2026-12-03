@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { pilotServiceSockets } from './bb-service-flex.js';
+import { brakeCock } from './bb-trainline.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
 const B = BIG_BOY_SPECS.layout.boiler;
@@ -118,6 +120,7 @@ export function buildFrontPilotAssembly(m, hinge) {
     }
     pipe(g, m.boilerBlack, [[11.68, 1.38, s * 1.43], [11.68, 1.94, s * 1.43], [10.78, 2.58, s * 1.42], [9.75, 2.58, s * 1.42], [9.58, 2.29, s * 1.40], [9.58, 1.42, s * 1.40]], .030);
     bar(g, m.castSteel, [10.76, 1.42, s * 1.42], [10.76, 2.58, s * 1.42], .022);
+    pilotServiceSockets(g, m, s);
     const pumps = 10.76;
     for (const y of [1.71, 2.07]) bar(g, m.castSteelDark, [pumps - .20, y - .17, s * .77], [pumps - .20, y + .18, s * .77], .20, 24);
     box(g, m.castSteel, pumps, 1.90, s * .58, .40, .91, 1.12);
@@ -136,7 +139,7 @@ export function buildFrontPilotAssembly(m, hinge) {
   }
   box(g, m.castSteelDark, 11.73, .92, 0, .53, .42, .53);
   coupler(g, m, 11.94, .97, 1);
-  pipe(g, m.castSteelDark, [[11.69, 1.17, .54], [11.90, 1.08, .54], [11.96, .52, .62], [12.00, .47, .86]], .036);
+  brakeCock(g, m, 'pilot', [11.73, 1.17, .54], 1);
   pipe(g, m.castSteel, [[11.79, 1.35, -1.36], [11.79, 1.48, -1.30], [11.79, 1.48, .63], [11.78, 1.35, .72]], .018);
   return weld(g);
 }

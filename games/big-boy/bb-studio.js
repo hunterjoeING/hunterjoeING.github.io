@@ -1,3 +1,4 @@
+import { reflectScenery } from './bb-river.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -64,7 +65,7 @@ export function createStudio(canvas, viewport) {
   controls.dampingFactor = 0.065;
   controls.target.copy(defaultTarget);
   controls.minDistance = 2.6;
-  controls.maxDistance = 145;
+  controls.maxDistance = 950;
   controls.maxPolarAngle = Math.PI * 0.495; // Keep camera cleanly above ground ballast
 
   // Studio / Dramatic Railway Depot Lighting Rig
@@ -127,6 +128,7 @@ export function createStudio(canvas, viewport) {
   skyDome.frustumCulled = false;
   skyDome.renderOrder = 2;
   scene.add(skyDome);
+  [skyDome,sand.ground,hemiLight,keyLight,rimLight].forEach(reflectScenery);
   const skies = new Map();
   function skyTexture(dark, lit) {
     const key = Number(dark) + 2 * Number(lit);
@@ -218,7 +220,12 @@ export function createStudio(canvas, viewport) {
     outputPass.uniforms.texel.value.set(1 / width, 1 / height);
   }
 
-  function render(state, dirty, dt, articulation) {
+  function render(state, dirty, dt, articulation, river) {
+    const far = Math.max(480, Math.ceil(controls.getDistance() / 100) * 180);
+    if (camera.far !== far) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
     sand.update(articulation);
     // Portrait framing needs a longer lens-to-model distance for the same train.
     scene.fog.density = fogDensity * Math.min(1, 38 / controls.getDistance());
@@ -226,6 +233,9 @@ export function createStudio(canvas, viewport) {
     renderer.shadowMap.needsUpdate ||= dirty;
     renderer.info.reset();
     bloomPass.enabled = !quality.low && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
+    const lamps = state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
+    river.prepare(renderer, scene, camera, skyMaterial.uniforms.panorama.value,
+      Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps);
     graphics.render(dt);
   }
   return {

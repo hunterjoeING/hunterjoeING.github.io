@@ -71,9 +71,13 @@ export function weld(root) {
   });
   for (const [mat, parts] of buckets) {
     const positions = [], normals = [], uv = [], indices = [];
+    const rings = [];
     for (const obj of parts) {
       const geo = obj.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse, obj.matrixWorld));
       const offset = positions.length / 3;
+      for (const ring of geo.userData.pipeRings ?? []) {
+        rings.push({ ...ring, indices: ring.indices.map(i => offset+i) });
+      }
       for (const [array, source] of [[positions, geo.attributes.position], [normals, geo.attributes.normal], [uv, geo.attributes.uv]]) {
         for (const v of source.array) array.push(v);
       }
@@ -86,6 +90,7 @@ export function weld(root) {
     geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     geo.setIndex(indices);
+    if (rings.length) geo.userData.pipeRings = rings;
     mesh(root, mat, geo);
   }
   return root;

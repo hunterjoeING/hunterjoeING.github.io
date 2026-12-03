@@ -5,6 +5,11 @@ import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
 
 import { batchShells } from './bb-shells.js';
+import { pipeSurvey } from './bb-pipes.js';
+import { boilerJacket } from './bb-steam-jacket.js';
+import { weld } from './bb-geometry.js';
+import { boilerBank } from './bb-steam-bank.js';
+import { boilerDistribution } from './bb-steam-circuit.js';
 import { buildFace } from './bb-model-front.js';
 import { buildFirebox } from './bb-firebox.js';
 import { buildCab } from './bb-model-cab.js';
@@ -48,7 +53,6 @@ export function buildBoilerAndSuperstructure(mats) {
   const cy = B.centerY;
   const barrelLen = B.barrelFrontX - B.barrelRearX; // 11.40 m
   const barrelMidX = (B.barrelFrontX + B.barrelRearX) * 0.5;
-  const smokeLen = B.smokeboxFrontX - B.smokeboxRearX; // 3.75 m
   const smokeMidX = (B.smokeboxFrontX + B.smokeboxRearX) * 0.5;
   const fbLen = B.fireboxFrontX - B.fireboxRearX; // 5.35 m
   const fbMidX = (B.fireboxFrontX + B.fireboxRearX) * 0.5;
@@ -59,9 +63,12 @@ export function buildBoilerAndSuperstructure(mats) {
   const boilerGroup = new THREE.Group();
   boilerGroup.userData.partId = 'boiler_superheater';
 
-  const barrelLeft = makeHalfCylinder(B.barrelFrontRadius, B.barrelRearRadius, barrelLen, 36, mats.boilerBlack);
+  buildFittings(root, mats, exteriorRemovable, xrayTargets);
+  const serviceBores = pipeSurvey(root).filter(p => p.kind === 'port' &&
+    /^(check-seat|blower-bulkhead--1|pump-supply-cock|generator-throttle|blower-valve)/.test(p.id));
+  const barrelLeft = boilerJacket(false,-1,mats.boilerBlack,serviceBores);
   barrelLeft.position.set(barrelMidX, cy, 0);
-  const barrelRight = makeRightLidCylinder(B.barrelFrontRadius, B.barrelRearRadius, barrelLen, 36, mats.boilerBlack);
+  const barrelRight = boilerJacket(false,1,mats.boilerBlack,serviceBores);
   barrelRight.position.set(barrelMidX, cy, 0);
   boilerGroup.add(barrelLeft, barrelRight);
   exteriorRemovable.push(barrelRight);
@@ -85,13 +92,17 @@ export function buildBoilerAndSuperstructure(mats) {
   const topSlopeLen = Math.hypot(barrelLen, B.barrelRearRadius - B.barrelFrontRadius);
   const topSlopeAng = Math.atan2(B.barrelFrontRadius - B.barrelRearRadius, barrelLen);
   const avgR = (B.barrelFrontRadius + B.barrelRearRadius) * 0.5;
-  const topCutStrip = new THREE.Mesh(new THREE.BoxGeometry(topSlopeLen, 0.065, 0.025), mats.cutSectionRed);
-  topCutStrip.position.set(barrelMidX, cy + avgR - 0.02, 0.005);
-  topCutStrip.rotation.z = topSlopeAng;
+  for (const [a,b] of [[B.barrelRearX,B.steamDomeX-.40],[B.steamDomeX+.40,B.barrelFrontX]]) {
+    const x=(a+b)/2;
+    const strip=new THREE.Mesh(new THREE.BoxGeometry((b-a)/Math.cos(topSlopeAng),.065,.025),mats.cutSectionRed);
+    strip.position.set(x,cy+avgR+(x-barrelMidX)*Math.tan(topSlopeAng)-.02,.005);
+    strip.rotation.z=topSlopeAng;
+    barrelCutWallGroup.add(strip);
+  }
   const botCutStrip = new THREE.Mesh(new THREE.BoxGeometry(topSlopeLen, 0.065, 0.025), mats.cutSectionRed);
   botCutStrip.position.set(barrelMidX, cy - avgR + 0.02, 0.005);
   botCutStrip.rotation.z = -topSlopeAng;
-  barrelCutWallGroup.add(topCutStrip, botCutStrip);
+  barrelCutWallGroup.add(botCutStrip);
   boilerGroup.add(barrelCutWallGroup);
   cutawayOnly.push(barrelCutWallGroup);
 
@@ -103,9 +114,9 @@ export function buildBoilerAndSuperstructure(mats) {
   const smokeboxGroup = new THREE.Group();
   smokeboxGroup.userData.partId = 'smokebox_blastpipe';
 
-  const smokeLeft = makeHalfCylinder(B.smokeboxRadius, B.smokeboxRadius, smokeLen, 36, mats.smokeboxGraphite);
+  const smokeLeft = boilerJacket(true,-1,mats.smokeboxGraphite,serviceBores);
   smokeLeft.position.set(smokeMidX, cy, 0);
-  const smokeRight = makeRightLidCylinder(B.smokeboxRadius, B.smokeboxRadius, smokeLen, 36, mats.smokeboxGraphite);
+  const smokeRight = boilerJacket(true,1,mats.smokeboxGraphite,serviceBores);
   smokeRight.position.set(smokeMidX, cy, 0);
   smokeboxGroup.add(smokeLeft, smokeRight);
   exteriorRemovable.push(smokeRight);
@@ -113,9 +124,12 @@ export function buildBoilerAndSuperstructure(mats) {
 
   // Smokebox cutaway section strips
   const smokeCutGroup = new THREE.Group();
-  for (const sy of [B.smokeboxRadius - 0.02, -B.smokeboxRadius + 0.02]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(smokeLen, 0.06, 0.025), mats.cutSectionRed);
-    strip.position.set(smokeMidX, cy + sy, 0.006);
+  for (const [sy,spans] of [
+    [B.smokeboxRadius-.02,[[B.smokeboxRearX,B.stackRearX-.286],[B.stackRearX+.286,B.stackFrontX-.286],[B.stackFrontX+.286,B.smokeboxFrontX]]],
+    [-B.smokeboxRadius+.02,[[B.smokeboxRearX,7.91-.65],[7.91+.65,B.smokeboxFrontX]]]
+  ]) for (const [start,end] of spans) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(end-start,.06,.025),mats.cutSectionRed);
+    strip.position.set((start+end)/2,cy+sy,.006);
     smokeCutGroup.add(strip);
   }
   smokeboxGroup.add(smokeCutGroup);
@@ -198,140 +212,48 @@ export function buildBoilerAndSuperstructure(mats) {
   root.add(fireboxGroup);
 
   root.add(buildCab(mats, exteriorRemovable, xrayTargets));
-  buildFittings(root, mats, exteriorRemovable, xrayTargets);
-  batchShells(root, exteriorRemovable, cutawayOnly, xrayTargets);
-  const rDummy = new THREE.Object3D();
 
   // 5. BOILER CUTAWAY INTERNALS (Firebox, Stoker Auger, Water, Firetubes,
   //    Elesco Superheater, Steam Dome Regulator, Double Blastpipe!)
   // =========================================================================
   const internalsGroup = new THREE.Group();
   internalsGroup.userData.partId = 'boiler_superheater';
-  cutawayOnly.push(internalsGroup);
+
 
   const hearth = buildFirebox(mats);
   internalsGroup.add(hearth.root);
 
-  // 5b. Rear & Front Tube Sheets (Rohrwände) + Instanced Firetubes (Heizrohre) & Flue Tubes!
-  for (const tx of [B.barrelRearX + 0.12, B.barrelFrontX - 0.12]) {
-    const rSheet = tx < 0 ? B.barrelRearRadius - 0.12 : B.barrelFrontRadius - 0.12;
-    const sheetGeo = new THREE.CylinderGeometry(rSheet, rSheet, 0.08, 28, 1, false, Math.PI * 0.5, Math.PI);
-    sheetGeo.rotateZ(Math.PI / 2);
-    const sheet = new THREE.Mesh(sheetGeo, mats.cutSectionSteel);
-    sheet.position.set(tx, cy, 0);
-    internalsGroup.add(sheet);
-  }
-
-  // Instanced horizontal firetubes spanning the entire 11.1 m boiler barrel
-  const tubeLen = barrelLen - 0.30;
-  const tubeGeo = new THREE.CylinderGeometry(0.042, 0.042, tubeLen, 8);
-  tubeGeo.rotateZ(Math.PI / 2);
-  const tubeOffsets = [];
-  for (let row = -5; row <= 2; row++) {
-    const ty = cy + row * 0.165 - 0.10;
-    for (let col = 0; col <= 4; col++) {
-      const tz = -0.14 - col * 0.19;
-      const dist = Math.hypot(ty - cy, tz);
-      if (dist < B.barrelFrontRadius - 0.22) {
-        tubeOffsets.push([ty, tz]);
-      }
-    }
-  }
-  const firetubeInst = new THREE.InstancedMesh(tubeGeo, mats.fireTubeSteel, tubeOffsets.length);
-  tubeOffsets.forEach(([ty, tz], idx) => {
-    rDummy.position.set(barrelMidX, ty, tz);
-    rDummy.rotation.set(0, 0, 0);
-    rDummy.updateMatrix();
-    firetubeInst.setMatrixAt(idx, rDummy.matrix);
-  });
-  firetubeInst.instanceMatrix.needsUpdate = true;
-  internalsGroup.add(firetubeInst);
-
-  // 5c. ELESCO SUPERHEATER ELEMENTS (glowing red-orange hairpin loops inside upper flue tubes!)
-  const superheaterGroup = new THREE.Group();
-  const shHeader = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.42, 1.35), mats.superheaterPipe);
-  shHeader.position.set(B.smokeboxRearX + 0.55, cy + 0.65, -0.35);
-  superheaterGroup.add(shHeader);
-
-  for (let i = 0; i < 5; i++) {
-    const sy = cy + 0.18 + (i % 3) * 0.19;
-    const sz = -0.16 - Math.floor(i / 2) * 0.28;
-    const loopPts = [
-      new THREE.Vector3(B.smokeboxRearX + 0.55, sy + 0.04, sz),
-      new THREE.Vector3(B.barrelRearX + 0.85, sy + 0.04, sz),
-      new THREE.Vector3(B.barrelRearX + 0.68, sy, sz - 0.04),
-      new THREE.Vector3(B.barrelRearX + 0.85, sy - 0.04, sz),
-      new THREE.Vector3(B.smokeboxRearX + 0.55, sy - 0.04, sz)
-    ];
-    const shTube = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loopPts), 36, 0.032, 8, false),
-      mats.superheaterPipe
-    );
-    superheaterGroup.add(shTube);
-  }
-  internalsGroup.add(superheaterGroup);
+  const bank = new THREE.Group(), distribution = new THREE.Group();
+  distribution.userData.partId = 'ball_joint_pipes';
+  boilerDistribution(distribution, bank, mats, boilerBank(bank, mats));
+  root.add(distribution);
+  batchShells(root, exteriorRemovable, cutawayOnly, xrayTargets);
+  cutawayOnly.push(internalsGroup);
+  internalsGroup.add(weld(bank));
 
   // 5d. Animated Boiling Water Surface inside Boiler Barrel (subdivided plane with wave motion!)
   const waterGeo = new THREE.PlaneGeometry(barrelLen - 0.35, B.barrelFrontRadius * 0.92, 36, 6);
   waterGeo.rotateX(-Math.PI / 2);
   const waterBaseY = new Float32Array(waterGeo.attributes.position.count);
   for (let i = 0; i < waterBaseY.length; i++) waterBaseY[i] = waterGeo.attributes.position.getY(i);
-  const waterMesh = new THREE.Mesh(waterGeo, mats.boilerWater);
+  const cutWater = mats.boilerWater.clone();
+  cutWater.color.setHex(0x567b84);
+  cutWater.emissive.setHex(0x182b30);
+  cutWater.emissiveIntensity = .08;
+  cutWater.opacity = .18;
+  cutWater.roughness = .49;
+  cutWater.depthWrite = false;
+  const waterMesh = new THREE.Mesh(waterGeo, cutWater);
   waterMesh.position.set(barrelMidX, B.waterLevelY, -B.barrelFrontRadius * 0.46);
   internalsGroup.add(waterMesh);
 
   // Translucent front water-bath cross-section face so 216 °C water surrounding firetubes reads clearly side-on
   const waterBathH = B.waterLevelY - (cy - B.barrelFrontRadius + 0.08);
-  const waterSideMat = mats.boilerWater.clone();
-  waterSideMat.opacity = 0.24;
+  const waterSideMat = cutWater.clone();
+  waterSideMat.opacity = .10;
   const waterSidePlane = new THREE.Mesh(new THREE.PlaneGeometry(barrelLen - 0.35, waterBathH), waterSideMat);
   waterSidePlane.position.set(barrelMidX, B.waterLevelY - waterBathH * 0.5, -0.04);
   internalsGroup.add(waterSidePlane);
-
-  // 5e. Steam Dome Regulator Valve & Main Dry Steam Pipe (Dampfdom -> Überhitzer -> Zylinder!)
-  const regPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.92, 14), mats.brass);
-  regPipe.position.set(B.steamDomeX, cy + B.barrelRearRadius + 0.08, -0.18);
-  const regValveHead = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.24, 16), mats.copper);
-  regValveHead.position.set(B.steamDomeX, cy + B.barrelRearRadius + 0.45, -0.18);
-  const dryPipeLen = (B.smokeboxRearX + 0.55) - B.steamDomeX;
-  const dryPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, dryPipeLen, 14), mats.superheaterPipe);
-  dryPipe.rotation.z = Math.PI / 2;
-  dryPipe.position.set((B.steamDomeX + B.smokeboxRearX + 0.55) * 0.5, cy + 0.85, -0.18);
-  internalsGroup.add(regPipe, regValveHead, dryPipe);
-
-  // Superheated live-steam branch pipe dropping down from superheater header to rear cylinder manifold
-  const mainDropPts = [
-    new THREE.Vector3(B.smokeboxRearX + 0.48, cy + 0.60, -0.22),
-    new THREE.Vector3(B.smokeboxRearX + 0.20, cy - 0.30, -0.30),
-    new THREE.Vector3(2.8, 1.98, -0.28),
-    new THREE.Vector3(-0.92, 1.85, 0.0)
-  ];
-  const mainDropPipe = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mainDropPts), 28, 0.11, 12, false),
-    mats.superheaterPipe
-  );
-  internalsGroup.add(mainDropPipe);
-
-  // 5f. DOUBLE BLASTPIPE (Doppel-Blasrohr) inside Smokebox!
-  // Rear blastpipe (at stackRearX = 7.35) & Front blastpipe (at stackFrontX = 8.20)
-  for (const [idx, sx] of [B.stackRearX, B.stackFrontX].entries()) {
-    const nozzle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.22, 1.15, 16),
-      idx === 0 ? mats.castSteel : mats.copper
-    );
-    nozzle.position.set(sx, cy - 0.52, -0.05);
-    const petticoat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.34, 0.92, 18, 1, true),
-      mats.smokeboxGraphite
-    );
-    petticoat.position.set(sx, cy + 0.55, -0.05);
-    internalsGroup.add(nozzle, petticoat);
-  }
-  // Spark arrestor diaphragm baffle plate in smokebox
-  const baffle = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 1.10), mats.castSteel);
-  baffle.position.set(B.smokeboxRearX + 0.72, cy + 0.15, -0.55);
-  baffle.rotation.z = -0.55;
-  internalsGroup.add(baffle);
 
   root.add(internalsGroup);
 
@@ -342,7 +264,7 @@ export function buildBoilerAndSuperstructure(mats) {
   const articulatedPipesGroup = new THREE.Group();
   articulatedPipesGroup.userData.partId = 'ball_joint_pipes';
 
-  function makeTelescopicPipe(radius, pipeMat, jointMat) {
+  function makeTelescopicPipe(radius, pipeMat, jointMat, id, first, last) {
     const g = new THREE.Group();
     const ballStart = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.52, 16, 14), jointMat);
     const ballEnd = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.52, 16, 14), jointMat);
@@ -351,14 +273,20 @@ export function buildBoilerAndSuperstructure(mats) {
     outerSleeve.rotation.x = Math.PI / 2;
     const innerTube = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius * 0.94, 1.0, 14), jointMat);
     innerTube.rotation.x = Math.PI / 2;
+    for (const [tube,row,port] of [[outerSleeve,1,first],[innerTube,0,last]]) {
+      tube.geometry.userData.pipeRings = [{kind:'end',id,port,
+        indices:Array.from({length:14},(_,k)=>row*15+k)}];
+    }
     const body = new THREE.Group();
     body.add(outerSleeve, innerTube);
     g.add(ballStart, ballEnd, body);
     return { group: g, ballStart, ballEnd, body, outerSleeve, innerTube };
   }
 
-  const liveSteamPipe = makeTelescopicPipe(0.115, mats.castSteel, mats.smokeboxGraphite);
-  const exhaustSteamPipe = makeTelescopicPipe(0.145, mats.smokeboxGraphite, mats.polishedSteel);
+  const liveSteamPipe = makeTelescopicPipe(0.115, mats.castSteel, mats.smokeboxGraphite,
+    'articulated-live', 'live-rear-ball', 'live-front-ball');
+  const exhaustSteamPipe = makeTelescopicPipe(0.145, mats.smokeboxGraphite, mats.polishedSteel,
+    'articulated-exhaust', 'exhaust-front-ball', 'exhaust-stack-ball');
   articulatedPipesGroup.add(liveSteamPipe.group, exhaustSteamPipe.group);
   root.add(articulatedPipesGroup);
 

@@ -1,3 +1,4 @@
+import { reflectionLayer } from './bb-river.js';
 import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
 import { solveEngineUnitKinematics } from './bb-kinematics.js';
@@ -5,6 +6,7 @@ import { createBigBoyMaterials } from './bb-materials.js';
 import { instanceMoving } from './bb-geometry.js';
 import { buildEngineUnit } from './bb-model-chassis.js';
 import { buildTender } from './bb-model-tender.js';
+import { buildServiceFlex } from './bb-service-flex.js';
 import { buildFrontPilotAssembly } from './bb-model-front.js';
 import { buildLamps } from './bb-lights.js';
 import { buildWayside } from './bb-wayside.js';
@@ -12,6 +14,7 @@ import { buildDesert } from './bb-desert.js';
 import { buildTrackSystem } from './bb-track.js';
 import { buildBogieTruck } from './bb-model-wheels.js';
 import { buildBoilerAndSuperstructure } from './bb-model-boiler.js';
+import { buildSteamFlow } from './bb-steam-flow.js';
 import { BigBoyParticleSystem } from './bb-particles.js';
 const { layout, wheels } = BIG_BOY_SPECS;
 const frontParts = new Set(['articulated_chassis', 'cylinders_front', 'walschaerts_gear']);
@@ -19,7 +22,8 @@ const frontParts = new Set(['articulated_chassis', 'cylinders_front', 'walschaer
 export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   const desert = buildDesert(scene);
   const wayside = buildWayside(scene);
-  const trackSys = buildTrackSystem(mats);
+  const trackSys = buildTrackSystem(mats, false, scene);
+  let yardTrack;
   scene.add(trackSys.group);
 
   const locoRoot = new THREE.Group();
@@ -65,6 +69,7 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   const boilerSys = buildBoilerAndSuperstructure(mats);
   locoRoot.add(boilerSys.root);
 
+  const serviceFlex = buildServiceFlex(locoRoot, mats);
   const tender = buildTender(mats);
   locoRoot.add(tender.root);
   const updates = [];
@@ -88,12 +93,28 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     else if (obj.isInstancedMesh || looseWheels.has(obj)) obj.castShadow = obj.material === mats.wheelTireSteel;
     else obj.castShadow = shadowCasters.has(obj.material);
   });
+  // Large painted masses, tyres and lamps read in the broken reflection.
+  // Omit fine valve gear and fasteners from the half-resolution pass.
+  const reflected = new Set([
+    mats.boilerBlack,
+    mats.smokeboxGraphite,
+    mats.coal,
+    mats.wheelTireSteel,
+    mats.lettering,
+    mats.headlightGlass,
+    mats.markerGlass,
+    mats.numberboard
+  ]);
+  locoRoot.traverse((o) => {
+    if (o.isMesh && reflected.has(o.material)) o.layers.enable(reflectionLayer);
+  });
   const setLamps = buildLamps(locoRoot, mats, tender.body);
-  const particleSys = new BigBoyParticleSystem(scene, mats);
+  const particleSys = new BigBoyParticleSystem(scene, mats, buildSteamFlow(locoRoot));
 
 
   function applyModes(state) {
     setLamps(Boolean(state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
+    serviceFlex.setCutaway(state.boilerCutaway);
     boilerSys.setBoilerCutaway(state.boilerCutaway);
     boilerSys.setXRay(state.xray);
     tender.setMode(state.boilerCutaway, state.xray);
@@ -101,13 +122,14 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     frontEngine.setCylinderCutaway(state.cylinderCutaway);
 
   }
-  function update(simDt, elapsed, telemetry, articulation, state) {
+  function update(simDt, elapsed, telemetry, articulation, state, wide = false) {
     // Solve exact kinematics for BOTH 4-axle engines (with 90° quartering & independent front/rear phase!)
     const rearKin = solveEngineUnitKinematics(layout.rearEngine, telemetry.rearCrankAngle, telemetry.cutoff);
     const frontKin = solveEngineUnitKinematics(layout.frontEngine, telemetry.frontCrankAngle, telemetry.cutoff);
 
     // Apply articulation yaw to Front Engine, Leading Truck & Trailing Truck!
     frontPivotGroup.rotation.y = articulation.frontYaw;
+    serviceFlex.update(articulation.frontYaw);
     leadingTruck.group.rotation.y = articulation.leadingTruckYaw;
     trailingTruck.group.rotation.y = articulation.trailingTruckYaw;
 
@@ -133,12 +155,23 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
     boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay);
 
-    tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed);
+    tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand);
 
     // Update Dynamic Track Bed (bending rails/sleepers/ballast or Roller Test Stand)
     desert.update(articulation);
-    wayside.update(articulation);
-    trackSys.update(simDt, telemetry.speedMs, articulation, state.rollerStand);
+    const lit =
+      state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
+    wayside.update(articulation, lit, wide);
+    if (telemetry.speedMs && !state.rollerStand) wayside.river.advance(simDt);
+    if (wide && !yardTrack) {
+      yardTrack = buildTrackSystem(mats, true, scene);
+      scene.add(yardTrack.group);
+    }
+    const activeTrack = wide ? yardTrack : trackSys;
+    if (trackSys.group.visible === wide) activeTrack.activate();
+    trackSys.group.visible = !wide;
+    if (yardTrack) yardTrack.group.visible = wide;
+    activeTrack.update(simDt, telemetry.speedMs, articulation, state.rollerStand, wayside.siding.visible);
 
     // Update Soft-Sprite Dual-Stack Exhaust Plumes, Sparks & Thermodynamics Flow Particles
     particleSys.update(simDt, telemetry, articulation, {
@@ -157,5 +190,5 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     }
     return point;
   }
-  return { root: locoRoot, applyModes, anchor, update };
+  return { river: wayside.river, root: locoRoot, applyModes, anchor, update };
 }

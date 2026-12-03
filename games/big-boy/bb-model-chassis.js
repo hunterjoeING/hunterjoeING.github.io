@@ -44,16 +44,26 @@ export function buildEngineUnit(engineSpec, mats, pivotOriginX = 0, bindInstance
   }
   for (const ax of driverLocalXs) {
     box(frame, mats.castSteelDark, ax + .30, 1.16, 0, .24, .31, 1.19);
-    box(frame, mats.castSteel, ax + .30, 1.52, 0, .26, .56, .63);
-    box(frame, mats.castSteelDark, ax + .30, 1.86, 0, .47, .23, .90);
+    if (engineSpec.id === 'front') {
+      // Split bolster leaves room for the articulated main steam receiver.
+      for (const s of [-1,1]) {
+        box(frame,mats.castSteel,ax+.30,1.52,s*.38,.26,.56,.27);
+        box(frame,mats.castSteelDark,ax+.30,1.86,s*.43,.47,.23,.36);
+      }
+    } else {
+      box(frame, mats.castSteel, ax + .30, 1.52, 0, .26, .56, .63);
+      box(frame, mats.castSteelDark, ax + .30, 1.86, 0, .47, .23, .90);
+    }
   }
   if (engineSpec.id === 'rear') {
     for (const s of [-1, 1])
       plate(frame, mats.castSteelDark, [[-13.16, 1.47], [-12.68, 1.33], [-9.35, 1.04], [-8.9, 1.12], [-8.9, 1.82], [-13.16, 1.98]], .14, 0, 0, s * .49);
   }
   if (engineSpec.id === 'front') {
-    box(frame, mats.castSteel, toLocalX(4.20), 1.85, 0, .82, .22, 1.30);
-    box(frame, mats.castSteel, toLocalX(7.54), 1.96, 0, 1.02, .16, 2.38);
+    for (const s of [-1,1]) {
+      box(frame,mats.castSteel,toLocalX(4.20),1.85,s*.52,.82,.22,.46);
+      box(frame,mats.castSteel,toLocalX(7.54),1.96,s*.725,.28,.16,.66);
+    }
   }
   root.add(weld(frame));
   // 2. Four 68-inch Boxpok Driving Wheelsets (with 90° left-right quartering baked into each axle!)

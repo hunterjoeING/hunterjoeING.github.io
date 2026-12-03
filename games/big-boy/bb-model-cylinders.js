@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
-import { bar, box, pipe, weld } from './bb-geometry.js';
+import { saddleBranches } from './bb-steam-circuit.js';
+import { bar, weld } from './bb-geometry.js';
 const { cylinder, zPlanes } = BIG_BOY_SPECS;
 export function buildCylinderAssembly(cylX, sideSign, mats, isCutawayTarget, engineId) {
   const group = new THREE.Group();
@@ -16,10 +17,10 @@ export function buildCylinderAssembly(cylX, sideSign, mats, isCutawayTarget, eng
 
   // Saddle connection from track centerline out to cylinder
   const saddle = new THREE.Mesh(
-    new THREE.BoxGeometry(len * 0.92, 1.05, Math.abs(zCyl) * 0.95),
+    new THREE.BoxGeometry(len * 0.92, 1.05, Math.abs(zCyl) * 0.70),
     mats.castSteel
   );
-  saddle.position.set(0, cylinder.centerY + 0.28, sideSign * Math.abs(zCyl) * 0.45);
+  saddle.position.set(0, cylinder.centerY + 0.28, sideSign * Math.abs(zCyl) * 0.62);
   saddle.castShadow = true;
   group.add(saddle);
 
@@ -94,15 +95,7 @@ export function buildCylinderAssembly(cylX, sideSign, mats, isCutawayTarget, eng
     bar(outerShellGroup, mats.castSteel, [-endX + .02, cy, cz], [-endX - .093, cy, cz], r * .44, 28);
     bar(outerShellGroup, mats.rodFluteDark, [-endX - .092, cy, cz], [-endX - .132, cy, cz], r * .32, 12);
   }
-  const front = engineId === 'front';
-  const inletDx = front ? -.48 : .43;
-  pipe(casting, mats.castSteel, [[inletDx, front ? 1.56 : 1.85, 0], [inletDx, 1.77, sideSign * .49], [.15, 1.80, sideSign * .79], [.05, 1.66, zVal], [.05, cylinder.steamChestY, zVal]], .119);
-  pipe(casting, mats.castSteelDark, [[front ? -.05 : .12, 1.98, 0], [0, 1.94, sideSign * .51], [.22, 1.66, sideSign * .74], [.23, 1.30, zCyl]], .147);
-  // Raised bearing reaches the curved boiler belly even at full front swing.
-  box(casting, mats.castSteel, 0, 1.73, sideSign * .31, .92, .44, .68);
-  box(casting, mats.castSteelDark, 0, 1.965, sideSign * .25, .95, .20, .53);
-  // Insulated elbow on the cylinder block, tucked below the running board.
-  pipe(casting, mats.boilerBlack, [[.05, 1.52, zVal], [.05, 1.76, sideSign * 1.13], [.30, 1.91, sideSign * 1.04], [.30, 2.01, sideSign * .73], [.30, 2.01, sideSign * .23]], .147, .17);
+  saddleBranches(casting, mats, engineId, sideSign);
   for (const ex of [-.14, .28]) {
     bar(casting, mats.castSteel, [ex - .03, 1.265, zCyl], [ex + .03, 1.265, zCyl], .16, 28);
   }
