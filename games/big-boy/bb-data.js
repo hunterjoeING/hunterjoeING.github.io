@@ -1,4 +1,4 @@
-// Engineering Tour Stations (8 Stations) & Clickable 3D Hotspot Catalog for UP Big Boy #4014
+// Engineering Tour Stations & Clickable 3D Hotspot Catalog for UP Big Boy #4014
 
 export const BIG_BOY_PARTS = [
   {
@@ -6,7 +6,7 @@ export const BIG_BOY_PARTS = [
     num: 1,
     name: '4-8-8-4 Gelenkfahrwerk',
     shortName: 'Gelenkfahrwerk',
-    anchor: [3.2, 1.35, 1.45],
+    anchor: [-0.7, 1.34, 0],
     spec: 'Simple Articulated · R_min = 87,3 m (20°-Kurve)',
     summary:
       'Das hintere 4-achsige Triebwerk ist fest mit Rahmen und Langkessel verschraubt. Das vordere Triebwerk schwenkt um einen massiven Drehzapfen aus – so meistert der 26 m lange Riese enge Bergkurven in den Wasatch Mountains.'
@@ -27,9 +27,9 @@ export const BIG_BOY_PARTS = [
     name: 'Feuerbüchse & Kohle-Stoker',
     shortName: 'Feuerbüchse & Stoker',
     anchor: [-8.2, 2.75, 0.65],
-    spec: 'Rostfläche 14 m² · Stoker bis 11 t Kohle/h · ~1.400 °C',
+    spec: 'Rostfläche 14 m² · 28 short tons Kohlevorrat · ~1.400 °C',
     summary:
-      'Kein Heizer der Welt könnte 10–11 Tonnen Kohle pro Stunde schaufeln. Eine dampfgetriebene Förderschnecke (Mechanical Stoker) transportiert die Kohle aus dem Tender kontinuierlich auf den gigantischen Rost.'
+      'Eine dampfgetriebene Schnecke fördert Kohle zum Verteilertisch an der Feuertür. Von dort werfen Dampfstrahlen sie über den Rost.'
   },
   {
     id: 'boiler_superheater',
@@ -46,7 +46,7 @@ export const BIG_BOY_PARTS = [
     num: 5,
     name: 'Kugel- & Schiebegelenk-Dampfrohre',
     shortName: 'Kugelgelenk-Rohre',
-    anchor: [2.8, 1.72, 0.15],
+    anchor: [-0.92, 1.85, 0],
     spec: '395 °C · 20,7 bar Frischdampf ins schwenkbare Vordergestell',
     summary:
       'Weil das vordere Triebwerk in Kurven ausschwenkt, strömt der 395 °C heiße Hochdruck-Frischdampf über massive Stahlrohre mit kugelgelagerten Dreh- und teleskopierenden Schiebegelenken nach vorn.'
@@ -100,6 +100,48 @@ export const BIG_BOY_PARTS = [
     spec: 'Regler · Umsteuerung · Stoker-Ventile · Manometer',
     summary:
       'Im riesigen Stahl-Führerhaus bedient der Lokführer Regler (Dampfmenge) und Umsteuerung (Cut-Off / Füllung), während der Heizer Kesseldruck (300 psi), Wasserstand und die Dampfmaschine des Kohle-Stokers regelt.'
+  },
+  {
+    id: 'air_brake',
+    num: 11,
+    name: 'Druckluftbremse',
+    shortName: 'Druckluftbremse',
+    anchor: [-4.1, 1.42, 0.82],
+    spec: '5 bar Hauptleitung · getrennte Bremszylinder an Lok und Tender',
+    summary:
+      'Sinkt der Hauptleitungsdruck, strömt gespeicherte Luft in die Bremszylinder. Hebel und Zugstangen drücken die Klötze an die Radreifen. Die Zusatzbremse wirkt nur auf die Lok.'
+  },
+  {
+    id: 'turbogenerator',
+    num: 12,
+    name: 'Pyle-National-Turbogenerator',
+    shortName: 'Turbogenerator',
+    anchor: [-8.65, 4.68, -0.42],
+    cameraOffset: [2.15, 1.18, -2.05],
+    spec: '32 V Gleichstrom · Dampfturbine und Dynamo',
+    summary: 'Hilfsdampf treibt das Turbinenrad. Auf derselben Welle erzeugt der Dynamo Strom für die Beleuchtung.'
+  },
+  {
+    id: 'tender_supplies',
+    num: 13,
+    name: 'Tender · Wasser und Kohle',
+    shortName: 'Tendervorräte',
+    anchor: [-21.1, 3.25, 0.25],
+    cameraOffset: [3.3, 3.0, 12.5],
+    spec: '25.000 US-gal Wasser · 28 short tons Kohle',
+    summary:
+      'Das vordere Drehgestell und fünf feste Achsen tragen Kohlenkasten und Wassertank. Zwei Schläuche verbinden den Wasservorrat mit der Lok.'
+  },
+  {
+    id: 'lubricator',
+    num: 14,
+    name: 'Mechanische Schmierpresse',
+    shortName: 'Schmierpresse',
+    anchor: [-1.96, 2.43, 1.4],
+    cameraOffset: [1.32, 0.90, 2.28],
+    spec: 'Zwangsschmierung · dosierter Ölhub',
+    summary:
+      'Das Triebwerk betätigt den Pumpenhebel. Jede Druckleitung versorgt einen eigenen Schmieranschluss am Zylinder oder Schieber.'
   }
 ];
 
@@ -109,133 +151,121 @@ export const BIG_BOY_TOUR_STEPS = [
     num: 1,
     title: 'Das Big-Boy-Konzept (4-8-8-4 Simple Articulated)',
     partId: 'articulated_chassis',
-    cameraPos: [14.5, 5.2, 16.5],
-    cameraTarget: [0.2, 2.0, 0.0],
+    cameraPos: [-0.3, 0.58, 1.49],
+    cameraTarget: [-0.7, 1.34, 0],
     preset: {
       boilerCutaway: false,
       cylinderCutaway: false,
       thermoOverlay: false,
-      curveDemo: true,
+      routeSection: 'bend',
       timeScale: 0.55,
       throttle: 0.62,
       cutoff: 0.45
     },
-    body:
-      'Für steile Güterzüge über die Wasatch Mountains brauchte Union Pacific über 6.000 PS Dauerleistung und 600 kN Zugkraft – unmöglich für eine starre Lok. Die Lösung: zwei komplette 4-achsige Triebwerke (je 2 Zylinder, 16 kompakte 68"-Boxpok-Treibräder), verbunden über einen massiven Drehzapfen. In Kurven schwenkt das vordere Fahrwerk unter dem starren Riesenkessel sichtbar aus.'
+    body: 'Unter dem Kessel verbindet ein senkrechter Drehzapfen die beiden Triebwerke. Der hintere Rahmen trägt den Kessel fest. In der Kurve dreht sich der vordere Rahmen im Zapfen, und die Gleitlager tragen weiter das Kesselgewicht. Im Überblick siehst du beide Gruppen mit je acht Treibrädern.'
   },
   {
     id: 'firebox',
     num: 2,
     title: 'Feuerbüchse, Stoker & 20,7-bar-Kessel',
     partId: 'firebox_stoker',
-    cameraPos: [-8.2, 3.4, 9.2],
-    cameraTarget: [-7.6, 2.6, -0.2],
+    cameraPos: [-6.3, 3.11, 3.65],
+    cameraTarget: [-8.35, 2.65, -0.1],
     preset: {
       boilerCutaway: true,
       cylinderCutaway: false,
-      thermoOverlay: true,
-      curveDemo: false,
+      thermoOverlay: false,
       timeScale: 0.55,
       throttle: 0.78,
       cutoff: 0.55
     },
-    body:
-      'Bis zu 11 Tonnen Kohle pro Stunde verbrennen auf dem 14 m² großen Rost bei ~1.400 °C – kein Mensch könnte das von Hand schaufeln. Die drehende mechanische Förderschnecke (Stoker) fördert die Kohle aus dem Tender unter die Feuerbrücke. Die Heizgase erhitzen das Kesselwasser rund um die Rohre auf ~216 °C Sattdampf bei 20,7 bar (300 psi).'
+    body: 'Die Stokerschnecke fördert Kohle zum Verteilertisch an der Feuertür. Dampfdüsen verteilen sie über den 14 m² großen Rost. Das Schamottegewölbe lenkt die Flammen um und verlängert den heißen Gasweg. Das Modell zeigt den Kohlezustand 1941–1961. Zur Rückkehr im Mai 2019 wurde 4014 auf No. 5 Heizöl umgestellt.'
   },
   {
     id: 'superheater',
     num: 3,
     title: 'Elesco-Überhitzer (Heißdampf ~395 °C)',
     partId: 'boiler_superheater',
-    cameraPos: [2.2, 4.1, 8.8],
-    cameraTarget: [1.8, 3.3, -0.2],
+    cameraPos: [8.26, 3.24, 4.33],
+    cameraTarget: [5.63, 3.62, -0.16],
     preset: {
       boilerCutaway: true,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.45,
-      throttle: 0.70,
+      throttle: 0.7,
       cutoff: 0.45
     },
-    body:
-      'Sattdampf aus dem Dampfdom würde an den kühleren Zylinderwänden sofort zu Wasser kondensieren und Energie vernichten. Deshalb strömt er durch rotglühende Elesco-Überhitzerschleifen in den großen Rauchrohren und erreicht ~395 °C. Das Volumen wächst drastisch – mehr Leistung bei deutlich weniger Wasser- und Kohleverbrauch.'
+    body: 'Der blaue Weg führt Sattdampf vom Regler zum Sammelkasten. In den großen Rauchrohren nimmt er auf dem Hin- und Rückweg Wärme auf. Rot kehrt er als Heißdampf mit rund 395 °C zurück. Der Big Boy verwendet den Überhitzer Typ E der Superheater Co. (Marke Elesco).'
   },
   {
     id: 'four_cylinders',
     num: 4,
     title: '4 Frischdampfzylinder & Kugelgelenk-Rohre',
     partId: 'ball_joint_pipes',
-    cameraPos: [3.2, 2.5, 9.8],
-    cameraTarget: [3.1, 1.45, 0.2],
+    cameraPos: [-0.39, 1.52, 1.54],
+    cameraTarget: [-0.88, 1.83, 0.01],
     preset: {
-      boilerCutaway: true,
+      boilerCutaway: false,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: true,
-      timeScale: 0.40,
+      routeSection: 'bend',
+      timeScale: 0.4,
       throttle: 0.65,
-      cutoff: 0.50
+      cutoff: 0.5
     },
-    body:
-      'Anders als klassische Verbund-Mallets arbeitet der Big Boy mit einfacher Dampfdehnung („Simple Articulated“): Alle 4 Zylinder (Ø 603 × 813 mm) erhalten direkt 395 °C heißen 20,7-bar-Frischdampf. Zum schwenkbaren vorderen Triebwerk führen bewegliche Dampfrohre mit Kugel- und teleskopierenden Schiebegelenken – in der Kurve live im Einsatz.'
+    body: 'Vom Dom gelangt der Dampf über Regler und Überhitzer in die gemeinsame Zuleitung. Die hinteren Zylinder sitzen fest am Rahmen. Zur vorderen Gruppe übertragen ein Kugelgelenk und ein Schieberohr den Frischdampf auch dann, wenn die Achsen in der Kurve ausschwenken.'
   },
   {
     id: 'piston_valve',
     num: 5,
     title: 'Doppeltwirkender Zylinder & Kolbenschieber',
     partId: 'cylinders_front',
-    cameraPos: [7.5, 1.85, 5.1],
-    cameraTarget: [6.8, 1.05, 1.05],
+    cameraPos: [8.15, 1.95, 5.24],
+    cameraTarget: [7.43, 1.15, 1.04],
     preset: {
       boilerCutaway: false,
       cylinderCutaway: true,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.12,
       throttle: 0.75,
       cutoff: 0.65
     },
-    body:
-      'In Zeitlupe sieht man den doppeltwirkenden 603-mm-Kolben und darüber den innen einströmenden 305-mm-Kolbenschieber. Rot glühender Hochdruckdampf drückt abwechselnd von vorn und hinten auf den Kolben, während auf der Gegenseite der entspannte graue Abdampf über die äußeren Schieberkanten entweicht – jeder Zylinder liefert zwei Arbeitshübe pro Radumdrehung.'
+    body: 'In Zeitlupe sieht man den doppeltwirkenden 603-mm-Kolben und darüber den innen einströmenden 305-mm-Kolbenschieber. Rot glühender Hochdruckdampf drückt abwechselnd von vorn und hinten auf den Kolben, während auf der Gegenseite der entspannte graue Abdampf über die äußeren Schieberkanten entweicht – jeder Zylinder liefert zwei Arbeitshübe pro Radumdrehung.'
   },
   {
     id: 'walschaerts',
     num: 6,
     title: 'Walschaerts-Steuerung & „Hooking Up“ (Cut-Off)',
     partId: 'walschaerts_gear',
-    cameraPos: [5.4, 1.80, 5.8],
+    cameraPos: [5.4, 1.8, 5.8],
     cameraTarget: [4.6, 1.05, 1.15],
     preset: {
       boilerCutaway: false,
       cylinderCutaway: true,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.14,
       throttle: 0.75,
       cutoff: 0.28
     },
-    body:
-      'Die außenliegende Walschaerts-Steuerung überlagert Gegenkurbel (über Schwinge und Messing-Kulissenstein) und Kreuzkopf-Voreilhebel. Nimmt der Lokführer bei Fahrt die Füllung zurück („Hooking Up“, z. B. 25–30 % statt 75 %), schließt der Schieber früher: Der Dampf dehnt sich im p-V-Diagramm wirtschaftlich aus. Wandert der Kulissenstein unter die Schwingenmitte, fährt der Riese ohne Getriebe rückwärts.'
+    body: 'Die außenliegende Walschaerts-Steuerung überlagert Gegenkurbel (über Schwinge und Messing-Kulissenstein) und Kreuzkopf-Voreilhebel. Nimmt der Lokführer bei Fahrt die Füllung zurück („Hooking Up“, z. B. 25–30 % statt 75 %), schließt der Schieber früher: Der Dampf dehnt sich im p-V-Diagramm wirtschaftlich aus. Wandert der Kulissenstein unter die Schwingenmitte, fährt der Riese ohne Getriebe rückwärts.'
   },
   {
     id: 'double_blastpipe',
     num: 7,
     title: 'Doppel-Blasrohr & Doppelschornstein',
     partId: 'smokebox_blastpipe',
-    cameraPos: [8.6, 4.0, 6.8],
-    cameraTarget: [7.7, 3.4, -0.1],
+    cameraPos: [10.4, 4.9, 4.18],
+    cameraTarget: [7.81, 3.6, -0.03],
     preset: {
       boilerCutaway: true,
       cylinderCutaway: false,
       thermoOverlay: true,
-      curveDemo: false,
       timeScale: 0.55,
       throttle: 0.85,
       cutoff: 0.58
     },
-    body:
-      'Vorderes und hinteres Triebwerk führen ihren Abdampf getrennt zu zwei nebeneinander liegenden Blasrohren im Doppelschornstein. Die energiereichen Dampfstöße reißen die Rauchgase mit und erzeugen starken Unterdruck in der Rauchkammer: Mehr Dampfbedarf erzeugt automatisch mehr Luftzug durch den Rost – ein rein mechanischer, selbstregelnder Leistungs-Regelkreis.'
+    body: 'Zwei getrennte Wege führen in die Rauchkammer. Orange zeigt den Abdampf des vorderen Triebwerks zum vorderen Schlot, Blau den des hinteren zum hinteren Schlot. Die Strahlen reißen Rauchgase mit. Der entstehende Unterdruck zieht Frischluft durch das Feuer.'
   },
   {
     id: 'quartering_beat',
@@ -248,13 +278,51 @@ export const BIG_BOY_TOUR_STEPS = [
       boilerCutaway: false,
       cylinderCutaway: true,
       thermoOverlay: false,
-      curveDemo: false,
       timeScale: 0.45,
       throttle: 0.72,
       cutoff: 0.55,
       asyncMode: true
     },
-    body:
-      'Innerhalb jedes Triebwerks sind linke und rechte Kurbel exakt um 90° versetzt – so kann die Lok in keiner Stellung im Totpunkt steckenbleiben. Zwischen vorderem und hinterem Triebwerk gibt es jedoch keine mechanische Koppelstange: Minimale Drehzahldifferenzen lassen beide Einheiten gegeneinander driften und erzeugen die berühmte synkopierte Big-Boy-Auspuff-Schwebung am Doppelschornstein.'
+    body: 'Innerhalb jedes Triebwerks sind linke und rechte Kurbel exakt um 90° versetzt – so kann die Lok in keiner Stellung im Totpunkt steckenbleiben. Zwischen vorderem und hinterem Triebwerk gibt es jedoch keine mechanische Koppelstange: Minimale Drehzahldifferenzen lassen beide Einheiten gegeneinander driften und erzeugen die berühmte synkopierte Big-Boy-Auspuff-Schwebung am Doppelschornstein.'
+  },
+  {
+    id: 'crew',
+    num: 9,
+    title: 'Im Führerstand',
+    partId: 'cab_controls',
+    cameraPos: [-13.35, 3.43, 0.04],
+    cameraTarget: [-10.86, 3.23, 0],
+    preset: { timeScale: 0.65 },
+    body: 'Folge den markierten Armaturen. Tippe auf einen Griff, um ihn zu bedienen. Links speist der Heizer Wasser und Kohle nach, rechts bedient der Lokführer Umsteuerung und Bremse.'
+  },
+  {
+    id: 'automatic_brake',
+    num: 10,
+    title: 'Druckluftbremse',
+    partId: 'air_brake',
+    cameraPos: [-3.18, 1.98, 5.75],
+    cameraTarget: [-3.52, 1.17, 0.82],
+    preset: { timeScale: 1, throttle: 0, cutoff: 0.25 },
+    body: 'Bei Fahrt stehen 5 bar in der Hauptleitung. Sinkt der Druck, bewegt der Bremskolben das Gestänge. Achte darauf, wie sich der Spalt zwischen Klotz und Radreifen schließt. Am Führerbremsventil lässt sich die Bremse wieder lösen.'
+  },
+  {
+    id: 'generator',
+    num: 11,
+    title: 'Strom & Beleuchtung',
+    partId: 'turbogenerator',
+    cameraPos: [-6.99, 5.75, -1.92],
+    cameraTarget: [-8.65, 4.67, -0.44],
+    preset: { timeScale: 0.8, throttle: 0.25, cutoff: 0.28 },
+    body: 'Dampf treibt die Turbine des Pyle-National-Satzes. Ihr Dynamo liefert 32 V Gleichstrom direkt an die Lampen, ohne Akku oder Achsgenerator. Ab 1946 saß der Satz auf dem Kesselscheitel, zuvor tief rechts vorn am Schleppgestell. Die restaurierte 4014 trägt heute drei Einheiten.'
+  },
+  {
+    id: 'tender',
+    num: 12,
+    title: 'Tender · Wasser & Kohle',
+    partId: 'tender_supplies',
+    cameraPos: [-17.8, 5.15, 11.9],
+    cameraTarget: [-20.4, 2.75, 0],
+    preset: { boilerCutaway: true, timeScale: 0.8, throttle: 0.72, cutoff: 0.55 },
+    body: '14 Räder tragen 25.000 US-gal Wasser (94,6 m³) und 28 short tons Kohle (56.000 lb oder 25,4 t). Das spätere UP-Aufsatzgitter erlaubte 32 short tons. Bei Volllast benötigt die Lok bis zu 12.500 gal Wasser und rund 22 short tons Kohle je Stunde.'
   }
 ];

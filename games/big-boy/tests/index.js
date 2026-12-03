@@ -1,0 +1,13 @@
+import './big-boy.test.mjs';
+import './geometry.test.mjs';
+import './route.test.mjs';
+import './settings.test.mjs';
+import './ao.test.mjs';
+import './landscape.test.mjs';
+import './water.test.mjs';
+import './pipe-connections.test.mjs';
+import './service-pipes.test.mjs';
+import './steam-pipes.test.mjs';
+import './brake.test.mjs';
+import './brake-geometry.test.mjs';
+import './tour.test.mjs';

@@ -1,0 +1,247 @@
+import { reflectScenery } from './bb-river.js';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { lightReceiver } from './bb-lights.js';
+import { buildTerrain } from './bb-terrain.js';
+import { createAO } from './bb-ao.js';
+import { createOutputPass } from './bb-output.js';
+import { BIG_BOY_SPECS } from './specs.js';
+import { quality } from './bb-quality.js';
+
+export function createStudio(canvas, viewport) {
+  const defaultTarget = new THREE.Vector3(-3.8, 2.15, 0);
+  const defaultPosition = new THREE.Vector3(15, 6.35, -29);
+  const direction = defaultPosition.clone().sub(defaultTarget).normalize();
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.pixelRatio));
+  renderer.localClippingEnabled = true;
+  renderer.info.autoReset = false;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  // Long bands of sky between the horizon and the depot roof give the
+  // lacquer and vertical glass a reflection that moves as the viewer orbits.
+  const skylight = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const strip = new THREE.BoxGeometry(19, 3.6, .08);
+  const positions = strip.attributes.position;
+  const sky = new THREE.Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
+  for (let i = 0; i < positions.count; i++) {
+    const flux = positions.getY(i) > 0 ? 2.8 : .24;
+    sky.setXYZ(i, flux * .84, flux, flux * 1.16);
+  }
+  strip.setAttribute('color', sky);
+  for (const side of [-1, 1]) {
+    const opening = new THREE.Mesh(strip, skylight);
+    opening.position.set(-2 * side, .8, 10.8 * side);
+    opening.rotation.z = .13 * side;
+    room.add(opening);
+  }
+  const envTex = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+  scene.environment = envTex;
+  scene.environmentIntensity = 0.85;
+
+  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 480);
+  camera.position.copy(defaultPosition);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.target.copy(defaultTarget);
+  controls.minDistance = 2.6;
+  controls.maxDistance = 950;
+  controls.maxPolarAngle = Math.PI * 0.495; // Keep camera cleanly above ground ballast
+
+  // Studio / Dramatic Railway Depot Lighting Rig
+  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b2f28, 0.72);
+  scene.add(hemiLight);
+
+  // Warm sunlight / depot key light casting crisp soft shadows onto track & running gear
+  const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.55);
+  keyLight.position.set(11, 19, 17);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 65;
+  keyLight.shadow.camera.left = -36;
+  keyLight.shadow.camera.right = 22;
+  keyLight.shadow.camera.top = 22;
+  keyLight.shadow.camera.bottom = -22;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  // Cool steel rim light behind locomotive to sculpt the massive UP black silhouette!
+  const rimLight = new THREE.DirectionalLight(0xb6c9df, 1.35);
+  rimLight.position.set(-10, 14, -18);
+  scene.add(rimLight);
+
+  const sand = buildTerrain(quality.low);
+  // Fill the large sand triangles after the opaque train, mesas and track.
+  // Early depth rejection then skips hidden terrain, including lamp shading.
+  for (const strip of sand.ground.children) strip.renderOrder = 1;
+  scene.add(sand.ground);
+  const groundLamp = lightReceiver(sand.material);
+
+  // Post-Processing: EffectComposer + RenderPass + Subtle UnrealBloomPass + OutputPass
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const composer = new EffectComposer(renderer, target);
+  composer.setPixelRatio(1);
+  const renderPass = new RenderPass(scene, camera);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.34, 0.55, 0.96);
+  const outputPass = createOutputPass();
+  composer.addPass(renderPass);
+  composer.addPass(bloomPass);
+  composer.addPass(outputPass);
+
+  const graphics = createAO(renderer, scene, camera, composer, keyLight, quality.low);
+  // The panorama follows camera rotation only. Drawing the far plane last
+  // lets the depth buffer mask out every pixel already covered by the world.
+  const skyMaterial = new THREE.ShaderMaterial({
+    uniforms: { panorama: { value: null } },
+    vertexShader: `varying vec2 skyUV;
+      void main() {
+        skyUV = vec2(1. - uv.x, uv.y);
+        vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.);
+        gl_Position = clip.xyww;
+      }`,
+    fragmentShader: `varying vec2 skyUV; uniform sampler2D panorama;
+      void main() { gl_FragColor = texture2D(panorama, skyUV); }`,
+    side: THREE.BackSide, depthWrite: false
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMaterial);
+  skyDome.frustumCulled = false;
+  skyDome.renderOrder = 2;
+  scene.add(skyDome);
+  [skyDome,sand.ground,hemiLight,keyLight,rimLight].forEach(reflectScenery);
+  const skies = new Map();
+  function skyTexture(dark, lit) {
+    const key = Number(dark) + 2 * Number(lit);
+    if (skies.has(key)) return skies.get(key);
+    const c = document.createElement('canvas');
+    c.width = lit ? 1024 : 256;
+    c.height = c.width / 2;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+    // Latitude zero is halfway down the panorama. Keep the warm afterglow
+    // low enough that a level cab window still reflects the blue hour sky.
+    const stops = lit
+      ? (dark
+        ? [[0, '#081426'], [.40, '#1a2643'], [.46, '#333653'], [.49, '#59506a'], [.51, '#685669'], [1, '#25263b']]
+        : [[0, '#152842'], [.39, '#293a61'], [.445, '#444368'], [.472, '#786079'],
+          [.492, '#b47773'], [.501, '#e99d66'], [.53, '#826266'], [1, '#3a374d']])
+      : [[0, dark ? '#182c49' : '#487eb2'], [.38, dark ? '#435473' : '#8cb9d1'],
+        [.50, dark ? '#ab8077' : '#edc8a9'], [1, dark ? '#83675f' : '#c7926e']];
+    for (const [at, color] of stops) grad.addColorStop(at, color);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, c.width, c.height);
+    if (lit && !dark) {
+      // Equirectangular pixels are nearly square near the horizon.
+      const x = c.width * .18, y = c.height * .477;
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, 38);
+      halo.addColorStop(0, '#ffe6ad');
+      halo.addColorStop(.045, '#ffe3a2');
+      halo.addColorStop(.06, 'rgba(255,172,100,.80)');
+      halo.addColorStop(.32, 'rgba(250,148,94,.32)');
+      halo.addColorStop(1, 'rgba(239,120,80,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(x - 38, y - 38, 76, 76);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    skies.set(key, tex);
+    return tex;
+  }
+  let fogDensity;
+  function syncThemeLighting(on=false, section=false) {
+    const lit = on && !section;
+    groundLamp(lit);
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const bgHex = lit ? (dark ? 0x414056 : 0x806873) : dark ? 0x977773 : 0xe4c3a9;
+    skyMaterial.uniforms.panorama.value = skyTexture(dark,lit);
+    fogDensity = dark ? 0.0085 : 0.0075;
+    scene.fog = new THREE.FogExp2(bgHex, fogDensity);
+    sand.material.color.setHex(lit ? (dark ? 0x526986 : 0x62798e) : dark ? 0x94868a : 0xfff1de);
+    hemiLight.intensity = lit ? .55 : dark ? 0.86 : 1.05;
+    keyLight.color.setHex(lit ? (dark ? 0xb6cbf0 : 0xc4d1f6) : 0xfff1dc);
+    keyLight.intensity = lit ? (dark ? 1.24 : 1.48) : dark ? 2.95 : 2.85;
+    rimLight.color.setHex(lit ? 0xffcb9b : 0xb6c9df);
+    rimLight.intensity = lit ? 1.75 : dark ? 2.2 : 1.95;
+    scene.environmentIntensity = lit ? .76 : dark ? .93 : .96;
+    bloomPass.strength = dark ? 0.32 : 0.14;
+    bloomPass.threshold = dark ? 1.28 : 1.38;
+    renderer.toneMappingExposure = dark ? 1.12 : 1.06;
+  }
+
+  let overview = true;
+  controls.addEventListener('start', () => { overview = false; });
+  function handleResize() {
+    const w = Math.max(1, viewport.clientWidth);
+    const h = Math.max(1, viewport.clientHeight);
+    camera.aspect = w / h;
+    // Fit the near pilot corners as well as the far tender corners. The
+    // horizontal field of view alone misses the perspective foreshortening.
+    const { boiler, tender } = BIG_BOY_SPECS.layout;
+    const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
+    const up = direction.clone().cross(right);
+    const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    let distance = 0;
+    for (const x of [boiler.tenderFrontX - tender.length, boiler.pilotTipX]) {
+      for (const y of [0, boiler.stackTopY]) for (const z of [-1.72, 1.72]) {
+        const v = new THREE.Vector3(x, y, z).sub(defaultTarget);
+        const horizontal = Math.abs(v.dot(right)) / (camera.aspect * slope * .90);
+        const vertical = Math.abs(v.dot(up)) / (slope * .76);
+        distance = Math.max(distance, v.dot(direction) + Math.max(horizontal, vertical));
+      }
+    }
+    defaultPosition.copy(defaultTarget).addScaledVector(direction, distance);
+    if (overview) camera.position.copy(defaultPosition);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    const ratio = renderer.getPixelRatio() * quality.sceneScale;
+    const width = Math.round(w * ratio), height = Math.round(h * ratio);
+    composer.setSize(width, height);
+    outputPass.uniforms.texel.value.set(1 / width, 1 / height);
+  }
+
+  function render(state, dirty, dt, articulation, river) {
+    const far = Math.max(480, Math.ceil(controls.getDistance() / 100) * 180);
+    if (camera.far !== far) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+    sand.update(articulation);
+    // Portrait framing needs a longer lens-to-model distance for the same train.
+    scene.fog.density = fogDensity * Math.min(1, 38 / controls.getDistance());
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate ||= dirty;
+    renderer.info.reset();
+    // In the cylinder lesson the chamber colours must leave the piston rings readable.
+    bloomPass.enabled = !quality.low && state.tourFocus !== 'piston' && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
+    const lamps = state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
+    river.prepare(renderer, scene, camera, skyMaterial.uniforms.panorama.value,
+      Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps);
+    graphics.render(dt);
+  }
+  return {
+    scene, renderer, controls, camera, graphics, defaultPosition, defaultTarget,
+    render, handleResize, syncThemeLighting,
+    leaveOverview() { overview = false; },
+    enterOverview() { overview = true; }
+  };
+}

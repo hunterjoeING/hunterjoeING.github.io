@@ -2,7 +2,8 @@
 // Computes boiler pressure, steam temperature, cylinder indicator pressure p(theta, cutoff),
 // p-V indicator loop, tractive effort, indicated power, coal/steam rates & blastpipe draft.
 
-import { BIG_BOY_SPECS } from './specs.js';
+import { AirBrake } from './bb-air-brake.js';
+import { BIG_BOY_SPECS, TENDER_SUPPLY } from './specs.js';
 import { solveEngineSideKinematics } from './bb-kinematics.js';
 
 const { identity, wheels, cylinder, thermo, layout } = BIG_BOY_SPECS;
@@ -160,6 +161,12 @@ export function generatePVLoop(cutoff, steamChestPressureBar, samples = 96) {
  */
 export class BigBoyPhysics {
   constructor() {
+    this.brake = new AirBrake();
+    this.supplies = { waterM3: BIG_BOY_SPECS.layout.tender.waterM3, coalTonnes: BIG_BOY_SPECS.layout.tender.coalTonnes };
+    this.cab = {
+      water: 0.59, injector: false, feed: false, stoker: true, jets: true, blower: false,
+      sand: false, cocks: false, manualCocks: false, bell: false, whistle: 0, door: false, testCock: 0
+    };
     this.throttle = 0.55;         // 0 .. 1
     this.cutoff = 0.45;           // -0.80 .. +0.80
     this.speedMs = 11.5;          // m/s (signed: + forward, - reverse)
@@ -217,20 +224,27 @@ export class BigBoyPhysics {
 
     // Target equilibrium speed for heavy Wasatch freight train (gives lively, responsive slider feel!)
     const signedForceKN = dir * tractiveEffortKN;
-    const rollingDragKN = 32 * Math.sign(this.speedMs) + 0.095 * this.speedMs * Math.abs(this.speedMs) * (rollerStand ? 0.55 : 1.0);
+    const rollingDragKN = 32 + 0.095 * this.speedMs ** 2 * (rollerStand ? 0.55 : 1.0);
 
     // Virtual train inertia (responds briskly enough to enjoy interactively while feeling heavy!)
     const effectiveMassTons = rollerStand ? 180 : 520;
-    let accel = (signedForceKN - rollingDragKN) / effectiveMassTons;
-    if (Math.abs(this.speedMs) < 0.05 && Math.abs(signedForceKN) < 33) {
-      accel = 0;
-      this.speedMs *= Math.max(0, 1 - dt * 5);
-    } else {
-      this.speedMs += accel * dt;
-    }
-
+    const previousSpeed = this.speedMs;
+    this.brake.advance(dt, previousSpeed);
+    const braking = rollerStand ? this.brake.engineForceKN : this.brake.forceKN;
+    // Brake friction opposes actual motion and can hold a stationary engine.
+    // Preserve the established traction response and use the loaded mass for braking.
+    const traction = signedForceKN / effectiveMassTons;
+    const resistance = rollingDragKN / effectiveMassTons
+      + braking / (rollerStand ? effectiveMassTons : identity.totalWeightTons);
+    const powered = previousSpeed + traction * dt;
+    this.speedMs = Math.sign(powered) * Math.max(0, Math.abs(powered) - resistance * dt);
+    this.cab.whistle = Math.max(0, this.cab.whistle - dt);
+    const feed = .00055 + (this.cab.injector ? .0024 : 0) + (this.cab.feed ? .0017 : 0);
+    this.cab.water = Math.min(.91, Math.max(.15, this.cab.water + dt * (feed - .00038 - throttle * .00075)));
     const maxSpeedMs = identity.maxSpeedKmh / 3.6;
     this.speedMs = Math.max(-maxSpeedMs * 0.45, Math.min(maxSpeedMs, this.speedMs));
+
+    this.brake.record(dt, previousSpeed, this.speedMs, rollerStand);
 
     // Advance crank angles (dtheta = v * dt / R_driver)
     const dThetaRear = (this.speedMs * dt) / wheels.driverRadius;
@@ -276,14 +290,20 @@ export class BigBoyPhysics {
     // Self-regulating Double Blastpipe Draft Loop!
     // Exhaust mass flow pulls vacuum in smokebox -> fans firebox -> drives mechanical stoker auger!
     const loadFrac = Math.min(1, steamRateTph / thermo.maxSteamRateTph);
-    const targetDraftKPa = 0.25 + 4.4 * Math.pow(loadFrac, 1.35) * (0.45 + 0.55 * absCut);
+    const targetDraftKPa = 0.25 + (this.cab.blower ? .85 : 0) + 4.4 * Math.pow(loadFrac, 1.35) * (0.45 + 0.55 * absCut);
     this.draftVacuumKPa += (targetDraftKPa - this.draftVacuumKPa) * Math.min(1, dt * 3.5);
 
-    const targetFireboxC = thermo.fireboxTempIdleC + (thermo.fireboxTempMaxC - thermo.fireboxTempIdleC) * Math.pow(loadFrac, 0.7);
+    const firing = loadFrac * (this.cab.stoker ? 1 : .35) * (this.cab.jets ? 1 : .68);
+    const targetFireboxC = thermo.fireboxTempIdleC + (thermo.fireboxTempMaxC - thermo.fireboxTempIdleC) * Math.pow(firing, 0.7);
     this.fireboxTempC += (targetFireboxC - this.fireboxTempC) * Math.min(1, dt * 1.8);
 
-    // Coal consumption via mechanical Stoker (up to ~11 t/h; ~4.35 kg steam per kg Wyoming sub-bituminous coal)
-    const coalRateTph = Math.min(thermo.maxCoalRateTph * 1.1, steamRateTph / 4.35 + 0.18);
+    // Auxiliary demand persists at idle. Under load both rates approach the
+    // historical peak at rated indicated power. Time is simulation time.
+    const duty = Math.min(1, Math.max(loadFrac, indicatedPowerKW / identity.maxIndicatedPowerKW));
+    const waterRate = this.supplies.waterM3 > 0 ? duty * TENDER_SUPPLY.gallonsPerHour * TENDER_SUPPLY.cubicMetresPerGallon : 0;
+    const coalRateTph = this.cab.stoker && this.supplies.coalTonnes > 0 ? duty * thermo.maxCoalRateTph : 0;
+    this.supplies.waterM3 = Math.max(0, this.supplies.waterM3 - dt * waterRate / 3600);
+    this.supplies.coalTonnes = Math.max(0, this.supplies.coalTonnes - dt * coalRateTph / 3600);
 
     // Superheated steam temperature rises with firing rate (flue gas flow through Elesco elements)
     const targetSteamTempC = 315 + 85 * Math.pow(loadFrac, 0.45);
@@ -337,11 +357,13 @@ export class BigBoyPhysics {
       indicatedPowerKW,
       indicatedPowerPS,
       mepBar,
+      supplies: this.supplies, waterRate,
       steamRateTph,
       coalRateTph,
       draftVacuumKPa: this.draftVacuumKPa,
-      fireIntensity: Math.max(0.22, Math.min(1, loadFrac * 0.95 + 0.18)),
-      stokerSpeed: 0.35 + 3.2 * loadFrac,
+      fireIntensity: Math.max(0.22, Math.min(1, firing * 0.95 + 0.18)),
+      stokerSpeed: this.cab.stoker && this.supplies.coalTonnes > 0 ? 0.35 + 3.2 * loadFrac : 0,
+      cab: this.cab, brake: this.brake,
       rearCrankAngle: this.rearCrankAngle,
       frontCrankAngle: this.frontCrankAngle,
       phaseOffsetDeg: Math.round(((this.phaseOffsetRad * 180) / Math.PI) % 360),

@@ -332,13 +332,14 @@ export function solveArticulation(curveBlend) {
   // We want small positive yaw so yaw + beta > pi/2 -> acos gives angle in [0, pi]
   const frontYaw = Math.acos(cosSum) - beta;
 
-  // Leading truck local yaw (relative to front engine) to stay tangent at kingpinX
-  const leadTrackYaw = (layout.leadingTruck.kingpinX - rearMidX) * kappa;
-  const leadingTruckYaw = leadTrackYaw - frontYaw;
+  return articulateTrack(trackPoint, frontYaw, kappa);
+}
 
-  // Trailing truck local yaw (relative to rear frame) to stay tangent at trailing kingpinX
-  const trailingTruckYaw = (layout.trailingTruck.kingpinX - rearMidX) * kappa;
-
+// The circular demo and the route share the same hinge and pipe geometry.
+export function articulateTrack(trackPoint, frontYaw, kappa) {
+  const hingeX = layout.hingeX;
+  const leadingTruckYaw = trackPoint(layout.leadingTruck.kingpinX).yaw - frontYaw;
+  const trailingTruckYaw = trackPoint(layout.trailingTruck.kingpinX).yaw;
   // Helper to transform a point rigidly attached to front engine (rotating around hingeX by frontYaw in Three.js Y-up)
   // In Three.js: rotation.y = +alpha maps (dx, dz) -> (dx cos a + dz sin a, -dx sin a + dz cos a)
   const cosY = Math.cos(frontYaw);
@@ -362,9 +363,9 @@ export function solveArticulation(curveBlend) {
   const boilerOverhangAtSmokebox = -smokeboxTrackPt.z; // positive meters of overhang
 
   return {
-    blend,
+    blend: kappa * track.demoCurveRadius,
     curvature: kappa,
-    curveRadius: R,
+    curveRadius: kappa ? 1 / Math.abs(kappa) : Infinity,
     frontYaw,
     leadingTruckYaw,
     trailingTruckYaw,

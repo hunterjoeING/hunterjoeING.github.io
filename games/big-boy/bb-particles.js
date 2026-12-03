@@ -6,102 +6,19 @@
 //   395 °C superheated steam through ball-joint pipe, exhaust steam into double blastpipe)
 
 import * as THREE from 'three';
+import { safetyOutlets } from './bb-service-pipes.js';
+import { cockOffsets, cockOutletY } from './bb-model-cylinders.js';
 import { BIG_BOY_SPECS } from './specs.js';
 
 const { layout } = BIG_BOY_SPECS;
 const B = layout.boiler;
 
-class SoftPuffPool {
-  constructor(scene, texture, maxCount, additive = false) {
-    this.maxCount = maxCount;
-    this.particles = [];
-    this.group = new THREE.Group();
-
-    for (let i = 0; i < maxCount; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: texture,
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
-      });
-      const sprite = new THREE.Sprite(mat);
-      sprite.visible = false;
-      this.group.add(sprite);
-      this.particles.push({
-        sprite,
-        mat,
-        active: false,
-        age: 0,
-        life: 1,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        startScale: 0.4,
-        endScale: 2.2,
-        baseOpacity: 0.5,
-        rotSpeed: 0,
-        drag: 0.98
-      });
-    }
-    this.cursor = 0;
-    scene.add(this.group);
-  }
-
-  spawn(opts) {
-    const p = this.particles[this.cursor];
-    this.cursor = (this.cursor + 1) % this.maxCount;
-    p.active = true;
-    p.age = 0;
-    p.life = opts.life ?? 2.2;
-    p.sprite.position.set(opts.x, opts.y, opts.z);
-    p.vx = opts.vx ?? 0;
-    p.vy = opts.vy ?? 2.0;
-    p.vz = opts.vz ?? 0;
-    p.startScale = opts.startScale ?? 0.45;
-    p.endScale = opts.endScale ?? 2.6;
-    p.baseOpacity = opts.opacity ?? 0.55;
-    p.rotSpeed = (Math.random() - 0.5) * 1.4;
-    p.drag = opts.drag ?? 0.97;
-    p.mat.color.setHex(opts.color ?? 0xd8dee6);
-    p.mat.rotation = Math.random() * Math.PI * 2;
-    p.mat.opacity = 0;
-    p.sprite.scale.setScalar(p.startScale);
-    p.sprite.visible = true;
-  }
-
-  update(dt, windX = -1.5) {
-    for (let i = 0; i < this.maxCount; i++) {
-      const p = this.particles[i];
-      if (!p.active) continue;
-      p.age += dt;
-      if (p.age >= p.life) {
-        p.active = false;
-        p.sprite.visible = false;
-        continue;
-      }
-      const u = p.age / p.life;
-      p.vx += (windX - p.vx) * Math.min(1, dt * 1.6);
-      p.vy *= Math.pow(p.drag, dt * 60);
-      p.sprite.position.x += p.vx * dt;
-      p.sprite.position.y += p.vy * dt;
-      p.sprite.position.z += p.vz * dt;
-
-      const sc = p.startScale + (p.endScale - p.startScale) * Math.pow(u, 0.72);
-      p.sprite.scale.setScalar(sc);
-      p.mat.rotation += p.rotSpeed * dt;
-
-      // Smooth fade-in then soft dissipation
-      const fadeIn = Math.min(1, u / 0.12);
-      const fadeOut = Math.pow(1 - u, 1.55);
-      p.mat.opacity = p.baseOpacity * fadeIn * fadeOut;
-    }
-  }
-}
+import { SoftPuffPool } from './bb-puffs.js';
 
 export class BigBoyParticleSystem {
-  constructor(scene, mats) {
+  constructor(scene, mats, steamFlow) {
+    this.steamFlow = steamFlow;
+    this.flowPoint = new THREE.Vector3();
     this.smokePool = new SoftPuffPool(scene, mats.smokeSpriteTex, 150, false);
     this.sparkPool = new SoftPuffPool(scene, mats.sparkSpriteTex, 48, true);
 
@@ -163,7 +80,7 @@ export class BigBoyParticleSystem {
     const stackX = stackWhich === 'front' ? B.stackFrontX : B.stackRearX;
     const stackY = B.stackTopY + 0.08;
     // Darker coal smoke under heavy stoker firing, whiter steam at light load
-    const darkMix = Math.min(1, coalRateTph / 10.5);
+    const darkMix = Math.min(1, coalRateTph / BIG_BOY_SPECS.thermo.maxCoalRateTph);
     const shade = Math.round(230 - darkMix * 125);
     const hexColor = (shade << 16) | ((shade + 3) << 8) | (shade + 7);
 
@@ -222,14 +139,17 @@ export class BigBoyParticleSystem {
     this._cockTimer += dt;
     if (this._cockTimer > 0.24) {
       this._cockTimer = 0;
-      if (telemetry.speedKmh < 24 && telemetry.throttle > 0.08) {
+      if (!telemetry.cab?.manualCocks && Math.abs(telemetry.speedKmh) < 24 && telemetry.throttle > 0.08) {
         for (const isFront of [false, true]) {
-          const basePt = isFront ? articulation.livePipe.end : { x: layout.rearEngine.cylinderX, z: 0 };
-          const side = Math.random() > 0.5 ? 1 : -1;
+          const side=Math.random()>.5?1:-1;
+          const engine=isFront?layout.frontEngine:layout.rearEngine;
+          const dx=engine.cylinderX+cockOffsets[Math.random()>.5?1:0]-layout.hingeX;
+          const z=side*BIG_BOY_SPECS.zPlanes.cylinderCenter;
+          const yaw=isFront?articulation.frontYaw:0;
           this.smokePool.spawn({
-            x: basePt.x + (Math.random() - 0.5) * 0.35,
-            y: 0.42,
-            z: basePt.z + side * 1.15,
+            x:layout.hingeX+dx*Math.cos(yaw)+z*Math.sin(yaw),
+            y:cockOutletY,
+            z:z*Math.cos(yaw)-dx*Math.sin(yaw),
             vx: windX * 0.2,
             vy: 0.35,
             vz: side * (1.2 + Math.random() * 0.6),
@@ -241,18 +161,17 @@ export class BigBoyParticleSystem {
           });
         }
       }
-      // Safety pop valve whisper when pressure is at max 20.7 bar
-      if (telemetry.boilerPressureBar >= 20.68) {
+      // The dedicated inspection view draws continuous jets from all three lips.
+      if (flags.tourFocus !== 'safety' && telemetry.boilerPressureBar > BIG_BOY_SPECS.thermo.ratedPressureBar) {
+        const outlet = safetyOutlets[Math.floor(Math.random() * safetyOutlets.length)];
         this.smokePool.spawn({
-          x: -4.55,
-          y: B.centerY + B.barrelRearRadius + 0.32,
-          z: 0,
+          ...outlet,
           vx: windX * 0.25,
           vy: 3.6,
           vz: 0,
-          startScale: 0.16,
+          startScale: 0.22,
           endScale: 0.95,
-          opacity: 0.32,
+          opacity: 0.52,
           life: 0.85,
           color: 0xffffff
         });
@@ -283,9 +202,12 @@ export class BigBoyParticleSystem {
     this.sparkPool.update(dt, 1.5);
 
     // 5. Update Thermodynamics Overlay Flow Particles
-    const showThermo = thermoOverlay || boilerCutaway || cylinderCutaway;
+    const focus = flags.tourFocus;
+    const showThermo = (thermoOverlay || boilerCutaway || cylinderCutaway) && !['tender','exhaust','superheat','joint','firebox','piston'].includes(focus);
     this.thermoPoints.visible = showThermo;
     if (showThermo) {
+      this.steamFlow.setYaw(articulation.frontYaw);
+      this.thermoPoints.material.depthTest = !thermoOverlay;
       this.thermoPoints.material.opacity = thermoOverlay ? 0.94 : 0.52;
       this.thermoPoints.material.size = thermoOverlay ? 0.38 : 0.26;
       const pos = this.thermoGeo.attributes.position.array;
@@ -301,26 +223,27 @@ export class BigBoyParticleSystem {
 
         if (a.type === 0) {
           // FLUE GAS: Firebox (-10.2) -> Firetubes (-5.4..+6.0) -> Smokebox (+8.0) -> Stack (+4.9)
+          const tube = this.steamFlow.gasTubes[i % this.steamFlow.gasTubes.length];
           if (u < 0.22) {
             const t = u / 0.22;
             x = -10.2 + t * 4.8;
-            y = B.fireboxGrateY + 0.35 + t * 1.1 + a.jitterY * 0.35;
-            z = a.jitterZ;
+            y = THREE.MathUtils.lerp(B.fireboxGrateY + 0.35 + a.jitterY * 0.35, tube.y, t);
+            z = THREE.MathUtils.lerp(a.jitterZ, tube.z, t);
             // White-yellow ~1400°C -> bright orange
             r = 1.0; g = 0.95 - t * 0.38; b = 0.72 - t * 0.62;
           } else if (u < 0.80) {
             const t = (u - 0.22) / 0.58;
             x = -5.4 + t * 11.4;
-            y = B.centerY - 0.20 + a.jitterY * 0.85;
-            z = a.jitterZ;
+            y = tube.y;
+            z = tube.z;
             // Orange -> dull reddish-grey as heat transfers to boiler water!
             r = 0.98 - t * 0.56; g = 0.54 - t * 0.16; b = 0.10 + t * 0.32;
           } else {
             const t = (u - 0.80) / 0.20;
             const sx = a.branch === 0 ? B.stackRearX : B.stackFrontX;
             x = 6.0 + t * (sx - 6.0);
-            y = B.centerY + t * (B.stackTopY - B.centerY);
-            z = a.jitterZ * (1 - t);
+            y = tube.y + t * (B.stackTopY - tube.y);
+            z = tube.z * (1 - t);
             // Exhaust flue gas dark warm grey
             r = 0.45 + t * 0.15; g = 0.45 + t * 0.15; b = 0.48 + t * 0.15;
           }
@@ -340,69 +263,15 @@ export class BigBoyParticleSystem {
             z = a.jitterZ * (1 - t * 0.7);
             r = 0.18; g = 0.90; b = 1.0;
           }
-        } else if (a.type === 2) {
-          // SUPERHEATED LIVE STEAM (~395 °C, 20.7 bar): Glowing Deep Red!
-          // Dome -> Superheater -> Branch 0: Rear Cylinders, Branch 1: Articulated Ball-Joint Pipe -> Front Cylinders!
-          r = 1.0; g = 0.16; b = 0.06;
-          if (u < 0.38) {
-            const t = u / 0.38;
-            x = B.steamDomeX + t * (B.smokeboxRearX + 0.5 - B.steamDomeX);
-            y = B.centerY + 0.82 - t * 0.22;
-            z = -0.18;
-          } else if (a.branch === 0) {
-            // To Rear Cylinders (-1.35)
-            const t = (u - 0.38) / 0.62;
-            x = (B.smokeboxRearX + 0.5) + t * (layout.rearEngine.cylinderX - (B.smokeboxRearX + 0.5));
-            y = (B.centerY + 0.6) + t * (1.48 - (B.centerY + 0.6));
-            z = -0.18 + t * 1.25;
-          } else {
-            // Through Articulated Ball-Joint Live Pipe to Swinging Front Cylinders!
-            const t = (u - 0.38) / 0.62;
-            const pA = articulation.livePipe.start;
-            const pB = articulation.livePipe.end;
-            if (t < 0.35) {
-              const s = t / 0.35;
-              x = (B.smokeboxRearX + 0.5) + s * (pA.x - (B.smokeboxRearX + 0.5));
-              y = (B.centerY + 0.6) + s * (pA.y - (B.centerY + 0.6));
-              z = -0.18 + s * (pA.z - (-0.18));
-            } else {
-              const s = (t - 0.35) / 0.65;
-              x = pA.x + s * (pB.x - pA.x);
-              y = pA.y + s * (pB.y - pA.y);
-              z = pA.z + s * (pB.z - pA.z);
-            }
-          }
         } else {
-          // EXHAUST STEAM (~115 °C, 1.35 bar): Light Grey / White rushing into Double Blastpipe -> Double Stack!
-          r = 0.85; g = 0.90; b = 0.96;
-          if (a.branch === 0) {
-            // Rear Cylinders -> Rear Blastpipe (stackRearX)
-            if (u < 0.55) {
-              const t = u / 0.55;
-              x = layout.rearEngine.cylinderX + t * (B.stackRearX - layout.rearEngine.cylinderX);
-              y = 1.65 + t * (B.centerY - 0.55 - 1.65);
-              z = 0.65 * (1 - t);
-            } else {
-              const t = (u - 0.55) / 0.45;
-              x = B.stackRearX;
-              y = (B.centerY - 0.55) + t * (B.stackTopY - (B.centerY - 0.55));
-              z = 0;
-            }
+          const heat = this.steamFlow.sample(a.type, i, u, this.flowPoint);
+          ({x,y,z} = this.flowPoint);
+          if(a.type===2){
+            r = .18 + .82 * heat;
+            g = .90 - .74 * heat;
+            b = 1 - .94 * heat;
           } else {
-            // Articulated Front Cylinders -> Front Blastpipe (stackFrontX)
-            const pA = articulation.exhaustPipe.start;
-            const pB = articulation.exhaustPipe.end;
-            if (u < 0.45) {
-              const t = u / 0.45;
-              x = pA.x + t * (pB.x - pA.x);
-              y = pA.y + t * (pB.y - pA.y);
-              z = pA.z + t * (pB.z - pA.z);
-            } else {
-              const t = (u - 0.45) / 0.55;
-              x = B.stackFrontX;
-              y = pB.y + t * (B.stackTopY - pB.y);
-              z = 0;
-            }
+            r = .85; g = .90; b = .96;
           }
         }
 

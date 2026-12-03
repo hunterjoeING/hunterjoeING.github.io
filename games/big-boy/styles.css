@@ -291,7 +291,7 @@ html[data-theme="dark"] .bb-chip-btn {
   display: inline-block;
 }
 
-/* Guided 8-Station Tour Card */
+/* Guided tour card */
 .bb-tour-card {
   position: absolute;
   left: 14px;

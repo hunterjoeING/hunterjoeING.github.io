@@ -11,21 +11,246 @@ Interaktive Three.js-3D-Simulation und Technik-Visualisierung der **Union Pacifi
 | `specs.js` | **Single Source of Truth** für alle Maße (1 Einheit = 1 Meter), Achsstände (4-8-8-4, 68"-Boxpok-Räder Ø 1,727 m), Z-Ebenen-Staffelung (kollisionsfreie Trennung von Rahmen, Rädern, Kuppelstangen, Treibstange & Steuerung), Drehzapfen (`hingeX = -0,70 m`), 4 identische Frischdampfzylinder (Ø 603 × 813 mm), Walschaerts-Abmessungen und Dampf-/Kesseldaten (20,7 bar, 395 °C) |
 | `bb-kinematics.js` | Exakter mathematischer Kinematik-Solver (ohne Three.js-Abhängigkeit, direkt per Node testbar): Schubkurbel, 4-achsige Kuppelstangen, 90°-Kurbelversatz (Quartering), vollständige außenliegende Walschaerts-/Heusinger-Steuerung mit Kreis-Kreis-Schnitt für die Schwinge, beweglichem Kulissenstein, Voreilhebel (Inneneinströmung) & Schieberphasen sowie 20°-Kurvenfahrt-Artikulation (`R = 87,3 m`) inkl. Kugel-/Schiebegelenk-Dampfrohren |
 | `bb-physics.js` | Echtzeit-Thermodynamik & Leistungsmodell: Zylinder-Indikatordruck `p(θ, Cut-Off)` für Vorder- & Hinterkammer, p-V-Schleife & IMEP, Zugkraft bis 602 kN, indizierte Leistung bis ~6.300 PS, Dampf-/Kohleverbrauch, Saugzug-Regelkreis (Doppel-Blasrohr ↔ Feuerbüchse ↔ Stoker) sowie unabhängige Vorder-/Hinter-Triebwerksphasen (synchron vs. asynchroner 8-Schlag-Auspuff) |
-| `bb-textures.js` | Prozeduraler Offscreen-Canvas-PBR-Generator (Albedo, Roughness, Bump, Emissive): UP-Tiefschwarz-Kesselblech, Graphitgrau-Rauchkammer, gebürsteter/geölter Blankstahl, patiniertes Messing/Kupfer, `4014`-Führerhaus- & Numberboard-Beschriftung, dezente Kreideschrift „Big Boy“, Holzschwellen, Schotter, Glutbett sowie weiche Dampf-/Funken-Sprites |
-| `bb-model-chassis.js` | Prozedurale 3D-Geometrie für dynamisch biegbares Gleisbett (Instanced-Holzschwellen, Schotter, verformbare Schienen + Rollenprüfstand-Modus), Vor-/Nachlaufgestelle, Boxpok-Treibräder mit Gegengewichten & Weißwand-Kontur, schaltbaren Längs-Zylinderschnitt (603-mm-Kolben, Ringe, 305-mm-Kolbenschieber, Dampfkanäle, druckabhängige Kammerfärbung) sowie komplette I-Profil-Stangen & 4 Walschaerts-Steuerungen |
-| `bb-model-boiler.js` | Prozedurale 3D-Geometrie für konischen Langkessel, Graphit-Rauchkammer, Feuerbüchse, schaltbaren Kesselschnitt (Rost, Glut, Feuerbrücke, drehende Stoker-Förderschnecke, bewegter Wasserspiegel, Instanced-Heizrohre, Elesco-Überhitzerschleifen, Dampfdom-Regler, Doppel-Blasrohr & Doppelschornstein), bewegliche Kugel-/Schiebegelenk-Dampfrohre, Zwillings-Luftkompressoren mit Kühllamellen, Spitzenlicht, Numberboards, Führerhaus `#4014`, Tender-Vorderteil, Kuhfänger (am Vordergestell) & Instanced-Nieten |
-| `bb-particles.js` | Weiche, rotierende Alpha-Sprite-Partikelsysteme: getrennt getriggerter Doppelschornstein-Auspuff (vorderes & hinteres Triebwerk exakt synchron zum Auslass!), Zylinderhahn- & Sicherheitsventil-Schwaden, Feuerbüchsen-Funken sowie 4-Kreis-Thermodynamik-Overlay-Strömungspartikel |
+| `bb-model.js` | Montiert Hinterrahmen, schwenkbares Vordertriebwerk, Laufgestelle, Kessel und Tender. Überträgt die Solver-Pose in die lokalen Baugruppen und die gemeinsamen Rad- und Stangeninstanzen. Projiziert bewegliche Hotspot-Anker aus Vorderrahmen und Tenderkörper. |
+| `bb-geometry.js` | Drehprofile, gebogene Rohre, ausgeschnittene Platten, Zusammenfassen starrer Geometrien und Instanzmatrizen für bewegliche Teile. Maße in Metern. |
+| `bb-pipes.js` | Erstellt Rohrbögen mit geraden Anschlussstücken, Überwurfmuttern und Flanschen mit sechs Schraubenköpfen. Die Anschlussringe bleiben beim Zusammenfassen der Geometrie vermessbar. |
+| `bb-steam-bank.js` / `bb-steam-jacket.js` | Bohrbilder für beide Rohrwände und die gekrümmte Kesselhaut, eingewalzte Heizrohre, fünf aufgeschnittene große Rauchrohre mit innenliegenden Überhitzerschleifen. Der Domregler speist den Sattdampfsammler über das Trockenrohr. |
+| `bb-steam-flow.js` | Liest die Mittellinien der montierten Rohre einmal aus dem Modell. Im Thermobild folgen die Dampfmarkierungen Regler, Überhitzerschleifen und dem gewählten Zylindersattel. Die heißen Rauchgase nehmen die tatsächlichen Heizrohrbohrungen. |
+| `bb-steam-circuit.js` | Verbindet die Heißdampfkammer mit den Einlassverteilern beider Triebwerke und die Auslassverteiler mit dem jeweiligen Blasrohr. Bewegliche Kugelpfannen, Manteldurchführungen und geteilte Zylindersättel folgen der vorhandenen Kinematik. |
+| `bb-service-pipes.js` / `bb-service-flex.js` | Führt Speisewasser, Heiz- und Hilfsdampf, Luft und Sand zwischen Aggregaten, Streudüsen und Ventilen. Die Endringe der beweglichen Schlauchstücke folgen dem jeweiligen Rahmen. |
+| `bb-trainline.js` | Luftleitung vom Führerbremsventil bis zu den Endhähnen an Pilot und Tender, Dampfheizung und zwei Tankentnahmen. Kupplungsköpfe sitzen im Ruhezustand auf Haltern. |
+| `bb-shells.js` | Fasst starre Außenbleche mit gleichem Material, gleicher Hotspot-ID und gleichem Verhalten im Schnitt und im Röntgenmodus zusammen. |
+| `bb-textures.js` / `bb-lettering.js` | Canvas-Texturen für Lack, Graphit, Stahl, Gleisbett, Glut und Partikel. Die Beschriftungsmodule zeichnen Führerhausnummer, X4014-Nummernkästen, UP-Schild und Tenderanschrift. |
+| `bb-materials.js` | Geteilte PBR-Materialien für seidenmatten Kessellack, Graphitmantel, geölte Stangen, Glas und Radreifen sowie die Schnitt- und Thermomaterialien. |
+| `bb-model-chassis.js` / `bb-model-rods.js` | Rahmen, Aufhängung und Kreuzkopfgleitbahnen beider Triebwerke. Geschmiedete Stangen mit Flanschen, Zapfen und Augen bewegen sich zwischen den Solver-Punkten. Bei veränderlichem Abstand skaliert nur der Steg in Längsrichtung. |
+| `bb-model-wheels.js` | Boxpok-Gusskörper mit durchbrochenen Taschen, Gegengewicht, profiliertem Radreifen und weißer Außenflanke. Speichenräder, Achslager und Blattfedern für Laufgestelle und Tender. |
+| `bb-model-cylinders.js` | Zylinderguss, Sattel, Ein- und Ausströmkrümmer, verschraubte Deckel, Stopfbuchsen und Ablasshähne. Der rechte Längsschnitt zeigt Schieber, Kolben, Ringe und druckabhängig gefärbte Kammern. |
+| `bb-model-boiler.js` | Montiert Kessel, Feuerbüchse, Rohrbündel, Armaturen und Dampfverteilung. Steuert Schnittdarstellung, Wasser, Feuerbett und die Kugel- und Schiebegelenke an den beweglichen Dampfanschlüssen. |
+| `bb-model-fittings.js` | Profilierte Sand- und Dampfdome, zwei offene Schlote, Vorwärmer, Pfeife, Sicherheitsventile, Laufblechstützen, Behälter, Sand-, Luft- und Speiseleitungen. |
+| `bb-generator.js` | Pyle-National-Satz mit Konsolen, getrennten Gehäusehälften, Turbinenrad und Dynamo auf derselben Welle. Hilfsdampf, Auspuff und verzweigte Kabelkanäle bis zur Tenderlampe. |
+| `bb-lubrication.js` | Drehzapfen, Gabel und Gleitflächen zwischen den Triebwerken. Je eine mechanische Schmierpresse versorgt beide Zylinder und Schieber des jeweiligen Triebwerks. |
+| `bb-model-front.js` | Rauchkammertür, Handrad, Spitzenlicht, Glocke, Nummernkästen und Wappen am Kessel. Pumpenschutz, Geländer, geschlitzter Gusspilot und Kupplung sitzen auf dem Vorderrahmen. |
+| `bb-model-cab.js` | Gewölbtes Dach mit Überstand, Rinnen und Lüfter, tiefe Fensterrahmen, zurückgesetzte Frontscheiben neben der Kesselrückwand, Schiebescheiben, Windabweiser, Rückdurchgang, Bedienstand, Tritte und Griffstangen. Vier gedrehte Durchführungen sitzen in Bohrungen des Führerhausbodens. Die beiden Injektoren hängen an dessen Unterseite. |
+| `bb-model-tender.js` | Centipede-Kohletender mit Schüttgutoberfläche, einzelnen Kohlestücken, Bunkerförderschnecke, Wasserdeck, Luken, Leitern, Rücklichtern, Kupplung und Übergang. Der Kesselschnitt öffnet die rechte Tenderhälfte und zeigt das Wasser im hinteren Tank. |
+| `bb-backhead.js` / `bb-firebox.js` | Stehkesselrückwand mit Türrahmen, Glashaltern und Anschlusssitzen. Die beweglichen Armaturen ergänzt `bb-cab-instruments.js`. Der Längsschnitt nimmt die nahe Seitenwand vollständig weg und legt Krümmung und Stirnflächen der Schamotte an einem schrägen Anschnitt frei. Der hintere Abschluss bleibt als vollständiger Bogen mit ebener Stirnfläche erhalten. Vier zur Bogenunterseite tangentiale Wasserrohre tragen die versetzten Steinlagen. Rost und Feuerbüchsenstoker liegen darunter. |
+| `bb-drawgear.js` / `bb-fuel.js` | Bolzen und Zugtaschen an beiden Rahmen, längenveränderliche Zugstange, Fallblech, Schlauchkupplungen und gelenkiges Förderrohr. Geschlossener Kohlekörper mit eigener körniger Schnittfläche, schrägem Bunkerboden, Trog und gewendelten Stahlflügeln. |
+| `bb-route.js` / `bb-desert.js` | In Bogenlänge vermessene Strecke mit glatten Krümmungsübergängen, mitfahrendem Koordinatensystem und signiertem Wegzähler. Sand, geschichtete Tafelberge, Felsnadeln, Kakteen und Salbeibüsche folgen festen Weltkoordinaten. |
+| `bb-terrain.js` | Recycelt vermessene Geländestreifen für Dämme, Einschnitte, trockene Rinnen und Flusstal. Landschaft, Uferbewuchs und Orbitkamera verwenden dieselbe Höhenabtastung. |
+| `bb-wayside.js` / `bb-pier.js` | Positionieren Flussquerung und Bahnhofsgelände. Spitzer Vorkopf stromauf, gerundeter Rücken stromab, 22 cm hohe Steinlagen, Gesims und abgestufter Sockel mit Kolkschutz unter den Fachwerklagern. |
+| `bb-river.js` | Vermisst die Tiefe über dem Flussbett. Zwei bewegte Normalenschichten, Fresnelreflex und tiefenabhängige Absorption lassen die Steine im Uferwasser durchscheinen. |
+| `bb-tender-water.js` | Fünf genietete Spanten und Tankinnenbleche rahmen das geschnittene Wasservolumen ein. Zwei gedämpfte Schwinger neigen die freie Oberfläche längs und quer, die Schnittfläche zeigt die optische Tiefe. |
+| `bb-gravel.js` | Abgeflachte Kiesel mit unregelmäßiger Krone und gebogene Grashalme folgen in einem Instanzsatz der örtlichen Geländeneigung. |
+| `bb-siding.js` / `bb-water-tower.js` | Vermessenes Kreuzungsgleis mit zwei Weichen, Herzstücken, Radlenkern und beleuchtbaren Weichenlaternen. Der Wasserturm steht neben dem Bahnhof. |
+| `bb-town.js` / `bb-town-props.js` | Holzdepot und vier Geschäftsgebäude von Red Butte mit Bohlensteigen, Stations- und Ladenschildern. Gepäckwagen, Planwagen, Windpumpe, Trog und Anbindebalken sind an den Baugrund gebunden. Der Lichtschalter schaltet Fenster, Laternen und den Schein auf den Bohlen. |
+| `bb-scenery-batch.js` / `bb-town-paint.js` | Fassen ortsfeste Geometrie mit Vertexfarben zusammen. Jede Kamera erhält nur sichtbare Instanzen von Vegetation, Kies und Oberbau. Die Flussspiegelung verwendet ihr eigenes Sichtfeld. Eine kachelbare Holzmaserung und ein gemeinsamer Schriftatlas versorgen das Dorf. |
+| `bb-lights.js` | Schaltet den zweistufigen Scheinwerferkegel, Aschkastenschlitze und Leuchtflächen. Ein gemeinsames Mesh zeichnet die Lichthöfe von Stirnlampe, Markern, Führerhaus und Tender. Die Tenderlichter folgen der Wagenmatrix. Schienen, Schwellen, Schotter und Gelände berechnen den örtlichen Lichtfleck auf ihrer Oberfläche. |
+| `bb-settings.js` / `bb-settings.css` / `bb-ao.js` | Grafikmenü mit gespeichertem AO-Level, Schatten und gemessenen FPS. Opake Szene und Kontaktschatten werden vor Glas, Partikeln und Schnittflächen gerendert. |
+| `vendor/three-0.170.0-addons/` | Lokale Three-Ergänzungen für GTAO. Enthält `postprocessing/GTAOPass.js`, `shaders/GTAOShader.js`, `shaders/PoissonDenoiseShader.js`, `math/SimplexNoise.js` und die MIT-Lizenz. |
+| `bb-track.js` | Verformbares Schotterbett, Schienen mit Fuß, Steg und Kopf sowie instanzierte Schwellen, Unterlagsplatten und Schienennägel. Rollenprüfstand und mitlaufende Strecke. |
+| `bb-particles.js` / `bb-puffs.js` | Getrennte Auspuffstöße, Zylinderhähne, Sicherheitsventile, Funken und vier Thermodynamikkreise. Rauch und Funken nutzen je einen instanzierten Satz kamerazugewandter Flächen. |
 | `bb-pv-chart.js` | Live-SVG-Renderer für das p-V-Indikatordiagramm (0–22 bar über Kolbenhub) mit farbigen Phasen (Füllung, Expansion, Auslass, Kompression), synchronisiertem Kolben-Marker und einblendbarer Referenz-Geisterkurve (75 % Anfahrfüllung vs. 25 % „Hooking Up“-Marschfüllung) |
 | `bb-audio.js` | Prozeduraler Web-Audio-Synthesizer (standardmäßig stumm): zweistimmige, auslass-synchrone Dampfschläge (vorderes/hinteres Triebwerk inkl. 8-Schlag-Schwebung), Saugzug-Kesselrauschen und 5-Klang-Big-Boy-Dampfpfeife |
-| `bb-data.js` | 8 geführte Technik-Tour-Stationen (Kameraflüge, automatische Schnitte/Zeitlupe/Kurvenfahrt, deutsche Ingenieur-Fachtexte) sowie 10 klickbare 3D-Baugruppen-Hotspots |
-| `bb-main.js` | Three.js-0.170.0-Orchestrierung (`ACESFilmicToneMapping`, `PCFSoftShadowMap`, `RoomEnvironment`-PMREM-HDRI, `EffectComposer` + `UnrealBloomPass` + `OutputPass`, `OrbitControls`), Dark-/Light-Theme-Sync, Raycasting, 3D-Hotspot-Projektion und UI-/Tour-Controller |
+| `bb-data.js` | 12 geführte Technik-Tour-Stationen (Kameraflüge, automatische Schnitte/Zeitlupe/Kurvenfahrt, deutsche Ingenieur-Fachtexte) sowie 14 klickbare 3D-Baugruppen-Hotspots |
+| `bb-air-brake.js` | Druckregler, Hauptbehälter, Hauptleitung, Steuerventile, Hilfsluftbehälter und getrennte Zylinderdrücke. Liefert die Bremskraft an die Fahrphysik. |
+| `bb-brake-rig.js` / `bb-rig-batch.js` | Rahmenfeste Zylinder und Verteiler, profilierte Sohlen, Wellen, Gehänge und Zugstangen an beiden Triebwerken, Laufgestellen und Tenderachsen. Starr gewichtete Geometrien teilen sich einen Zeichenaufruf pro Träger. |
+| `bb-cab-instruments.js` | Armaturenplan, beschriftete Zifferblätter, Wasserstände, Hähne, Quadranten, bewegliche Griffe und Flügel der Feuertür. Der Plan verankert die Bedienelemente direkt an den beweglichen Griffen. |
+| `bb-crew-desk.js` / `bb-crew.css` | Bremsregler, Manometer, Messwerte, projizierte Armaturen und bedienbare Auswahlliste für Tastatur und Touch. |
+| `bb-crew-effects.js` | Luftmarkierungen aus vermessenen Rohrmittellinien, Sandstrahlen, Zylinderentwässerung, Kontaktglut und Funken an den Bremssohlen, Pumpenhub und schwenkende Glocke. |
+| `bb-tour.js` | Stationswechsel, Zähler aus den Tourdaten, Vorführung einer Bremsung und Übergang vom Rad zur Bedienung im Führerstand. |
+| `bb-tour-views.js` | Detailkameras und Leitungslegenden der Stationen. Hintere Zylinder, Speisewasserweg, Stoker, Sicherheitsventile, Zylinderhähne, Sandstreuer und Schmierpresse sind einzeln anwählbar. |
+| `bb-tour-flow.js` / `bb-flow-strokes.js` | Abtastung der vermessenen Rohrmittellinien und der beweglichen Schlauchkupplung. Alle aktiven Wege teilen sich einen instanzierten Linienzug und einen Punktpuffer. Die Strichbreite bleibt beim Herauszoomen lesbar. |
+| `tests/tour.test.mjs` | Prüft Reihenfolge und Anker der zwölf Stationen, Detailkameras, Generatoraufstellung und Drehung sowie Kapazitäten, Verbrauchsraten, Förderung pro Schneckenumdrehung und absinkende Kohleschnittfläche. Ein Modelltest prüft auch die Koordinaten und den Zeichenaufwand der Leitungspfade. |
+| `tests/brake.test.mjs` / `tests/brake-geometry.test.mjs` | Prüfen Bremsweg, Verzögerung, Lösen, Zusatzbremse, Prüfstand, druckabhängigen Abstand der Klotzsohlen und Bewegung der Griffe. |
+| `bb-main.js` | Verknüpft Simulation, Telemetrie, Audio, p-V-Diagramm, Tour, Ansichtsmodi und Debug-Hook. |
+| `bb-studio.js` / `bb-quality.js` | Orbit-Kamera, Studioleuchten, PMREM-Umgebung, ACES, Schatten und Hell-/Dunkelumschaltung. Zwei gerichtete Leuchten und zwei nur in die Umgebungstextur eingerechnete Lichtflächen zeichnen Glanzkanten auf Lack, Rohren und Glas. Bloom kommt auf stärkerer Hardware bei Schnitt, X-Ray oder Thermo hinzu. |
+| `bb-output.js` | Richtungsabhängige Kantenglättung aus den Nachbarpixeln des einfach abgetasteten HDR-Bildes. Ein Vollbilddreieck übernimmt zugleich ACES und die sRGB-Ausgabe. |
+| `bb-camera.js` | Kameraflüge, anklickbare Baugruppen, Raycasting und Projektion der Baugruppen-Hotspots. Im Einschnitt prüft die Orbitkamera die Sichtlinie zu den Rädern und hebt den Blick für die Dauer der Verdeckung über die Böschung. |
 | `index.html` / `styles.css` | Responsives Studio-Layout (einklappbare Desktop-Sidebar + mobiler Drawer), Meta-CSP & lokale Three.js-Importmap |
 | `tests/big-boy.test.mjs` | Automatisierte Node-Testsuite für Z-Ebenen-Abstände, Stangenlängen-Invarianz über 360° & alle Füllungen, 90°-Versatz, Walschaerts-Steuerzeiten, 87,3-m-Kurven-Artikulation und Thermodynamik/p-V-Plausibilität |
+| `tests/index.js` / `tests/importmap.mjs` / `tests/model-fixture.mjs` | Einstieg für `node --test games/big-boy/tests/`. Die Tests laden dieselbe lokale Three-Version wie die Seite und ersetzen nur die Canvas-Zeichenoperationen. |
+| `tests/pipe-connections.test.mjs`, `tests/steam-pipes.test.mjs`, `tests/service-pipes.test.mjs` | Vermessen die tatsächlichen Rohr- und Anschlussringe nach dem Zusammenfassen und Schwenken. Strahl- und Dreieckstests prüfen Rohrwandbohrungen, Durchführungen, Überhitzerkehren, Ventilsitze, die Verschraubungen aller acht Sandfallrohre sowie die Freigängigkeit an den Feuerbüchsenwänden. Die Thermomarker werden an den vier Schieberkästen in beiden Kurvenrichtungen geprüft. |
+| `tests/geometry.test.mjs` | Prüft Tenderabmessung und -achsfolge, Kurvenlauf und Drehrichtung, reale Rad- und Schienenoberflächen, Gelenk- und Instanzpositionen, Sattelkontakt, freie Sicht durch die zurückgesetzten Frontfenster, Schnittumschaltung sowie das Geometriebudget mit und ohne neuen Schattenpass. |
+| `tests/water.test.mjs` | Prüft Beschleunigung, Bremsung, beide Kurvenrichtungen, Abklingen im Stand und begrenzte Wasserhöhe. Vermisst Tankkanten, Flusstiefe und beide Weichen im geraden Streckenabschnitt. |
+| `tests/landscape.test.mjs` | Misst Gelände und Vegetationshöhe, offenen Brückenquerschnitt, Schienen- und Schwellenauflage, abzweigendes Gleis und Lichtumschaltung an der erzeugten Geometrie. Ein Kameratest wechselt zwischen den Sichtfeldern von Hauptkamera und Spiegelung und prüft die Instanzmatrizen nach dem Neusetzen eines Geländestreifens. |
+| `tests/route.test.mjs`, `tests/settings.test.mjs`, `tests/ao.test.mjs` | Stetigkeit und Radweg, Menü/Persistenz/FPS sowie AO-Ebenen, Renderziele und Freigabe der GPU-Ressourcen. Die Geometrietests prüfen zusätzlich Federbügel, Zugstangenbolzen, Kohlequerschnitt und ortsfeste Schwellen und Felsen beim Abschnittswechsel. |
 
-## Stellschrauben & Kennwerte (`specs.js`)
+## Fahrwerk und Sichtmodi
+
+Der Tenderkörper folgt der Tangente an der mittleren seiner fünf hinteren Achsen. Kleine Querbewegungen der Achsen gleichen die Krümmung aus. Das zweiachsige Vorderdrehgestell richtet sich separat an seiner Gleisstation aus. Übergangsblech, Zugstange, Förderschaft und Schläuche verbinden die Endpunkte an Lok und Tender auch während des Einschwenkens. Die Winkeländerung der Tenderräder ergibt sich aus dem vorzeichenbehafteten Fahrweg geteilt durch den Laufradius.
+
+Im Rauchkammerschnitt führen die fünf U-Elemente von der Nassdampfkammer durch die Rohrwand und wieder zur Heißdampfkammer zurück. Unter dem hinteren Schlot ist die dünne Querleitung des Bläsers zwischen der Wanddurchführung und dem Düsenring zu erkennen. Die beiden Blasrohrmündungen bleiben zum Schlot hin offen.
+
+Die Außenansicht teilt Geometrien der beiden Triebwerke und fasst Gleichteile nach Material zusammen. Der Kesselschnitt entfernt die rechte Hülle, die lokale Schnittebene des Tenders dreht sich mit seinem Körper. Im X-Ray-Modus stehen die Außenmaterialien für die Rückkehr zur Außenansicht bereit. Das Wasser im Tender erscheint im Kesselschnitt. Seine freie Oberfläche folgt der Beschleunigung am Tank und der örtlichen Gleiskrümmung. `window.__BIG_BOY__.pipeSurvey()` liefert die Mittelpunkte der modellierten Rohrenden, Anschlussringe und Spindelsitze in Weltkoordinaten, jeweils mit Bauteilkennung und Sichtbarkeit. Die aktuelle Zahl der Zeichenaufrufe und Dreiecke pro Bild liefert `window.__BIG_BOY__.renderStats`.
+
+Die Kurven ergeben sich aus der Strecke. Die Stationen zum Gelenkfahrwerk und zu den Kugelgelenkrohren versetzen die Lok in einen Bogen. Der frühere Kurven-Umschalter entfällt. Alle Sichtmodi benutzen denselben Fahrweg. Pro Simulationsschritt kommen `speedMs × simDt` Meter hinzu, beim Fahren mit `simDt = dt × timeScale`. Auch bei langen sichtbaren Frames zählt die tatsächliche Zeit zwischen den Bildern. Nach einem Tabwechsel beginnt das Zeitintervall neu. Das entspricht dem Winkelweg der hinteren Treibräder. Das separat simulierte Schleudern des Vordertriebwerks im 8-Schlag-Modus bleibt sichtbar. Ein Einzelschritt führt genau 0,035 Simulationssekunden aus. In Pause und bei 0 km/h ruhen Strecke und beide Förderschnecken. Auf dem Prüfstand folgen die Rollen den Achsen. Zwischen den äußeren Treibachsen öffnet sich die Grube im Gleisbett, die Landschaft hält ihre aktuelle Position.
+
+Der Zug bleibt im lokalen Koordinatensystem des Hintertriebwerks. Schwellen, Schienen, Sandmaserung und Pflanzen besitzen feste Stationen bzw. Weltkoordinaten. Der Austausch entfernter Abschnitte erfolgt auch bei Rückwärtsfahrt auf ganzen Schwellen- bzw. Landschaftsabschnitten. Der Gleisanker wird direkt an seiner vermessenen Station ausgewertet. Periodennummer und lokale Station verwenden denselben gerundeten Rest, damit das Gleis an Meter 0 durchläuft. Die Schnittfläche der Kohle folgt der örtlichen Tenderhälfte. Im Führerhaus öffnen sich im Kesselschnitt zugleich die Seitenwand und die zugehörige Dachhälfte.
+
+Mit **💡 Licht** wechselt die Außenansicht im hellen Design zur Abenddämmerung und im dunklen Design zur Nacht. Loklaternen, Nummernkästen, Führerhaus und Aschkasten leuchten. Der 49 m lange Kegel sitzt auf der starren Rauchkammertür. Seine Achse neigt sich um 8,3° und trifft das Gleis rund 21 m vor der Lampe. Schwellen und Schotter nehmen warmes Streulicht auf, die Schienenköpfe einen helleren Reflex. Im hellen Design liegt die Sonnenscheibe knapp über dem Horizont unter einem blauvioletten Himmel. Kühles Streulicht erhält die Zeichnung im Sand. Gelände und Himmel werden nach der opaken Lok gezeichnet. Der Tiefenpuffer spart die Berechnung verdeckter Bildpunkte. Die Lichthöfe teilen sich auch mobil einen Zeichenaufruf. Der Shader berechnet die sichtbare Weglänge des Blickstrahls im Kegel. Die gerichteten Studioleuchten liefern das warme Gegenlicht. Im Kessel- und Zylinderschnitt, in X-Ray und in der Thermodynamik gelten die normalen Analysefarben. Beim Schließen der Schnittansicht kehrt die gespeicherte Beleuchtung zurück.
+
+Für reproduzierbare Ansichten versetzt `window.__BIG_BOY__.setRouteStation(m)` den Streckenbezugspunkt am Hintertriebwerk zum angegebenen Meter. Vorzeichen und vollständige Perioden bleiben erhalten. Die Führerhaussteuerung und die Stellung der Räder bleiben beim Stationssprung erhalten. `window.__BIG_BOY__.reflectionStats` zählt tatsächliche Spiegelbilder und die Aufrufe und Dreiecke des letzten Spiegelpasses.
+
+## Renderleistung
+
+Chrome mit SwiftShader, dunkler Außenmodus, 1400 × 785 Renderpixel bei DPR 1. Kamera bei `[12, 7, 33]` auf `[-7, 2, 0]`, Anfahrfüllung +75 %. Pro Messpunkt 14 Bilder Aufwärmzeit und 20 Bildabstände, Median. Die Ausgangsversion hat eine gemeinsame Renderstufe. Für den Low-Vergleich meldet der Browser vier CPU-Threads und 4 GB Speicher. Die Zahlen in jeder Zelle sind Draw Calls / Dreiecke / Millisekunden. Für jeden Stand wurden Pause und Fahrt getrennt gemessen. Die hohe Stufe rendert in R2 1568 × 879 Bildpunkte vor der Ausgabe auf das 1400 × 785 große Canvas. Niedrig rendert bis einschließlich R2 mit 1400 × 785.
+
+| Stufe und Zustand | Ausgangsstand 592772f | R1 mit Tender | R2 |
+| :--- | ---: | ---: | ---: |
+| Hoch, Pause | 842 / 295.804 / 283,3 | 226 / 310.390 / 666,7 | 229 / 310.619 / 300,0 |
+| Hoch, Fahrt 0,65× | 878 / 295.876 / 316,7 | 342 / 527.180 / 700,0 | 229 / 310.691 / 300,0 |
+| Niedrig, Pause | 842 / 295.804 / 300,0 | 226 / 290.950 / 716,7 | 229 / 291.179 / 250,0 |
+| Niedrig, Fahrt 0,65× | 878 / 295.876 / 283,3 | 342 / 505.484 / 716,7 | 229 / 291.251 / 266,7 |
+
+Wiederholungsmessung für R3 am selben Arbeitsplatz, jeweils mit demselben Preset und 20 Bildabständen. R2 stammt aus dem Quellstand `62ad1bd`. In der Mitte steht die Zeit pro Bild. Rechts stehen die Zeichenaufrufe und Dreiecke einschließlich Partikeln und Ausgabepass.
+
+| Stufe und Zustand | R2 → R3 (ms, Median) | R2 Calls / Dreiecke | R3 Calls / Dreiecke |
+| :--- | ---: | ---: | ---: |
+| Hoch, Pause | 299,9 → 299,9 | 229 / 310.619 | 252 / 384.323 |
+| Hoch, Fahrt 0,65× | 300,0 → 300,0 | 229 / 310.691 | 252 / 384.439 |
+| Niedrig, Pause | 266,7 → 233,3 | 229 / 291.179 | 252 / 337.332 |
+| Niedrig, Fahrt 0,65× | 250,0 → 249,9 | 229 / 291.251 | 252 / 337.498 |
+
+R3 rendert die Außenansicht bei DPR 1 intern mit 1400 × 785 Pixeln (hoch) oder 1260 × 707 (niedrig). Holz, Schotter, Wüstenboden und Pflanzen verwenden diffuse Materialien. Die Schattenkarte bleibt im vermessenen Streckenabschnitt während der Fahrt zwischengespeichert. Automatisches AO war bei der gemessenen SwiftShader-Bildrate aus. Während der R3-Fahrmessung wurde jeder Bildweg gegen Geschwindigkeit und realen Bildabstand geprüft. Die größte Abweichung lag unter 0,001 mm. Eine manuelle AO-Stufe fügt Normalen-, Tiefen- und Filterdurchläufe hinzu.
+
+Der frühere Abnahmelauf auf hoher Stufe ergab für Pause / Fahrt 283,3 / 283,3 ms auf dem Ausgangsstand und 650,0 / 750,0 ms auf R1. Die Tabelle zeigt die Wiederholungsmessung.
+
+Das Richtungslicht speichert den Schatten von Kessel, Fahrwerk und rotationssymmetrischen Radreifen. Ein Wechsel der Schnittansicht oder eine Winkeländerung von mehr als 0,001 rad am Vordertriebwerk oder Tender aktualisiert die Karte. Kuppelstangen und einzelne Speichen werfen keinen mitdrehenden Schatten. Die Schwellen empfangen beim Scrollen weiterhin den Schatten der Lok.
+
+### Vergleich R3 und R4
+
+R3 (`8739f8d`) und R4 liefen im gleichen Chrome mit SwiftShader bei DPR 1 und 1400 × 785 Canvaspixeln. Kamera, Preset und Aufwärmphase entsprechen der obigen Messung. Jeder Messpunkt startet bei Streckenmeter −40. Auf diesem Abschnitt bleibt die Messkamera über der Böschung. Die Tabelle zeigt je Messgröße den mittleren von drei Durchläufen mit jeweils 20 Bildabständen nach 14 Aufwärmbildern. Die Zellen enthalten **Millisekunden / Zeichenaufrufe / Dreiecke**. Der R3-Vergleich verwendet dessen normale Außenbeleuchtung. In R4 rendert die niedrige Stufe intern 1204 × 675 Pixel, die hohe Stufe 1400 × 785 Pixel.
+
+| Stufe und Zustand | R3 | R4 Licht aus | R4 Licht an |
+| :--- | ---: | ---: | ---: |
+| Hoch, Pause | 300,0 / 252 / 384.435 | 283,3 / 261 / 394.243 | 300,0 / 264 / 394.409 |
+| Hoch, Fahrt 0,65× | 316,6 / 252 / 384.437 | 300,1 / 261 / 394.225 | 283,4 / 264 / 394.407 |
+| Niedrig, Pause | 233,3 / 252 / 337.488 | 216,7 / 261 / 340.482 | 216,7 / 264 / 340.670 |
+| Niedrig, Fahrt 0,65× | 233,4 / 252 / 337.490 | 216,6 / 261 / 340.464 | 216,7 / 264 / 340.636 |
+
+Bei einem neuen Schattenbild im Übergangsbogen kommen die Schattenwerfer zum normalen Farbpass hinzu. Die Anzahl der Dreiecke hängt außerdem von sichtbaren Geländestreifen, Uferbauwerken und Auspuffstößen ab. Die Prüfung auf dem echten Handy bezog sich auf R3.
+
+### Reviewmessung R4 und R4b
+
+Für den direkten Vergleich wurde der vor dem Review gesicherte R4-Zwischenstand mit derselben Messroutine erneut gerendert. Kamera, Streckenmeter −40, Auflösung und Stichprobengröße entsprechen der R4-Messung. Millisekunden pro Bild, Zeichenaufrufe und Dreiecke sind je Zelle in dieser Reihenfolge angegeben.
+
+| Stufe und Zustand | R4 aus | R4b aus | R4 an | R4b an |
+| :--- | ---: | ---: | ---: | ---: |
+| Hoch, Pause | 283,3 / 261 / 394.099 | 283,3 / 261 / 396.295 | 283,3 / 264 / 394.273 | 283,3 / 264 / 396.483 |
+| Hoch, Fahrt 0,65× | 283,4 / 261 / 394.237 | 283,3 / 261 / 396.433 | 283,3 / 264 / 394.409 | 283,4 / 264 / 396.621 |
+| Niedrig, Pause | 200,1 / 261 / 340.300 | 200,0 / 261 / 342.462 | 200,0 / 264 / 340.474 | 200,0 / 264 / 342.650 |
+| Niedrig, Fahrt 0,65× | 200,0 / 261 / 340.456 | 200,0 / 261 / 342.658 | 200,1 / 264 / 340.634 | 200,1 / 264 / 342.848 |
+
+### Vergleich R4 und R5
+
+Das Vergleichsprotokoll verwendet Chrome mit SwiftShader. R5b wurde nach Abschluss des Rohrreviews gemessen. Die R4-Referenz ist `05ed2c7` (Modell `5be1904`). Niedrig und Mittel stammen aus dem R5-Vergleich. Für Hoch wurde R4 unmittelbar nach R5b aus Git erneut geladen und in allen acht Zuständen gemessen. Dunkle Außenansicht, DPR 1, Canvas 1400 × 785, gleiche interne Auflösung wie R4. Pro Zustand drei Läufe mit jeweils 14 Aufwärmbildern und 20 gemessenen Bildabständen. Angegeben ist der Median der drei Mediane in **ms je Bild / Zeichenaufrufen / Dreiecken**. „Mittel“ entspricht der hohen Geometrie mit ausgeschaltetem AO und Schatten. Das automatische AO blieb auf SwiftShader auch auf der hohen Stufe aus. Pause und Fahrt nutzen die R4-Kamera an Meter −40. Die ruhende Flusskamera an Meter 504 blickt von `[12, 2.4, 16]` auf `[-6, -3.4, 0]`, die Stadtkamera an Meter 1224 von `[21, 9, -14]` auf `[-4, 3, 18]`.
+
+| Stufe · Szene | R4 aus | R5 inkl. R5b aus | R4 an | R5 inkl. R5b an |
+| :--- | ---: | ---: | ---: | ---: |
+| Niedrig · Pause | 233,4 / 261 / 342.478 | 183,3 / 260 / 339.614 | 216,7 / 264 / 342.666 | 183,3 / 263 / 339.802 |
+| Niedrig · Fahrt 0,65× | 216,7 / 261 / 342.660 | 183,3 / 260 / 339.754 | 233,3 / 264 / 342.848 | 199,9 / 263 / 339.798 |
+| Niedrig · Fluss | 300,0 / 242 / 336.554 | 266,7 / 234 / 342.657 | 316,6 / 244 / 336.614 | 266,7 / 236 / 342.717 |
+| Niedrig · Stadt | 300,0 / 266 / 352.020 | 233,3 / 263 / 351.459 | 283,4 / 269 / 352.208 | 233,4 / 267 / 351.667 |
+| Mittel · Pause | 250,0 / 261 / 396.291 | 266,7 / 260 / 407.690 | 250,1 / 264 / 396.479 | 266,7 / 263 / 407.878 |
+| Mittel · Fahrt 0,65× | 266,7 / 261 / 396.439 | 266,7 / 260 / 410.817 | 266,7 / 264 / 396.637 | 300,1 / 263 / 410.012 |
+| Mittel · Fluss | 383,3 / 242 / 387.303 | 416,6 / 234 / 418.857 | 366,6 / 244 / 387.363 | 400,0 / 236 / 418.917 |
+| Mittel · Stadt | 333,3 / 266 / 403.965 | 350,0 / 263 / 414.245 | 333,3 / 269 / 404.153 | 350,0 / 267 / 414.453 |
+| Hoch · Pause | 300,0 / 261 / 396.295 | 291,7 / 260 / 407.696 | 283,4 / 264 / 396.483 | 300,0 / 263 / 407.884 |
+| Hoch · Fahrt 0,65× | 299,9 / 261 / 396.427 | 316,6 / 260 / 409.910 | 299,9 / 264 / 396.617 | 300,0 / 263 / 410.151 |
+| Hoch · Fluss | 416,7 / 242 / 387.281 | 450,0 / 234 / 418.849 | 424,9 / 244 / 387.341 | 466,6 / 236 / 418.909 |
+| Hoch · Stadt | 366,6 / 266 / 403.943 | 399,9 / 263 / 414.237 | 383,2 / 269 / 404.131 | 416,7 / 267 / 414.445 |
+
+
+Niedrig ist in allen acht Zuständen schneller als R4. In der Außenansicht sinkt der Zähler von 261 auf 260 Aufrufe, mit Loklicht von 264 auf 263. Auf hoher Stufe kostet die Fahrt ohne Licht rund 6 % mehr Zeit, mit Licht liegen beide Stände bei 300 ms. Am Fluss und in der Stadt liegt der Mehraufwand bei 8–10 %. Der größte relative Anstieg der gesamten Reihe tritt bei mittlerer Stufe in Fahrt mit Licht auf (266,7 auf 300,1 ms).
+
+Im R5b-Stand werden außerhalb des aktuellen Kamerabilds liegende Felsen, Kiesel, Schwellen und Gleisbefestigungen vor der Übergabe an die Grafikkarte ausgesondert. Die Flusswerte enthalten die Darstellung der Wasseroberfläche mit gespeicherter Spiegelung. Ein separater Test des Spiegelpasses beim R5-Zwischenstand versetzte den Zug bei fester Kamera mit jedem Bild abwechselnd auf Meter 501 und 507. Mit eingefrorenem Spiegelbild ergaben sich 450 ms, mit Aktualisierung 500 ms. Der zusätzliche Spiegelpass zeichnete 183.343 Dreiecke in 43 Aufrufen. Im normalen Betrieb prüft die Kamera acht benetzte Flussabschnitte. Bei ruhender Ansicht reicht ein Spiegelbild, bei langsamer Bewegung können zwei Zwischenbilder die gespeicherte Projektion benutzen. Die niedrige Stufe rendert das Himmelsbild ohne zusätzlichen Durchlauf. Die Zeiten sind Software-Renderzeiten und erlauben keine direkte Umrechnung in Handy-FPS.
+
+<details>
+<summary>Einzelmessungen zur Ursachenprüfung</summary>
+
+Hohe Stufe, pro Zeile eine Änderung an R1. Kurzmessung mit fünf Bildern zum Aufwärmen und sieben gemessenen Bildabständen je Zustand. Die Werte schwanken stärker als die Mediane der längeren Vergleichsmessung. Die Verglasung verwendet Alpha-Blending und Umgebungsreflexion. Kein Außenmaterial fordert einen Transmission-Renderpass an.
+
+| Einzelversuch | Pause (ms) | Fahrt (ms) |
+| :--- | ---: | ---: |
+| R1 unverändert | 783,2 | 716,6 |
+| MSAA des Canvas ausgeschaltet | 300,0 | 366,6 |
+| Boden mit Lambert-Material | 666,6 | 700,0 |
+| Kessellack mit Standardmaterial ohne Clearcoat | 633,3 | 800,0 |
+| Kabinenverglasung opak geschaltet | 683,3 | 683,3 |
+| Schatten vollständig ausgeschaltet | 650,0 | 666,7 |
+| Schattenkarte 1024² statt 2048² | 683,3 | 716,7 |
+| Schattenkarte in Fahrt festgehalten | 683,2 | 650,0 |
+| Partikelsystem angehalten | 683,3 | 766,6 |
+| Instanzmatrizen von Rädern und Gestänge auf der ersten Pose festgehalten | 783,3 | 733,2 |
+| Eine gerichtete Füllleuchte entfernt | 683,3 | 699,9 |
+| 512-Pixel-Materialtexturen auf 256 Pixel verkleinert | 666,6 | 716,6 |
+| Pixelverhältnis 0,75 statt 1, Canvas 1050 × 588 | 550,0 | 566,7 |
+| Bloom-Pfad explizit umgangen (außen bereits inaktiv) | 749,9 | 733,3 |
+
+Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke pro Fahrbild. Beim Anhalten des Partikelsystems entfielen ein Draw Call und 64 Dreiecke. Das komplette Modellupdate in R2 belegte in Fahrt 0,4 ms CPU-Zeit im Median. Über die Messbilder blieb die Zahl der registrierten GPU-Geometrien bei 215. Räder und Stangen verwenden vorbereitete Matrizen, die Puffs wiederverwendete Instanzattribute.
+
+</details>
+
+## Bildzeiten mit Bremse und Führerstand
+
+Die Tabelle vergleicht R5b (`17d0f06`) und R6 auf demselben SwiftShader-Renderer bei DPR 1 und 1400 × 785 Canvaspixeln. Beide Stände starten bei Meter −40 im Preset Anfahrt und fahren mit 0,65×. Außenkamera und Qualitätsstufen entsprechen R5. Die Führerstandkamera blickt von `[-13.55, 3.55, 0.18]` nach `[-10.9, 3.23, 0]` bei geöffnetem Kesselschnitt. So sind auch die Kosten des Sichtmodus vergleichbar. Die neue Tour benutzt den geschlossenen Führerstand. In Schnittansichten blendet das Spiel die äußeren Betriebslichter aus.
+
+Jede Zelle enthält **ms pro Bild / Zeichenaufrufe / Dreiecke**, jeweils den Median aus drei Durchläufen mit 14 Aufwärmbildern und 20 Messbildern. Mittel verwendet hohe Geometrie bei deaktiviertem AO und Schatten. Rohdaten für beide Stände liegen neben den Screenshots in `r6/codex/R5.jsonl` und `R6.jsonl`.
+
+| Stufe · Kamera | R5 Licht aus | R6 Licht aus | R5 Licht an | R6 Licht an |
+| :--- | ---: | ---: | ---: | ---: |
+| Niedrig · Fahrt | 183,4 / 260 / 339.710 | 183,3 / 263 / 358.373 | 200,0 / 263 / 339.881 | 183,3 / 266 / 358.557 |
+| Niedrig · Führerstand | 650,0 / 257 / 321.164 | 583,2 / 273 / 350.287 | 650,0 / 309 / 417.144 | 575,0 / 273 / 350.883 |
+| Mittel · Fahrt | 275,0 / 260 / 410.819 | 266,6 / 263 / 444.716 | 283,3 / 263 / 410.704 | 266,7 / 266 / 444.786 |
+| Mittel · Führerstand | 1083,3 / 269 / 391.776 | 966,6 / 286 / 437.388 | 1041,7 / 270 / 390.143 | 958,3 / 286 / 438.317 |
+| Hoch · Fahrt | 316,7 / 260 / 409.613 | 300,0 / 263 / 444.404 | 316,7 / 263 / 409.655 | 300,0 / 266 / 444.496 |
+| Hoch · Führerstand | 1250,0 / 297 / 574.239 | 1066,6 / 315 / 623.506 | 1224,9 / 335 / 597.105 | 1050,0 / 315 / 623.773 |
+
+In der Außenfahrt erhöht das zusätzliche Fahrwerk die Zahl der Zeichenaufrufe um drei. Im Führerstand zeichnet der Renderer die beweglichen Griffe und Zeiger gemeinsam. Die undurchsichtige Stehkesselrückwand füllt im Führerstand früh den Tiefenpuffer, sodass der Renderer verdeckte Teile des Kessels günstiger zeichnen kann. Druckanzeigen aktualisieren ihren DOM-Wert erst bei einer Änderung um ein Hundertstel bar. Die niedrige Stufe wurde nach dieser Optimierung vollständig wiederholt. Eine Vormessung der Außenfahrt ohne Licht lag bei 208,3 ms, der Schlusslauf bei 183,3 ms.
+
+Bei 390 × 844 ergab ein ergänzender Kurzlauf im Führerstand ohne Kesselschnitt auf niedriger Stufe 266,6 ms/228 Aufrufe für R5 und 200,0 ms/248 Aufrufe für R6 (14 Aufwärmbilder, 20 Messbilder, jeweils das Sichtfeld des betreffenden Stands). Die Werte stammen vom Software-Renderer.
+
+## Bildzeiten der zwölfteiligen Tour
+
+Die Vergleichskameras zeigen die Außenfahrt und den Führerstand mit geöffnetem Kesselschnitt. Beide laufen ab Streckenmeter −40 bei 0,65×, mit eingeklapptem Pult, 1400 × 860 px Fenstergröße und 1400 × 785 px Canvas. Chrome rendert mit SwiftShader. Jede Zelle enthält ms/Bild, Zeichenaufrufe und Dreiecke als Median aus drei Durchgängen mit je 14 Aufwärm- und 20 Messbildern. Mittel verwendet die hohe Modellauflösung mit ausgeschaltetem AO und ausgeschalteten Schatten. Der Kesselschnitt im Führerstand behält bei beiden Lampenschalterstellungen seine Arbeitsbeleuchtung. Die Rohdaten der einzelnen Läufe stehen in `r6/codex/R6.jsonl` und `r7/codex/R7.jsonl`.
+
+| Stufe · Kamera | R6 Licht aus | R7 Licht aus | R6 Licht an | R7 Licht an |
+| :--- | ---: | ---: | ---: | ---: |
+| Niedrig · Fahrt | 183,3 / 263 / 358.373 | 199,9 / 263 / 370.333 | 183,3 / 266 / 358.557 | 200,0 / 266 / 370.665 |
+| Niedrig · Führerstand | 583,2 / 273 / 350.287 | 600,0 / 276 / 362.440 | 575,0 / 273 / 350.883 | 583,3 / 276 / 362.401 |
+| Mittel · Fahrt | 266,6 / 263 / 444.716 | 283,4 / 263 / 465.821 | 266,7 / 266 / 444.786 | 291,6 / 266 / 465.904 |
+| Mittel · Führerstand | 966,6 / 286 / 437.388 | 1049,9 / 289 / 460.486 | 958,3 / 286 / 438.317 | 1049,9 / 288 / 461.362 |
+| Hoch · Fahrt | 300,0 / 263 / 444.404 | 316,6 / 263 / 464.434 | 300,0 / 266 / 444.496 | 316,6 / 266 / 464.464 |
+| Hoch · Führerstand | 1066,6 / 315 / 623.506 | 1150,0 / 357 / 676.168 | 1050,0 / 315 / 623.773 | 1116,6 / 316 / 664.045 |
+
+In der Außenfahrt zeichnen die beiden Stände je 263 Aufrufe ohne Licht und 266 mit Licht. Turbine, Ölpumpen und Conduit sind nach Material zusammengefasst. Die Leitungstransparenz in den Lehransichten belegt zwei zusätzliche Aufrufe für instanzierte Striche und wandernde Punkte. Bei Pause bleiben die Pfadpuffer erhalten. Die Zeitmessung schließt die Wegstrecke der Fahrt ein. Im Kesselschnitt auf hoher Stufe variiert die Zahl der mitgemessenen Schattenbilder mit dem erreichten Kurvenabschnitt. Die Rohdaten führen deshalb alle drei Durchgänge einzeln auf.
+
+Der Kontrolllauf bei 390 × 844 px nutzte die niedrige Stufe, die Führerstandkamera bei ausgeschaltetem Licht und geschlossener Kesselhülle. R6 lag bei 200,0 ms und 248 Aufrufen, R7 bei 200,0 ms und 250 Aufrufen. Die 20 Messbilder nach 14 Aufwärmbildern stammen vom Software-Renderer.
+
+## Druckluftbremse und Führerstand
+
+Das Führerbremsventil regelt den Druck der durchgehenden Hauptleitung. Eine Drucksenkung lässt die beiden Steuerventile Luft aus ihren Hilfsbehältern in die Zylinder abgeben. Die Leitung am Tender folgt mit Verzögerung. Beim Lösen laden Leitung und Hilfsbehälter nach, die Zylinder entlüften. Die Zusatzbremse beaufschlagt ausschließlich die Lok. An der Lok wirkt jeweils der größere der beiden Zylinderdrücke. Die Pumpe füllt den Hauptbehälter zwischen 7,7 und 8,4 bar. Das Anschlussverzeichnis umfasst einschließlich Generator, Öl- und Wasserleitungen 173 Rohrläufe und 346 Enden. In fünf Streckenposen und bei maximaler Artikulation beträgt der größte Endversatz rund 1,001 mm bei 5 mm Toleranz.
+
+Für die Klotzkraft verwendet das Lehrmodell 56 % des Fahrzeuggewichts bei 3,6 bar. Der Reibwert fällt nach `0,135 + 0,155 / (1 + |v| / 7,5)` mit der Geschwindigkeit in m/s. Lok und Tender wiegen zusammen 548 t. Zugkraft und Reibung wirken gleichzeitig. Beim Ausrollen kann die Bremse das Tempo bis auf null senken. Der Wegzähler integriert denselben Radweg wie das Gleis und hält den letzten Bremsweg nach dem Anhalten fest. Im Test mit geschlossenem Regler und Vollbremsung aus 60 mph hält die Maschine nach **353,5 m in 23,9 s**. Die Koeffizienten dienen der Anschauung und sind keine vermessene Bremskennlinie von 4014.
+
+Station 10 zeigt zunächst den Klotzspalt, leitet nach zwei Simulationssekunden die Vollbremsung ein und wechselt bei Sekunde elf zum Führerbremsventil. Station 9 führt durch 20 Bedienstellen. Die gewählte Armatur trägt eine Markierung mit Namen. Hebel, Handräder und Zeiger erhalten zusätzlich einen warmen Glanz direkt auf der Geometrie. Griffe lassen sich antippen, die Auswahlliste erreicht auch eng benachbarte Hähne. Regler, Umsteuerung und beide Bremsventile teilen ihren Zustand mit dem Pult. Die Manometer zeigen Kesseldruck, modellierten Stokerzweigdruck, Hauptbehälterdruck und beide Bremsdrücke. Die zwei Wasserstände reagieren auf Verbrauch, Injektor und Speisepumpe. Stoker und Verteildüsen beeinflussen das Feuer, der Bläser den Saugzug.
+
+## Technik-Tour und Tenderverbrauch
+
+Die Stationen führen vom Drehzapfen über Feuerbüchse, Überhitzer, Dampfverteilung, Kolbenschieber und Walschaerts-Steuerung zu Blasrohr und 8-Schlag. Es folgen Führerstand, Bremse, Stromversorgung und Tender. Station 1 beginnt im Bogen mit dem tatsächlichen Ausschwenkwinkel. Nach neun Simulationssekunden folgt die Gesamtansicht. Die drei Ansichten sind auch direkt wählbar. Bis 660 px Fensterbreite lässt sich die Tourkarte auf Titel, Messwert und Navigation einklappen. `window.__BIG_BOY__.cameraSettled` meldet das Ende des Kameraflugs.
+
+In Station 11 öffnet sich die vordere Hälfte des Generatorgehäuses. Hilfsdampf erscheint blau, die 32-V-Leitungen erscheinen gold. Der Dynamo liegt links auf der Heizerseite. Für die Vorführung schaltet die Tour die Betriebsbeleuchtung ein. Beim Weitergehen oder Beenden stellt sie den vorherigen Schaltzustand wieder her. Die Einstellung im lokalen Speicher bleibt die des manuellen Schalters. Das Modell zeigt einen Generator in der Anordnung ab 1946.
+
+Die letzte Station zählt Liter Wasser und Kilogramm Kohle in Simulationszeit. Der größere Anteil aus Dampfbedarf und indizierter Leistung bestimmt die Auslastung, begrenzt auf 100 %. Wagenkörper, Leitungen, Schüttung und Schnittfläche bleiben beim Einschwenken im selben Koordinatensystem. Die Haufenhöhe folgt dem Vorrat in Schritten von 0,2 % bis hinunter zu den Schrägblechen. Kohle im Trog rückt je Schneckenumdrehung um eine Ganghöhe vor. Die Reserven veranschaulichen den Verbrauch. Eine Betriebsunterbrechung bei leerem Tender und Wassernehmen am Turm sind nicht simuliert.
+
+Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Das Modell bildet den Kohlebetrieb ab. Die restaurierte 4014 fährt seit der Rückkehr im Mai 2019 mit No. 5 Heizöl. [Union Pacific, Big Boy No. 4014](https://www.up.com/about-us/history/steam/big-boy-4014) · [Big Boy Information Center, Leistungsangaben](https://www.trainweb.us/jlsrr/bigboy/information/dimensions/dimensions.htm) · [Tender](https://www.trainweb.us/jlsrr/bigboy/information/tender/tender.htm).
+
+## Stellschrauben und Kennwerte
 
 | Parameter | Wert | Bedeutung |
 | :--- | :--- | :--- |
+| `bb-air-brake.js` | Fahrt/Lösen 5 bar, Betrieb 4,35 bar, Vollbremsung 3,55 bar | Ziel-Hauptleitungsdruck. Der Zylinderdruck ist auf 3,6 bar begrenzt. |
+| `bb-brake-rig.js` | 44 mm Löseweg, Anlage ab 1,05 bar | Für die Nahansicht vergrößerter Leerhub. Weitere Drucksteigerung erhöht die Klotzkraft. |
+| `bb-crew-desk.js` | Armaturenwechsel alle 3,3 s, mobil 76° Sichtfeld | Die geführte Markierung hält bei Pause an. Der Nahorbit im Führerstand reicht bis 0,35 m. |
 | `wheels.driverDiameter` | `1,727 m` (68") | Kompakte Güterzug-Boxpok-Treibräder (16 Stück) |
 | `cylinder.bore × stroke` | `0,603 × 0,813 m` | 4 identische Frischdampfzylinder (23¾" × 32") |
 | `cylinder.valveBore` | `0,305 m` (12") | Innen einströmender Kolbenschieber (max. ~190 mm Hub) |
@@ -33,8 +258,41 @@ Interaktive Three.js-3D-Simulation und Technik-Visualisierung der **Union Pacifi
 | `track.demoCurveRadius` | `87,3 m` (20°) | Vorbildgerechter Mindestkurvenradius mit sichtbarem Kessel-Überhang |
 | `thermo.ratedPressureBar` | `20,7 bar` (300 psi) | Betriebsdruck (Sattdampf ~216 °C, Elesco-Heißdampf ~395 °C) |
 | `identity.maxTractiveEffortKN` | `602,2 kN` | Anfahrzugkraft (135.375 lbf) |
-| `identity.maxIndicatedPowerPS` | `6.390 PS` (4.700 kW) | Dauerleistung am Berg (bis ~11 t/h Kohle per Stoker) |
+| `identity.maxIndicatedPowerPS` | `6.390 PS` (4.700 kW) | Bezugsleistung für den lastabhängigen Tenderverbrauch |
+| `layout.tender` | Länge 14,8 m, Breite 3,22 m, Seitenwand bis 4,28 m | Kohletender mit 94,6 m³ Wasser und 25,4 t Kohle. Achsabstände sind ab Tendervorderkante nach hinten angegeben. |
+| `TENDER_SUPPLY` | 25.000 US-gal, 28 short tons, späterer Aufsatz 32 short tons | 1 US-gal = 3,785411784 l, 1 short ton = 907,18474 kg. Volllastgrenzen 12.500 gal/h und 22 short tons/h, entsprechend 47,32 m³/h und 19,96 t/h. |
+| `generatorAxis` | x −8,65 m, y 4,68 m, z −0,42 m | Wellenmitte vor dem Führerhaus. Rotor im Lehrschnitt mit 6,4 rad/s verlangsamt dargestellt. |
+| `layout.tender.wheelRadius` | 0,457 m | Zwei Achsen im Drehgestell und fünf unter dem hinteren Tank. |
+| `bb-route.js` | 2016 m, Seed 4014, Radien 302 / 370 m | Zwei Paare gegenläufiger Bögen. Übergänge von 24 und 36 m mit stetiger Krümmung. Tangentenintegration alle 2 m. Einstieg der Gelenktour bei Meter 78. |
+| `bb-track.js` | 1024 oder 2304 Schwellenabstände à 0,56 m | Der Gleisausschnitt misst 573,44 m mit 288 Bandsegmenten. Für den Überblick über beide Weichen ab 210 m Kameradistanz wächst er auf 1290,24 m mit 648 Segmenten. Wechsel alle 32 Schwellen, Befestigungen an den inneren 128 Schwellen. An beiden Brückensitzen endet das Schotterprofil exakt auf dem Widerlager. |
+| `bb-terrain.js` | Neun Streifen à 192 m, Nahgitter 4 m / 8 m, Ferngitter 32 m, Querraster bis ±740 m | Durchgehend ebene Schienen. Beidseits des Planums wechseln aufgeschüttete Böschungen, Einschnitte und Dünen. Die Kanten benachbarter Streifen teilen Höhen, Beleuchtungsnormalen und die Phase der 3,5 m breiten Kies- und Grustextur (256², niedrig 128²). |
+| `bb-desert.js` | 13 Felder à 48 m, fünf Vegetations- und Felsgruppen sowie drei 48-m-Kiesfelder in einem zusätzlichen Instanzsatz | Geschichtete Mesas und Sandsteinbänke, Felsnadeln, Kakteen, Salbeibüsche und loses Geröll. Die niedrige Stufe setzt weniger Exemplare. |
+| `RIVER`, `BRIDGE_HALF` | Meter 504, Fachwerk zwischen 476 und 532 m | Zwei Stahlüberbauten à 28 m. Sechs 36 cm hohe Stahllager übertragen die Last der Untergurtknoten über Schuh, Kippbolzen und Fußplatte in die steinernen Auflager. Der Wasserspiegel liegt 6,15 m unter Schienenoberkante. Uferpflanzen stehen an der örtlichen Schnittlinie zwischen Tal und Wasser. |
+| `TURNOUT`, `SIDING_LENGTH`, `TOWN` | Weichenspitzen bei 1008 und 1736 m, Wasserturm 1193 m, Red Butte 1224 m | Von den 728 m Gesamtlänge liegen 632 m mit 4,40 m Achsabstand parallel. Die beiden 48-m-Weichen verbinden das Nebengleis mit dem Hauptgleis. An jedem Herzstück ersetzt ein Gussprofil mit 44 mm breiter Spurkranzrille den betroffenen Hauptschienenkopf. |
+| `tankMotion` | Wasserstand 3,04 m unter dem Dach bei 3,79 m, Eigenkreisfrequenzen 3,1 / 4,0 rad/s, Dämpfung 1,65/s | Zielsteigungen −a/g und v²κ/g in den beiden Tenderachsen. Grenzen der Steigungen ±0,115 und ±0,185, zwei überlagerte Wellenformen mit Amplitude bis 43 mm. Im Leerlauf beruhigt sich das Wasser, Pause hält den Simulationszeitpunkt fest. |
+| `buildRiver` | 96²-Normalenfeld, Spiegeltextur auf hoher Stufe mit halber Kantenlänge | Die Spiegelkamera erfasst Fachwerk, Ufer, Landschaft und große Lokflächen oberhalb des Wassers. Eine unveränderte Ansicht verwendet das letzte Bild erneut. Kleine Kamerabewegungen aktualisieren spätestens beim dritten Bild. Niedrig nutzt nur die Himmelsreflexion. |
+| `bb-pipes.js` | Prüftoleranz 5 mm | Anschlusskoordinaten liegen auf der Dichtfläche. Die Tangente zeigt aus dem Aggregat ins Rohr. Die Zahl der Bogenringe richtet sich nach Winkel und Qualitätsstufe. |
+| `bb-firebox.js` | Lichte Weite 2,49 m, Stich 0,67 m, Längsneigung 16 % | Kreisbogengewölbe mit getrennten rußigen Oberseiten und glühenden Unterseiten. Sieben gemauerte Reihen mit versetzten Keilsteinen, 225 mm Steinhöhe und vier tragenden Rohren mit 140 mm Außendurchmesser. |
+| `big_boy_settings` | `lights` standardmäßig aus, `shadows` an, `aoLevel` automatisch oder 0–3 | GTAO Aus/Niedrig/Mittel/Stark, Radien 0,38/0,52/0,66 m. Berechnung in halber Auflösung, Tiefe ab Mittel in voller Szenenauflösung. Niedrige Hardware startet ohne AO, hohe schaltet bei über 48 FPS automatisch auf Niedrig und bei unter 32 FPS aus (Messfenster 2 s). Manuelle Auswahl und Betriebslicht bleiben gespeichert. |
+| `bb-studio.js` / `bb-camera.js` | 40° Grundsichtfeld, Außenorbit 2,6–950 m, Tour ab 0,42 m | Start und Reset rahmen Lok und Tender ein. Detailflüge verwenden die Stationskoordinaten. Unter dem Rahmen legt die kameranahe Schnittebene den Zapfen bzw. die Gleitfläche frei. |
+| `bb-quality.js` | Bis 4 gemeldete CPU-Threads oder 4 GB Gerätespeicher | Kleine Stufe mit 32 Profilsegmenten, 1024² Schattenkarte und maximal 1,25-facher Pixeldichte. Sonst 56 Segmente, 2048² und maximal Faktor 2. Der Szenenpuffer nutzt hoch die Canvas-Auflösung, niedrig 86 % je Achse. Auf niedriger Stufe entfallen Klarlackschicht und submillimetergroßes Oberflächenrelief von Lack und Stahl. Die Fahrschatten werden ab etwa einem Texel Versatz am Tender aktualisiert. Menü, Beschriftungen und Canvas-Ausgabe behalten die volle Auflösung. |
+
+**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Release v0.2.0 (Feature, Michi · Astra 6.2) fasst R1–R7 zusammen. Der Release-Check gegen `upstream/main` ist bestanden.
 
 ## Changelog
 
 - **2026-11-27** (`main`, `913f4a3`) – Erstversion `v0.1.0`: Vollständige interaktive 3D-Simulation & Technik-Visualisierung der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit prozeduralen PBR-Texturen, Kessel- & Zylinderschnitt, exakter Walschaerts-Steuerung an beiden Triebwerken, 20°-Kurvenfahrt-Artikulation, Kugelgelenk-Dampfrohren, Live-p-V-Diagramm, Thermodynamik-Overlay, Web-Audio und 8-Stationen-Tour.
+
+- **2026-12-02** (`codex/bigboy-hd`, `be160b7`) – Vollständiger Centipede-Tender, neu geformte Front und Kabine, Kesselarmaturen, Radreifen und Steuerung. Versenkte Frontscheiben und gerichtete Reflexe, Kantenglättung im Ausgabepass und wiederverwendete Fahrschatten. Geometrietests prüfen Kontakt, Gelenkschluss, Fenster und Zeichenbudget.
+
+- **2026-12-02 · R3** (`codex/bigboy-hd`, `3154353`) – Federung, beweglicher Tenderübergang, Kohleschnitt, Feuergewölbe und Führerhaus überarbeitet. Endlose Wüstenstrecke mit radwegsynchroner Bewegung und automatischen Kurven, Grafikmenü mit GTAO, Schatten und FPS.
+
+- **2026-12-03 · R4** (`codex/bigboy-hd`, `5be1904`) – Schamottegewölbe und wandgebundene Stehbolzen. Wüstenrelief über 2016 m mit Flussbrücke, Weiche und Wasserturm sowie schaltbare Lokbeleuchtung bei Dämmerung und Nacht. R4b verfeinert Lichtkegel und Lichtflecken, legt den gemauerten Bogen im Seitenschnitt frei und zeigt die Fachwerklager.
+
+- **2026-12-03 · R5** (`codex/bigboy-hd`, `1216654`) – Gemauerter Gewölbeabschluss, Brückenpfeiler mit Vorkopf, Kiesboden, bewegtes Tenderwasser und Flussspiegelung. Zwei Weichen erschließen Red Butte. **R5b Rohrleitungen** verbindet Dom, Überhitzer, Zylinder, Hilfsbetriebe und Tender an vermessenen Anschlüssen. Geländeprofile, Pfeiler und Tankspanten sind verfeinert.
+
+- **2026-12-03 · R6** (`codex/bigboy-hd`, `aec9868`) – Druckluftbremse mit Lok- und Tenderbremsen, bedienbarer Führerstand und zwei neue Tourstationen. Kiesverteilung und Sockel des Brückenpfeilers verfeinert.
+
+- **2026-12-03 · R7** (`codex/bigboy-hd`, `5ed1d08`) – Zwölf Tourstationen mit Gelenk-Nahansicht, 32-V-Turbogenerator, Tenderverbrauch und Wartungswegen. Einklappbare Mobilkarte, farbige Leitungspfade und druckabhängig markierte Bremssohlen.
+
+- **2026-12-03 · v0.2.0** (`codex/bigboy-hd`, `bcbd32a`) – Release von R1–R7 als Feature v0.2.0 (fünf Stichpunkte, Michi · Astra 6.2). Release-Katalog geprüft (Regel 10).

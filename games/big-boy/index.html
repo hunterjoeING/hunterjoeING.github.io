@@ -6,9 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Union Pacific Big Boy 4014 – 3D-Technik-Explainer · HunterJoe Arcade</title>
-  <meta name="description" content="Interaktive 3D-Simulation &amp; Technik-Visualisierung der Union Pacific Big Boy (Class 4000 / #4014): 4-8-8-4 Gelenkfahrwerk, 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt, Live-p-V-Indikatordiagramm und 8-Stationen-Tour." />
+  <meta name="description" content="Interaktive 3D-Simulation &amp; Technik-Visualisierung der Union Pacific Big Boy (Class 4000 / #4014): 4-8-8-4 Gelenkfahrwerk, 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt, Live-p-V-Indikatordiagramm und Technik-Tour." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0b1018" />
+  <link rel="stylesheet" href="bb-settings.css" />
   <link rel="canonical" href="https://hunterjoeing.github.io/games/big-boy/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,7 +21,7 @@
   <meta property="og:site_name" content="HunterJoe Arcade" />
   <meta property="og:locale" content="de_DE" />
   <meta property="og:title" content="Union Pacific Big Boy 4014 – Interaktiver 3D-Explainer · HunterJoe Arcade" />
-  <meta property="og:description" content="Erlebe die legendäre 4-8-8-4 Gelenkdampflok in Echtzeit-3D: Kessel- &amp; Zylinderschnitt, echte Walschaerts-Kinematik, Kurvenfahrt-Gelenk, Live-p-V-Diagramm &amp; 8-Stationen-Tour." />
+  <meta property="og:description" content="Erlebe die legendäre 4-8-8-4 Gelenkdampflok in Echtzeit-3D: Kessel- &amp; Zylinderschnitt, echte Walschaerts-Kinematik, Kurvenfahrt-Gelenk, Live-p-V-Diagramm &amp; Technik-Tour." />
   <meta property="og:url" content="https://hunterjoeing.github.io/games/big-boy/" />
   <meta property="og:image" content="https://hunterjoeing.github.io/og-cover.png" />
   <script type="application/ld+json">
@@ -28,7 +29,7 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "Union Pacific Big Boy 4014 – 3D-Technik-Explainer",
-    "description": "Interaktive 3D-Simulation und Technik-Visualisierung der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit Kessel- und Zylinderschnitt, Walschaerts-Steuerung, Thermodynamik-Overlay, Live-p-V-Indikatordiagramm und 8-Stationen-Tour.",
+    "description": "Interaktive 3D-Simulation und Technik-Visualisierung der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit Kessel- und Zylinderschnitt, Walschaerts-Steuerung, Thermodynamik-Overlay, Live-p-V-Indikatordiagramm und Technik-Tour.",
     "url": "https://hunterjoeing.github.io/games/big-boy/",
     "inLanguage": "de",
     "isAccessibleForFree": true,
@@ -47,14 +48,15 @@
   }
   </script>
   <link rel="stylesheet" href="../../shared/arcade.css" />
-  <link rel="stylesheet" href="./styles.css?v=0.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.2.0" />
+  <link rel="stylesheet" href="bb-crew.css">
 </head>
 <body>
   <header class="arcade-topbar bb-topbar">
     <div class="topbar-left">
       <a class="back-hub-btn" href="../../index.html" aria-label="Zurück zur HunterJoe Arcade">← Arcade</a>
       <h1 class="topbar-title">🚂 Big Boy 4014 · 3D</h1>
-      <button type="button" class="bb-version-pill" id="bb-version-btn" title="Änderungen dieser Version anzeigen">v0.1.0</button>
+      <button type="button" class="bb-version-pill" id="bb-version-btn" title="Änderungen dieser Version anzeigen">v0.2.0</button>
     </div>
     <div class="topbar-right">
       <button type="button" class="bb-whistle-top-btn" id="bb-btn-whistle" title="Big-Boy-Dampfpfeife auslösen">🎺 Pfeife</button>
@@ -68,6 +70,9 @@
       <canvas id="bb-canvas"></canvas>
       <div class="bb-label-layer" id="bb-label-layer" aria-label="3D-Baugruppen-Hotspots"></div>
 
+      <div id="bb-cab-pins" hidden aria-label="Armaturen"></div>
+      <div id="bb-crew-picker" hidden><label for="bb-cab-select">Führerstand</label><select id="bb-cab-select" aria-label="Armatur im Führerstand"></select><button type="button" id="bb-operate">Bedienen</button></div>
+
       <!-- Top View Mode & Demo Dock -->
       <div class="bb-mode-dock" role="toolbar" aria-label="Schnittansichten und Demo-Modi">
         <div class="bb-dock-group">
@@ -78,15 +83,31 @@
           <button type="button" class="bb-mode-btn" data-bb-toggle="thermoOverlay">🔥 Thermodynamik</button>
         </div>
         <div class="bb-dock-group">
-          <button type="button" class="bb-chip-btn" data-bb-toggle="curveDemo" title="20°-Kurvenfahrt (R = 87,3 m) mit ausschwenkendem Vordergestell">↪ Kurve</button>
           <button type="button" class="bb-chip-btn" data-bb-toggle="rollerStand" title="Zwischen Fahrt und Rollenprüfstand umschalten">⚙️ Prüfstand</button>
           <button type="button" class="bb-chip-btn active" data-bb-toggle="asyncMode" title="Asynchroner Big-Boy-8-Schlag-Auspuff vs. Synchron">🥁 8-Schlag</button>
           <button type="button" class="bb-chip-btn" data-bb-toggle="showLabels" title="Klickbare 3D-Hotspots ein-/ausblenden">🏷️ Hotspots</button>
           <button type="button" class="bb-chip-btn" id="bb-btn-reset" title="Kamera zurücksetzen">↺ Reset</button>
+          <button type="button" class="bb-chip-btn" data-bb-toggle="lights" aria-pressed="false" title="Lokbeleuchtung und Abendhimmel ein- oder ausschalten">💡 Licht</button>
+          <button type="button" class="bb-chip-btn" id="bb-btn-settings" aria-label="Einstellungen" title="Einstellungen" aria-expanded="false" aria-controls="bb-settings"><span aria-hidden="true">⚙︎</span></button>
           <button type="button" class="bb-chip-btn bb-collapse-btn" id="bb-btn-collapse" title="Steuerungspult ein-/ausklappen">◨ Vollbild</button>
         </div>
+        <section id="bb-settings" class="bb-settings-panel" aria-labelledby="bb-settings-heading" hidden>
+          <h2 id="bb-settings-heading">Einstellungen</h2>
+          <fieldset id="bb-ao-options" aria-describedby="bb-ao-status">
+            <legend>Ambient Occlusion</legend>
+            <small id="bb-ao-status">Kontaktschatten · automatisch</small>
+            <div class="bb-ao-options">
+              <label><input type="radio" name="bb-ao" value="0"><span>Aus</span></label>
+              <label><input type="radio" name="bb-ao" value="1"><span>Niedrig</span></label>
+              <label><input type="radio" name="bb-ao" value="2"><span>Mittel</span></label>
+              <label><input type="radio" name="bb-ao" value="3"><span>Stark</span></label>
+            </div>
+          </fieldset>
+          <label class="bb-setting-row">Schatten <input type="checkbox" id="bb-shadows" checked></label>
+          <div class="bb-setting-row bb-fps">FPS <span id="bb-settings-fps">–</span></div>
+        </section>
         <!-- Thermodynamics Color Legend (flows cleanly below dock rows, zero overlap) -->
-        <div class="bb-thermo-legend hidden" id="bb-thermo-legend" aria-label="Thermodynamik-Farblegende">
+        <div class="bb-thermo-legend hidden" id="bb-thermo-legend" aria-label="Farblegende zur aktuellen Ansicht">
           <span><i style="background:#fef08a"></i>Feuer ~1.400 °C</span>
           <span><i style="background:#0ea5e9"></i>Wasser/Sattdampf 216 °C</span>
           <span><i style="background:#ef4444"></i>Heißdampf 395 °C · 20,7 bar</span>
@@ -95,11 +116,11 @@
         </div>
       </div>
 
-      <!-- 8-Station Guided Engineering Tour Card -->
+      <!-- Guided Engineering Tour Card -->
       <div class="bb-tour-card hidden" id="bb-tour-card" role="dialog" aria-label="Geführte Technik-Tour"></div>
 
       <div class="bb-bottom-bar">
-        <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour (8 Stationen)</button>
+        <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour</button>
         <button type="button" class="bb-mobile-toggle" id="bb-mobile-panel-toggle" aria-expanded="false">🎛️ Pult, p-V &amp; Daten</button>
         <div class="bb-orbit-hint">Ziehen: Drehen · Scroll/Pinch: Zoom · Leertaste: Pause · Klick: Bauteil</div>
       </div>
@@ -137,6 +158,18 @@
           <button type="button" class="bb-preset-btn" data-bb-preset="idle" data-throttle="0.05" data-cutoff="0.00" data-speed-ms="0.0">Leerlauf 0%</button>
           <button type="button" class="bb-preset-btn" data-bb-preset="rev" data-throttle="0.55" data-cutoff="-0.60" data-speed-ms="-4.5">Rückwärts −60%</button>
         </div>
+
+        <fieldset class="bb-brake-desk">
+          <legend>Druckluftbremse</legend>
+          <label for="bb-auto-brake">Führerbremsventil</label>
+          <select id="bb-auto-brake"></select>
+          <label for="bb-loco-brake">Zusatzbremse <output id="bb-loco-percent">0 %</output></label>
+          <input type="range" class="bb-slider" id="bb-loco-brake" min="0" max="100" step="1" value="0">
+          <div class="bb-air-dials" id="bb-air-dials"></div>
+          <div class="bb-brake-result">Verzögerung <output id="bb-deceleration">0 m/s²</output></div>
+          <div class="bb-brake-result">Bremsweg <output id="bb-stop-distance">0 m</output></div>
+          <button type="button" class="bb-preset-btn" id="bb-visit-cab">In den Führerstand</button>
+        </fieldset>
 
         <div class="bb-speed-wrap">
           <div class="bb-sub-head">
@@ -209,9 +242,9 @@
   </main>
 
   <script src="../../shared/arcade.js?v=0.4.4"></script>
-  <script src="../../shared/releases.js?v=0.4.5"></script>
+  <script src="../../shared/releases.js?v=0.2.0"></script>
   <script src="../../shared/update-banner.js?v=0.4.0"></script>
   <script src="../../shared/burger-menu.js?v=0.4.5"></script>
-  <script type="module" src="./bb-main.js?v=0.1.0"></script>
+  <script type="module" src="./bb-main.js?v=0.2.0"></script>
 </body>
 </html>
