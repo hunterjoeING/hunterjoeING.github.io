@@ -44,4 +44,4 @@ Interaktive, physikalisch und konstruktiv gekoppelte Three.js-3D-Simulation eine
 
 ## Changelog
 
-- **2026-12-03** (`feat/f14-tomcat-3d`, SHA: (folgt)) – Erstversion `v0.1.0`: Vollständiger 3D-Technik-Explainer der Grumman F-14D Super Tomcat mit Titan-Zentralkasten, vektor-gekoppelten Schwenkflügel-Spindelantrieben (20°–75°), variablen Überschall-Lufteinläufen mit Verdichtungsstößen, zwei GE F110-GE-400 Nachbrenner-Triebwerken im Längsschnitt und thermodynamischer Gasströmung mit Mach-Diamanten.
+- **2026-12-03** (`feat/f14-tomcat-3d`, `9450685`) – Erstversion `v0.1.0`: Vollständiger 3D-Technik-Explainer der Grumman F-14D Super Tomcat mit Titan-Zentralkasten, vektor-gekoppelten Schwenkflügel-Spindelantrieben (20°–75°), variablen Überschall-Lufteinläufen mit Verdichtungsstößen, zwei GE F110-GE-400 Nachbrenner-Triebwerken im Längsschnitt und thermodynamischer Gasströmung mit Mach-Diamanten.
