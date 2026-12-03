@@ -101,7 +101,8 @@ const GAMES_META = {
   combustion_engine: { title: 'Verbrennungsmotor 3D', lowerIsBetter: false, noLeaderboard: true },
   big_boy: { title: 'Union Pacific Big Boy 4014 (3D)', lowerIsBetter: false, noLeaderboard: true },
   pistenbully_800w: { title: 'PistenBully 800 W (3D)', lowerIsBetter: false, noLeaderboard: true },
-  gondola_station: { title: '2-Etagen-Gondelstation (3D)', lowerIsBetter: false, noLeaderboard: true }
+  gondola_station: { title: '2-Etagen-Gondelstation (3D)', lowerIsBetter: false, noLeaderboard: true },
+  f14_tomcat: { title: 'Grumman F-14D Super Tomcat (3D)', lowerIsBetter: false, noLeaderboard: true }
 };
 
 const GAME_SCORE_BOUNDS = {

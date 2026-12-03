@@ -4,12 +4,31 @@
 
   const EXPLAINER_CATEGORIES = [
     { id: 'all', label: 'Alle 3D-Explainer' },
+    { id: 'aviation', label: 'Luftfahrt' },
     { id: 'energy', label: 'Energie & Antrieb' },
     { id: 'rail', label: 'Schienen & Bahn' },
     { id: 'alpine', label: 'Alpin & Spezial' }
   ];
 
   const EXPLAINERS = [
+    {
+      id: 'f14_tomcat',
+      href: './games/f14-tomcat/index.html',
+      category: 'aviation',
+      categoryLabel: 'Luftfahrt',
+      icon: '✈️',
+      title: 'F-14D Super Tomcat',
+      fullTitle: 'Grumman F-14D Super Tomcat – 3D-Technik-Explainer',
+      subtitle: 'Mach 2,34 · Schwenkflügel & 2× GE F110-GE-400',
+      desc: 'Schwenkflügel-Mechanik (20°–75°) am Ti-6Al-4V-Titan-Zentralkasten mit gekoppelten Spindelantrieben, variable Überschall-Lufteinläufe mit Verdichtungsstößen, F110-Nachbrenner im Längsschnitt & Mach-Diamanten.',
+      preview: './shared/explainer-previews/f14-tomcat.webp',
+      previewAlt: '3D-Technik-Schnitt der Grumman F-14D Super Tomcat mit Titan-Zentralkasten, F110-Nachbrenner und Gasströmung',
+      accent: '#2563eb',
+      glow: 'rgba(37, 99, 235, 0.34)',
+      specs: ['Mach 2,34 · 241 kN', '20°–75° Schwenkflügel', '5 Kamera-Fokusse'],
+      chips: ['Titan-Wing-Box', 'AIC-Rampen', 'F110 Längsschnitt', 'Mach-Diamanten'],
+      cta: '3D-Tomcat starten →'
+    },
     {
       id: 'wind_turbine',
       href: './games/wind-turbine/index.html',
