@@ -103,7 +103,7 @@ Bei einem neuen Schattenbild im Übergangsbogen kommen die Schattenwerfer zum no
 
 ### Reviewmessung R4 und R4b
 
-Für den direkten Vergleich wurde der vor dem Review gesicherte R4-Arbeitsbaum mit derselben Messroutine erneut gerendert. Kamera, Streckenmeter −40, Auflösung und Stichprobengröße entsprechen der R4-Messung. Millisekunden pro Bild, Zeichenaufrufe und Dreiecke sind je Zelle in dieser Reihenfolge angegeben.
+Für den direkten Vergleich wurde der vor dem Review gesicherte R4-Zwischenstand mit derselben Messroutine erneut gerendert. Kamera, Streckenmeter −40, Auflösung und Stichprobengröße entsprechen der R4-Messung. Millisekunden pro Bild, Zeichenaufrufe und Dreiecke sind je Zelle in dieser Reihenfolge angegeben.
 
 | Stufe und Zustand | R4 aus | R4b aus | R4 an | R4b an |
 | :--- | ---: | ---: | ---: | ---: |
@@ -173,4 +173,4 @@ Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke 
 
 - **2026-12-02 · R3** (`codex/bigboy-hd`, `3154353`) – Federung, beweglicher Tenderübergang, Kohleschnitt, Feuergewölbe und Führerhaus überarbeitet. Endlose Wüstenstrecke mit radwegsynchroner Bewegung und automatischen Kurven, Grafikmenü mit GTAO, Schatten und FPS.
 
-- **2026-12-03 · R4** (`codex/bigboy-hd`, `SHA: (folgt)`) – Schamottegewölbe und wandgebundene Stehbolzen. Wüstenrelief über 2016 m mit Flussbrücke, Weiche und Wasserturm sowie schaltbare Lokbeleuchtung bei Dämmerung und Nacht. R4b verfeinert Lichtkegel und Lichtflecken, legt den gemauerten Bogen im Seitenschnitt frei und zeigt die Fachwerklager.
+- **2026-12-03 · R4** (`codex/bigboy-hd`, `5be1904`) – Schamottegewölbe und wandgebundene Stehbolzen. Wüstenrelief über 2016 m mit Flussbrücke, Weiche und Wasserturm sowie schaltbare Lokbeleuchtung bei Dämmerung und Nacht. R4b verfeinert Lichtkegel und Lichtflecken, legt den gemauerten Bogen im Seitenschnitt frei und zeigt die Fachwerklager.
