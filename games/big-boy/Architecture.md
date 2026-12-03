@@ -438,7 +438,7 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 | `bb-quality.js` | Niedrig bis 4 CPU-Threads oder 4 GB Gerätespeicher. Mittel bei 5–8 CPU-Threads auf Geräten oberhalb der niedrigen Stufe. | Profilsegmente 32/56/56, Schattenkarten 768²/1536²/2048², Pixeldichte höchstens 1,25/1,5/2, Szenenpuffer 80/93/100 % je Achse. Niedrig spart die Klarlackschicht und das submillimetergroße Relief von Lack und Stahl ein. Supersampling nutzt 2× der Canvas-Kantenlänge. Niedrig, Breiten bis 660 px und Höhen bis 480 px verwenden 1,25×. Menü und Ausgabe behalten die volle Auflösung. |
 | `bb-shadows.js` | Halbe Kartenbreite 28–256 m in 4-m-Schritten | Blickziel in Lichtkoordinaten auf Texel gerundet. Niedrig nutzt bei kurzen Bildabständen und kleinem Versatz eine Zwischenbild-Wiederverwendung. |
 
-**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Auf Wunsch bleibt v0.2.0 auch in R12 bestehen. Bei Freigabe bietet sich ein Feature-Release 0.3.0 samt Arcade-Eintrag für Vorschaubild und Kacheltext an.
+**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Release von R8–R12 als Feature v0.3.0 samt Arcade-Patch 0.9.1 für Vorschaubild und Kacheltext (Michi · Astra 6.2).
 
 ## Changelog
 
@@ -465,3 +465,5 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 - **2026-12-03 · R11 (`codex/bigboy-021`, `f8bb802`)** – Unterflurstoker und gemeinsame Feuerbüchse für Schnitt, Röntgen und Film. Feuer mit Szenentiefe, Wasserschenkel im Querschnitt und freie Sicht auf den Förderweg (R11b). Der Film verbindet den abschmelzenden Pfropfen mit beweglicher Kamera und eigener Klaviermusik.
 
 - **2026-12-03 · R12 (`codex/bigboy-021`, `c8cd6c7`)** – Frontfenster, Stokerauslauf, sichtbares Feuer und Armaturenabstände korrigiert. Das Inferno prüft die Auflage einzelner Trümmer und ordnet die Szene anhand der Berichte von Louviers und Gardners ein.
+
+- **2026-12-03 · v0.3.0** (`codex/bigboy-021`, `__REL__`) – Release von R8–R12 als Feature v0.3.0 (fünf Stichpunkte, Michi · Astra 6.2) mit Arcade-Patch 0.9.1 für die neue Kachel. Release-Katalog geprüft (Regel 10).

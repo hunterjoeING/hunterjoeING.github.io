@@ -49,6 +49,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.9.1", date: "2026-12-03", type: "patch", title: "Neue Big-Boy-Kachel mit Lok auf der Brücke",
+      author: "Michi", model: "Astra 6.2",
+      highlights: [
+        "Die Big-Boy-Kachel zeigt die Lok auf der Brücke mit Spiegelung im Fluss und den neuen Text „Interaktive Tour führt durch viele technische Details“.",
+      ],
+    },
+    {
       app: "arcade", version: "0.9.0", date: "2026-12-03", type: "feature", title: "Neuer 3D-Explainer: Grumman F-14D Super Tomcat",
       author: "Joe", model: "Neon",
       highlights: [
@@ -302,6 +309,17 @@ const arcadeReleases = {
         "Interaktiver 2,0-Liter-4-Takt-Reihenvierzylinder (DOHC 16V, Zündfolge 1-3-4-2) mit Cutaway, X-Ray und Explosionsansicht mit 12 Baugruppen",
         "Drehzahl- und Zeitlupensteuerung mit synchronen Kolben, Pleueln, 16 Ventilen, Zündfunken und volumetrischen Brennräumen",
         "Interaktives Prüfstandsdiagramm (Drehmoment & Leistung) sowie 6-Schritte-Tour durch alle 4 Takte",
+      ],
+    },
+    {
+      app: "big_boy", version: "0.3.0", date: "2026-12-03", type: "feature", title: "Explosionsansicht, Führerhaus-Tour und neue Grafikstufen",
+      author: "Michi", model: "Astra 6.2",
+      highlights: [
+        "Die Explosionsansicht ist eine Kinosequenz: Ein Lehrbeispiel zeigt in rund 50 Sekunden, wie Wassermangel und ausgefallene Sicherungen zum Kesselbruch führen, mit Feuerball, Druckwelle, Trümmerflug, brennendem Wrack und Klaviermusik. Die Kamera lässt sich begrenzt schwenken, im Schlussbild frei.",
+        "Eine neue Führerhaus-Tour erklärt in 22 Stationen jedes Bedienelement mit Technik, Physik und Anekdoten.",
+        "Die Feuerbüchse ist korrekt aufgebaut, mit gewölbter Decke, Stehbolzen, Wasser darüber und Schmelzpfropfen. Das Feuer darin brennt als räumliches Volumen, und der Schmelzpfropfen hat eine eigene Station in der Technik-Tour.",
+        "Unter dem Führerhausboden arbeitet jetzt der Stoker mit Dampfmaschine, Förderschnecke, Kugelgelenken, Steigrohr und Verteiltisch mit Dampfdüsen.",
+        "Das Grafikmenü schaltet Echtzeitschatten ein oder aus und bietet fünf Kantenglättungs-Stufen: Aus, FXAA, MSAA 4×, TAA und Supersampling 4×.",
       ],
     },
     {
