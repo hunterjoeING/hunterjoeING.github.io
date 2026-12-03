@@ -321,4 +321,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 
 - **2026-12-03 · v0.2.0** (`codex/bigboy-hd`, `bcbd32a`) – Release von R1–R7 als Feature v0.2.0 (fünf Stichpunkte, Michi · Astra 6.2). Release-Katalog geprüft (Regel 10).
 
-- **2026-12-03 · R8** (`codex/bigboy-021`, `__R8__`) – Schaltbare Echtzeitschatten und Kantenglättung, Schatten im ganzen Nahbereich, Versionsdialog und neues Vorschaubild. Klarere Gelenk- und Bremsansichten, mobiler Bildausschnitt, Pfeiler, Manometer-Siphons und Wasserfassen am Turm.
+- **2026-12-03 · R8** (`codex/bigboy-021`, `51c501c`) – Schaltbare Echtzeitschatten und Kantenglättung, Schatten im ganzen Nahbereich, Versionsdialog und neues Vorschaubild. Klarere Gelenk- und Bremsansichten, mobiler Bildausschnitt, Pfeiler, Manometer-Siphons und Wasserfassen am Turm.
