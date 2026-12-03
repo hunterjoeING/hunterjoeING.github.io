@@ -295,6 +295,17 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "big_boy", version: "0.2.0", date: "2026-12-03", type: "feature", title: "Neues Modell, Wüstenstrecke und große Technik-Tour",
+      author: "Michi", model: "Astra 6.2",
+      highlights: [
+        "Die Lok ist komplett neu und deutlich detaillierter modelliert, mit sauber verbundenen Rohrleitungen, gemauertem Feuergewölbe, schönerem Führerhaus und gekuppeltem Tender. Ein Grafikmenü schaltet Schatten, Umgebungsverdeckung und FPS-Anzeige.",
+        "Die Fahrt führt durch eine endlose Wüste mit Hügeln und Tafelbergen, über einen Fluss mit spiegelnder Fachwerkbrücke und an einem Nebengleis mit zwei Weichen, Wasserturm und einer kleinen Westernstadt mit Bahnhof vorbei.",
+        "Ein Licht-Knopf schaltet in die Dämmerung oder Nacht, mit Stirnlampe, glühender Feuerbüchse und erleuchteten Fenstern in der Stadt.",
+        "Neu sind eine Druckluftbremse, die die Lok echt abbremst, und ein bedienbarer Führerstand mit Regler, Umsteuerung, Bremsventilen, Pfeife und Glocke.",
+        "Die Technik-Tour hat jetzt 12 Stationen, unter anderem zu Bremse, Führerstand, Stromerzeugung und Tender mit schwappendem Wasser und Kohleförderung.",
+      ],
+    },
+    {
       app: "big_boy", version: "0.1.0", date: "2026-11-27", type: "feature", title: "Erste Version",
       author: "Joe", model: "Neon",
       highlights: [

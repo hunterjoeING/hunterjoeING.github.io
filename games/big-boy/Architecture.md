@@ -277,7 +277,7 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 | `bb-studio.js` / `bb-camera.js` | 40° Grundsichtfeld, Außenorbit 2,6–950 m, Tour ab 0,42 m | Start und Reset rahmen Lok und Tender ein. Detailflüge verwenden die Stationskoordinaten. Unter dem Rahmen legt die kameranahe Schnittebene den Zapfen bzw. die Gleitfläche frei. |
 | `bb-quality.js` | Bis 4 gemeldete CPU-Threads oder 4 GB Gerätespeicher | Kleine Stufe mit 32 Profilsegmenten, 1024² Schattenkarte und maximal 1,25-facher Pixeldichte. Sonst 56 Segmente, 2048² und maximal Faktor 2. Der Szenenpuffer nutzt hoch die Canvas-Auflösung, niedrig 86 % je Achse. Auf niedriger Stufe entfallen Klarlackschicht und submillimetergroßes Oberflächenrelief von Lack und Stahl. Die Fahrschatten werden ab etwa einem Texel Versatz am Tender aktualisiert. Menü, Beschriftungen und Canvas-Ausgabe behalten die volle Auflösung. |
 
-**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Auf Wunsch bleibt v0.1.0 im Katalog. Der Release-Check gegen `upstream/main` meldet wie erwartet den fehlenden Bump für `big_boy`.
+**Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)**. Release v0.2.0 (Feature, Michi · Astra 6.2) fasst R1–R7 zusammen. Der Release-Check gegen `upstream/main` ist bestanden.
 
 ## Changelog
 
@@ -294,3 +294,5 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 - **2026-12-03 · R6** (`codex/bigboy-hd`, `aec9868`) – Druckluftbremse mit Lok- und Tenderbremsen, bedienbarer Führerstand und zwei neue Tourstationen. Kiesverteilung und Sockel des Brückenpfeilers verfeinert.
 
 - **2026-12-03 · R7** (`codex/bigboy-hd`, `5ed1d08`) – Zwölf Tourstationen mit Gelenk-Nahansicht, 32-V-Turbogenerator, Tenderverbrauch und Wartungswegen. Einklappbare Mobilkarte, farbige Leitungspfade und druckabhängig markierte Bremssohlen.
+
+- **2026-12-03 · v0.2.0** (`codex/bigboy-hd`, `__REL__`) – Release von R1–R7 als Feature v0.2.0 (fünf Stichpunkte, Michi · Astra 6.2). Release-Katalog geprüft (Regel 10).
