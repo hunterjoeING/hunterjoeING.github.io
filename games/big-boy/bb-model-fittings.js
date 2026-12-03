@@ -45,6 +45,7 @@ export function buildFittings(root, m, remove, xray) {
     }
     serviceSide(fittings, m, s);
     topServices(fittings, m, s);
+    fittings.traverse(o => { if (o.isMesh && !o.userData.breakId) o.userData.breakId = 'loose'; });
     weld(fittings);
     if (s > 0) remove.push(fittings);
     if (s > 0) remove.push(domes);
@@ -60,6 +61,9 @@ export function buildFittings(root, m, remove, xray) {
   for (const s of sides) {
     box(top, m.castSteelDark, 8.94, 4.24, s * .47, .24, .19, .13);
   }
-  boilerWiring(top,m);
+  const conduit = new T.Group();
+  boilerWiring(conduit,m);
+  conduit.traverse(o => { if (o.isMesh) o.userData.breakId = 'loose'; });
+  top.add(conduit);
   root.add(weld(top));
 }

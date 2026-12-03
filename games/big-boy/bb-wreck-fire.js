@@ -6,22 +6,33 @@ import { clinkerBed } from './bb-clinker.js';
 import { volumeFire } from './bb-volume-fire.js';
 import { rupture } from './bb-explosion-data.js';
 
-export function burningWreck(parent, low, materials) {
+export function burningWreck(parent, low, materials, support=blastFloor) {
   const root = new T.Group();
   parent.add(root);
   root.visible = false;
   const fire=volumeFire(low?17:28,false,low);
-  const fuel = clinkerBed(low);
+  const fuel = clinkerBed(low,support);
   root.add(fire, fuel.mesh);
+  fuel.mesh.name = 'spilled-clinker';
   const smoke = volumeFire(low ? 28 : 46, false, low, true);
   root.add(smoke);
   const steel = new T.MeshStandardMaterial({ color: 0x432d24, metalness: 0.65, roughness: 0.65 });
   const wheel = createBoxpokWheel(BIG_BOY_SPECS.wheels.driverRadius, false, -1, materials);
+  wheel.name='loose-driver';
+  const rim=[], contact=new T.Vector3(), orientation=new T.Quaternion(), finalSpin=new T.Euler();
+  wheel.updateWorldMatrix(true,true);
+  wheel.traverse(o=>{
+    if(!o.isMesh)return;
+    const pos=o.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++)rim.push(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld));
+  });
+  let wheelStation, wheelHeight;
   const remaining = createBoxpokWheel(BIG_BOY_SPECS.wheels.driverRadius, false, 1, materials);
   const axle = new T.Mesh(new T.CylinderGeometry(0.145, 0.145, 1.56, 12), steel);
   axle.rotation.x = Math.PI / 2;
   root.add(wheel, remaining, axle);
-  const rods = new T.InstancedMesh(new T.BoxGeometry(1, 0.105, 0.13), steel, 4);
+  const rods = new T.InstancedMesh(new T.BoxGeometry(1, 0.105, 0.13, 1, 1, 4), steel, 4);
+  rods.name = 'broken-coupling-rods';
   const embers = new T.InstancedMesh(
     new T.IcosahedronGeometry(0.16, 0),
     new T.MeshBasicMaterial({ color: 0xff621c }),
@@ -96,6 +107,18 @@ export function burningWreck(parent, low, materials) {
     axle.position.z = 0;
     wheel.position.set(loose.x, loose.y, loose.z);
     wheel.rotation.set(loose.lean, 0.37, loose.angle, 'YXZ');
+    if(t>12){
+      const rest=looseWheelPose(20,station);
+      if(wheelStation!==station){
+        wheelStation=station;wheelHeight=-Infinity;
+        orientation.setFromEuler(finalSpin.set(rest.lean,.37,rest.angle,'YXZ'));
+        for(const v of rim){
+          contact.copy(v).applyQuaternion(orientation);
+          wheelHeight=Math.max(wheelHeight,support(station,rest.x+contact.x,rest.z+contact.z)-contact.y);
+        }
+      }
+      wheel.position.y+=(wheelHeight-rest.y)*T.MathUtils.smoothstep(t,12,16);
+    }
     crater.position.set(rupture[0], 0, -1.5);
     for (let i = 0; i < tips.length; i++) {
       const side = i < 2 ? -1 : 1,
@@ -109,6 +132,8 @@ export function burningWreck(parent, low, materials) {
       );
       const tip = tips[i].set(pin.x, 0.054, side * track.railCenterHalf);
       tip.x -= Math.sqrt(2.6 ** 2 - (pin.y - tip.y) ** 2 - (pin.z - tip.z) ** 2);
+      tip.y=support(station,tip.x,tip.z)+.052;
+      tip.x=pin.x-Math.sqrt(Math.max(0,2.6**2-(pin.y-tip.y)**2-(pin.z-tip.z)**2));
       dummy.position.lerpVectors(tip, pin, 0.5);
       dummy.quaternion.setFromUnitVectors(forward, axis.subVectors(pin, tip).normalize());
       dummy.scale.set(2.6, 1, 1);
@@ -125,7 +150,8 @@ export function burningWreck(parent, low, materials) {
       const stone = stones[i % stones.length];
       const p = stone.position,
         scatter = stone.resting ? 0.33 : 0.06;
-      write(embers, i, p.x + Math.sin(i * 2.39) * scatter, p.y + 0.08, p.z + Math.cos(i * 2.39) * scatter, 0.7, 0.42, 0.55);
+      const x = p.x + Math.sin(i * 2.39) * scatter, z = p.z + Math.cos(i * 2.39) * scatter;
+      write(embers, i, x, stone.resting ? support(station,x,z)+.055 : p.y, z, .7, .42, .55);
     }
     const burst = Math.exp(-((t - 0.52) ** 2) / 0.68);
     fire.count = t < 1.9 ? (low ? 4 : 6) : fire.instanceMatrix.count;

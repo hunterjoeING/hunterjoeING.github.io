@@ -1,31 +1,16 @@
 import * as T from 'three';
 import { blastFloor } from './bb-blast-motion.js';
 import { rupture } from './bb-explosion-data.js';
-import { weld } from './bb-geometry.js';
-
-function combine(geometries) {
-  const group = new T.Group();
-  const material = new T.MeshBasicMaterial();
-  for (const geometry of geometries) group.add(new T.Mesh(geometry, material));
-  const result = weld(group).children[0].geometry;
-  material.dispose();
-  return result;
+// Each split flue can rotate and land independently of its neighbours.
+function damagedTube() {
+  const path = new T.CatmullRomCurve3([
+    new T.Vector3(0,-2.35,.04), new T.Vector3(.08,-.8,0),
+    new T.Vector3(-.06,.65,-.04), new T.Vector3(.19,2.35,.08)
+  ]);
+  return new T.TubeGeometry(path,8,.054,6,false);
 }
 
-function damagedTubes() {
-  const members = [];
-  for (let n = 0; n < 7; n++) {
-    const angle = n * 2.4;
-    const tube = new T.CylinderGeometry(.047, .061, 4.7 - (n % 3) * .52, 5);
-    members.push(tube.rotateX(.13 * Math.sin(angle)).rotateZ(.10 * Math.cos(angle))
-      .translate(.2 * Math.cos(angle), .18 * Math.sin(angle * 2), .2 * Math.sin(angle)));
-  }
-  const geometry = combine(members);
-  for (const member of members) member.dispose();
-  return geometry;
-}
-
-export function createBlastDebris(root, materials, low, plateGeometries) {
+export function createBlastDebris(root, materials, low, plateGeometries, height=blastFloor) {
   const hotCoal = new T.MeshStandardMaterial({ color: 0x241815, roughness: .88,
     emissive: 0xc13e1d, emissiveIntensity: .22 });
   const brick = new T.MeshStandardMaterial({ color: 0x966147, roughness: .94 });
@@ -33,7 +18,11 @@ export function createBlastDebris(root, materials, low, plateGeometries) {
   const matrix = new T.Matrix4(), orientation = new T.Quaternion(), spin = new T.Euler();
   const scale = new T.Vector3(), identity = new T.Matrix4();
   const bodies = [];
+  const broadParts = new Set(['tubes','tie','plate','shard','brick']);
   let station = 0;
+
+  const surfaceNormal = new T.Vector3(), vertical = new T.Vector3(0,1,0);
+  const tilt = new T.Quaternion(), restOrientation = new T.Quaternion();
 
   function batch(geometry, material, count, kind, contact, shadow = false) {
     const node = new T.InstancedMesh(geometry, material, count);
@@ -54,9 +43,9 @@ export function createBlastDebris(root, materials, low, plateGeometries) {
 
   batch(plateGeometries[3], materials.metal, low ? 6 : 11, 'plate', .56, true);
   batch(plateGeometries[0], materials.metal, low ? 9 : 18, 'shard', .18);
-  batch(new T.BoxGeometry(.48, .34, .68), brick, low ? 9 : 19, 'brick', .22);
+  batch(new T.BoxGeometry(.48, .34, .68), brick, low ? 9 : 19, 'brick', .22, true);
   batch(new T.IcosahedronGeometry(.41, 0), hotCoal, low ? 11 : 26, 'coal', .28);
-  batch(damagedTubes(), materials.steel, low ? 3 : 6, 'tubes', .65, true);
+  batch(damagedTube(), materials.steel, low ? 9 : 18, 'tubes', .65, true);
   batch(new T.BoxGeometry(.24,.17,2.52), new T.MeshLambertMaterial({color:0x544235}),low?7:13,'tie',1.3);
   batch(new T.TetrahedronGeometry(.22),new T.MeshStandardMaterial({color:0x8db8c3,metalness:.65,roughness:.2}),low?12:24,'glass',.23);
 
@@ -73,6 +62,7 @@ export function createBlastDebris(root, materials, low, plateGeometries) {
     for (const [i, body] of bodies.entries()) {
       const { kind } = body;
       body.resting=false;
+      body.restYaw=undefined;
       const angle = i * 2.399963;
       const coal = kind === 'coal';
       const tubes = kind === 'tubes';
@@ -107,7 +97,7 @@ export function createBlastDebris(root, materials, low, plateGeometries) {
       velocity.y -= 9.81 * dt;
       position.addScaledVector(velocity, dt);
       angles.addScaledVector(speed, dt);
-      const terrain=blastFloor(station,position.x,position.z);
+      const terrain=height(station,position.x,position.z);
       if (position.y-terrain > Math.max(3,contact*size)) continue;
       orientation.setFromEuler(spin.set(angles.x,angles.y,angles.z));
       matrix.makeRotationFromQuaternion(orientation);
@@ -122,6 +112,20 @@ export function createBlastDebris(root, materials, low, plateGeometries) {
       velocity.x *= drag;
       velocity.z *= drag;
       speed.multiplyScalar(drag);
+      const lying = broadParts.has(body.kind);
+      if (lying && velocity.lengthSq() < 1.8) {
+        body.restYaw ??= angles.y;
+        restOrientation.setFromEuler(spin.set(body.kind === 'tie' || body.kind === 'brick' ? 0 : Math.PI/2, body.restYaw, 0, 'YXZ'));
+        const {x,z}=position;
+        surfaceNormal.set(height(station,x-.65,z)-height(station,x+.65,z),1.3,
+          height(station,x,z-.65)-height(station,x,z+.65)).normalize();
+        restOrientation.premultiply(tilt.setFromUnitVectors(vertical,surfaceNormal));
+        const resting=velocity.lengthSq()<.0001 && speed.lengthSq()<.0001;
+        orientation.slerp(restOrientation,resting ? 1 : 1-Math.exp(-7*dt));
+        spin.setFromQuaternion(orientation,'XYZ');
+        angles.set(spin.x,spin.y,spin.z);
+        matrix.makeRotationFromQuaternion(orientation);
+      }
       if(velocity.lengthSq()<.0001 && speed.lengthSq()<.0001) {
         velocity.set(0,0,0);speed.set(0,0,0);body.resting=true;
         // A ladder or tube spans several slope heights. Seat its lowest
@@ -129,7 +133,7 @@ export function createBlastDebris(root, materials, low, plateGeometries) {
         let support=-Infinity;
         for(let k=0;k<a.count;k++){
           const x=a.getX(k)*size,y=a.getY(k)*size,z=a.getZ(k)*size;
-          const ground=blastFloor(station,position.x+e[0]*x+e[4]*y+e[8]*z,
+          const ground=height(station,position.x+e[0]*x+e[4]*y+e[8]*z,
             position.z+e[2]*x+e[6]*y+e[10]*z);
           support=Math.max(support,ground-e[1]*x-e[5]*y-e[9]*z);
         }

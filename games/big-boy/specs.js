@@ -251,5 +251,5 @@ export const CAB_GAUGES = [
   { id: 'pressure', name: 'Kesseldruck', face: 'KESSEL', y: 3.77, z: -.32, radius: .16, max: 25 },
   { id: 'steam', name: 'Stokerdruck', face: 'STOKER', y: 3.74, z: .06, radius: .122, max: 25 },
   { id: 'air', name: 'Bremsdoppelmanometer', face: 'BREMSE', y: 3.72, z: .38, radius: .108, max: 10 },
-  { id: 'reservoir', name: 'Hauptbehälterdruck', face: 'VORRAT', y: 3.43, z: -.83, radius: .092, max: 10 }
+  { id: 'reservoir', name: 'Hauptbehälterdruck', face: 'VORRAT', y: 3.81, z: -.68, radius: .092, max: 10 }
 ];

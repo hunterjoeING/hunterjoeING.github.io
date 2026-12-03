@@ -76,7 +76,7 @@ function dialAtlas() {
     }
   });
 }
-export function buildCabInstruments(m) {
+export function buildCabInstruments(m, survey) {
   const root = new T.Group(),
     fixed = new T.Group(),
     faces = new T.Group(),
@@ -84,6 +84,11 @@ export function buildCabInstruments(m) {
     handles = new Map();
   root.userData.partId = 'cab_controls';
   root.name = 'cab-instruments';
+  let first = 0;
+  const mark = id => {
+    if (survey) survey(id,fixed.children.slice(first));
+    first = fixed.children.length;
+  };
   const pivot = (at, draw, pose, id, handle) => {
     const g = new T.Bone();
     draw(g);
@@ -92,6 +97,7 @@ export function buildCabInstruments(m) {
     if (id) g.userData.cabControl = id;
     if (handle) handles.set(id, { g, handle: new T.Vector3(...handle) });
     moves.push((t, lights) => pose(g, t, lights));
+    return g;
   };
   function quadrant(at, axis, r, span) {
     const piece = new T.Group();
@@ -128,6 +134,7 @@ export function buildCabInstruments(m) {
     'throttle',
     [-0.055, 0.525, 0]
   );
+  mark('throttle');
   const reverse = [x - 0.6, 2.52, 0.9];
   quadrant([reverse[0], reverse[1], 0.876], 'z', 0.433, [-0.54, 0.56]);
   pivot(
@@ -140,6 +147,7 @@ export function buildCabInstruments(m) {
     'reverser',
     [0, 0.62, 0]
   );
+  mark('reverser');
   const aux = [x - 0.8, 2.77, 1.18];
   bar(fixed, m.brass, [x - 0.56, 2.78, 1.22], aux, 0.046);
   bar(fixed, m.brass, [aux[0], 2.68, aux[2]], aux, 0.065);
@@ -161,12 +169,15 @@ export function buildCabInstruments(m) {
       [-0.18, 0.018, 0]
     );
   }
+  mark('brakes');
   const atlas = dialAtlas();
   for (const [i, { id, y, z, radius: r, max }] of CAB_GAUGES.entries()) {
     const geo = new T.PlaneGeometry(r * 1.71, r * 1.71),
       uv = geo.attributes.uv;
     for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / CAB_GAUGES.length);
-    mesh(faces, atlas, geo, f - 0.093, y, z).rotation.y = -Math.PI / 2;
+    const face = mesh(faces, atlas, geo, f - 0.093, y, z);
+    face.rotation.y = -Math.PI / 2;
+    survey?.(id, [face]);
     const needles = [['boiler'], ['steam'], ['pipe', 'engineBar'], ['main']][i];
     needles.forEach((key, n) =>
       pivot(
@@ -194,6 +205,7 @@ export function buildCabInstruments(m) {
   for (const s of sides) {
     const fill = bar(root, m.boilerWater, [f - 0.143, 3.03, s * 0.7], [f - 0.143, 3.43, s * 0.7], 0.025, 12);
     fill.userData.cabControl = 'water';
+    survey?.('glass'+s,[fill]);
     moves.push((t) => {
       const h = 0.4 * t.cab.water;
       fill.position.y = 3.03 + h * 0.5;
@@ -267,18 +279,21 @@ export function buildCabInstruments(m) {
       (g, t) => (g.rotation.x = t.cab[id] ? 1.45 : 0),
       id
     );
+    mark(id);
   }
   // Washout plugs, riveted flange and engraved valve tags on the backhead.
   for (const z of [-0.89, 0.89]) {
-    for (let i = 0; i < 8; i++) {
-      const y = 2.28 + i * 0.182;
+    // Leave tool clearance around the sight lubricator and reverse quadrant.
+    const bolts = z < 0 ? [2.28,2.46,2.57,2.89,3.01,3.19,3.37,3.55] : [2.28,2.46,2.64,3.01,3.19,3.67];
+    for (const y of bolts) {
       bar(fixed, m.castSteel, [f + 0.018, y, z], [f - 0.012, y, z], 0.021, 12);
     }
-    for (const y of [2.4, 3.58]) {
-      bar(fixed, m.castSteel, [f + 0.018, y, z * 0.93], [f - 0.034, y, z * 0.93], 0.056, 16);
-      box(fixed, m.rodFluteDark, f - 0.046, y, z * 0.93, 0.031, 0.048, 0.048).rotation.x = 0.2;
+    for (const [y, plugZ] of [[2.4,z*.93],[3.90,z*.60]]) {
+      bar(fixed, m.castSteel, [f + 0.018, y, plugZ], [f - 0.034, y, plugZ], 0.056, 16);
+      box(fixed, m.rodFluteDark, f - 0.046, y, plugZ, 0.031, 0.048, 0.048).rotation.x = 0.2;
     }
   }
+  mark('washout');
   for (const [dy, dz] of [
     [0.06, -0.401],
     [0.22, -0.401],
@@ -289,6 +304,7 @@ export function buildCabInstruments(m) {
     [0.06, 0.401]
   ])
     bar(fixed, m.polishedSteel, [f - 0.079, 2.44 + dy, dz], [f - 0.104, 2.44 + dy, dz], 0.015, 6);
+  mark('door');
   if (typeof document !== 'undefined') {
     const plates = new T.Group();
     const tags = [
@@ -345,12 +361,14 @@ export function buildCabInstruments(m) {
     );
     bar(fixed, m.brass, [f - 0.081, yy, z], [f - 0.081, yy + 0.044, z], 0.012, 8);
     const level = Math.round((yy - 3.04) / 0.14) + 1;
-    pivot(
+    const handle = pivot(
       [f - 0.081, yy + 0.044, z],
       (g) => bar(g, black, [0, 0, -0.032], [0, 0, 0.032], 0.009, 8),
       (g, t) => (g.rotation.y = t.cab.testCock === level ? Math.PI / 2 : 0),
       'testCock'
     );
+    if (survey) handle.userData.surveyId = 'testCock' + level;
+    mark('testCock' + level);
   }
   // Stoker jets share a manifold alongside the firing aperture.
   bar(fixed, m.brass, [f - 0.11, 2.75, -0.91], [f - 0.11, 2.75, -0.63], 0.024, 14);
@@ -370,6 +388,7 @@ export function buildCabInstruments(m) {
     bar(fixed, m.brass, [f - 0.11, 2.75, z], [f - 0.159, 2.75, z], 0.013, 10);
     mesh(fixed, red, new T.TorusGeometry(0.026, 0.006, 6, 12), f - 0.159, 2.75, z).rotation.y = Math.PI / 2;
   }
+  mark('jets');
   bar(fixed, m.brass, [f + 0.01, 4.075, -0.63], [f - 0.22, 4.075, -0.63], 0.017);
   const cord = bar(root, black, [f - 0.22, 4.075, -0.63], [f - 0.22, 3.956, -0.63], 0.008, 8);
   const whistle = new T.Bone();
@@ -383,7 +402,20 @@ export function buildCabInstruments(m) {
     cord.scale.y = 0.119 + pull;
     cord.position.y = 4.075 - cord.scale.y * 0.5;
   });
-  buildCabFittings(fixed, m, pivot);
+  mark('whistle');
+  buildCabFittings(fixed, m, pivot, mark);
+  if (survey) {
+    for (const notch of [0, 1, 2, 3]) {
+      const sample = notch / 3;
+      const cab = Object.fromEntries(valveIds.map(id => [id, notch > 1]));
+      Object.assign(cab, { door: notch > 1, water: sample, testCock: notch, whistle: sample });
+      const t = { throttle: sample, cutoff: 2 * sample - 1, cab, boilerPressureBar: 20,
+        brake: { notch, independent: sample, pipe: 5, main: 6, engineBar: 1 } };
+      for (const pose of moves) pose(t, notch > 1);
+      for (const child of root.children) if (child.isBone) survey(child.userData.surveyId ?? child.userData.cabControl,[child]);
+      survey('whistle',[cord]);
+    }
+  }
   root.add(fixed);
   const bones = batchRig(root, [fixed, ...root.children.filter((child) => child.isBone)], brassPaint);
   const { color, skinIndex } = root.children.find((child) => child.isSkinnedMesh).geometry.attributes;

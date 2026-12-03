@@ -21,7 +21,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
-| Big Boy 4014 · R8–R11b mit Echtzeitschatten, fünf AA-Stufen, Versionsdialog, Führerhaus-Tour, Unfallfilm mit schwenkbarer Kamera und Klavier, Unterflurstoker, Feuerbüchse mit Volumenbrand, Modellkorrekturen, Wasserfassen, Brückenvorschau und Kacheltext | Michi / Codex CLI · gpt-6.2-astra high (R10/R11) · Orchestrator | `codex/bigboy-021` · R8 `51c501c`, R9 `8c42701`, R10 `9528c7f`, Fork-Stand `c186534` · R11 `f8bb802` · kein PR | 🚧 Fork-Vorschau R11b, wartet auf Michis Abnahme |
+| Big Boy 4014 · R8–R12 mit Echtzeitschatten, fünf AA-Stufen, Versionsdialog, Führerhaus-Tour, Unfallfilm mit schwenkbarer Kamera und Klavier, Unterflurstoker, Feuerbüchse mit Volumenbrand, korrigiertem Feuerloch und Armaturen, einzeln gelandeten Trümmern, historischen Unfallberichten, Wasserfassen, Brückenvorschau und Kacheltext | Michi / Codex CLI · gpt-6.2-astra high (R10–R12) · Orchestrator | `codex/bigboy-021` · R8 `51c501c`, R9 `8c42701`, R10 `9528c7f`, R11 `f8bb802`, Fork-Stand `c621755` · R12 `__R12__` · kein PR | 🚧 Fork-Vorschau R12, wartet auf Michis Abnahme |
 | Big Boy 4014 3D v0.2.0 · Komplett neues Modell mit verbundenen Rohrleitungen, Feuergewölbe und Grafikmenü, endlose Wüstenstrecke mit Fluss, Brücke, Nebengleis und Westernstadt, Lichtschalter, Druckluftbremse, bedienbarer Führerstand und Technik-Tour mit 12 Stationen | Michi / Codex CLI · gpt-6.2-astra high · Orchestrator | `codex/bigboy-hd` (R1–R7, zuletzt `5ed1d08` / `92e8336`) · Release `bcbd32a` (SHA-Nachtrag `9f51192`) · [Upstream-PR #37](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/37) (Merge `07c1c20`) | ✅ Gemergt und live auf https://hunterjoeing.github.io/games/big-boy/index.html |
 | Arcade v0.8.0 · 3D-Explainer-Untermenü (`explainers.html`), 1 Hub-Sammelkarte mit Vorschau-Streifen, echte 3D-WebP-Vorschauen (`shared/explainer-previews/`), `shared/explainers-catalog.js` & Burger-Menü-Untermenü | Joe / Antigravity · Neon | `feat/3d-explainers-hub` (`3104631`) · [Upstream-PR #32](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/32) | 🚧 PR #32 offen, bereit zum Merge |
 | e-Roadtrip v0.8.1 · Model Y Juniper im Autohaus selbst neu modelliert (glatte Karosserie, eigene Showroom-Beleuchtung, Spiegel an den Türen) | Michi / Grok Bot (Orchestrator), ohne Codex/Cursor | `codex/eroadtrip-juniper-own` ab `6fa4bbc` (Modell `a5a17f6`, Spiegel `4b6fe2c`) · Release `codex/eroadtrip-v0.8.1` (`680b5c1`) · [Upstream-PR #31](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/31) | ✅ Gemerged (`15abde8`) und live |
@@ -67,6 +67,17 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-03 – Michi / Codex CLI · gpt-6.2-astra high – Big Boy 4014 R12
+
+- **Stand** · `codex/bigboy-021` ab `c621755` mit R11 `f8bb802`. SHA: __R12__. Push: nein, kein PR. Der Orchestrator veröffentlicht die [Fork-Vorschau](https://mic4rd.github.io/hunterjoeING.github.io/games/big-boy/).
+- **Führerstand** · Das Frontfenster zeigt die geschlossene Stehkesselseite. Der Elevator entleert sich unter der Schwelle in den Verteiltisch. Bei offener Feuertür bleibt der Blick auf Rost und Flammen auch hinter dem Führerhaus frei. Das Vorratsmanometer und seine Leitung lassen den Probierhähnen Platz. Der Dreieckstest fand weitere Berührungen an Reinigungsverschlüssen und Befestigungen, die ebenfalls versetzt wurden.
+- **Inferno** · Getrennte Landung der Leitungen und Verschraubungen, Auflage der Glocke, Fensterrahmen, Bleche, Schlacke und des losen Rads auf dem verformten Gelände bzw. Gleis. Die Schlusskarte unterscheidet die 25 Big Boys von den dokumentierten Unglücken der D&RGW 3703 bei Louviers und der 1278 bei Gardners. Beide Untersuchungsberichte sind in der Architektur verlinkt.
+- **Prüfung** · Big Boy 101/101, Wind 64/64, Motor 168/168. Syntax aller betroffenen JS- und MJS-Dateien und `git diff --check` bestanden. Im ersten frei drehbaren Filmbild wurden 662 Auflagen im kleinen und 812 im vollen Trümmerpool vermessen. Die größte Abweichung betrug 2,71 mm. Drei Rückbauten geprüft. 14 Kontrollbilder, einschließlich einer lesbaren 390-px-Faktenkarte. Browserkonsole ohne Fehler.
+- **Bildzeiten** · SwiftShader, FXAA, Schatten an, AO aus. ms/Bild für Außen / Führerstand / Schnitt / Filmmedian / Filmspitze / Inferno. Desktop niedrig **167 / 750 / 467 / 200 / 867 / 183**, Desktop mittel **275 / 1367 / 900 / 367 / 2217 / 317**, Mobil niedrig, 390 px **67 / 259 / 150 / 83 / 433 / 59**.
+- **GitHub** · REST-GET ergab im Upstream 0 offene Issues und einen offenen PR (#38, F-14), im Fork ist die Issue-Funktion deaktiviert, offene PRs 0.
+- **Offen** · Michis Sichtprüfung und Laufzeit auf dem physischen Handy. Die Trümmer haben Bodenkontakt, gegenseitige Trümmerkollisionen sind nicht simuliert.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10). Diese Runde ohne Bump. Nach Abnahme bietet sich das Feature-Release 0.3.0 samt Arcade-Eintrag für die Kachel an.
 
 ### 2026-12-03 – Michi / Codex CLI · gpt-6.2-astra high – Big Boy 4014 R11
 
@@ -115,15 +126,5 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 - **GitHub** · Per REST-GET bestätigt: Upstream 0 offene Issues und 0 offene PRs, Fork-Issues deaktiviert, 0 offene Fork-PRs. Die initialen `gh`-Listenbefehle verwendeten lesende GraphQL-POSTs.
 - **Offen** · Abnahme und Laufzeitprüfung auf Michis Handy.
 - Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): Diese Runde ohne Versionsanstieg. Nach Michis Freigabe `big_boy` 0.2.1 als Patch und Arcade-Eintrag wegen des Vorschaubilds.
-
-### 2026-12-03 – Michi / Grok Bot (Orchestrator) – Big Boy 4014 v0.2.0 Release
-
-- **Stand** · `codex/bigboy-hd` ab `upstream/main` `592772f` (R1–R7 von Codex CLI · gpt-6.2-astra high, zuletzt `5ed1d08` / Doku `92e8336`) · Release `bcbd32a`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/bigboy-hd` · [Upstream-PR #37](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/37) nach Michis Go „mega gut geworden, bitte live gehen“, gemergt `07c1c20` (`upstream/main`) am 03.12. um 16:04 CET. Live `games/big-boy/index.html` mit Plakette v0.2.0 und `?v=0.2.0`, `changelogs.html` zeigt v0.2.0 oben, Screenshot geprüft. Fork-Pages zurück auf `codex/eroadtrip-ux-quick` @ `80d0829` (gebaut). Dieser Nachtrag nur auf dem Fork
-- **Release** · `big_boy` 0.2.0, Feature, Michi · Astra 6.2, fünf Stichpunkte: neues detailliertes Modell mit Grafikmenü, Wüstenstrecke mit Fluss, Brücke, Nebengleis und Westernstadt, Lichtschalter, Druckluftbremse und bedienbarer Führerstand, Technik-Tour mit 12 Stationen. `?v=` für `styles.css`, `bb-main.js` und `shared/releases.js` sowie die Versionsplakette in `games/big-boy/index.html` auf 0.2.0. Eintrag 0.1.0 und alle anderen Katalog-Einträge unverändert.
-- **Lock** · Kein Big-Boy-Lock gesetzt, Lock-Abschnitt bytegleich mit `main`.
-- **Geprüft** · `node --test games/big-boy/tests/` (66/66), Windkraftanlage (64/64), Verbrennungsmotor (168/168), `node --check shared/releases.js`, `git diff --check`, `node scripts/check-release-bump.mjs upstream/main` (bestanden: big_boy). Upstream-`main` unverändert seit `592772f`, kein Rebase nötig. Vorschaubild `shared/explainer-previews/big-boy.webp` blieb für v0.2.0 alt (in R8 ersetzt, Arcade-Eintrag folgt).
-- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; 0 offene Fork-PRs.
-- **Offen zum Release v0.2.0, siehe R8 oben** · Versionsplakette öffnet den Änderungsdialog nicht (ruft `ArcadeUpdates.openDialog`, die API heißt `openChangelog`; besteht seit v0.1.0). Vorschaubild `big-boy.webp` erneuern (braucht Arcade-Release). Schwachstellen aus R7 (dunkle Unterkessel-Ansicht, Bremse an/aus kaum unterscheidbar, Pfeilersockel, Wasserfassen am Turm) und Test auf Michis Handy.
-- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `big_boy` 0.2.0 (Feature)
 
 Ältere Einträge stehen im [Handoff-Archiv](HANDOFF-archive.md).

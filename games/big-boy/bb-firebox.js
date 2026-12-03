@@ -175,7 +175,7 @@ function firedClay() {
   return map;
 }
 
-export function buildFirebox(m) {
+export function buildFirebox(m, survey) {
   const root = new T.Group(),
     far = new T.Group(),
     near = new T.Group();
@@ -233,6 +233,7 @@ export function buildFirebox(m) {
   weld(ring);weld(grate);
   const crown=buildCrown(m);root.add(crown.root);
   const fire=volumeFire(1,true);
+  fire.name = 'grate-fire-volume';
   const placement=new T.Object3D();
   placement.position.set((rear+front)/2,2.77,0);
   placement.scale.set(front-rear-.10,1.45,2*archWidth);
@@ -252,7 +253,7 @@ export function buildFirebox(m) {
   const end=elbowX, start=B.cabRearX+.15;
   const trough=makeTrough(root,m,start,end);
   markConveyor(trough);
-  const table=firingTable(root,m);
+  const table=firingTable(root,m,survey);
   const jets=table.finish(trough);
   const screw = makeScrew(m, end - start, 9);
   screw.position.set(start, feedY, feedZ);

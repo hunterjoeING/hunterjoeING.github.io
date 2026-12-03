@@ -113,3 +113,16 @@
 .bb-workspace:has(.bb-in-explosion) .bb-side-panel {
   visibility: hidden;
 }
+
+.bb-history {
+  pointer-events: auto;
+  max-height: 29vh;
+  overflow-y: auto;
+  padding: .5em .7em;
+  background: #211e20f2;
+  border-left: 2px solid #e6aa73;
+  font-size: .86rem;
+  line-height: 1.4;
+}
+.bb-history summary { cursor: pointer; color: #ffdaaa; }
+.bb-history p { margin-top: .65em; }

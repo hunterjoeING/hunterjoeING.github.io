@@ -242,7 +242,8 @@ export function generatorSet(m) {
     blade.rotation.set(0.25, 0, a + 0.36, 'ZYX');
   }
   bar(rotor, m.polishedSteel, [0, 0, -0.252], [0, 0, -0.18], 0.082, 24);
-  for (const mesh of base.children) mesh.userData.pickPartId = 'turbogenerator';
+  for (const mesh of base.children) { mesh.userData.pickPartId = 'turbogenerator'; mesh.userData.breakId = 'dynamo'; }
+  lid.traverse(o => { if (o.isMesh) o.userData.breakId = 'dynamo'; });
   root.add(weld(lid), weld(rotor));
   rotor.visible = false;
   return {

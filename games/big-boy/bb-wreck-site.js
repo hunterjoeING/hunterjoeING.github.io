@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from 'three';
+import { wreckGround } from './bb-wreck-ground.js';
 import { rupture } from './bb-explosion-data.js';
 
 // Capture only the affected rows in the survey. The route itself and other
@@ -9,6 +10,8 @@ export function wreckSite({ track, desert, siding }, sand) {
     tilt = new Matrix4();
   const plants = new Map(),
     glass = [];
+  const ground = wreckGround();
+  let captured=false;
   let lastWave = -1;
   function displace(owner, node, kind) {
     const saved = new Map();
@@ -74,6 +77,13 @@ export function wreckSite({ track, desert, siding }, sand) {
       }
     for (const node of track.sleepers) displace(track, node, 'track');
     displace(desert, desert.cacti, 'cactus');
+    if (!captured && sand) {
+      const meshes=[...sand.children,track.ballast,...track.sleepers.slice(0,1),...track.rails.map(r=>r.head.mesh)];
+      // At Red Butte both the main and the parallel siding can support fragments.
+      siding.traverseVisible(o=>{ if(o.isMesh && (o.material===track.rails[0].head.mesh.material || o.material===track.ballast.material || o.material===track.sleepers[0].material))meshes.push(o); });
+      ground.capture(meshes);
+      captured=true;
+    }
     siding.traverse((o) => {
       if (o.material?.userData.shadowSurface === 'glass') {
         const vis = o.visible;
@@ -85,7 +95,7 @@ export function wreckSite({ track, desert, siding }, sand) {
     });
   }
   return {
-    apply,
+    apply, height:ground.height,
     advance(time) {
       if (lastWave >= 2.7) return;
       if (time >= 0.48 && lastWave < 0.48) for (const o of glass) o.visible = false;

@@ -1,22 +1,23 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { fallingMetal } from './bb-loose-metal.js';
 import { breakFittings } from './bb-break-fittings.js';
 import { blastPose, bodyPose, rollout, blastBodies, blastFloor } from './bb-blast-motion.js';
 
 // Each rigid island is expressed in locomotive coordinates. Restore the authored
 // transform before the ordinary articulation/instancing update on the next frame.
-export function createWreck(model) {
+export function createWreck(model,floor=blastFloor) {
   const groups = model.wreckage,
     records = new Map(),
     touched = new Set();
   const pose = bodyPose(),
     vertex = new Vector3(),
     offsets = new Map();
-  const occupants = { vessel: groups.vessel, pipes: groups.pipes, tender: groups.tender, bell: groups.bell };
+  const occupants = { vessel: groups.vessel, tender: groups.tender, bell: groups.bell };
   const instance = new Matrix4(),
     world = new Matrix4();
   const panels = new Set(),
     dented = [];
-  let fittings,
+  let fittings, loose,
     detached,
     station,
     crushed = false;
@@ -35,7 +36,8 @@ export function createWreck(model) {
   }
   function prepare(parent) {
     if (detached) return detached;
-    fittings = breakFittings(model.root, parent);
+    fittings = breakFittings(model.root, parent, groups.pipes);
+    loose = fallingMetal(fittings.loose,parent,floor);
     detached = { ...model.buildWreckCab(parent), ...fittings.groups };
     Object.assign(occupants, detached);
     for (const o of Object.values(detached).flat()) {
@@ -68,6 +70,7 @@ export function createWreck(model) {
       o.quaternion.copy(r.rotation);
       o.visible = r.visible;
     }
+    loose?.hide();
     const changed = touched.size;
     touched.clear();
     if (crushed && sync) {
@@ -77,8 +80,8 @@ export function createWreck(model) {
     }
     if (sync && changed) model.syncMoving();
   }
-  function restOffset(id, objects, at) {
-    if (offsets.has(id)) return offsets.get(id);
+  function restOffset(id, objects, at, key=id) {
+    if (offsets.has(key)) return offsets.get(key);
     const rest = blastPose(id, 20, at, bodyPose());
     let lowest = Infinity;
     for (const object of objects) {
@@ -101,14 +104,14 @@ export function createWreck(model) {
               .sub(rest.pivot)
               .applyQuaternion(rest.rotation)
               .add(rest.position);
-            lowest = Math.min(lowest, vertex.y - blastFloor(at, vertex.x, vertex.z));
+            lowest = Math.min(lowest, vertex.y - floor(at, vertex.x, vertex.z));
           }
         }
       });
       object.visible = visible;
     }
     const offset = Number.isFinite(lowest) ? -lowest : 0;
-    offsets.set(id, offset);
+    offsets.set(key, offset);
     return offset;
   }
   function damage(t, at) {
@@ -136,15 +139,19 @@ export function createWreck(model) {
     }
     for (const [id, objects] of Object.entries(occupants)) {
       blastPose(id, t, at, pose);
-      pose.position.y += restOffset(id, objects, at) * Math.min(1, t / (blastBodies[id].flight ?? 2.8));
+      const settle = Math.min(1,t/(blastBodies[id].flight ?? 2.8));
+      const common = id === 'windows' ? 0 : restOffset(id,objects,at);
       for (const o of objects) {
+        const height = id === 'windows' ? restOffset(id,[o],at,o) : common;
         save(o);
         if (panels.has(o)) o.visible = true;
         o.position.sub(pose.pivot).applyQuaternion(pose.rotation).add(pose.position);
+        o.position.y += height * settle;
         o.quaternion.premultiply(pose.rotation);
       }
     }
+    loose.update(t,at);
     model.syncMoving();
   }
-  return { prepare, damage, restore };
+  return { prepare, damage, restore, get vesselCorrection() { return offsets.get('vessel') ?? 0; }, get looseMetal() { return loose; } };
 }

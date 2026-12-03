@@ -16,15 +16,16 @@ function subset(geo, indices) {
   return part;
 }
 
-export function breakFittings(model, parent) {
+export function breakFittings(model, parent, pipeGroups) {
   const groups = {},
-    swaps = [];
+    swaps = [], loose = [], pipes = new Set();
+  for (const group of pipeGroups) group.traverse(o => pipes.add(o));
   model.updateWorldMatrix(true, true);
   model.traverse((o) => {
     if (!o.isMesh) return;
     const geo = o.geometry,
       count = geo.index?.count ?? geo.attributes.position.count;
-    const ranges = o.userData.breakId ? [{ id: o.userData.breakId, start: 0, count }] : geo.userData.breaks;
+    const ranges = pipes.has(o) ? [{id:'loose',start:0,count}] : o.userData.breakId ? [{ id: o.userData.breakId, start: 0, count }] : geo.userData.breaks;
     if (!ranges?.length) return;
     const kept = [],
       sorted = new Map();
@@ -42,6 +43,10 @@ export function breakFittings(model, parent) {
     }
     swaps.push({ o, intact: geo, broken: subset(geo, kept) });
     for (const [id, vertices] of sorted) {
+      if (id === 'loose') {
+        loose.push(new Mesh(subset(geo,vertices).applyMatrix4(o.matrixWorld),o.material));
+        continue;
+      }
       const group = (groups[id] ??= [new Group()])[0];
       const piece = new Mesh(subset(geo, vertices).applyMatrix4(o.matrixWorld), o.material);
       piece.castShadow = o.castShadow;
@@ -55,7 +60,7 @@ export function breakFittings(model, parent) {
     parent.add(group);
   }
   return {
-    groups,
+    groups, loose,
     set(broken) {
       for (const swap of swaps) swap.o.geometry = broken ? swap.broken : swap.intact;
     }

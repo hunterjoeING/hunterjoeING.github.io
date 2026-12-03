@@ -186,7 +186,7 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     rearEngine.updateKinematics(rearKin, telemetry.cylinders.rearFront, telemetry.cylinders.rearRear, state.thermoOverlay);
     frontEngine.updateKinematics(frontKin, telemetry.cylinders.frontFront, telemetry.cylinders.frontRear, state.thermoOverlay);
 
-    instruments.root.visible = Boolean(state.explosionCab || state.cabVisible || state.boilerCutaway || state.xray);
+    instruments.root.visible = Boolean(telemetry.cab?.door || state.explosionCab || state.cabVisible || state.boilerCutaway || state.xray);
     const prioritizeCab = Boolean(state.cabNear && !state.xray);
     if (cabFirst !== prioritizeCab) {
       cabFirst = prioritizeCab;
@@ -198,7 +198,7 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     for (const sync of updates) sync();
 
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
-    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior, state.tourFocus);
+    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior, state.tourFocus, state.cabNear || state.cabInterior);
 
     if(state.explosionMode) for(const light of fireLights) light.visible=false;
     tender.update(simDt, telemetry.tenderSpeed ?? telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand, telemetry.supplies, state.tourFocus==='tender');

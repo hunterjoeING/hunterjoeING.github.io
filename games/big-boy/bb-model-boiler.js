@@ -325,6 +325,11 @@ export function buildBoilerAndSuperstructure(mats) {
   const origMaterials = new Map();
   for (const m of xrayTargets) origMaterials.set(m, m.material);
 
+  const cabGuards = exteriorRemovable.filter(o => ['firebox_stoker','cab_controls'].includes(o.userData.partId));
+  const guardMaterials = [];
+  for (const group of cabGuards) group.traverse(o => {
+    if (origMaterials.has(o)) guardMaterials.push([o,origMaterials.get(o)]);
+  });
   function setBoilerCutaway(enabled) {
     boilerCutawayActive = enabled;
     hearth.crown.near.visible=hearth.near.visible=!(enabled || xrayActive);
@@ -346,8 +351,10 @@ export function buildBoilerAndSuperstructure(mats) {
   // Initialize to exterior mode cleanly
   setBoilerCutaway(false);
 
-  function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false, focus) {
-    hearth.root.visible=boilerCutawayActive || xrayActive || Boolean(cabInterior && telemetry.cab?.door);
+  function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false, focus, cabWindowView=cabInterior) {
+    for (const sheet of cabGuards) sheet.visible = !boilerCutawayActive || cabWindowView;
+    for (const [mesh, metal] of guardMaterials) mesh.material = xrayActive && !cabWindowView ? mats.xrayShell : metal;
+    hearth.root.visible=boilerCutawayActive || xrayActive || Boolean(telemetry.cab?.door);
     hearth.crown.setSection(boilerCutawayActive || xrayActive, focus === 'plug-film');
     hearth.ring.visible = focus !== 'plug-film';
     bank.visible = focus !== 'exhaust';
@@ -386,7 +393,7 @@ export function buildBoilerAndSuperstructure(mats) {
     if(hearth.root.visible || hearthExposed || leavingFilm)hearth.crown.update(level,telemetry.lessonTime);
     hearthExposed=hearth.root.visible;
     hearth.fire.material.uniforms.clock.value=telemetry.lessonTime ?? elapsed;
-    hearth.jets(telemetry.lessonTime ?? elapsed,exposeFire && (telemetry.cab?.jets ?? true),telemetry.stokerSpeed>0);
+    hearth.jets(telemetry.lessonTime ?? elapsed,hearth.root.visible && (telemetry.cab?.jets ?? true),telemetry.stokerSpeed>0);
     if (internalsGroup.visible || leavingFilm) {
       const lift=level-B.waterLevelY;
       waterMesh.position.y=B.waterLevelY+lift;

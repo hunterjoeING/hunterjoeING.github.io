@@ -8,13 +8,13 @@ import { BIG_BOY_SPECS } from './specs.js';
 const b = BIG_BOY_SPECS.layout.boiler;
 export const feedY = 1.59,
   feedZ = -0.32;
-export const elbowX = b.fireboxRearX - 0.4;
+export const elbowX = b.fireboxRearX - 0.85;
 const along = [1, 0, 0],
   back = [-1, 0, 0],
   up = [0, 1, 0],
   down = [0, -1, 0];
 
-export function stokerEngine(loco, tender, hoses, m) {
+export function stokerEngine(loco, tender, hoses, m, survey) {
   const firstTender = tender.children.length;
   function port(g, id, at, axis, r) {
     return pipePort(g, m.castSteel, 'stoker-' + id, at, axis, r);
@@ -57,6 +57,7 @@ export function stokerEngine(loco, tender, hoses, m) {
   pipeRun(tender, m.polishedSteel, 'stoker-drive-shaft', a, g, [], 0.048);
   tender.children.slice(firstTender).forEach(markConveyor);
   // Flexible steam supply crosses the coupling independently of the coal tube.
+  const supplyStart = loco.children.length;
   const v = port(loco, 'cab-valve', [-11.15, 2.88, -0.6], down, 0.029);
   const fixed = port(loco, 'hose-head', [b.cabRearX, 1.79, -0.67], back, 0.029);
   const hard = port(loco, 'cab-union', [b.cabRearX + 0.04, 1.79, -0.67], along, 0.029);
@@ -67,11 +68,16 @@ export function stokerEngine(loco, tender, hoses, m) {
     v,
     hard,
     [
+      [-11.15, 2.85, -0.6],
+      [-11.15, 2.82, -0.51],
+      [-11.15, 2.43, -0.51],
+      [-11.15, 2.28, -0.6],
       [-11.15, 1.83, -0.6],
       [-11.45, 1.79, -0.67]
     ],
     0.029
   );
+  survey?.('stoker', loco.children.slice(supplyStart));
   const tie = port(tender, 'tender-head', [-0.27, 1.73, -0.68], along, 0.029);
   const to = { ...tie, at: [b.tenderFrontX + tie.at[0], ...tie.at.slice(1)] };
   pipeRun(hoses, m.castSteelDark, 'stoker-steam-jumper', fixed, to, [[b.cabRearX - 0.32, 1.59, -0.72]], 0.029);
@@ -92,9 +98,9 @@ export function stokerEngine(loco, tender, hoses, m) {
   );
 }
 
-// Distributor is inside the firing aperture. Its steam manifold branches to
-// three replaceable tips; the tray supports coal leaving the top of the lift.
-export function firingTable(parent, m) {
+// The elevator discharges vertically into the pan below the sill. Only the
+// jets and their cargo cross the swinging leaves and the thick firing sheet.
+export function firingTable(parent, m, survey) {
   const g = new T.Group();
   parent.add(g);
   const port = (id, at, axis, r) => pipePort(g, m.castSteel, 'stoker-' + id, at, axis, r, 'socket');
@@ -113,54 +119,34 @@ export function firingTable(parent, m) {
         port: p.id,
         indices: [i * len, i * len + len - 1]
       }));
-      const upper = port('distributor', [b.fireboxRearX + 0.08, 2.43, 0], back, 0.145);
-      const outlet = port('elbow-rise', [elbowX + 0.05, feedY, feedZ], along, 0.145);
-      pipeRun(
-        g,
-        m.castSteelDark,
-        'stoker-elevator',
-        outlet,
-        upper,
-        [
-          [elbowX + 0.14, feedY, feedZ],
-          [elbowX + 0.14, 2.28, feedZ],
-          [elbowX + 0.21, 2.43, feedZ]
-        ],
-        0.145,
-        0.13
-      );
-      const start = b.fireboxRearX + 0.08;
-      box(g, m.castSteel, start + 0.16, 2.36, 0, 0.49, 0.065, 0.69);
-      for (const s of [-1, 1]) box(g, m.castSteel, start + 0.16, 2.4, s * 0.34, 0.49, 0.12, 0.035);
-      bar(g, m.brass, [start, 2.51, -0.39], [start, 2.51, 0.39], 0.035);
-      const jetSupply = port('jet-valve', [-11.14, 2.75, -0.91], [0, 0, -1], 0.019);
-      pipeRun(
-        g,
-        m.castSteel,
-        'stoker-jet-steam',
-        jetSupply,
-        port('manifold', [start, 2.51, -0.39], [0, 0, -1], 0.019),
-        [
-          [-11.14, 2.75, -0.96],
-          [-11.14, 2.51, -0.96],
-          [-11.14, 2.51, -0.65],
-          [start, 2.51, -0.65]
-        ],
-        0.019
-      );
-      for (const x of [b.cabFrontX - 0.28, b.cabFrontX + 0.06]) {
-        const bush = new T.Mesh(new T.TorusGeometry(0.025, 0.007, 8, 16), m.brass);
-        bush.position.set(x, 2.51, -0.65);
-        bush.rotation.y = Math.PI / 2;
-        g.add(bush);
+      const riser = b.cabFrontX - .66, start = riser - .19;
+      const upper = port('distributor', [riser, 2.095, -.205], down, .145);
+      const outlet = port('elbow-rise', [elbowX + .05, feedY, feedZ], along, .145);
+      pipeRun(g, m.castSteelDark, 'stoker-elevator', outlet, upper,
+        [[riser, feedY, feedZ], [riser, 1.78, feedZ], [riser, 2.00, -.205]], .145, .14);
+      // The short pan shelves into the sill. Lips turn up outside the opening.
+      const pan = new T.Shape();
+      pan.moveTo(-.225, -.36); pan.lineTo(.255,-.36); pan.lineTo(.255,.42); pan.lineTo(-.225,.42); pan.closePath();
+      const bore = new T.Path();
+      bore.absarc(0,.205,.135,0,Math.PI*2,true);
+      pan.holes.push(bore);
+      const shelf = new T.Mesh(new T.ExtrudeGeometry(pan,{depth:.045,bevelEnabled:false,curveSegments:12}),m.castSteel);
+      shelf.rotation.x=-Math.PI/2;
+      shelf.position.set(riser,2.2125,0);
+      g.add(shelf);
+      for (const z of [-.42,.36]) box(g, m.castSteel, riser+.015, 2.253, z, .48, .073, .027);
+      bar(g, m.brass, [start, 2.255, -.39], [start, 2.255, .33], .028);
+      const jetSupply = port('jet-valve', [-11.15, 2.75, -.91], [0,0,-1], .019);
+      pipeRun(g, m.castSteel, 'stoker-jet-steam', jetSupply,
+        port('manifold', [start, 2.255, -.39], [0,0,-1], .019),
+        [[-11.15,2.75,-.97],[-11.15,2.32,-.97],[start,2.255,-.97]], .019);
+      for (const j of [-1,0,1]) {
+        const z = j * .23;
+        const a = port('jet-base'+j, [start+.02,2.268,z], along, .019);
+        const tip = port('jet-tip'+j, [start+.14,2.303,z+j*.012], back, .019);
+        pipeRun(g,m.brass,'stoker-nozzle'+j,a,tip,[],.019);
       }
-      for (const j of [-1, 0, 1]) {
-        const z = j * 0.26;
-        const a = port('jet-base' + j, [start + 0.02, 2.51, z], along, 0.019);
-        const end = [start + 0.14, 2.49, z + j * 0.034];
-        const b = port('jet-tip' + j, end, back, 0.019);
-        pipeRun(g, m.brass, 'stoker-nozzle' + j, a, b, [], 0.019);
-      }
+      survey?.('jets',g.children);
       markConveyor(g);
       weld(g);
       const steam = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), steamJetMaterial(0.21), 24);
@@ -181,8 +167,8 @@ export function firingTable(parent, m) {
               u = (time * (isSteam ? 1.8 : 1.04) + i * 0.38197) % 1;
             stamp.position.set(
               start + 0.14 + u * (isSteam ? 0.86 : 2.55),
-              2.49 + u * (isSteam ? 0.06 : 0.97) - u * u * (isSteam ? 0.1 : 1.39),
-              side * (0.294 + u * (isSteam ? 0.22 : 0.64))
+              2.303 + u * (isSteam ? .32 : 1.16) - u * u * (isSteam ? .09 : 1.47),
+              side * (.242 + .035*u + Math.max(0, u-.36) * (isSteam ? .04 : .85))
             );
             if (isSteam) {
               const r = 0.015 + 0.035 * u;

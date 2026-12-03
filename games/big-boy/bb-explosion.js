@@ -3,7 +3,7 @@ import { createBlastEffects } from './bb-blast-effects.js';
 import { createWreck } from './bb-wreck.js';
 import { wreckSite } from './bb-wreck-site.js';
 import { boilerImpact, looseWheelPose, rollout } from './bb-blast-motion.js';
-import { duration, failureSteps, failureView, ignition, prevention, ratedPressure, stepAt } from './bb-explosion-data.js';
+import { blastClockAt, duration, failureSteps, failureView, ignition, accidentHistory, prevention, ratedPressure, stepAt } from './bb-explosion-data.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { crownHeight, innerWidth, serviceLevel } from './bb-crown.js';
 import { filmCamera } from './bb-film-camera.js';
@@ -32,8 +32,8 @@ export function bindExplosion({
     flash = byId('bb-explosion-flash');
   const inert = [byId('bb-side-panel'), byId('bb-btn-tour'), byId('bb-mobile-panel-toggle')];
   const mobile = () => viewport.clientWidth <= 660;
-  const wreck = createWreck(model),
-    site = wreckSite(model.wreckSite, studio.terrain);
+  const site = wreckSite(model.wreckSite, studio.terrain),
+    wreck = createWreck(model,site.height);
   const eyeBeforeShake = new Vector3(),
     staged = {},
     cab = {},
@@ -66,7 +66,7 @@ export function bindExplosion({
       '</small><h3>' +
       step.title +
       '</h3>' +
-      (final ? '<p>Kamera frei · Was in echt geholfen hätte</p><ul>' + prevention.map((t) => '<li>' + t + '</li>').join('') + '</ul>' : '<p>' + step.body + '</p>') +
+      (final ? '<p>Kamera frei · Was in echt geholfen hätte</p><ul>' + prevention.map((t) => '<li>' + t + '</li>').join('') + '</ul><details class="bb-history"><summary>' + accidentHistory[0] + '</summary>' + accidentHistory.slice(1).map(text => '<p>' + text + '</p>').join('') + '</details>' : '<p>' + step.body + '</p>') +
       '</div><div class="bb-film-actions">' +
       (final
         ? '<button type="button" data-action="close">Lok wiederherstellen</button><button type="button" data-action="repeat">Nochmal</button>'
@@ -145,6 +145,7 @@ export function bindExplosion({
             state.warningClock = clock;
             prepareFrame(telemetry, art);
             if (s.at >= ignition) {
+              site.apply();
               wreck.prepare(fx.root);
               fx.ignite(at, phases);
               fx.advance(s.at === ignition ? 0.42 : 4);
@@ -172,6 +173,7 @@ export function bindExplosion({
           }
         });
       } finally {
+        site.reset();
         clock = 0;
         select(was, true);
       }
@@ -222,7 +224,7 @@ export function bindExplosion({
     journey.setStation(at);
     button.setAttribute('aria-pressed', 'true');
     viewport.classList.add('bb-in-explosion');
-    fx ??= createBlastEffects(scene, model.effectMaterials);
+    fx ??= createBlastEffects(scene, model.effectMaterials, undefined, site.height);
     restart();
     showCard(true);
     warm();
@@ -289,9 +291,7 @@ export function bindExplosion({
       if (!silent) audio.playBoilerBurst();
     }
     const before = fx.clock;
-    // Slowed first pressure pulse and closing shot, ordinary gravity at impact.
-    const filmTime = (s) => Math.max(0, s - ignition) - 0.44 * clamp((s - ignition) / 0.8) - 0.67 * Math.max(0, s - 44);
-    const delta = filmTime(clock) - filmTime(old);
+    const delta = blastClockAt(clock) - blastClockAt(old);
     if (clock >= ignition)
       for (let d = delta; d > 1e-7; ) {
         const h = Math.min(d, 0.1);
@@ -338,7 +338,10 @@ export function bindExplosion({
   }
   function applyFrame() {
     if (!saved) return;
-    if (clock >= ignition) wreck.damage(fx.clock, at);
+    if (clock >= ignition) {
+      wreck.damage(fx.clock, at);
+      fx.alignRim(wreck.vesselCorrection);
+    }
     if (step.id === 'rupture') {
       const u = clamp((fx.clock - 0.42) / 2),
         ease = u * u * (3 - 2 * u);

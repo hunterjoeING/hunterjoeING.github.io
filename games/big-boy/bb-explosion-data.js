@@ -6,6 +6,13 @@ export const rupture = [(b.fireboxFrontX + b.fireboxRearX) / 2, b.fireboxCrownY,
 export const ratedPressure = BIG_BOY_SPECS.thermo.ratedPressureBar;
 export const ignition = 25;
 export const duration = 51;
+
+// Effect seconds run more slowly during the pressure pulse and closing shot.
+export function blastClockAt(seconds) {
+  const age = Math.max(0, seconds - ignition);
+  return age - .44 * Math.min(1, age / .8) - .67 * Math.max(0, seconds - 44);
+}
+
 export const prevention = [
   'Wasserstand mit einer unabhängigen Anzeige gegenprüfen.',
   'Beide Speisewege regelmäßig auf Funktion prüfen.',
@@ -157,3 +164,9 @@ export function failureView(step, mobile) {
     scale = mobile && step.id !== 'plug' ? (step.section ? 1.12 : 1.38) : 1;
   return { eye: eye.map((v, i) => aim[i] + (v - aim[i]) * scale), aim };
 }
+
+export const accidentHistory = [
+  'Echt passiert? Bei keiner der 25 Big Boys, gebaut 1941 und 1944. Diese Szene ist ein Lehrbeispiel.',
+  'Louviers, Colorado · 19. Oktober 1952. Bei 15 mph explodierte der Kessel der Denver & Rio Grande Western 3703. Er wurde vom Fahrwerk gerissen. Laut Untersuchungsbericht war die Feuerbüchsdecke durch Wassermangel überhitzt. Vier Menschen im Führerhaus starben.',
+  'Gardners, Pennsylvania · 16. Juni 1995. Bergauf blieb die Speisepumpe der Ausflugslok 1278 rund zehn Minuten abgeschaltet. Das Wasser sank unter die Decke, die daraufhin versagte. Dampf und Feuer schossen durch die Feuertür ins Führerhaus. Drei Männer wurden schwer verbrüht. Die 310 Fahrgäste blieben unverletzt.'
+];

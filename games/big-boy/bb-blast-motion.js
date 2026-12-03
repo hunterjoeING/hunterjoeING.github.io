@@ -21,8 +21,6 @@ export const blastBodies = {
     contact: .74, slide: 2.9, tumble: [3.7, -.75, .88], landRoll: .86 },
   windows: { center: [boiler.cabFrontX, 3.97, 0], velocity: [-1.4, 11], flight: 1.72,
     contact: .49, slide: 2.9, tumble: [-4.25, .75, .96], landRoll: -.86 },
-  pipes: { center: [-.3, 1.95, 0], velocity: [5.0, -4.4], flight: 1.58,
-    contact: .46, slide: 1.6, tumble: [4.5, .52, .26], landRoll: .64 },
   bell: { center: [boiler.smokeboxFrontX-.14,boiler.centerY+1.43,0], velocity:[3.8,-7.2], flight:2.48,
     contact:.20, slide:2.6, tumble:[7.4,1.3,-1.7],landRoll:1.04 },
   tender: { center: [boiler.tenderFrontX - 7, 0, 0] }
@@ -31,6 +29,7 @@ export const blastBodies = {
 // These are the authored fittings themselves, split from their material
 // batches for the film only. The normal locomotive keeps its draw budget.
 for (const [id,center,vx,vz,flight] of [
+  ['dynamo',[-8.65,4.68,-.42],-2.7,-5.7,1.81],
   ['lamp',[boiler.smokeboxFrontX+.45,boiler.headlightY-.18,0],5.2,-4.8,2.1],
   ['whistle',[-3.74,4.7,-.35],-2.6,-7.4,2.45],
   ['steamDome',[boiler.steamDomeX,4.42,0],1.9,-6.8,2.2],
@@ -48,6 +47,9 @@ export function bodyPose() {
 }
 
 const rotation = new Euler(0, 0, 0, 'YXZ');
+const panelFace = { roof: new Vector3(0,-1,0), left: new Vector3(0,0,-1),
+  right: new Vector3(0,0,1), windows: new Vector3(-1,0,0) };
+const hillside = new Vector3(), flat = new Quaternion(), bearing = new Quaternion();
 export function blastPose(id, time, station, pose) {
   const part = blastBodies[id], [x, y, z] = part.center;
   pose.pivot.fromArray(part.center);
@@ -70,6 +72,14 @@ export function blastPose(id, time, station, pose) {
     part.tumble[0] * progress + roll, part.tumble[1] * progress + .14 * roll,
     id === 'vessel' ? .86 * Math.sin(Math.PI * progress) * Math.cos(2.4 * progress) : part.tumble[2] * progress
   ));
+  if (panelFace[id] && ending > 0) {
+    // Let the broad cab sheets fall onto the slope as the rebound dies out.
+    hillside.set(blastFloor(station,px-.5,pz)-blastFloor(station,px+.5,pz),1,
+      blastFloor(station,px,pz-.5)-blastFloor(station,px,pz+.5)).normalize();
+    flat.setFromUnitVectors(panelFace[id],hillside);
+    flat.premultiply(bearing.setFromAxisAngle(hillside,part.tumble[1]));
+    pose.rotation.slerp(flat,easing(ending/1.65));
+  }
   return pose;
 }
 

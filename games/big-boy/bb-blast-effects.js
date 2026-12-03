@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { SoftPuffPool } from './bb-puffs.js';
+import { fallingMetal } from './bb-loose-metal.js';
 import { burningWreck } from './bb-wreck-fire.js';
 import { rupture } from './bb-explosion-data.js';
 import { quality } from './bb-quality.js';
@@ -68,10 +69,10 @@ function tornPlate(length, width, thickness, seed) {
   return geometry;
 }
 
-export function createBlastEffects(parent, materials, low = quality.low) {
+export function createBlastEffects(parent, materials, low = quality.low, support=blastFloor) {
   const budget = blastBudget(low), root = new T.Group();
   parent.add(root);
-  const aftermath=burningWreck(root,low,materials.wheel);
+  const aftermath=burningWreck(root,low,materials.wheel,support);
   const texture = steamTexture();
   const clouds = new SoftPuffPool(root, texture, budget.clouds);
   const dust = new SoftPuffPool(root, texture, budget.dust);
@@ -80,9 +81,8 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   dust.mesh.renderOrder = 7;
   cinders.mesh.renderOrder = 9;
 
-  const wreck = new T.Group();
+  const fragments = [];
   const darkSteel = materials.metal;
-  const edgeMat = new T.MeshBasicMaterial({ color: 0x6a4838 });
   const shellGeometries = Array.from({ length: 5 }, (_, i) =>
     tornPlate(.62 + i * .29, .41 + (i % 3) * .22, i < 2 ? .067 : .11, i));
   const slabs = [
@@ -93,16 +93,19 @@ export function createBlastEffects(parent, materials, low = quality.low) {
     { x: -10.17, y: 2.63, z: .84, rot: [.3, .64, -.42] }
   ];
   for (const [i, { x, y, z, rot }] of slabs.entries()) {
-    const panel = new T.Mesh(shellGeometries[3 + i % 2], [darkSteel, edgeMat]);
+    const panel = new T.Mesh(shellGeometries[3 + i % 2], darkSteel);
     panel.position.set(x, y, z);
     panel.rotation.set(...rot);
     panel.castShadow = true;
-    wreck.add(panel);
+    panel.updateMatrix();
+    const geometry = panel.geometry.clone().applyMatrix4(panel.matrix);
+    if (!geometry.index) geometry.setIndex(Array.from({length:geometry.attributes.position.count}, (_,i)=>i));
+    fragments.push(new T.Mesh(geometry,darkSteel));
   }
-  root.add(wreck);
+  const plates = fallingMetal(fragments,root,support);
 
-  const debris = createBlastDebris(root, materials, low, shellGeometries);
-  const vessel = bodyPose();
+  const debris = createBlastDebris(root, materials, low, shellGeometries,support);
+  const vessel = bodyPose(), rimPoint = new T.Vector3();
   const tornEnd = new T.Group(), end = new T.Vector3(boiler.barrelRearX - .14, boiler.centerY, 0);
   const lipGeo = new T.RingGeometry(.85, 1.33, 36);
   const lipPts = lipGeo.attributes.position;
@@ -120,6 +123,7 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   const opening = new T.Group();
   opening.rotation.y = -Math.PI / 2;
   opening.add(lining, lip);
+  tornEnd.name = 'ruptured-shell-end';
   tornEnd.add(opening);
   tornEnd.position.copy(end);
   root.add(tornEnd);
@@ -191,10 +195,10 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   function reset() {
     clock = nextPuff = plumePulse = coalPulse = 0;
     playing = false;
-    wreck.visible = tornEnd.visible = halo.visible = air.visible = sparks.visible = false;
+    plates.hide();
+    tornEnd.visible = halo.visible = air.visible = sparks.visible = false;
     debris.reset();
     aftermath.reset();
-    wreck.position.set(0,0,0);
     clouds.reset();
     dust.reset();
     cinders.reset();
@@ -224,7 +228,7 @@ export function createBlastEffects(parent, materials, low = quality.low) {
     reset();
     station = at;
     random = seededRandom();
-    playing = wreck.visible = tornEnd.visible = true;
+    playing = tornEnd.visible = true;
     debris.ignite(random, station);
     const blastClouds = Math.round(budget.clouds * .77);
     for (let i = 0; i < blastClouds; i++) {
@@ -273,8 +277,7 @@ export function createBlastEffects(parent, materials, low = quality.low) {
     const previous = clock;
     clock += dt;
 
-    const roll=Math.min(clock,8.4);
-    wreck.position.set(3.8*roll*(1-roll/16.8),-1.08*Math.min(1,clock),0);
+    plates.update(clock,station);
     blastPose('vessel', clock, station, vessel);
     tornEnd.position.copy(end).sub(vessel.pivot).applyQuaternion(vessel.rotation).add(vessel.position);
     tornEnd.quaternion.copy(vessel.rotation);
@@ -340,5 +343,9 @@ export function createBlastEffects(parent, materials, low = quality.low) {
   }
 
   reset();
-  return { root, debris:debris.bodies, ignite, advance, reset, get clock() { return clock; } };
+  function alignRim(correction) {
+    rimPoint.copy(end).sub(vessel.pivot).applyQuaternion(vessel.rotation);
+    tornEnd.position.y = vessel.position.y + rimPoint.y + correction * Math.min(1, clock / boilerImpact);
+  }
+  return { root, plates, alignRim, debris: debris.bodies, ignite, advance, reset, get clock() { return clock; } };
 }

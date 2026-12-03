@@ -124,8 +124,7 @@ test('Moving existing batches out and back restores every transformation, materi
       ...detached,
       bell: train.wreckage.bell,
       vessel: train.wreckage.vessel,
-      tender: train.wreckage.tender,
-      pipes: train.wreckage.pipes
+      tender: train.wreckage.tender
     })) {
       let gap = Infinity;
       for (const root of objects) {
@@ -146,6 +145,24 @@ test('Moving existing batches out and back restores every transformation, materi
       }
       assert.ok(Math.abs(gap) < 0.005, id + ' grounded to within 5 mm: ' + gap);
     }
+    const loose = exploded.looseMetal;
+    assert.ok(loose.chunks.length > 100 && loose.root.visible);
+    function contacts(at) {
+      for (const chunk of loose.chunks) {
+        let gap = Infinity;
+        for (let i=chunk.first;i<chunk.first+chunk.count;i++) {
+          vertex.fromBufferAttribute(chunk.buffer.live,i);
+          gap=Math.min(gap,vertex.y-blastFloor(at,vertex.x,vertex.z));
+        }
+        assert.ok(Math.abs(gap)<.005, 'individual pipe or fitting contacts terrain: '+gap);
+      }
+    }
+    contacts(78);
+    const settled=loose.root.children.map(o=>o.geometry.attributes.position.array.slice());
+    exploded.restore(false);
+    exploded.damage(26,78);
+    contacts(78);
+    loose.root.children.forEach((o,i)=>assert.deepEqual(o.geometry.attributes.position.array,settled[i]));
     exploded.restore();
     assert.deepEqual(transforms(train.root), baseline);
     for (const [object, matrices] of wheelMatrices) assert.deepEqual(object.instanceMatrix.array, matrices);

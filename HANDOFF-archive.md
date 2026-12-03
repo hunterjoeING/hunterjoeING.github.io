@@ -2,6 +2,16 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-12-03 – Michi / Grok Bot (Orchestrator) – Big Boy 4014 v0.2.0 Release
+
+- **Stand** · `codex/bigboy-hd` ab `upstream/main` `592772f` (R1–R7 von Codex CLI · gpt-6.2-astra high, zuletzt `5ed1d08` / Doku `92e8336`) · Release `bcbd32a`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/bigboy-hd` · [Upstream-PR #37](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/37) nach Michis Go „mega gut geworden, bitte live gehen“, gemergt `07c1c20` (`upstream/main`) am 03.12. um 16:04 CET. Live `games/big-boy/index.html` mit Plakette v0.2.0 und `?v=0.2.0`, `changelogs.html` zeigt v0.2.0 oben, Screenshot geprüft. Fork-Pages zurück auf `codex/eroadtrip-ux-quick` @ `80d0829` (gebaut). Dieser Nachtrag nur auf dem Fork
+- **Release** · `big_boy` 0.2.0, Feature, Michi · Astra 6.2, fünf Stichpunkte: neues detailliertes Modell mit Grafikmenü, Wüstenstrecke mit Fluss, Brücke, Nebengleis und Westernstadt, Lichtschalter, Druckluftbremse und bedienbarer Führerstand, Technik-Tour mit 12 Stationen. `?v=` für `styles.css`, `bb-main.js` und `shared/releases.js` sowie die Versionsplakette in `games/big-boy/index.html` auf 0.2.0. Eintrag 0.1.0 und alle anderen Katalog-Einträge unverändert.
+- **Lock** · Kein Big-Boy-Lock gesetzt, Lock-Abschnitt bytegleich mit `main`.
+- **Geprüft** · `node --test games/big-boy/tests/` (66/66), Windkraftanlage (64/64), Verbrennungsmotor (168/168), `node --check shared/releases.js`, `git diff --check`, `node scripts/check-release-bump.mjs upstream/main` (bestanden: big_boy). Upstream-`main` unverändert seit `592772f`, kein Rebase nötig. Vorschaubild `shared/explainer-previews/big-boy.webp` blieb für v0.2.0 alt (in R8 ersetzt, Arcade-Eintrag folgt).
+- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; 0 offene Fork-PRs.
+- **Offen zum Release v0.2.0, siehe R8 oben** · Versionsplakette öffnet den Änderungsdialog nicht (ruft `ArcadeUpdates.openDialog`, die API heißt `openChangelog`; besteht seit v0.1.0). Vorschaubild `big-boy.webp` erneuern (braucht Arcade-Release). Schwachstellen aus R7 (dunkle Unterkessel-Ansicht, Bremse an/aus kaum unterscheidbar, Pfeilersockel, Wasserfassen am Turm) und Test auf Michis Handy.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `big_boy` 0.2.0 (Feature)
+
 ### 2026-12-02 – Michi / Codex CLI · gpt-6.2-astra high – Big Boy 4014 mit Centipede-Tender
 
 - **R7 · 2026-12-03** · Michi / Codex CLI · gpt-6.2-astra high · Orchestrator · `codex/bigboy-hd` ab `607af17` · R7-Commit `5ed1d08` + Doku-Folgecommit (SHAs) · Push: ja, Fork `mic4rd/codex/bigboy-hd` · kein PR · Fork-Pages neu gebaut, Test-URL https://mic4rd.github.io/hunterjoeING.github.io/games/big-boy/index.html (danach Fork-Pages zurück auf `codex/eroadtrip-ux-quick` @ `80d0829`).

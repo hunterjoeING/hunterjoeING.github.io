@@ -16,3 +16,5 @@ import './version.test.mjs';
 import './cab-tour.test.mjs';
 import './explosion.test.mjs';
 import './firebox-film.test.mjs';
+import './cab-clearance.test.mjs';
+import './wreck-contact.test.mjs';

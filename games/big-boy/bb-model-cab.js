@@ -25,7 +25,7 @@ export function cabDeck(shell, m, mid) {
       [flange,.17],[flange,.182],[r*.82,.182],[r*.82,-.012]
     ],16);
   }
-  for(const [cx,z,r] of [[x+.30,-.32,.19],[x+.16,-.60,.045]]){
+  for(const [cx,z,r] of [[x-.10,-.255,.217],[x+.16,-.60,.045]]){
     const hole=new T.Path();hole.absarc(cx-mid,-z,r,0,Math.PI*2,true);shape.holes.push(hole);
   }
   const geo = new T.ExtrudeGeometry(shape,{depth:.17,bevelEnabled:false,curveSegments:8});
@@ -78,6 +78,16 @@ export function buildCab(m, removable, xray, detached = false) {
   // each outboard sill, with daylight between the glass and the driver's seat.
   firingSheet(shell,m.boilerBlack,[[-1.38,2.02],[-1.38,3.62],[1.38,3.62],[1.38,2.02]],.112,B.cabFrontX);
   box(shell, m.boilerBlack, B.cabFrontX, 3.98, 0, .112, .72, 1.87);
+  // The radial wrapper terminates behind the front windows. Its back plate
+  // stays steel when the cut removes the longitudinal half of the jacket.
+  const radius = B.fireboxWidth / 2;
+  const rearSection = [[-radius, B.centerY - 1.48], [-radius, B.centerY]];
+  for (let i = 1; i <= 32; i++) {
+    const angle = Math.PI * i / 32;
+    rearSection.push([-radius * Math.cos(angle), B.centerY + radius * Math.sin(angle)]);
+  }
+  rearSection.push([radius, B.centerY - 1.48]);
+  firingSheet(shell, m.smokeboxGraphite, rearSection, .038, B.cabFrontX + .026);
   // The arched front lintel and rear header follow the underside of the roof.
   for (const x of [B.cabFrontX, B.cabRearX]) {
     const header = plate(shell, m.boilerBlack, [...roof.slice(1, -1).map(([z, y]) => [z, y - .055]), [1.52, 4.32], [-1.52, 4.32]], .10, x);
