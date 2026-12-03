@@ -293,4 +293,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 
 - **2026-12-03 · R6** (`codex/bigboy-hd`, `aec9868`) – Druckluftbremse mit Lok- und Tenderbremsen, bedienbarer Führerstand und zwei neue Tourstationen. Kiesverteilung und Sockel des Brückenpfeilers verfeinert.
 
-- **2026-12-03 · R7** (`codex/bigboy-hd`, `SHA: (folgt)`) – Zwölf Tourstationen mit Gelenk-Nahansicht, 32-V-Turbogenerator, Tenderverbrauch und Wartungswegen. Einklappbare Mobilkarte, farbige Leitungspfade und druckabhängig markierte Bremssohlen.
+- **2026-12-03 · R7** (`codex/bigboy-hd`, `5ed1d08`) – Zwölf Tourstationen mit Gelenk-Nahansicht, 32-V-Turbogenerator, Tenderverbrauch und Wartungswegen. Einklappbare Mobilkarte, farbige Leitungspfade und druckabhängig markierte Bremssohlen.
