@@ -130,6 +130,7 @@ export function buildTender(m) {
   coupler(fixed, m, rear + 0.263, 0.92, -1);
 
   // Rear ladder, lamp housing and uncoupling lever are mounted on the end sheet.
+  const ladderStart=fixed.children.length;
   const end = -14.25;
   for (const z of [0.34, 0.71])
     pipe(
@@ -152,6 +153,7 @@ export function buildTender(m) {
       [end - 0.16, 1.53 + i * 0.293, 0.71],
       0.022
     );
+  for(const o of fixed.children.slice(ladderStart))o.userData.breakId='ladder';
   box(shell, m.castSteel, end, 3.26, 0, 0.18, 0.27, 0.25);
   bar(shell, m.boilerBlack, [end + 0.025, 3.37, 0], [end - 0.19, 3.37, 0], 0.148, 32);
   bar(shell, m.headlightGlass, [end - 0.19, 3.37, 0], [end - 0.204, 3.37, 0], 0.106, 24);
@@ -322,6 +324,6 @@ export function buildTender(m) {
     gear.update();
   }
   setMode(false, false);
-  return { root, body, truck, wheelsets, auger, face, gear, update, setMode,
+  return { root, body, shell, coal, truck, wheelsets, auger, face, gear, update, setMode,
     setHatch(amount) { lid.rotation.z = -1.88 * amount; } };
 }

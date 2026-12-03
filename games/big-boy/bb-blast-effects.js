@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { SoftPuffPool } from './bb-puffs.js';
+import { burningWreck } from './bb-wreck-fire.js';
 import { rupture } from './bb-explosion-data.js';
 import { quality } from './bb-quality.js';
 import { blastFloor, blastPose, bodyPose, boilerImpact } from './bb-blast-motion.js';
@@ -70,6 +71,7 @@ function tornPlate(length, width, thickness, seed) {
 export function createBlastEffects(parent, materials, low = quality.low) {
   const budget = blastBudget(low), root = new T.Group();
   parent.add(root);
+  const aftermath=burningWreck(root,low,materials.wheel);
   const texture = steamTexture();
   const clouds = new SoftPuffPool(root, texture, budget.clouds);
   const dust = new SoftPuffPool(root, texture, budget.dust);
@@ -233,6 +235,8 @@ export function createBlastEffects(parent, materials, low = quality.low) {
     playing = false;
     study.visible = wreck.visible = tornEnd.visible = halo.visible = air.visible = core.visible = sparks.visible = false;
     debris.reset();
+    aftermath.reset();
+    wreck.position.set(0,0,0);
     clouds.reset();
     dust.reset();
     flame.reset();
@@ -271,7 +275,9 @@ export function createBlastEffects(parent, materials, low = quality.low) {
       endScale: size, life, opacity: alpha, drag: pool === clouds ? .989 : .994 });
   }
 
-  function ignite(at) {
+  let phases={front:0,rear:0};
+  function ignite(at, initialPhases=phases) {
+    phases=initialPhases;
     reset();
     station = at;
     random = seededRandom();
@@ -294,7 +300,7 @@ export function createBlastEffects(parent, materials, low = quality.low) {
         vx: (random() - .5) * spread * 2, vy: 2.8 + random() * (large ? 5 : 12), vz: (random() - .35) * spread * 1.6,
         startScale: large ? 5.0 : .19, endScale: large ? 9.0 : .075,
         life: large ? .5 + random() * .78 : .8 + random() * 1.55,
-        opacity: large ? .78 : .95, color: i % 4 === 0 ? 0xffd982 : 0xffa43e, drag: .988
+        opacity: large ? .29 : .91, color: i % 4 === 0 ? 0xffd982 : 0xffa43e, drag: .988
       });
     }
     for (const streak of streaks) {
@@ -323,12 +329,15 @@ export function createBlastEffects(parent, materials, low = quality.low) {
     if (!playing) return;
     const previous = clock;
     clock += dt;
+
+    const roll=Math.min(clock,8.4);
+    wreck.position.set(3.8*roll*(1-roll/16.8),-1.08*Math.min(1,clock),0);
     blastPose('vessel', clock, station, vessel);
     tornEnd.position.copy(end).sub(vessel.pivot).applyQuaternion(vessel.rotation).add(vessel.position);
     tornEnd.quaternion.copy(vessel.rotation);
 
     core.visible = clock < .51;
-    coreMat.opacity = 1 - smooth(clock / .51);
+    coreMat.opacity = .64 * (1 - smooth(clock / .51));
     core.scale.setScalar(13 + clock * 22);
     halo.visible = clock < 1.62;
     haloMat.uniforms.opacity.value = .77 * (1 - smooth(clock / 1.62));
@@ -382,13 +391,14 @@ export function createBlastEffects(parent, materials, low = quality.low) {
       remaining -= interval;
     }
     debris.render();
+    aftermath.update(clock,station,phases,debris.stones);
     clouds.update(dt, -1.6);
     dust.update(dt, -1.2);
     flame.update(dt, -.4);
     traceSparks(clock);
-    if (clock > 15.6) playing = false;
+
   }
 
   reset();
-  return { root, showStudy, ignite, advance, reset, get clock() { return clock; } };
+  return { root, debris:debris.bodies, showStudy, ignite, advance, reset, get clock() { return clock; } };
 }

@@ -122,25 +122,16 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   setSolidShadows(locoRoot);
   const hatchPoint = new THREE.Vector3();
   const shell = (id) => boilerSys.root.children.filter(o => (o.userData.assembly ?? o.userData.partId) === id);
-  const exploded = {
-    boiler: [...shell('boiler_superheater'), ...shell('firebox_stoker')],
-    firebox: shell('firebox_stoker'),
-    smokebox: [...shell('smokebox'), ...shell('smokebox_blastpipe')],
-    cab: [...boilerSys.root.children.filter(o => o.userData.partId === 'cab_controls'), instruments.root],
-    domes: shell('domes'),
-    tubes: [boilerSys.internalsGroup],
-    pipes: [...shell('ball_joint_pipes'), ...serviceFlex.groups],
-    front: [frontPivotGroup],
-    rear: [rearEngine.root, trailingTruck.group],
-    frontCylinders: [frontEngine.leftCyl.group, frontEngine.rightCyl.group],
-    rearCylinders: [rearEngine.leftCyl.group, rearEngine.rightCyl.group],
-    tender: [tender.root]
-  };
-  const wreckage = {
-    vessel: [...exploded.boiler.filter(o => !exploded.firebox.includes(o)),
-      ...exploded.smokebox, ...exploded.domes, ...shell('turbogenerator')],
-    cab: exploded.cab
-  };
+  const fireLights=boilerSys.root.children.filter(o=>o.isPointLight);
+  const firebox = shell('firebox_stoker');
+  const cab = [...boilerSys.root.children.filter(o => o.userData.partId === 'cab_controls'), instruments.root];
+  const pipes = [...shell('ball_joint_pipes'), ...serviceFlex.groups];
+  const hidden = [...firebox, ...cab, boilerSys.internalsGroup, tender.coal,
+    ...tender.root.children.filter(o=>o!==tender.body)];
+  const vessel = boilerSys.root.children.filter(o => !hidden.includes(o) && !pipes.includes(o) && !o.isLight);
+  const frame = [frontPivotGroup,rearEngine.root,trailingTruck.group];
+  const rods = locoRoot.children.filter(o => o.userData.partId === 'walschaerts_gear');
+  const wreckage = {vessel, hidden, frame, rods, pipes, looseAxle:[frontEngine.wheelsets[3]], bell:[crewEffects.bell], tender:[tender.root]};
   function buildWreckCab(parent) {
     const shell = buildCab(mats, [], [], true);
     parent.add(shell);
@@ -206,7 +197,8 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
     boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior, state.tourFocus);
 
-    tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand, telemetry.supplies, state.tourFocus==='tender');
+    if(state.explosionMode) for(const light of fireLights) light.visible=false;
+    tender.update(simDt, telemetry.tenderSpeed ?? telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand, telemetry.supplies, state.tourFocus==='tender');
     generator.update(simDt, state.tourFocus === 'generator', state.lights);
     tourFlow(simDt, state.tourFocus, articulation);
 
@@ -257,7 +249,7 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     return point;
   }
   return { get waterTowerMoving() { return wayside.tower.moving; }, cabAnchor: instruments.anchor, river: wayside.river,
-    root: locoRoot, applyModes, anchor, update, exploded, wreckage, buildWreckCab, syncMoving: () => updates.forEach(sync => sync()),
+    root: locoRoot, applyModes, anchor, update, wreckage, tenderSkin:tender.shell, wreckSite:{track:trackSys, desert, siding:wayside.siding}, buildWreckCab, syncMoving: () => updates.forEach(sync => sync()),
     visibleWater: [boilerSys.waterMesh, boilerSys.waterSidePlane],
-    effectMaterials: { spark: mats.sparkSpriteTex, metal: mats.smokeboxGraphite, steel: mats.castSteel, brass: mats.brass } };
+    effectMaterials: { wheel:mats, spark: mats.sparkSpriteTex, metal: mats.smokeboxGraphite, steel: mats.castSteel, brass: mats.brass } };
 }

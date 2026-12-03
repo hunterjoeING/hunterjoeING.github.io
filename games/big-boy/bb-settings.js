@@ -6,10 +6,17 @@ export function loadSettings(win) {
   let saved;
   try { saved = JSON.parse(win.localStorage.getItem(STORAGE_KEY)); } catch { /* Storage can be unavailable. */ }
   const level = saved?.aoLevel;
+  const legacy = {true:'fxaa', false:'off', ssaa:'ssaa4'};
+  const previous = saved?.antialias;
+  const migrated = typeof previous === 'boolean' || previous === 'ssaa' ? legacy[previous] : null;
+  if (migrated) {
+    try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify({...saved,antialias:migrated})); }
+    catch { /* The in-memory choice still applies with read-only storage. */ }
+  }
   return {
     lights: saved?.lights === true,
     aoLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : null,
-    antialias: aaModes.includes(saved?.antialias) ? saved.antialias : saved?.antialias === false ? 'off' : defaultAA,
+    antialias: migrated ?? (aaModes.includes(previous) ? previous : defaultAA(win)),
     shadows: typeof saved?.shadows === 'boolean' ? saved.shadows : true
   };
 }
@@ -58,6 +65,12 @@ export function createGraphicsSettings(doc, win, pipe) {
     resetFps();
     save();
   });
+  const multisample = antialias.querySelector?.('[value="msaa"]');
+  if (multisample && !pipe.supportsMSAA) {
+    multisample.disabled = true;
+    multisample.textContent += ' · nicht verfügbar';
+    if (settings.antialias === 'msaa') settings.antialias = 'fxaa';
+  }
   antialias.value = settings.antialias;
   pipe.setAntialias(settings.antialias);
   antialias.addEventListener('change', () => {

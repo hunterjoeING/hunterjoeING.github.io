@@ -71,7 +71,7 @@ export function weld(root) {
   });
   for (const [mat, parts] of buckets) {
     const positions = [], normals = [], uv = [], indices = [];
-    const rings = [], pickRanges = [];
+    const rings = [], pickRanges = [], breaks = [];
     for (const obj of parts) {
       const geo = obj.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse, obj.matrixWorld));
       const offset = positions.length / 3;
@@ -87,6 +87,9 @@ export function weld(root) {
         for (const v of source.array) array.push(v);
       }
       const n = geo.index?.count ?? geo.attributes.position.count;
+      if (obj.userData.breakId) {
+        breaks.push({id:obj.userData.breakId,start:indices.length,count:n});
+      } else for (const range of geo.userData.breaks ?? []) breaks.push({...range,start:range.start+indices.length});
       for (let i = 0; i < n; i++) indices.push(offset + (geo.index ? geo.index.getX(i) : i));
       obj.removeFromParent();
     }
@@ -95,6 +98,7 @@ export function weld(root) {
     geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     geo.setIndex(indices);
+    if (breaks.length) geo.userData.breaks = breaks;
     if (pickRanges.length) geo.userData.pickRanges = pickRanges;
     if (rings.length) geo.userData.pipeRings = rings;
     mesh(root, mat, geo);

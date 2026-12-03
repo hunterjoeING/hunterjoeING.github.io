@@ -81,8 +81,8 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     const activeCard = state.explosionMode ? explosionCard : card;
     const [cardWidth, cardHeight] = sizes.get(activeCard) ?? [activeCard.offsetWidth, activeCard.offsetHeight];
     const shiftY = (state.tourIndex >= 0 || state.cabTourActive || state.explosionMode) && mobile
-      ? Math.round(cardHeight * .42) : 0;
-    const shiftX = (state.cabTourActive || state.explosionMode) && !mobile ? -Math.round(cardWidth * .30) : 0;
+      ? Math.round(cardHeight * (state.explosionMode ? .25 : .42)) : 0;
+    const shiftX = state.cabTourActive && !state.explosionMode && !mobile ? -Math.round(cardWidth * .30) : 0;
     const view = camera.view;
     if (shiftX || shiftY) {
       if (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.width !== width || view.height !== height) {

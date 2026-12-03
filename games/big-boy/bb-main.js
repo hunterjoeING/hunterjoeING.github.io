@@ -116,7 +116,7 @@ function initBigBoyApp() {
   const showFlowLegend = bindFlowLegend($('bb-thermo-legend'));
   function applyViewModes() {
     model.applyModes(state);
-    syncThemeLighting(state.lights, state.boilerCutaway || state.cylinderCutaway || state.xray || state.thermoOverlay);
+    syncThemeLighting(state.lights, state.boilerCutaway || state.cylinderCutaway || state.xray || state.thermoOverlay, state.explosionWreck);
     document.querySelector('[data-bb-toggle="lights"]').setAttribute('aria-pressed', String(state.lights));
     renderer.shadowMap.needsUpdate = true;
     const anyCut = state.boilerCutaway || state.cylinderCutaway || state.xray;
@@ -283,7 +283,8 @@ function initBigBoyApp() {
   const { goTourStep, closeTour, advance, values, startCabTour, cab, cabCount } = bindTour({
     state, physics, studio, journey, viewport, crew, flyCameraTo, applyViewModes, syncSlidersToUI, selectPart, setMobileDrawer
   });
-  const explosion = bindExplosion({ viewport, studio, model, state, view, audio, setMobileDrawer,
+  const explosion = bindExplosion({ viewport, studio, model, state, view, audio, journey, setMobileDrawer,
+    prepareFrame(staged, art) { model.update(0, elapsed, staged(runningTelemetry), art, state); },
     applyViewModes() { applyViewModes(); syncSlidersToUI(); } });
 
   // Keyboard shortcuts
@@ -291,7 +292,6 @@ function initBigBoyApp() {
     if (e.key === 'Escape' && settings.close(true)) return;
     if (explosion.active) {
       if (e.key === 'Escape') explosion.close();
-      else if (e.key === 'ArrowRight' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) explosion.goNext();
       return;
     }
     if (e.key === 'Escape' && cab.close()) return;
@@ -371,10 +371,11 @@ function initBigBoyApp() {
 
     // Step real-time thermodynamics & independent front/rear wheel motion
     if (!explosion.active || !runningTelemetry) runningTelemetry = physics.step(simDt, { rollerStand: state.rollerStand });
+    explosion.restorePose();
+    const explosionMoving=explosion.update(wallDt);
     const telemetry = explosion.telemetry(runningTelemetry);
 
     const articulation = journey.advance(telemetry.speedMs, simDt, state.rollerStand || cab.active || explosion.active);
-    explosion.restorePose();
     model.update(simDt, elapsed, telemetry, articulation, state, studio.controls.getDistance() > 210);
 
     // Synchronized Dual-Engine Web Audio Chuffs!
@@ -412,7 +413,6 @@ function initBigBoyApp() {
 
     settings.frame(now);
     const moving = simDt > 0 && (telemetry.speedMs !== 0 || state.tourIndex >= 0 || model.waterTowerMoving);
-    const explosionMoving = explosion.update(wallDt, articulation.distance);
     explosion.applyFrame();
     studio.render(state, moving || explosionMoving, wallDt, articulation, model.river);
     explosion.finishFrame();
@@ -437,7 +437,10 @@ function initBigBoyApp() {
     flyCameraTo,
     get cameraSettled() { return view.settled; },
     get reflectionStats() { return { ...model.river.stats }; },
+    seekAccident: explosion.seek,
     get explosionStatus() { return explosion.debug; },
+    get antialiasStatus() { return studio.graphics.bufferStatus(); },
+    get renderMemory() { return { ...renderer.info.memory }; },
     get shaderPrograms() { return renderer.info.programs.length; },
     get renderStats() { return { ...renderer.info.render }; }
   };

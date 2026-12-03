@@ -415,7 +415,7 @@ export function topServices(g, m, s) {
     if (Math.sign(z) !== s) continue;
     const base = crown(x, z);
     bar(g, m.castSteel, [x, base - 0.046, z], [x, base + 0.061, z], r * 1.34);
-    lathe(
+    const fitting = lathe(
       g,
       m.brass,
       x,
@@ -433,5 +433,6 @@ export function topServices(g, m, s) {
       ],
       20
     );
+    if(x===-3.74) fitting.userData.breakId='whistle';
   }
 }

@@ -249,5 +249,5 @@ export function buildDesert(scene) {
   }
   setSolidShadows(root);
   reflectScenery(root);
-  return { update, root };
+  return { edit:refreshVisibility.edit, update, root, cacti:sets[2] };
 }

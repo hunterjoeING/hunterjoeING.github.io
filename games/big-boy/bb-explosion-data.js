@@ -1,64 +1,159 @@
 import { cabLessons, cabLessonPose } from './bb-cab-tour-data.js';
 import { BIG_BOY_SPECS } from './specs.js';
 
-const B = BIG_BOY_SPECS.layout.boiler;
-export const rupture = [(B.fireboxFrontX + B.fireboxRearX) / 2, B.fireboxCrownY, 0];
+const b = BIG_BOY_SPECS.layout.boiler;
+export const rupture = [(b.fireboxFrontX + b.fireboxRearX) / 2, b.fireboxCrownY, 0];
 export const ratedPressure = BIG_BOY_SPECS.thermo.ratedPressureBar;
-const normalPressure = new Intl.NumberFormat('de-DE').format(ratedPressure);
-
-export const explodedParts = [
-  { id: 'domes', label: 'Dampf- und Sanddome', delta: [0, 9.4, -.35], anchor: [B.steamDomeX, 4.65, 0] },
-  { id: 'boiler', label: 'Kessel und Feuerbüchse', delta: [-1.4, 5.9, -.8], anchor: [-3.6, 4.45, .35] },
-  { id: 'smokebox', label: 'Rauchkammer', delta: [6.8, 3.5, 0], anchor: [8.2, 4.96, 0] },
-  { id: 'cab', label: 'Führerhaus', delta: [-4, 3.6, -.25], anchor: [-12.0, 4.8, 0] },
-  { id: 'tubes', label: 'Heizrohre und Überhitzer', delta: [.45, 2.85, 2.35], anchor: [2.4, 3.9, 0] },
-  { id: 'pipes', label: 'Dampf- und Gelenkleitungen', delta: [0, .45, 5.9], anchor: [2, 1.65, 0] },
-  { id: 'front', label: 'Vorderes Triebwerk', delta: [1.9, .18, -.95], anchor: [4.1, 1.32, .78] },
-  { id: 'rear', label: 'Hinteres Triebwerk', delta: [-1.9, .12, -.37], anchor: [-5.0, 1.38, .82] },
-  { id: 'frontCylinders', label: 'Zylinder', delta: [3.4, .45, 2.55], anchor: [9.18, 1.75, .85], parent: 'front' },
-  { id: 'rearCylinders', delta: [.28, .5, 2.76] },
-  { id: 'tender', label: 'Kohletender', delta: [-5.5, .15, 0], anchor: [-20, 4.28, 0] }
+export const ignition = 25;
+export const duration = 51;
+export const prevention = [
+  'Wasserstand mit einer unabhängigen Anzeige gegenprüfen.',
+  'Beide Speisewege regelmäßig auf Funktion prüfen.',
+  'Deckenblech, Stehbolzen und Sicherheitseinrichtungen untersuchen.',
+  'Bei unklarem Wasserstand den Betrieb nach den Sicherheitsvorschriften einstellen.'
 ];
 
 export const failureSteps = [
   {
-    id: 'feed', title: 'Die Speisung bleibt aus', caption: 'Der Wasserspiegel fällt', section: true, seconds: 8,
-    body: 'Der Kessel gibt laufend Dampf ab. Bleibt die Speisung aus, sinkt der Wasserspiegel weiter. Zwei unabhängige Speisewege geben der Besatzung eine Reserve, falls einer ausfällt.',
-    eye: [-4.3, 5.65, 16.4], aim: [-5.2, 3.35, 0]
+    at: 0,
+    id: 'feed',
+    title: 'Wasser zu niedrig',
+    kicker: 'Red Butte · Ein Gedankenexperiment',
+    body: 'Der Kessel gibt Dampf ab. Über der Feuerbüchse schrumpft das schützende Wasserpolster.',
+    section: true,
+    eye: [-4.3, 4.75, 6.7],
+    aim: [-7.8, 3.35, 0]
   },
   {
-    id: 'glass', title: 'Der Pegel bleibt unbemerkt', caption: 'Leeres Glas · keine Gegenprobe', cab: 'water', seconds: 9,
-    body: 'Die Gläser zeigen die Wasserlinie nur mit freien Anschlüssen. Ein zugesetzter Anschluss kann einen falschen Pegel vortäuschen. Die Probierhähne geben eine unabhängige Gegenprobe. In dieser Szene bleibt sie aus.'
+    at: 4,
+    id: 'glass',
+    title: 'Das Glas täuscht',
+    kicker: 'Führerstand · Wasserstand',
+    body: 'Ein zugesetzter Anschluss kann einen scheinbar beruhigenden Pegel festhalten.',
+    cab: 'water'
   },
   {
-    id: 'crown', title: 'Die Decke liegt trocken', caption: 'Rot markiert die überhitzte Stahlplatte', section: true, seconds: 8,
-    body: 'Wasser nimmt am Blech Wärme auf und verdampft. Liegt die Feuerbüchsdecke frei, fehlt diese Kühlung. Der Stahl verliert Festigkeit und kann unter dem ganz normalen Kesseldruck nachgeben.',
-    eye: [-8.4, 4.75, 8.8], aim: [rupture[0], B.fireboxCrownY - .38, 0]
+    at: 8,
+    id: 'injector',
+    title: 'Der Injektor streikt',
+    kicker: 'Speisung · Reserve fällt aus',
+    body: 'Ein Dampfstrahl kann Wasser gegen den Kesseldruck fördern. Hier bleibt auch der zweite Speiseweg aus.',
+    eye: [-13.6, 2.35, 4.2],
+    aim: [-11.35, 2.19, 1.14]
   },
   {
-    id: 'plug', title: 'Die Dampfwarnung bleibt aus', caption: 'Beispiel eines Schmelzpfropfens', section: true, seconds: 9,
-    body: 'Bei manchen Dampfloks öffnet ein Schmelzpfropfen in der überhitzten Decke einen Weg für Dampf ins Feuer. Ablagerungen können seine Funktion beeinträchtigen. Hier bleibt die Warnung aus.',
-    eye: [-8.7, 4.7, 4.5], aim: [rupture[0] + .3, B.fireboxCrownY - .08, .18]
+    at: 12,
+    id: 'crown',
+    title: 'Die Decke glüht',
+    kicker: 'Feuerbüchse · Kühlung fehlt',
+    body: 'Freiliegendes Deckenblech verliert Festigkeit. Schon normaler Betriebsdruck kann es jetzt überfordern.',
+    section: true,
+    eye: [-6, 4.4, 6],
+    aim: [rupture[0], rupture[1] - 0.36, 0]
   },
   {
-    id: 'pressure', title: 'Der Druckschutz hat Grenzen', caption: 'Zeiger oberhalb des Betriebsdrucks', cab: 'pressure', seconds: 9,
-    body: 'Beim Big Boy beträgt der Betriebsdruck ' + normalPressure + ' bar (300 psi). Sicherheitsventile lassen überschüssigen Dampf ab. Hier bleibt diese Entlastung aus und der Druck steigt zusätzlich. Die Ventile schützen vor Überdruck, die trockene Stahlplatte braucht weiterhin Wasser.'
+    at: 16,
+    id: 'plug',
+    title: 'Die Warnung bleibt aus',
+    kicker: 'Schmelzpfropfen · Lehrbeispiel',
+    body: 'Bei entsprechend ausgerüsteten Kesseln soll ein Schmelzpfropfen vor Überhitzung warnen. Hier versagt er.',
+    section: true,
+    eye: [-9, 4.55, 3.8],
+    aim: [rupture[0] + 0.3, rupture[1], 0.2]
   },
   {
-    id: 'rupture', title: 'Der Kessel hebt ab', caption: 'Dampfrückstoß reißt den Kessel vom Rahmen', seconds: 7.5,
-    body: 'Beim Bruch sackt der Druck ab und ein Teil des heißen Wassers verdampft sofort. Bei 100 °C nimmt Dampf pro Kilogramm etwa 1.600-mal so viel Raum ein wie flüssiges Wasser. Dieser Volumensprung erklärt die Wucht der Dampfwolke.',
-    eye: [18, 24.7, 75], aim: [6.8, 8.6, 7.0]
+    at: 19,
+    id: 'pressure',
+    title: 'Im roten Bereich',
+    kicker: 'Führerstand · 300 psi Betriebsdruck',
+    body: 'Der Zeiger zittert. Ein Sicherheitsventil klemmt, während die übrigen Ventile hörbar abblasen.',
+    cab: 'pressure'
   },
   {
-    id: 'after', title: 'Mehrere Schutzschichten', caption: 'Unfallrekonstruktion im Modell',
-    body: 'Wasserstandskontrollen und regelmäßige Inspektionen machen solche Unfälle selten. Wo Schmelzpfropfen verbaut sind, kommt eine zusätzliche Warnung hinzu. Die Szene ist ein Lehrbeispiel, kein Unfall der 4014.',
-    eye: [17.5, 22.8, 81.5], aim: [8.6, 1.1, 8.5]
+    at: 22,
+    id: 'valves',
+    title: 'Dampf schlägt durch',
+    kicker: 'Kesselscheitel · Entlastung',
+    body: 'Die Pfeife spricht an. Auch entweichender Dampf bringt das fehlende Kühlwasser nicht zurück.',
+    eye: [-3, 7, -10],
+    aim: [-5, 4.4, 0]
+  },
+  {
+    at: ignition,
+    id: 'rupture',
+    title: 'Die Decke reißt',
+    kicker: 'Drucksturz · bis zum 1.600-fachen Volumen',
+    body: 'Ein Teil des heißen Wassers verdampft schlagartig. Bei 100 °C füllt ein Kilo Dampf rund 1.600 Liter.',
+    eye: [7, 9, -35],
+    aim: [-3, 4, 1]
+  },
+  {
+    at: 28,
+    id: 'impact',
+    title: 'Der Kessel schlägt ein',
+    kicker: 'Aufprall · Sand und Stahl',
+    body: 'Der Druckstoß trennt den Tender ab. Kessel und Rahmen folgen jetzt verschiedenen Bahnen.',
+    eye: [45, 7, -10],
+    aim: [26, 2, 17]
+  },
+  {
+    at: 30.7,
+    id: 'tender',
+    title: 'Die Zugstange ist ab',
+    kicker: 'Tender · Kohle auf dem Gleisbett',
+    body: 'Der Tender ist aus dem Gleis gedrückt. Die Vorderwand seines Kohlenkastens hat sich in Falten gelegt.',
+    eye: [-35, 5.4, -12],
+    aim: [-28, 2.4, -1.7]
+  },
+  {
+    at: 33,
+    id: 'running',
+    title: 'Stahl auf Stahl',
+    kicker: 'Auslauf · gebrochene Kuppelstangen',
+    body: 'Die Triebwerke rollen weiter. Lose Stangenenden schlagen auf die Schienen.',
+    eye: [25, 4, -21],
+    aim: [10, 1.5, 0]
+  },
+  {
+    at: 36.8,
+    id: 'wheel',
+    title: 'Ein Rad läuft weiter',
+    kicker: 'Auslauf · letzte Umdrehungen',
+    body: 'Auch ein freies Rad trägt Bewegungsenergie mit. Im Sand kommt es schließlich zur Ruhe.',
+    eye: [42, 5, -25],
+    aim: [30, 1, -9]
+  },
+  {
+    at: 44,
+    id: 'embers',
+    title: 'Über Red Butte',
+    kicker: 'Abendlicht · Zeitlupe',
+    body: 'Verstreute Kohle glüht weiter. Über dem abgerissenen Tender steigt schwarzer Rauch.',
+    eye: [18, 12, -51],
+    aim: [-4, 5, 4]
+  },
+  {
+    at: duration,
+    id: 'after',
+    title: 'Was in echt geholfen hätte',
+    kicker: 'Lehrbeispiel · kein Unfall der 4014',
+    body: prevention.join(' '),
+    eye: [17, 12, -56],
+    aim: [-4, 5, 5]
   }
 ];
 
+export function stepAt(time) {
+  return failureSteps.findLast((step) => step.at <= time) ?? failureSteps[0];
+}
+
 export function failureView(step, mobile) {
-  if (step.cab) return cabLessonPose(cabLessons.find(lesson => lesson.id === step.cab), mobile);
-  const { eye, aim } = step;
-  const scale = mobile ? (step.section ? 1.2 : step.id === 'after' ? 1.56 : 1.36) : 1;
+  if (step.cab)
+    return cabLessonPose(
+      cabLessons.find((lesson) => lesson.id === step.cab),
+      mobile
+    );
+  const { eye, aim } = step,
+    scale = mobile ? (step.section ? 1.12 : 1.38) : 1;
   return { eye: eye.map((v, i) => aim[i] + (v - aim[i]) * scale), aim };
 }

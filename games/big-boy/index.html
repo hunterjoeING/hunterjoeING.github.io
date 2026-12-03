@@ -110,9 +110,12 @@
             <select id="bb-antialias">
               <option value="off">Aus</option>
               <option value="fxaa" selected>FXAA</option>
-              <option value="ssaa">Supersampling</option>
+              <option value="msaa">MSAA 4×</option>
+              <option value="taa">TAA</option>
+              <option value="ssaa4">Supersampling 4× · langsam¹</option>
             </select>
           </label>
+          <small>¹ Mobil und auf schwacher Hardware auf 1,25× je Achse begrenzt.</small>
           <div class="bb-setting-row bb-fps">FPS <span id="bb-settings-fps">–</span></div>
         </section>
         <!-- Thermodynamics Color Legend (flows cleanly below dock rows, zero overlap) -->
@@ -127,9 +130,8 @@
 
       <!-- Guided Engineering Tour Card -->
       <div class="bb-tour-card hidden" id="bb-tour-card" role="dialog" aria-label="Geführte Technik-Tour"></div>
-      <div id="bb-explosion-labels" aria-hidden="true"></div>
       <div id="bb-explosion-flash" aria-hidden="true"></div>
-      <section class="bb-tour-card" id="bb-explosion-card" aria-label="Explosionsansicht und Unfallsequenz" hidden></section>
+      <section id="bb-explosion-card" aria-label="Explosionsansicht und Unfallsequenz" hidden></section>
 
       <div class="bb-bottom-bar">
         <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour</button>

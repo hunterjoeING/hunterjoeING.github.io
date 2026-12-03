@@ -1,13 +1,14 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
-import { terrainHeight } from './bb-terrain.js';
+import { groundLevel } from './bb-terrain.js';
+import { quality } from './bb-quality.js';
 
 const { boiler, rearEngine } = BIG_BOY_SPECS.layout;
 const gravity = 9.81;
 export const boilerImpact = 2.64;
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const easing = (t) => 1 - (1 - clamp(t)) ** 3;
-export const blastFloor = (station, x, z) => terrainHeight(station + x - rearEngine.midX, z);
+export const blastFloor = (station, x, z) => groundLevel(station + x - rearEngine.midX, z, quality.low ? 8 : 4);
 
 export const blastBodies = {
   vessel: { center: [-.85, boiler.centerY, 0], velocity: [9.25, 6.3], flight: boilerImpact,
@@ -22,8 +23,25 @@ export const blastBodies = {
     contact: .49, slide: 2.9, tumble: [-4.25, .75, .96], landRoll: -.86 },
   pipes: { center: [-.3, 1.95, 0], velocity: [5.0, -4.4], flight: 1.58,
     contact: .46, slide: 1.6, tumble: [4.5, .52, .26], landRoll: .64 },
+  bell: { center: [boiler.smokeboxFrontX-.14,boiler.centerY+1.43,0], velocity:[3.8,-7.2], flight:2.48,
+    contact:.20, slide:2.6, tumble:[7.4,1.3,-1.7],landRoll:1.04 },
   tender: { center: [boiler.tenderFrontX - 7, 0, 0] }
 };
+
+// These are the authored fittings themselves, split from their material
+// batches for the film only. The normal locomotive keeps its draw budget.
+for (const [id,center,vx,vz,flight] of [
+  ['lamp',[boiler.smokeboxFrontX+.45,boiler.headlightY-.18,0],5.2,-4.8,2.1],
+  ['whistle',[-3.74,4.7,-.35],-2.6,-7.4,2.45],
+  ['steamDome',[boiler.steamDomeX,4.42,0],1.9,-6.8,2.2],
+  ['frontDome',[boiler.frontSandDomeX,4.42,0],5.2,3.8,1.9],
+  ['rearDome',[boiler.rearSandDomeX,4.42,0],-2.3,4.1,1.75],
+  ['ladder',[boiler.tenderFrontX-14.4,2.6,.52],-4.8,2.8,1.8],
+  ['leftRail',[10.6,2.05,-1.42],3.1,-4.1,1.45],
+  ['rightRail',[10.6,2.05,1.42],2.7,3.4,1.65]
+]) {
+  blastBodies[id]={center,velocity:[vx,vz],flight,contact:.3,slide:1.75,tumble:[flight*2.7,.76,-1.03],landRoll:.8};
+}
 
 export function bodyPose() {
   return { pivot: new Vector3(), position: new Vector3(), rotation: new Quaternion() };
@@ -35,8 +53,8 @@ export function blastPose(id, time, station, pose) {
   pose.pivot.fromArray(part.center);
   if (id === 'tender') {
     const shift = easing(time / 2.8);
-    pose.position.set(x - 7.9 * shift, .08 * shift, z - .9 * shift);
-    pose.rotation.setFromEuler(rotation.set(-.095 * shift - .10 * Math.sin(time * 5) * Math.exp(-1.6 * time), -.032 * shift, 0));
+    pose.position.set(x - 10.8 * shift, -.14 * shift, z - 2.3 * shift);
+    pose.rotation.setFromEuler(rotation.set(-.23 * shift - .10 * Math.sin(time * 5) * Math.exp(-1.6 * time), -.11 * shift, 0));
     return pose;
   }
   const flight = part.flight, air = Math.min(flight, time), progress = air / flight;
@@ -53,4 +71,18 @@ export function blastPose(id, time, station, pose) {
     id === 'vessel' ? .86 * Math.sin(Math.PI * progress) * Math.cos(2.4 * progress) : part.tumble[2] * progress
   ));
   return pose;
+}
+
+// Constant rolling resistance until rest. The wheel leaves the rail diagonally.
+export function rollout(time, speed, stop) {
+  const t = Math.max(0, Math.min(time, stop));
+  return speed * t * (1 - .5 * t / stop);
+}
+
+export function looseWheelPose(time,station) {
+  const d=rollout(time,5.9,15);
+  const x=BIG_BOY_SPECS.layout.frontEngine.driverXs[3]+d*.92, z=-BIG_BOY_SPECS.zPlanes.wheelCenter-d*.36;
+  const lean=1.48*clamp((time-12)/3)**2;
+  const radius=BIG_BOY_SPECS.wheels.driverRadius;
+  return {x,z,lean,y:blastFloor(station,x,z)+(radius-.09)*Math.cos(lean)+.09,angle:-d/radius};
 }

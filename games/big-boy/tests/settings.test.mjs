@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { antialiasBuffer, modelQuality } from '../bb-quality.js';
+import { antialiasBuffer, modelQuality, aaModes, defaultAA } from '../bb-quality.js';
 import { createGraphicsSettings, loadSettings } from '../bb-settings.js';
 
 test('Invalid or blocked storage restores defaults', () => {
@@ -44,18 +44,26 @@ test('The settings menu applies live choices, persists them and samples FPS whil
   assert.equal(controls.get('bb-ao-options').disabled, true);
   assert.ok(!shadows.disabled);
   const antialias = controls.get('bb-antialias');
-  antialias.value = 'ssaa'; antialias.emit('change');
-  assert.equal(pipe.antialias, 'ssaa');
+  antialias.value = 'ssaa4'; antialias.emit('change');
+  assert.equal(pipe.antialias, 'ssaa4');
   assert.deepEqual([...data.keys()], ['big_boy_settings']);
   graphics.setLights(true);
-  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, lights: true, antialias: 'ssaa' });
+  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, lights: true, antialias: 'ssaa4' });
   assert.equal(createGraphicsSettings(doc, win, pipe).lights, true);
-  assert.equal(antialias.value, 'ssaa');
+  assert.equal(antialias.value, 'ssaa4');
   assert.equal(shadows.checked, false);
-  assert.equal(pipe.antialias, 'ssaa');
+  assert.equal(pipe.antialias, 'ssaa4');
   shadows.checked = true; shadows.emit('change');
   assert.equal(controls.get('bb-ao-options').disabled, false);
   assert.equal(pipe.aoLevel, 3);
+  const msaaOption = { disabled: false, textContent: 'MSAA 4×' };
+  antialias.querySelector = () => msaaOption;
+  data.set('big_boy_settings', JSON.stringify({ antialias: 'msaa' }));
+  pipe.supportsMSAA = false;
+  createGraphicsSettings(doc, win, pipe);
+  assert.equal(msaaOption.disabled, true);
+  assert.equal(pipe.antialias, 'fxaa');
+
   for (let i = 0; i <= 25; i++) graphics.frame(1000 + i * 20);
   assert.equal(controls.get('bb-settings-fps').textContent, '50');
   graphics.close(true);
@@ -65,12 +73,26 @@ test('The settings menu applies live choices, persists them and samples FPS whil
 
 
 test('R8 booleans migrate and the supersampling buffer is bounded in a narrow viewport', () => {
-  for (const [stored, expected] of [[true, 'fxaa'], [false, 'off'], ['ssaa', 'ssaa'], ['invalid', 'fxaa']]) {
+  for (const [stored, expected] of [[true, 'fxaa'], [false, 'off'], ['ssaa', 'ssaa4'], ...aaModes.map(mode=>[mode,mode]), ['invalid', 'fxaa']]) {
     const win = { localStorage: { getItem: () => JSON.stringify({ antialias: stored }) } };
     assert.equal(loadSettings(win).antialias, expected);
   }
   const low = modelQuality({ hardwareConcurrency: 4 });
   assert.deepEqual(antialiasBuffer('fxaa', 390, 844, 1, low), { width: 312, height: 675 });
-  assert.deepEqual(antialiasBuffer('ssaa', 390, 844, 1, low), { width: 488, height: 1055 });
-  assert.deepEqual(antialiasBuffer('ssaa', 1400, 785, 1, low), { width: 2100, height: 1178 });
+  assert.deepEqual(antialiasBuffer('ssaa4', 390, 844, 1, low), { width: 488, height: 1055 });
+  assert.deepEqual(antialiasBuffer('ssaa4', 1400, 785, 1, modelQuality({hardwareConcurrency:8})), { width: 2800, height: 1570 });
+});
+
+test('Profile defaults keep mobile on FXAA and select real four-sample MSAA on desktop',()=>{
+  assert.equal(defaultAA({innerWidth:390,navigator:{hardwareConcurrency:8}}),'fxaa');
+  assert.equal(defaultAA({innerWidth:1280,navigator:{hardwareConcurrency:4}}),'fxaa');
+  assert.equal(defaultAA({innerWidth:1280,navigator:{hardwareConcurrency:8}}),'msaa');
+  assert.deepEqual(aaModes,['off','fxaa','msaa','taa','ssaa4']);
+});
+
+test('Migration saves the canonical mode without losing other stored preferences',()=>{
+  let raw=JSON.stringify({antialias:'ssaa',lights:true,aoLevel:2,shadows:false});
+  const win={localStorage:{getItem:()=>raw,setItem:(_,v)=>{raw=v;}}};
+  assert.equal(loadSettings(win).antialias,'ssaa4');
+  assert.deepEqual(JSON.parse(raw),{antialias:'ssaa4',lights:true,aoLevel:2,shadows:false});
 });

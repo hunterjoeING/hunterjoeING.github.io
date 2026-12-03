@@ -69,6 +69,22 @@ export class BigBoyAudio {
     return this.enabled;
   }
 
+  valveAlarm() {
+    if(!this.enabled || !this.ctx)return;
+    const ctx=this.ctx, now=ctx.currentTime, gain=ctx.createGain();
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.052,now+.20);
+    gain.gain.exponentialRampToValueAtTime(.001,now+2.9);
+    gain.connect(this.masterGain);
+    // High valve shriek over the lower, beating whistle chord.
+    const sources=[1810,1873,247,294,370,440,587].map((hz,i)=>{
+      const tone=ctx.createOscillator();tone.type=i<2?'sine':'triangle';
+      tone.frequency.setValueAtTime(hz*.93,now);tone.frequency.exponentialRampToValueAtTime(hz,now+.24);
+      tone.connect(gain);tone.start();tone.stop(now+3);return tone;
+    });
+    return ()=>{gain.disconnect();for(const tone of sources){tone.stop();tone.disconnect();}};
+  }
+
   stopBoilerBurst() {
     this.boilerBurst?.();
   }

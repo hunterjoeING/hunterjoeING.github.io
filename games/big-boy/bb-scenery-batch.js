@@ -122,5 +122,23 @@ export function cullSurveyedInstances(scene, root) {
     // A union result cannot be reused by an ordinary colour-only pass.
     fresh = Boolean(shadow);
   };
+  // Cinematic damage edits the full surveyed set, including instances outside
+  // the current frustum. Keep its source matrices and culling bounds in sync.
+  refresh.edit = (mesh, edit) => {
+    const set = sets.find(item => item.mesh === mesh);
+    if (!set) return;
+    mesh.count = set.count;
+    mesh.instanceMatrix.array.set(set.source);
+    for (let i=0;i<set.count;i++) {
+      mesh.getMatrixAt(i,matrix);
+      edit(matrix,i);
+      mesh.setMatrixAt(i,matrix);
+      set.bounds[i].copy(mesh.geometry.boundingSphere).applyMatrix4(matrix);
+      set.selected[i]=i;
+    }
+    set.source.set(mesh.instanceMatrix.array);
+    mesh.instanceMatrix.needsUpdate=true;
+    fresh=true;
+  };
   return refresh;
 }

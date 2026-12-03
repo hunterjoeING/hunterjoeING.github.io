@@ -159,10 +159,10 @@ export function createAO(renderer, scene, camera, composer, setAntialias, low) {
     pass.setSize(composer.readBuffer.width, composer.readBuffer.height);
   }
   select();
-  function render(dt) {
+  function render(dt, adaptive = true) {
     // Start with the cheap pass during shader warm-up. Two seconds of measured
     // headroom enable automatic contact shadows; explicit choices always win.
-    if (shadows && !low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden) {
+    if (adaptive && shadows && !low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden) {
       seconds += dt;
       frames++;
       if (seconds >= 2) {

@@ -278,5 +278,5 @@ export function buildTrackSystem(mats, wide = false, scene) {
     refreshVisibility?.();
   }
 
-  return { group, update, activate };
+  return { edit:refreshVisibility?.edit, group, update, activate, ballast:ballastMesh, rails, sleepers:[sleeperInst, plates, spikes] };
 }

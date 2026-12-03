@@ -20,6 +20,7 @@ export function buildFittings(root, m, remove, xray) {
       const d = lathe(domes, m.boilerBlack, x, B.centerY + jacketRadius(x) - .19, 0,
         [[.83, 0], [.82, .12], [.75, .165], [.68, .22], [.646, .31], [.625, .425], [.60, .485], [.53, .521], [.39, .54], [0, .546]],
         quality.radial / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI);
+      d.userData.breakId = x===B.steamDomeX ? 'steamDome' : x===B.frontSandDomeX ? 'frontDome' : 'rearDome';
       d.scale.x = sand ? 1.54 : 1.04;
     }
     steamWalkway(fittings, m, s);

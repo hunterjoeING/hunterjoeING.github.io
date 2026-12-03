@@ -1,3 +1,4 @@
+import { rupture } from './bb-explosion-data.js';
 import { reflectScenery } from './bb-river.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -8,9 +9,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { lightReceiver } from './bb-lights.js';
 import { buildTerrain } from './bb-terrain.js';
 import { createAO } from './bb-ao.js';
+import { temporalResolve } from './bb-temporal.js';
 import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
-import { aaModes, antialiasBuffer, defaultAA, quality } from './bb-quality.js';
+import { antialiasBuffer, quality } from './bb-quality.js';
 import { followShadows, showShadowReceivers } from './bb-shadows.js';
 
 export function createStudio(canvas, viewport) {
@@ -104,15 +106,28 @@ export function createStudio(canvas, viewport) {
   const outputPass = createOutputPass();
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
+  const temporal = temporalResolve(camera);
+  composer.addPass(temporal.pass);
   composer.addPass(outputPass);
 
-  let aaMode = defaultAA;
+  const gl = renderer.getContext();
+  const supportsMSAA = Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) ?? []).includes(4);
+  let aaMode = 'off';
   function setAntialias(mode) {
     if (mode === aaMode) return;
-    aaMode = mode;
+    aaMode = mode === 'msaa' && !supportsMSAA ? 'fxaa' : mode;
+    for (const buffer of [composer.readBuffer, composer.writeBuffer]) {
+      const samples = aaMode === 'msaa' ? 4 : 0;
+      if (buffer.samples !== samples) { buffer.dispose(); buffer.samples = samples; }
+    }
+    temporal.reset();
+    temporal.pass.enabled = false;
     resizeSceneBuffer();
   }
   const graphics = createAO(renderer, scene, camera, composer, setAntialias, quality.low);
+  graphics.supportsMSAA = supportsMSAA;
+  graphics.bufferStatus = () => ({mode:aaMode,samples:composer.readBuffer.samples,
+    width:composer.readBuffer.width,height:composer.readBuffer.height});
   // The panorama follows camera rotation only. Drawing the far plane last
   // lets the depth buffer mask out every pixel already covered by the world.
   const skyMaterial = new THREE.ShaderMaterial({
@@ -173,10 +188,11 @@ export function createStudio(canvas, viewport) {
     return tex;
   }
   let fogDensity;
-  function syncThemeLighting(on=false, section=false) {
+  function syncThemeLighting(on=false, section=false, evening=false) {
     const lit = on && !section;
-    groundLamp(lit);
-    const dark = document.documentElement.dataset.theme === 'dark';
+    temporal.reset();
+    groundLamp(lit && !evening);
+    const dark = !evening && document.documentElement.dataset.theme === 'dark';
     const bgHex = lit ? (dark ? 0x414056 : 0x806873) : dark ? 0x977773 : 0xe4c3a9;
     skyMaterial.uniforms.panorama.value = skyTexture(dark,lit);
     fogDensity = dark ? 0.0085 : 0.0075;
@@ -225,7 +241,7 @@ export function createStudio(canvas, viewport) {
     const { width, height } = antialiasBuffer(aaMode, Math.max(1, viewport.clientWidth),
       Math.max(1, viewport.clientHeight), renderer.getPixelRatio(), quality);
     if (composer.readBuffer.width !== width || composer.readBuffer.height !== height) composer.setSize(width, height);
-    outputPass.uniforms.aaMode.value = aaModes.indexOf(aaMode);
+    outputPass.uniforms.aaMode.value = aaMode === 'ssaa4' ? 2 : Number(aaMode === 'fxaa');
     outputPass.uniforms.texel.value.set(1 / width, 1 / height);
     outputPass.uniforms.outputPixel.value.set(1 / Math.max(1, canvas.width), 1 / Math.max(1, canvas.height));
   }
@@ -237,24 +253,31 @@ export function createStudio(canvas, viewport) {
     finally { renderer.setRenderTarget(target); }
   }
 
-  let effectProbe;
-  function drawEffectProbe(eye, aim) {
-    effectProbe ??= new THREE.WebGLRenderTarget(96, 96, { type: composer.readBuffer.texture.type });
-    const target = renderer.getRenderTarget();
-    const probe = camera.clone();
-    if (eye) {
-      probe.position.fromArray(eye);
-      probe.lookAt(new THREE.Vector3().fromArray(aim));
-    }
-    renderer.setRenderTarget(effectProbe);
-    renderer.shadowMap.needsUpdate = graphics.shadows;
-    try { renderer.render(scene, probe); }
+  // Render the actual composer passes at probe resolution. The shader keys
+  // include clipping, scene lights, the HDR target and shadow receivers.
+  function preflight(draw) {
+    const eye=camera.position.clone(), aim=controls.target.clone(), screen=composer.renderToScreen;
+    composer.renderToScreen=false;
+    composer.setSize(96,64);
+    try { draw(); }
     finally {
-      renderer.setRenderTarget(target);
-      renderer.shadowMap.needsUpdate = graphics.shadows;
+      camera.position.copy(eye);controls.target.copy(aim);camera.lookAt(aim);camera.updateMatrixWorld();
+      composer.renderToScreen=screen;resizeSceneBuffer();renderer.shadowMap.needsUpdate=graphics.shadows;
     }
   }
 
+  async function waitForEffects() {
+    // Program linking and the offscreen shadow draws can outlive the JS call.
+    // Start the film clock only once the driver has consumed the probe batch.
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(!fence)return;
+    gl.flush();
+    try {
+      while(!gl.isContextLost() && gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)
+        await new Promise(resolve=>setTimeout(resolve,16));
+    } finally {gl.deleteSync(fence);}
+  }
+  const flashOrigin = new THREE.Vector3();
   function render(state, moving, dt, articulation, river) {
     const far = Math.max(480, Math.ceil(controls.getDistance() / 100) * 180);
     if (camera.far !== far) {
@@ -274,18 +297,37 @@ export function createStudio(canvas, viewport) {
     inspectionLight.visible = inspect || Boolean(state.cabTourActive && state.cabNear);
     inspectionLight.intensity = inspect ? 6 : 1.65;
     if (inspectionLight.visible) inspectionLight.position.copy(camera.position).addScaledVector(camera.up, .24);
+    const blast=state.blastTime;
+    outputPass.uniforms.shock.value = blast >= 0 && blast < 1 && !state.reduceBlast ? blast : -1;
+    if (state.explosionMode) {
+      inspectionLight.visible=true;
+      inspectionLight.position.fromArray(rupture);
+      inspectionLight.color.setHex(0xff9838);
+      inspectionLight.distance=42;
+      if(state.explosionCab) inspectionLight.position.copy(camera.position);
+      inspectionLight.intensity=blast>=0 ? (1500*Math.exp(-blast*5)+12+5*Math.sin(blast*5)) : state.explosionCab ? 2 : state.boilerCutaway ? 6 : 0;
+      if(outputPass.uniforms.shock.value>=0){
+        flashOrigin.fromArray(rupture).project(camera);
+        outputPass.uniforms.epicentre.value.set(flashOrigin.x*.5+.5,flashOrigin.y*.5+.5);
+      }
+    } else { inspectionLight.color.setHex(0xffe6c6); inspectionLight.distance=4; }
     renderer.info.reset();
     // In the cylinder lesson the chamber colours must leave the piston rings readable.
     bloomPass.enabled = !quality.low && state.tourFocus !== 'piston' && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
-    const lamps = state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
+    const lamps = state.lights && !state.explosionWreck && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     river.prepare(renderer, scene, camera, skyMaterial.uniforms.panorama.value,
       Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps, graphics.shadows && keyLight.shadow.map !== null);
-    graphics.render(dt);
+    if (aaMode === 'taa') {
+      const buffer = composer.readBuffer;
+      const stable = temporal.begin(moving || state.explosionMode || !state.paused, buffer.width, buffer.height);
+      outputPass.uniforms.aaMode.value = Number(!stable);
+      try { graphics.render(dt, !state.explosionMode); } finally { temporal.end(); }
+    } else graphics.render(dt, !state.explosionMode);
     scene.userData.shadowViewProjection = null;
   }
   return {
     scene, renderer, controls, camera, graphics, defaultPosition, defaultTarget,
-    render, handleResize, syncThemeLighting, warmEffects, drawEffectProbe,
+    terrain:sand.ground, render, handleResize, syncThemeLighting, warmEffects, preflight, waitForEffects,
     get overview() { return overview; },
     leaveOverview() { overview = false; },
     enterOverview() { overview = true; }

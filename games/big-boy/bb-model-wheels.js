@@ -30,7 +30,7 @@ function casting(g, shape, m, depth) {
   const geo = new T.ExtrudeGeometry(shape, { depth, curveSegments: quality.low ? 6 : 8, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1 });
   return mesh(g, m, geo.translate(0, 0, -depth / 2));
 }
-function createBoxpokWheel(r, main, side, m) {
+export function createBoxpokWheel(r, main, side, m) {
   return template(m, 'driver' + main + side, () => {
     const g = new T.Group();
     wheelRim(g, m, r, side, true);

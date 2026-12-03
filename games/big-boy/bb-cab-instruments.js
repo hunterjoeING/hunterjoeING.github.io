@@ -45,6 +45,11 @@ function dialAtlas() {
       c.beginPath();
       c.arc(0, 0, 124, 0, Math.PI * 2);
       c.fill();
+      if (i===0) {
+        const start=-Math.PI/2-2.32+4.64*BIG_BOY_SPECS.thermo.ratedPressureBar/max;
+        c.strokeStyle='#a8291b';c.lineWidth=7;c.beginPath();
+        c.arc(0,0,110,start,-Math.PI/2+2.32);c.stroke();
+      }
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       for (let j = 0; j <= 25; j++) {
