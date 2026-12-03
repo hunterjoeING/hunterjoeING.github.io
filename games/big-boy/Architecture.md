@@ -257,4 +257,4 @@ Station 9 zeigt zunächst den Klotzspalt, leitet nach zwei Simulationssekunden d
 
 - **2026-12-03 · R5** (`codex/bigboy-hd`, `1216654`) – Gemauerter Gewölbeabschluss, Brückenpfeiler mit Vorkopf, Kiesboden, bewegtes Tenderwasser und Flussspiegelung. Zwei Weichen erschließen Red Butte. **R5b Rohrleitungen** verbindet Dom, Überhitzer, Zylinder, Hilfsbetriebe und Tender an vermessenen Anschlüssen. Geländeprofile, Pfeiler und Tankspanten sind verfeinert.
 
-- **2026-12-03 · R6** (`codex/bigboy-hd`, `SHA: (folgt)`) – Druckluftbremse mit Lok- und Tenderbremsen, bedienbarer Führerstand und zwei neue Tourstationen. Kiesverteilung und Sockel des Brückenpfeilers verfeinert.
+- **2026-12-03 · R6** (`codex/bigboy-hd`, `aec9868`) – Druckluftbremse mit Lok- und Tenderbremsen, bedienbarer Führerstand und zwei neue Tourstationen. Kiesverteilung und Sockel des Brückenpfeilers verfeinert.
