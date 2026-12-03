@@ -218,4 +218,4 @@ Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke 
 
 - **2026-12-03 · R4** (`codex/bigboy-hd`, `5be1904`) – Schamottegewölbe und wandgebundene Stehbolzen. Wüstenrelief über 2016 m mit Flussbrücke, Weiche und Wasserturm sowie schaltbare Lokbeleuchtung bei Dämmerung und Nacht. R4b verfeinert Lichtkegel und Lichtflecken, legt den gemauerten Bogen im Seitenschnitt frei und zeigt die Fachwerklager.
 
-- **2026-12-03 · R5** (`codex/bigboy-hd`, `SHA: (folgt)`) – Gemauerter Gewölbeabschluss, Brückenpfeiler mit Vorkopf, Kiesboden, bewegtes Tenderwasser und Flussspiegelung. Zwei Weichen erschließen Red Butte. **R5b Rohrleitungen** verbindet Dom, Überhitzer, Zylinder, Hilfsbetriebe und Tender an vermessenen Anschlüssen. Geländeprofile, Pfeiler und Tankspanten sind verfeinert.
+- **2026-12-03 · R5** (`codex/bigboy-hd`, `1216654`) – Gemauerter Gewölbeabschluss, Brückenpfeiler mit Vorkopf, Kiesboden, bewegtes Tenderwasser und Flussspiegelung. Zwei Weichen erschließen Red Butte. **R5b Rohrleitungen** verbindet Dom, Überhitzer, Zylinder, Hilfsbetriebe und Tender an vermessenen Anschlüssen. Geländeprofile, Pfeiler und Tankspanten sind verfeinert.
