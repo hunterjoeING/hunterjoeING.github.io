@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Grumman F-14D Super Tomcat – 3D-Technik-Explainer · HunterJoe Arcade</title>
+  <meta name="description" content="Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat: Titan-Zentralkasten mit gekoppelten Schwenkflügel-Spindelantrieben (20°–75°), variable Überschall-Lufteinläufe (AIC), zwei GE F110-GE-400 Nachbrenner-Triebwerke im Längsschnitt und sichtbare Gasströmung mit Mach-Diamanten." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="canonical" href="https://hunterjoeing.github.io/games/f14-tomcat/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="../../favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="HunterJoe Arcade" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:title" content="Grumman F-14D Super Tomcat – 3D-Technik-Explainer · HunterJoe Arcade" />
+  <meta property="og:description" content="Schwenkflügel-Mechanik (20°–75°), variable Überschall-Lufteinläufe mit Verdichtungsstößen, zwei GE F110-GE-400 Nachbrenner-Triebwerke im Längsschnitt und Mach-Diamanten in Echtzeit-3D." />
+  <meta property="og:url" content="https://hunterjoeing.github.io/games/f14-tomcat/" />
+  <meta property="og:image" content="https://hunterjoeing.github.io/og-cover.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Grumman F-14D Super Tomcat – 3D-Technik-Explainer",
+    "description": "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben, variablen Überschall-Lufteinläufen (AIC), zwei GE F110-GE-400 Nachbrenner-Triebwerken im Längsschnitt und sichtbarer Gasströmung.",
+    "url": "https://hunterjoeing.github.io/games/f14-tomcat/",
+    "inLanguage": "de",
+    "isAccessibleForFree": true,
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any (Webbrowser)",
+    "author": { "@type": "Person", "name": "Johannes Rudolph" }
+  }
+  </script>
+  <script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('arcade_theme')==='dark'?'dark':'light');}catch(e){}})();</script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../../shared/vendor/three-0.170.0/build/three.module.min.js",
+      "three/addons/": "../../shared/vendor/three-0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="../../shared/arcade.css" />
+  <link rel="stylesheet" href="./styles.css?v=0.1.0" />
+</head>
+<body>
+  <header class="arcade-topbar f14-topbar">
+    <div class="topbar-left">
+      <a class="back-hub-btn" href="../../explainers.html" aria-label="Zurück zu den 3D-Technik-Explainer-Modellen">← 3D-Explainer</a>
+      <h1 class="topbar-title">✈️ F-14D Super Tomcat · 3D</h1>
+      <button type="button" class="f14-version-pill" id="f14-version-btn" title="Änderungen dieser Version anzeigen">v0.1.0</button>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkel-Modus wechseln">☀️</button>
+      <button type="button" class="icon-btn" id="btn-mute" title="F110 Triebwerks-Audio an/aus">🔇</button>
+    </div>
+  </header>
+
+  <main class="f14-workspace">
+    <section class="f14-viewport" id="f14-viewport" aria-label="Interaktive 3D-Ansicht Grumman F-14D Super Tomcat">
+      <canvas id="f14-canvas"></canvas>
+      <div class="f14-label-layer" id="f14-label-layer" aria-label="3D-Baugruppen-Hotspots"></div>
+
+      <!-- Top View Mode & Cutaway Dock -->
+      <div class="f14-mode-dock" role="toolbar" aria-label="Ansichts- und Schnittmodi">
+        <div class="f14-dock-row">
+          <div class="f14-dock-group">
+            <button type="button" class="f14-mode-btn" data-view-mode="exterior">Außenansicht</button>
+            <button type="button" class="f14-mode-btn active" data-view-mode="cutaway"><span class="f14-mode-num">01</span> Technik-Schnitt</button>
+            <button type="button" class="f14-mode-btn" data-view-mode="xray"><span class="f14-mode-num">02</span> Röntgen</button>
+            <button type="button" class="f14-mode-btn" data-view-mode="skeleton"><span class="f14-mode-num">03</span> Skelett &amp; Strömung</button>
+          </div>
+          <div class="f14-dock-group">
+            <button type="button" class="f14-chip-btn" id="f14-btn-dual-cut" title="Beide Triebwerksgondeln gleichzeitig aufschneiden">✂️ Beide F110</button>
+            <button type="button" class="f14-chip-btn active" id="f14-btn-flow" title="Thermodynamische Gasströmung ein-/ausblenden">💨 Strömung</button>
+            <button type="button" class="f14-chip-btn" id="f14-btn-labels" title="Klickbare 3D-Baugruppen-Hotspots">🏷️ Hotspots</button>
+            <button type="button" class="f14-chip-btn active" id="f14-btn-info" title="Ingenieurs-Infokarte ein-/ausblenden">📖 Infokarte</button>
+            <button type="button" class="f14-chip-btn" id="f14-btn-reset" title="Kamera zurücksetzen (R)">↺ Reset</button>
+            <button type="button" class="f14-chip-btn f14-collapse-btn" id="f14-btn-collapse" title="Steuerungspult ein-/ausklappen">◨ Vollbild</button>
+          </div>
+        </div>
+
+        <!-- Thermodynamic Gas Flow Color Legend -->
+        <div class="f14-flow-legend" id="f14-flow-legend" aria-label="Thermodynamik-Farblegende">
+          <span><i style="background:#38bdf8"></i>Ansaugluft / Stoß</span>
+          <span><i style="background:#2dd4bf"></i>Bypass-Mantelstrom</span>
+          <span><i style="background:#a3e635"></i>Verdichter (30:1)</span>
+          <span><i style="background:#ff4d12"></i>Brennkammer ~1.550 °C</span>
+          <span><i style="background:#fff5d6"></i>Nachbrenner &amp; Mach-Diamanten</span>
+        </div>
+      </div>
+
+      <!-- Compact Collapsible Engineering Info Card -->
+      <article class="f14-info-card" id="f14-info-card" aria-live="polite">
+        <div class="f14-info-head">
+          <div>
+            <span class="f14-info-badge" id="f14-info-badge">Mach 2,34 · 2× F110-GE-400</span>
+            <h2 class="f14-info-title" id="f14-info-title">Grumman F-14D Super Tomcat</h2>
+          </div>
+          <button type="button" class="f14-info-close" id="f14-info-close" aria-label="Infokarte ausblenden" title="Infokarte ausblenden">✕</button>
+        </div>
+        <p class="f14-info-text" id="f14-info-text"></p>
+        <ul class="f14-info-bullets" id="f14-info-bullets"></ul>
+      </article>
+
+      <!-- Bottom Camera Focus Presets + Mobile Drawer Trigger -->
+      <div class="f14-bottom-bar">
+        <div class="f14-cam-strip" role="toolbar" aria-label="Kamera-Fokus-Ansichten">
+          <button type="button" class="f14-cam-btn active" data-camera-preset="overview"><b>1</b> Gesamt</button>
+          <button type="button" class="f14-cam-btn" data-camera-preset="wingbox"><b>2</b> Titan-Box &amp; Flügel</button>
+          <button type="button" class="f14-cam-btn" data-camera-preset="intake"><b>3</b> Lufteinlauf &amp; Rampen</button>
+          <button type="button" class="f14-cam-btn" data-camera-preset="engine"><b>4</b> Triebwerk F110</button>
+          <button type="button" class="f14-cam-btn" data-camera-preset="nozzle"><b>5</b> Düsen &amp; Leitwerk</button>
+        </div>
+        <button type="button" class="f14-mobile-toggle" id="f14-mobile-panel-toggle" aria-expanded="false">🎛️ Flugdaten &amp; Steuerung</button>
+        <div class="f14-orbit-hint">Ziehen: Drehen · Scroll/Pinch: Zoom · Tasten 1–5: Kameras · Leertaste: Pause</div>
+      </div>
+    </section>
+
+    <div class="f14-drawer-backdrop" id="f14-drawer-backdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible Right Engineering Control & Telemetry Panel -->
+    <aside class="f14-side-panel" id="f14-side-panel" aria-label="Flugzustand, Schwenkflügel, Schub und Live-Telemetrie">
+      <div class="f14-drawer-header">
+        <span class="f14-drawer-handle" aria-hidden="true"></span>
+        <div class="f14-drawer-header-row">
+          <span class="f14-drawer-title">🎛️ F-14D Cockpit &amp; Telemetrie</span>
+          <button type="button" class="f14-drawer-close" id="f14-drawer-close" aria-label="Zurück zur 3D-Ansicht">✕ Zurück zu 3D</button>
+        </div>
+      </div>
+
+      <!-- 01 Schnell-Presets (5 Flight Regimes) -->
+      <div class="f14-panel-section">
+        <div class="f14-section-head">
+          <span class="f14-section-label">01 · Flugzustand-Presets</span>
+          <span class="f14-spec-tag">Mach 0 – 2,34</span>
+        </div>
+        <div class="f14-preset-grid" role="group" aria-label="Flugzustand-Voreinstellungen">
+          <button type="button" class="f14-preset-btn" data-flight-preset="landing">⚓ Trägerlandung</button>
+          <button type="button" class="f14-preset-btn" data-flight-preset="cruise">✈️ Marschflug</button>
+          <button type="button" class="f14-preset-btn active" data-flight-preset="intercept">⚡ Abfang M 1,6</button>
+          <button type="button" class="f14-preset-btn" data-flight-preset="maxmach">🔥 Max Mach 2,34</button>
+          <button type="button" class="f14-preset-btn f14-preset-wide" data-flight-preset="park">🅿️ Träger-Parkmodus (75° Oversweep · Triebwerke aus)</button>
+        </div>
+        <div class="f14-status-pill" id="f14-status-badge" data-tone="supersonic">Überschall Mach 1,60 · Verdichtungsstöße aktiv</div>
+      </div>
+
+      <!-- 02 Mach, Schub/Nachbrenner & Schwenkflügel-Override -->
+      <div class="f14-panel-section">
+        <div class="f14-section-head">
+          <label class="f14-section-label" for="f14-mach-slider">02 · Geschwindigkeit (Mach)</label>
+          <span class="f14-val-readout" id="f14-mach-val">Mach 1,60</span>
+        </div>
+        <div class="f14-sub-readout" id="f14-speed-sub">1.699 km/h · 917 kt</div>
+        <input type="range" class="f14-slider" id="f14-mach-slider" min="0" max="2.34" step="0.02" value="1.60" />
+
+        <div class="f14-section-head" style="margin-top:11px;">
+          <label class="f14-section-label" for="f14-throttle-slider">03 · Schub &amp; Nachbrenner</label>
+          <span class="f14-val-readout hot" id="f14-throttle-val">NB Stufe 2 (120 %)</span>
+        </div>
+        <input type="range" class="f14-slider f14-throttle-slider" id="f14-throttle-slider" min="0" max="150" step="1" value="120" />
+        <div class="f14-slider-ticks">
+          <span>Aus</span>
+          <span>50 %</span>
+          <span>100 % Mil</span>
+          <span class="hot-tick">NB 1–5</span>
+        </div>
+
+        <div class="f14-section-head" style="margin-top:11px;">
+          <label class="f14-section-label" for="f14-sweep-slider">04 · Schwenkflügel (20°–75°)</label>
+          <span class="f14-val-readout" id="f14-sweep-val">68° (CADC Auto)</span>
+        </div>
+        <input type="range" class="f14-slider" id="f14-sweep-slider" min="20" max="75" step="1" value="68" />
+        <div class="f14-mini-toggle-row">
+          <button type="button" class="f14-mini-btn active" id="f14-btn-autosweep" title="Automatische Mach-Schwenksteuerung (CADC)">🤖 CADC Auto</button>
+          <button type="button" class="f14-mini-btn" id="f14-btn-airbrake" title="Beaver-Tail Luftbremse ausfahren">🛑 Luftbremse</button>
+          <button type="button" class="f14-mini-btn" id="f14-btn-hook" title="Träger-Fanghaken ausfahren">⚓ Fanghaken</button>
+        </div>
+
+        <div class="f14-speed-wrap">
+          <div class="f14-sub-label">Simulationstempo (Zeitlupe für Schaufelräder &amp; Strömung)</div>
+          <div class="f14-speed-row">
+            <button type="button" class="f14-speed-btn" data-sim-speed="0">⏸ Pause</button>
+            <button type="button" class="f14-speed-btn" data-sim-speed="0.1">0,1×</button>
+            <button type="button" class="f14-speed-btn" data-sim-speed="0.25">0,25×</button>
+            <button type="button" class="f14-speed-btn active" data-sim-speed="1">1×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 05 Live Engineering Telemetry Grid -->
+      <div class="f14-telemetry-grid" aria-label="Live-Telemetrie Grumman F-14D Super Tomcat">
+        <div class="f14-metric">
+          <div class="f14-metric-label">Gesamtschub (2× F110)</div>
+          <div class="f14-metric-val hot" id="f14-tel-thrust">184,2 kN</div>
+          <div class="f14-metric-sub" id="f14-tel-thrust-sub">Nachbrenner Zone 2</div>
+        </div>
+        <div class="f14-metric">
+          <div class="f14-metric-label">Koaxial-Wellen N1 / N2</div>
+          <div class="f14-metric-val" id="f14-tel-rpm">100% / 100%</div>
+          <div class="f14-metric-sub" id="f14-tel-rpm-sub">N1 7.500 · N2 14.800</div>
+        </div>
+        <div class="f14-metric">
+          <div class="f14-metric-label">Pfeilung &amp; Spannweite</div>
+          <div class="f14-metric-val accent" id="f14-tel-span">68° · 11,65 m</div>
+          <div class="f14-metric-sub" id="f14-tel-span-sub">Saubere Konfiguration</div>
+        </div>
+        <div class="f14-metric">
+          <div class="f14-metric-label">AIC-Rampen (R1 / R2)</div>
+          <div class="f14-metric-val" id="f14-tel-ramps">6,2° / 9,3°</div>
+          <div class="f14-metric-sub" id="f14-tel-ramps-sub">Stoßwinkel β = 47°</div>
+        </div>
+        <div class="f14-metric">
+          <div class="f14-metric-label">T4 Turbine / T7 Abgas</div>
+          <div class="f14-metric-val hot" id="f14-tel-temp">1560 / 1220 °C</div>
+          <div class="f14-metric-sub" id="f14-tel-temp-sub">Verdichter T3: 545 °C</div>
+        </div>
+        <div class="f14-metric">
+          <div class="f14-metric-label">Düsenöffnung (16 Lam.)</div>
+          <div class="f14-metric-val" id="f14-tel-nozzle">45 %</div>
+          <div class="f14-metric-sub" id="f14-tel-nozzle-sub">Kerosin: 318 kg/min</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="../../shared/arcade.js?v=0.4.4"></script>
+  <script src="../../shared/releases.js?v=0.9.0"></script>
+  <script src="../../shared/update-banner.js?v=0.4.0"></script>
+  <script src="../../shared/burger-menu.js?v=0.4.5"></script>
+  <script type="module" src="./f14-main.js?v=0.1.0"></script>
+</body>
+</html>

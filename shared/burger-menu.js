@@ -19,6 +19,7 @@
   }
 
   const EXPLAINERS_NAV = [
+    { id: 'f14_tomcat', icon: '✈️', title: 'F-14D Super Tomcat · 3D', meta: '3D Explainer', path: 'games/f14-tomcat/index.html' },
     { id: 'wind_turbine', icon: '🌬️', title: 'Windkraftanlage 3D', meta: '3D Explainer', path: 'games/wind-turbine/index.html' },
     { id: 'combustion_engine', icon: '🔥', title: 'Verbrennungsmotor 3D', meta: '3D Explainer', path: 'games/combustion-engine/index.html' },
     { id: 'big_boy', icon: '🚂', title: 'Big Boy 4014 · 3D', meta: '3D Explainer', path: 'games/big-boy/index.html' },

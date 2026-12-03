@@ -2,6 +2,14 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-12-01 – Michi / Grok Bot (Orchestrator) – Juniper-Spiegel an die Türen
+
+- **Stand** · `codex/eroadtrip-juniper-own` · Spiegel `4b6fe2c`, SHA-Nachtrag als eigener Commit direkt danach · vom Orchestrator selbst gebaut und committet · gepusht: Fork `origin/codex/eroadtrip-juniper-own`, kein PR · Fork-Pages auf diesem Branch · [Test-URL](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/index.html)
+- **Erledigt** · Michis Rückmeldung: Spiegel hingen in der Windschutzscheibe, sonst bestes Modell bisher. Nur die Spiegel geändert: Sie sitzen jetzt an der Tür an der unteren vorderen Ecke der Seitenscheibe, auf kurzem schwarzem Fuß, mit lackfarbener Kappe bis 2.129 mm Gesamtbreite und schwarzem Spiegelglas nach hinten. Karosserie, Licht, Räder und alle anderen Teile unverändert.
+- **Sichtprüfung** · Alle sieben Winkel, Zoom 0,86 und 1,14, Händler 1.280 und 390 px, Auto & Abo 1.280 und 390 px. Pixelzählung: Von vorn, schräg vorn und schräg hinten liegt kein Spiegelpixel über der Frontscheibe. In der reinen Seitenansicht liegen 26 von 326 Spiegelpixeln vor dem Scheibenrand an der A-Säule, wie beim echten Wagen. Bilder unter `/workspace/shot/eroadtrip-juniper-own-2026-12-01/mirrors/`. Lokaler Server, alle POSTs gesperrt, 0 POST-Versuche, 0 Seitenfehler.
+- **Geprüft** · `npm run typecheck`, `npm run build`, `node --check dist/e-roadtrip.js`, `npm test` (288/288). 96 Canvasbilder der acht anderen Autos bytegleich mit `6fa4bbc`.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): keine Version
+
 ### 2026-12-01 – Michi / Grok Bot (Orchestrator) – e-Roadtrip Juniper-Showroom, eigenes Modell
 
 - **Stand** · `codex/eroadtrip-juniper-own` ab `upstream/main` `6fa4bbc` (v0.8.0) · Feature und Doku `a5a17f6`, SHA-Nachtrag als eigener Commit direkt danach · vom Orchestrator selbst gebaut und committet, kein Codex, kein Cursor-Agent · gepusht: Fork `origin/codex/eroadtrip-juniper-own`, kein PR · Fork-Pages auf diesem Branch · [Test-URL](https://mic4rd.github.io/hunterjoeING.github.io/games/e-roadtrip/index.html)
