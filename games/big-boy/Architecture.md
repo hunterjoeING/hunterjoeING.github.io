@@ -466,4 +466,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 
 - **2026-12-03 · R12 (`codex/bigboy-021`, `c8cd6c7`)** – Frontfenster, Stokerauslauf, sichtbares Feuer und Armaturenabstände korrigiert. Das Inferno prüft die Auflage einzelner Trümmer und ordnet die Szene anhand der Berichte von Louviers und Gardners ein.
 
-- **2026-12-03 · v0.3.0** (`codex/bigboy-021`, `__REL__`) – Release von R8–R12 als Feature v0.3.0 (fünf Stichpunkte, Michi · Astra 6.2) mit Arcade-Patch 0.9.1 für die neue Kachel. Release-Katalog geprüft (Regel 10).
+- **2026-12-03 · v0.3.0** (`codex/bigboy-021`, `6c84d3b`) – Release von R8–R12 als Feature v0.3.0 (fünf Stichpunkte, Michi · Astra 6.2) mit Arcade-Patch 0.9.1 für die neue Kachel. Release-Katalog geprüft (Regel 10).
