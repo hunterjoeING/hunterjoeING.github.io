@@ -391,4 +391,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 
 - **2026-12-03 · R8** (`codex/bigboy-021`, `51c501c`) – Schaltbare Echtzeitschatten und Kantenglättung, Schatten im ganzen Nahbereich, Versionsdialog und neues Vorschaubild. Klarere Gelenk- und Bremsansichten, mobiler Bildausschnitt, Pfeiler, Manometer-Siphons und Wasserfassen am Turm.
 
-- **2026-12-03 · R9** (`codex/bigboy-021`, `__R9__`) – Führerhaus-Tour mit 22 quellengeprüften Technikerklärungen, Baugruppen-Explosionsansicht und sieben Stationen zum Kesselbruch mit abhebendem Kessel, Zeitlupe und Wrackansicht. Drei AA-Stufen, Brückenvorschau mit Spiegelung, Kacheltext, angeschlossene Manometer und Detailkorrekturen an Wasser und Gelände.
+- **2026-12-03 · R9** (`codex/bigboy-021`, `8c42701`) – Führerhaus-Tour mit 22 quellengeprüften Technikerklärungen, Baugruppen-Explosionsansicht und sieben Stationen zum Kesselbruch mit abhebendem Kessel, Zeitlupe und Wrackansicht. Drei AA-Stufen, Brückenvorschau mit Spiegelung, Kacheltext, angeschlossene Manometer und Detailkorrekturen an Wasser und Gelände.
