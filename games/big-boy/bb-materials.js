@@ -129,9 +129,7 @@ export function createBigBoyMaterials() {
       roughness: 0.34
     }),
     brickArch: new THREE.MeshStandardMaterial({
-      color: 0xaf8456,
-      emissive: new THREE.Color(0x7e4528),
-      emissiveIntensity: 0.35,
+      color: 0x8a4a2c,
       roughness: 0.85,
       metalness: 0.05
     }),
@@ -174,6 +172,7 @@ export function createBigBoyMaterials() {
       opacity: 0.44,
       depthWrite: false
     }),
+    markerGlass: new THREE.MeshStandardMaterial({color:0x536e66, emissive:0xc2ffe3, emissiveIntensity:0, roughness:.15}),
     headlightGlass: new THREE.MeshStandardMaterial({
       color: 0xf1dfae,
       emissive: new THREE.Color(0xffdfa0),

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { viewClearance } from './bb-terrain.js';
+import { quality } from './bb-quality.js';
 import { BIG_BOY_PARTS } from './bb-data.js';
 
 export function bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart) {
@@ -24,7 +26,11 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     camAnim.toTarget.set(targetArr[0], targetArr[1], targetArr[2]);
   }
 
+  const raisedPosition = new THREE.Vector3();
+  const lastEye = new THREE.Vector3(), lastTarget = new THREE.Vector3();
+  let extraHeight = 0, lastPose, floor = 0;
   controls.addEventListener('start', () => {
+    extraHeight = 0; // A drag begins at the camera position the user sees.
     camAnim.active = false;
   });
 
@@ -99,7 +105,9 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     }
   });
 
-  function update(rawDt) {
+  function update(rawDt, articulation) {
+    if (extraHeight && camera.position.equals(raisedPosition)) camera.position.y -= extraHeight;
+    extraHeight = 0;
     // Smooth camera animation
     if (camAnim.active) {
       camAnim.t = Math.min(1, camAnim.t + rawDt / camAnim.dur);
@@ -109,7 +117,22 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       if (camAnim.t >= 1) camAnim.active = false;
     }
     controls.update();
-
+    const lowAngle = camera.position.y - controls.target.y < .65 * Math.abs(camera.position.z - controls.target.z);
+    if (camera.position.y < 21 || lowAngle) {
+      if (articulation !== lastPose || !lastEye.equals(camera.position) || !lastTarget.equals(controls.target)) {
+        floor = viewClearance(articulation, camera.position, controls.target, quality.low ? 8 : 4);
+        lastPose = articulation;
+        lastEye.copy(camera.position);
+        lastTarget.copy(controls.target);
+      }
+      if (camera.position.y < floor) {
+        extraHeight = floor - camera.position.y;
+        camera.position.y = floor;
+        raisedPosition.copy(camera.position);
+        camera.lookAt(controls.target);
+        camera.updateMatrixWorld();
+      }
+    }
     updateHotspotPins();
   }
   return { flyCameraTo, update };

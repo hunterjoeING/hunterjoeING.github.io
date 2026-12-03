@@ -5,6 +5,7 @@ export function loadSettings(win) {
   try { saved = JSON.parse(win.localStorage.getItem(STORAGE_KEY)); } catch { /* Storage can be unavailable. */ }
   const level = saved?.aoLevel;
   return {
+    lights: saved?.lights === true,
     aoLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : null,
     shadows: typeof saved?.shadows === 'boolean' ? saved.shadows : true
   };
@@ -90,5 +91,6 @@ export function createGraphicsSettings(doc, win, pipe) {
     since = now;
     frames = 0;
   }
-  return { close, frame };
+  return { close, frame, get lights() { return settings.lights; },
+    setLights(on) { settings.lights = on; save(); } };
 }

@@ -6,6 +6,8 @@ import { instanceMoving } from './bb-geometry.js';
 import { buildEngineUnit } from './bb-model-chassis.js';
 import { buildTender } from './bb-model-tender.js';
 import { buildFrontPilotAssembly } from './bb-model-front.js';
+import { buildLamps } from './bb-lights.js';
+import { buildWayside } from './bb-wayside.js';
 import { buildDesert } from './bb-desert.js';
 import { buildTrackSystem } from './bb-track.js';
 import { buildBogieTruck } from './bb-model-wheels.js';
@@ -16,6 +18,7 @@ const frontParts = new Set(['articulated_chassis', 'cylinders_front', 'walschaer
 
 export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   const desert = buildDesert(scene);
+  const wayside = buildWayside(scene);
   const trackSys = buildTrackSystem(mats);
   scene.add(trackSys.group);
 
@@ -85,10 +88,12 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     else if (obj.isInstancedMesh || looseWheels.has(obj)) obj.castShadow = obj.material === mats.wheelTireSteel;
     else obj.castShadow = shadowCasters.has(obj.material);
   });
+  const setLamps = buildLamps(locoRoot, mats, tender.body);
   const particleSys = new BigBoyParticleSystem(scene, mats);
 
 
   function applyModes(state) {
+    setLamps(Boolean(state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway)));
     boilerSys.setBoilerCutaway(state.boilerCutaway);
     boilerSys.setXRay(state.xray);
     tender.setMode(state.boilerCutaway, state.xray);
@@ -132,6 +137,7 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
 
     // Update Dynamic Track Bed (bending rails/sleepers/ballast or Roller Test Stand)
     desert.update(articulation);
+    wayside.update(articulation);
     trackSys.update(simDt, telemetry.speedMs, articulation, state.rollerStand);
 
     // Update Soft-Sprite Dual-Stack Exhaust Plumes, Sparks & Thermodynamics Flow Particles

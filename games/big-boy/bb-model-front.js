@@ -55,7 +55,7 @@ export function buildFace(smokebox, m) {
   const badge = mesh(face, m.shield, new T.PlaneGeometry(.40, .465), x + .56, lampY - .395, 0);
   badge.rotation.y = Math.PI / 2;
   for (const s of sides) {
-    lens(face, m, x + .15, y + .62, s * .99, .087, m.cabWindowGlass);
+    lens(face, m, x + .15, y + .62, s * .99, .087, m.markerGlass);
     const board = new T.Group();
     board.position.set(x - .12, y + 1.125, s * .60);
     board.rotation.y = -s * .46;

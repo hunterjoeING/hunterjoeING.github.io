@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createGraphicsSettings, loadSettings } from '../bb-settings.js';
 
 test('Invalid or blocked storage restores defaults', () => {
-  const defaults = { aoLevel: null, shadows: true };
+  const defaults = { aoLevel: null, shadows: true, lights:false };
   for (const win of [{}, { get localStorage() { throw Error('blocked'); } },
     ...['null', '5', '{', '{"aoLevel":"3","shadows":0}'].map(s => ({ localStorage: { getItem: () => s } }))]) {
     assert.deepEqual(loadSettings(win), defaults);
@@ -41,7 +41,9 @@ test('The settings menu applies live choices, persists them and samples FPS whil
   shadows.checked = false; shadows.emit('change');
   assert.equal(pipe.shadows, false);
   assert.deepEqual([...data.keys()], ['big_boy_settings']);
-  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false });
+  graphics.setLights(true);
+  assert.deepEqual(loadSettings(win), { aoLevel: 3, shadows: false, lights:true });
+  assert.equal(createGraphicsSettings(doc,win,pipe).lights,true);
   for (let i = 0; i <= 25; i++) graphics.frame(1000 + i * 20);
   assert.equal(controls.get('bb-settings-fps').textContent, '50');
   graphics.close(true);

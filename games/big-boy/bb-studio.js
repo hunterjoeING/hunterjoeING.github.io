@@ -4,7 +4,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { buildSand } from './bb-desert.js';
+import { lightReceiver } from './bb-lights.js';
+import { buildTerrain } from './bb-terrain.js';
 import { createAO } from './bb-ao.js';
 import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
@@ -89,8 +90,12 @@ export function createStudio(canvas, viewport) {
   rimLight.position.set(-10, 14, -18);
   scene.add(rimLight);
 
-  const sand = buildSand();
+  const sand = buildTerrain(quality.low);
+  // Fill the large sand triangles after the opaque train, mesas and track.
+  // Early depth rejection then skips hidden terrain, including lamp shading.
+  for (const strip of sand.ground.children) strip.renderOrder = 1;
   scene.add(sand.ground);
+  const groundLamp = lightReceiver(sand.material);
 
   // Post-Processing: EffectComposer + RenderPass + Subtle UnrealBloomPass + OutputPass
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
@@ -104,29 +109,79 @@ export function createStudio(canvas, viewport) {
   composer.addPass(outputPass);
 
   const graphics = createAO(renderer, scene, camera, composer, keyLight, quality.low);
+  // The panorama follows camera rotation only. Drawing the far plane last
+  // lets the depth buffer mask out every pixel already covered by the world.
+  const skyMaterial = new THREE.ShaderMaterial({
+    uniforms: { panorama: { value: null } },
+    vertexShader: `varying vec2 skyUV;
+      void main() {
+        skyUV = vec2(1. - uv.x, uv.y);
+        vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.);
+        gl_Position = clip.xyww;
+      }`,
+    fragmentShader: `varying vec2 skyUV; uniform sampler2D panorama;
+      void main() { gl_FragColor = texture2D(panorama, skyUV); }`,
+    side: THREE.BackSide, depthWrite: false
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMaterial);
+  skyDome.frustumCulled = false;
+  skyDome.renderOrder = 2;
+  scene.add(skyDome);
   const skies = new Map();
-  function skyTexture(dark) {
-    if (skies.has(dark)) return skies.get(dark);
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-    const ctx = c.getContext('2d'), grad = ctx.createLinearGradient(0,0,0,128);
-    const colors = dark ? ['#182c49','#435473','#ab8077','#83675f'] : ['#487eb2','#8cb9d1','#edc8a9','#c7926e'];
-    [0,.38,.50,1].forEach((v,i)=>grad.addColorStop(v,colors[i]));
-    ctx.fillStyle=grad;ctx.fillRect(0,0,256,128);
-    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-    tex.mapping=THREE.EquirectangularReflectionMapping; skies.set(dark,tex);return tex;
+  function skyTexture(dark, lit) {
+    const key = Number(dark) + 2 * Number(lit);
+    if (skies.has(key)) return skies.get(key);
+    const c = document.createElement('canvas');
+    c.width = lit ? 1024 : 256;
+    c.height = c.width / 2;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+    // Latitude zero is halfway down the panorama. Keep the warm afterglow
+    // low enough that a level cab window still reflects the blue hour sky.
+    const stops = lit
+      ? (dark
+        ? [[0, '#081426'], [.40, '#1a2643'], [.46, '#333653'], [.49, '#59506a'], [.51, '#685669'], [1, '#25263b']]
+        : [[0, '#152842'], [.39, '#293a61'], [.445, '#444368'], [.472, '#786079'],
+          [.492, '#b47773'], [.501, '#e99d66'], [.53, '#826266'], [1, '#3a374d']])
+      : [[0, dark ? '#182c49' : '#487eb2'], [.38, dark ? '#435473' : '#8cb9d1'],
+        [.50, dark ? '#ab8077' : '#edc8a9'], [1, dark ? '#83675f' : '#c7926e']];
+    for (const [at, color] of stops) grad.addColorStop(at, color);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, c.width, c.height);
+    if (lit && !dark) {
+      // Equirectangular pixels are nearly square near the horizon.
+      const x = c.width * .18, y = c.height * .477;
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, 38);
+      halo.addColorStop(0, '#ffe6ad');
+      halo.addColorStop(.045, '#ffe3a2');
+      halo.addColorStop(.06, 'rgba(255,172,100,.80)');
+      halo.addColorStop(.32, 'rgba(250,148,94,.32)');
+      halo.addColorStop(1, 'rgba(239,120,80,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(x - 38, y - 38, 76, 76);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    skies.set(key, tex);
+    return tex;
   }
   let fogDensity;
-  function syncThemeLighting() {
+  function syncThemeLighting(on=false, section=false) {
+    const lit = on && !section;
+    groundLamp(lit);
     const dark = document.documentElement.dataset.theme === 'dark';
-    const bgHex = dark ? 0x977773 : 0xe4c3a9;
-    scene.background = skyTexture(dark);
+    const bgHex = lit ? (dark ? 0x414056 : 0x806873) : dark ? 0x977773 : 0xe4c3a9;
+    skyMaterial.uniforms.panorama.value = skyTexture(dark,lit);
     fogDensity = dark ? 0.0085 : 0.0075;
     scene.fog = new THREE.FogExp2(bgHex, fogDensity);
-    sand.material.color.setHex(dark ? 0x68534d : 0xcb9266);
-    hemiLight.intensity = dark ? 0.86 : 1.05;
-    keyLight.intensity = dark ? 2.95 : 2.85;
-    rimLight.intensity = dark ? 2.2 : 1.95;
-    scene.environmentIntensity = dark ? .93 : .96;
+    sand.material.color.setHex(lit ? (dark ? 0x526986 : 0x62798e) : dark ? 0x94868a : 0xfff1de);
+    hemiLight.intensity = lit ? .55 : dark ? 0.86 : 1.05;
+    keyLight.color.setHex(lit ? (dark ? 0xb6cbf0 : 0xc4d1f6) : 0xfff1dc);
+    keyLight.intensity = lit ? (dark ? 1.24 : 1.48) : dark ? 2.95 : 2.85;
+    rimLight.color.setHex(lit ? 0xffcb9b : 0xb6c9df);
+    rimLight.intensity = lit ? 1.75 : dark ? 2.2 : 1.95;
+    scene.environmentIntensity = lit ? .76 : dark ? .93 : .96;
     bloomPass.strength = dark ? 0.32 : 0.14;
     bloomPass.threshold = dark ? 1.28 : 1.38;
     renderer.toneMappingExposure = dark ? 1.12 : 1.06;
@@ -163,8 +218,8 @@ export function createStudio(canvas, viewport) {
     outputPass.uniforms.texel.value.set(1 / width, 1 / height);
   }
 
-  function render(state, dirty, dt, routeFrame) {
-    sand.update(routeFrame);
+  function render(state, dirty, dt, articulation) {
+    sand.update(articulation);
     // Portrait framing needs a longer lens-to-model distance for the same train.
     scene.fog.density = fogDensity * Math.min(1, 38 / controls.getDistance());
     renderer.shadowMap.autoUpdate = false;

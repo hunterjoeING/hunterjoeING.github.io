@@ -360,16 +360,31 @@ test('Arch tubes seat against the brick soffit; stoker flights have radial clear
     B = layout.boiler,
     x = B.fireboxFrontX - 1.42;
   hearth.root.updateMatrixWorld(true);
-  const far = hearth.root.children[0],
-    brick = far.children.filter((o) => o.material.emissiveIntensity === 0.54);
-  const tube = far.children.find((o) => o.material === m.fireTubeSteel);
-  for (const frac of [0.08, 0.5, 0.94]) {
-    const z = -(B.fireboxWidth / 2 - 0.045) * frac;
-    const steel = new T.Raycaster(new T.Vector3(x, 4.4, z), new T.Vector3(0, -1, 0)).intersectObject(tube)[0];
-    const hot = new T.Raycaster(new T.Vector3(x, 2.1, z), new T.Vector3(0, 1, 0)).intersectObjects(brick)[0];
-    assert.ok(steel && hot);
-    assert.ok(steel.point.y >= hot.point.y - 0.001 && steel.point.y < hot.point.y + 0.018);
+  const width = B.fireboxWidth/2-.085;
+  for (const [group, sign] of [[hearth.root.children[0],-1],[hearth.near,1]]) {
+    const solids = sign > 0 ? [...group.children,...hearth.ring.children] : group.children;
+    const brick = solids.filter(o=>o.material.emissive?.getHex() === 0xff9a32);
+    const tubes = solids.filter(o=>o.material.name==='arch-tube');
+    const bounds = new T.Box3().setFromObject(brick[0]);
+    close(sign<0 ? bounds.min.z : bounds.max.z, sign*width, .001, 'side sheet');
+    const underside = z => new T.Raycaster(new T.Vector3(x,2.1,z),new T.Vector3(0,1,0)).intersectObjects(brick)[0].point.y;
+    assert.ok(underside(sign*.015)-underside(sign*(width-.015)) > .62);
+    for(const frac of [.25,.75]) {
+      const z=sign*(width*frac+.004); // Probe the brick beside its recessed mortar joint.
+      for(const dx of [.19,1.42,2.91]){
+        const xx=B.fireboxFrontX-dx;
+        const steel=new T.Raycaster(new T.Vector3(xx,4.4,z),new T.Vector3(0,-1,0)).intersectObjects(tubes)[0];
+        const hot=new T.Raycaster(new T.Vector3(xx,2.1,z),new T.Vector3(0,1,0)).intersectObjects(brick)[0];
+        assert.ok(steel && hot);
+        close(steel.point.y,hot.point.y,.005,'tube contact');
+      }
+    }
   }
+  // The cut removes the near wall down to the grate, including its rear
+  // strip. The firebed must remain visible below the retained masonry.
+  const sightLine = new T.Raycaster(new T.Vector3(B.fireboxFrontX - 2.98, B.fireboxGrateY + 0.39, 3),
+    new T.Vector3(0, 0, -1));
+  assert.equal(sightLine.intersectObject(hearth.ring, true).length, 0);
   const trough = hearth.root.children.find((o) => o.geometry?.type === 'CylinderGeometry');
   let radius = 0;
   hearth.screw.traverse((o) => {
@@ -378,4 +393,29 @@ test('Arch tubes seat against the brick soffit; stoker flights have radial clear
     for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getY(i), p.getZ(i)));
   });
   assert.ok(trough.geometry.parameters.radiusTop - radius > 0.03);
+});
+
+
+test('Visible wrapper stays have steel behind their feet in both section states', () => {
+  const B=layout.boiler, down=new T.Vector3(), matrix=new T.Matrix4(), origin=new T.Vector3();
+  for(const cut of [false,true]) {
+    boiler.setBoilerCutaway(cut);
+    boiler.root.updateMatrixWorld(true);
+    const stays=[], sheets=[];
+    boiler.root.traverseVisible(o=>{
+      if(o.name==='firebox-stays')stays.push(o);
+      if(o.isMesh && o.material===m.smokeboxGraphite)sheets.push(o);
+    });
+    assert.equal(stays.length,cut?1:2);
+    for(const bolts of stays)for(let i=0;i<bolts.count;i++){
+      bolts.getMatrixAt(i,matrix); origin.setFromMatrixPosition(matrix).applyMatrix4(bolts.matrixWorld);
+      const side=Math.sign(origin.z);
+      if(cut)assert.equal(side,-1);
+      const from=origin.clone();from.z=side*(B.fireboxWidth/2+.1);
+      const ray=new T.Raycaster(from,down.set(0,0,-side));
+      const hit=ray.intersectObjects(sheets,false)[0];
+      assert.ok(hit && Math.abs(hit.point.z-origin.z)<.005);
+    }
+  }
+  boiler.setBoilerCutaway(false);
 });

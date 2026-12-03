@@ -3,42 +3,56 @@ import { articulateTrack } from './bb-kinematics.js';
 
 const { layout } = BIG_BOY_SPECS;
 const mid = layout.rearEngine.midX;
-const cell = 160,
-  period = 4 * cell,
+export const ROUTE_PERIOD = 2016;
+export const RIVER = 504,
+  BRIDGE_HALF = 28,
+  TURNOUT = 1112,
+  SIDING_LENGTH = 246;
+const period = ROUTE_PERIOD,
   step = 2;
 const wrap = (v, n) => ((v % n) + n) % n;
+export const stationOffset = (s, station) => wrap(s - station + period / 2, period) - period / 2;
 
-// Four mirrored bends end parallel to the next period. Integral of the
-// smoothstep curvature gives the tangent; integrate that unit tangent by
-// Simpson quadrature, cached every two metres (including negative stations).
+// Paired easements have equal and opposite total turn. Each pair can have a
+// different radius, tangent length and transition without a kink at the seam.
 export function createRailway(seed = 4014) {
   const radius = 150 + (((Math.imul(seed, 1664525) + 1013904223) >>> 0) % 161);
-  const ramp = 24,
-    plateau = 52,
-    end = 2 * ramp + plateau,
-    sweep = (ramp + plateau) / radius;
-  const ease = (t) => t * t * (3 - 2 * t);
+  const bends = [];
+  for (const [first, second, sign, ramp, arc, r] of [
+    [30, 230, 1, 24, 52, radius],
+    [626, 843, -1, 36, 76, radius + 68],
+    [1442, 1738, 1, 32, 90, radius + 37]
+  ]) {
+    const sweep = (ramp + arc) / r;
+    for (const [start, direction, yaw] of [
+      [first, sign, 0],
+      [second, -sign, sign * sweep]
+    ])
+      bends.push({ start, direction, yaw, ramp, arc, r, sweep });
+  }
   const integral = (t) => t ** 3 - 0.5 * t ** 4;
   function bearing(s) {
-    const t = wrap(s, period),
-      i = Math.floor(t / cell);
-    const u = t - i * cell - 30,
-      sign = [1, -1, -1, 1][i];
-    let turn = 0,
-      k = 0;
-    if (u >= end) turn = sweep;
-    else if (u >= end - ramp) {
-      const v = (end - u) / ramp;
-      turn = sweep - (ramp * integral(v)) / radius;
-      k = ease(v);
-    } else if (u >= ramp) {
-      turn = (u - ramp / 2) / radius;
-      k = 1;
-    } else if (u > 0) {
-      turn = (ramp * integral(u / ramp)) / radius;
-      k = ease(u / ramp);
+    const t = wrap(s, period);
+    let yaw = 0;
+    for (const bend of bends) {
+      const { start, direction, ramp, arc, r, sweep } = bend;
+      const u = t - start,
+        end = 2 * ramp + arc;
+      if (u <= 0) break;
+      if (u >= end) {
+        yaw = bend.yaw + direction * sweep;
+        continue;
+      }
+      const f = Math.min(1, u / ramp, (end - u) / ramp);
+      const turn =
+        u < ramp
+          ? (ramp * integral(f)) / r
+          : u > ramp + arc
+            ? sweep - (ramp * integral(f)) / r
+            : (u - ramp / 2) / r;
+      return { yaw: bend.yaw + direction * turn, curvature: (direction * f * f * (3 - 2 * f)) / r };
     }
-    return { yaw: (i === 1 ? sweep : i === 3 ? -sweep : 0) + sign * turn, curvature: (sign * k) / radius };
+    return { yaw, curvature: 0 };
   }
   function advance(p, s, h) {
     const a = bearing(s).yaw,
@@ -54,7 +68,7 @@ export function createRailway(seed = 4014) {
   function sample(s) {
     const t = wrap(s, period);
     // A sub-ulp negative station can wrap to exactly zero. Use the same
-    // rounded remainder to select its period or the position jumps 632 m.
+    // rounded remainder to select its period or the position jumps a whole period.
     const n = Math.round((s - t) / period);
     const j = Math.floor(t / step);
     const p = advance(nodes[j], j * step, t - j * step);
@@ -75,7 +89,7 @@ export function createRailway(seed = 4014) {
 }
 // Driving, scrolling and the single-step button share physical seconds.
 export function simulationDelta(wallSeconds, state, singleStep = false) {
-  if (singleStep) return .035;
+  if (singleStep) return 0.035;
   return state.paused ? 0 : wallSeconds * state.timeScale;
 }
 
@@ -103,7 +117,10 @@ export function createJourney(railway = createRailway()) {
     const tenderCenter = trackPoint(layout.boiler.tenderFrontX - layout.tender.fixedAxles[2]);
     cached = {
       ...articulateTrack(trackPoint, Math.atan2(-p.z, p.x - hinge), k),
-      distance, frame, railway, tenderCenter
+      distance,
+      frame,
+      railway,
+      tenderCenter
     };
     return cached;
   }
@@ -114,6 +131,11 @@ export function createJourney(railway = createRailway()) {
         cached = null;
       }
       return position();
+    },
+    setStation(metres) {
+      if (!Number.isFinite(metres)) return;
+      distance = metres;
+      cached = null;
     },
     visitCurve() {
       distance = Math.floor(distance / period) * period + 78;

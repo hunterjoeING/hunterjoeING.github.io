@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RIVER, BRIDGE_HALF, stationOffset } from './bb-route.js';
 import { BIG_BOY_SPECS } from './specs.js';
 const { track, layout, zPlanes } = BIG_BOY_SPECS;
 export function buildTrackSystem(mats) {
@@ -125,10 +126,36 @@ export function buildTrackSystem(mats) {
   let anchor, previousBlend;
   const meshData = new Map();
 
-  function deformRibbon(ribbon, zOffset, trackPoint) {
+  // Snap two ballast cross-sections to the bridge seats and omit the faces
+  // between them. The continuous rail and sleeper geometry is independent.
+  const sourceIndices = ballastGeo.index.array.slice();
+  function bridgeOpening(station) {
+    const center = -stationOffset(station, RIVER);
+    const left = center - BRIDGE_HALF, right = center + BRIDGE_HALF;
+    if (left > halfLen || right < -halfLen) {
+      ballastGeo.index.array.set(sourceIndices);
+      ballastGeo.index.needsUpdate = true;
+      ballastGeo.setDrawRange(0, sourceIndices.length);
+      return x => x;
+    }
+    const grid = x => Math.round((x + halfLen) * segsX / length);
+    const a = grid(left), b = grid(right);
+    let count = 0;
+    for (let i = 0; i < sourceIndices.length; i += 3) {
+      const row = k => grid(bBase[3 * sourceIndices[i + k]]);
+      const centroid = (row(0) + row(1) + row(2)) / 3;
+      if (centroid > a && centroid < b) continue;
+      for (let j = 0; j < 3; j++) ballastGeo.index.array[count++] = sourceIndices[i + j];
+    }
+    ballastGeo.index.needsUpdate = true;
+    ballastGeo.setDrawRange(0, count);
+    return x => grid(x) === a ? left : grid(x) === b ? right : x;
+  }
+
+  function deformRibbon(ribbon, zOffset, trackPoint, snap) {
     const { pos, base, geo } = ribbon;
     for (let i = 0; i < pos.count; i++) {
-      const bx = base[i * 3];
+      const bx = snap ? snap(base[i * 3]) : base[i * 3];
       const by = base[i * 3 + 1];
       const bz = base[i * 3 + 2] + zOffset;
       if (!meshData.has(bx)) meshData.set(bx, trackPoint(bx + centerX));
@@ -146,6 +173,14 @@ export function buildTrackSystem(mats) {
   function update(dt, speedMs, articulation, rollerStand) {
     if (rollerStand !== rollerGroup.visible) setStand(rollerStand);
     if (rollerStand) {
+      // The clipped receivers share the active headlamp shader. Switching the
+      // light while the test stand is running also refreshes this variant.
+      for (const [normal, pit] of pitMaterials) {
+        if (pit.onBeforeCompile !== normal.onBeforeCompile) {
+          pit.onBeforeCompile = normal.onBeforeCompile;
+          pit.needsUpdate = true;
+        }
+      }
       // Spin dynamometer rollers counter to driving wheels!
       const dRot = (speedMs * dt) / rollerR;
       for (const { drum, pedestal, x, front } of rollerMeshes) {
@@ -175,7 +210,7 @@ export function buildTrackSystem(mats) {
     previousBlend = articulation.blend;
     anchor = station;
     meshData.clear();
-    deformRibbon({ pos: bPos, base: bBase, geo: ballastGeo }, 0, sample);
+    deformRibbon({ pos: bPos, base: bBase, geo: ballastGeo }, 0, sample, bridgeOpening(station));
     for (const r of rails) {
       deformRibbon(r.web, r.side * track.railCenterHalf, sample);
       deformRibbon(r.foot, r.side * track.railCenterHalf, sample);

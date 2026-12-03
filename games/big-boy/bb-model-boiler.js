@@ -131,10 +131,17 @@ export function buildBoilerAndSuperstructure(mats) {
   fireboxGroup.userData.partId = 'firebox_stoker';
 
   // Firebox outer wrapper (rounded Belpaire/radial-stay top + wide lower mudring)
-  const fbTopLeft = makeHalfCylinder(B.barrelRearRadius, B.barrelRearRadius * 0.96, fbLen, 28, mats.smokeboxGraphite);
-  fbTopLeft.position.set(fbMidX, cy, 0);
-  const fbTopRight = makeRightLidCylinder(B.barrelRearRadius, B.barrelRearRadius * 0.96, fbLen, 28, mats.smokeboxGraphite);
-  fbTopRight.position.set(fbMidX, cy, 0);
+  // The crown ends at the spring line. A complete cylinder here would run
+  // through the hearth and expose the backs of outside fittings in section.
+  function crown(start) {
+    const geo = new THREE.CylinderGeometry(B.fireboxWidth / 2, B.fireboxWidth / 2,
+      fbLen, 32, 1, true, start, Math.PI / 2);
+    geo.rotateZ(Math.PI / 2);
+    const sheet = new THREE.Mesh(geo, mats.smokeboxGraphite);
+    sheet.position.set(fbMidX, cy, 0);
+    return sheet;
+  }
+  const fbTopLeft = crown(Math.PI / 2), fbTopRight = crown(0);
 
   const fbLowerH = 1.48;
   const fbLowerLeft = new THREE.Mesh(new THREE.BoxGeometry(fbLen, fbLowerH, .085), mats.smokeboxGraphite);
@@ -145,6 +152,22 @@ export function buildBoilerAndSuperstructure(mats) {
   fireboxGroup.add(fbTopLeft, fbTopRight, fbLowerLeft, fbLowerRight);
   exteriorRemovable.push(fbTopRight, fbLowerRight);
   xrayTargets.push(fbTopLeft, fbTopRight, fbLowerLeft, fbLowerRight);
+
+  // The foot of each stay sits inside its own outer wrapper plate. Both
+  // follow exactly the same section and X-ray visibility as the host sheet.
+  for (const [sheet, side] of [[fbLowerLeft, -1], [fbLowerRight, 1]]) {
+    const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.021, 7, 4), mats.castSteel, 68);
+    const placement = new THREE.Matrix4().makeScale(1, 1, .58);
+    for (let i = 0; i < heads.count; i++) {
+      placement.setPosition(B.fireboxRearX + .27 + Math.floor(i / 4) * .30,
+        2.44 + (i % 4) * .21, sheet.position.z + side * .040);
+      heads.setMatrixAt(i, placement);
+    }
+    heads.name = 'firebox-stays';
+    fireboxGroup.add(heads);
+    if (side > 0) exteriorRemovable.push(heads);
+    xrayTargets.push(heads);
+  }
 
   // Ashpan underneath firebox (allows warm firebox glow to peek out underneath!)
   const ashpan = new THREE.Mesh(new THREE.BoxGeometry(fbLen * 0.84, 0.42, 1.55), mats.castSteelDark);
@@ -163,6 +186,15 @@ export function buildBoilerAndSuperstructure(mats) {
   fireboxGroup.add(fbCutRim);
   cutawayOnly.push(fbCutRim);
 
+  // A steel liner closes the far side when viewed from the open section.
+  const lining = mats.fireTubeSteel.clone();
+  lining.color.setHex(0x51352b);
+  lining.side = THREE.BackSide;
+  const innerCrown = new THREE.Mesh(fbTopLeft.geometry, lining);
+  innerCrown.position.copy(fbTopLeft.position);
+  innerCrown.scale.set(1, .942, .936);
+  fireboxGroup.add(innerCrown);
+  cutawayOnly.push(innerCrown);
   root.add(fireboxGroup);
 
   root.add(buildCab(mats, exteriorRemovable, xrayTargets));
@@ -404,7 +436,7 @@ export function buildBoilerAndSuperstructure(mats) {
       0.06 * Math.sin(elapsed * 37.1);
     const fire = telemetry.fireIntensity * flicker;
     mats.coalBed.emissiveIntensity = 1.4 + fire * 2.8;
-    fireboxLight.intensity = (boilerCutawayActive || xrayActive ? 14.0 : 0.1) * fire;
+    fireboxLight.intensity = (boilerCutawayActive || xrayActive ? 3.4 : 0.1) * fire;
     fireboxLight.visible = ashpanGlowLight.visible = boilerCutawayActive || xrayActive;
     ashpanGlowLight.intensity = 0.85 * fire;
 

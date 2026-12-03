@@ -1,7 +1,7 @@
 import './importmap.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRailway, createJourney, simulationDelta } from '../bb-route.js';
+import { createRailway, createJourney, simulationDelta, ROUTE_PERIOD } from '../bb-route.js';
 import { BigBoyPhysics } from '../bb-physics.js';
 import { BIG_BOY_SPECS } from '../specs.js';
 const { track, wheels } = BIG_BOY_SPECS;
@@ -12,18 +12,21 @@ test('Survey repeats deterministically, joining the straights, easements and arc
     other = createRailway(43),
     h = 0.0001;
   assert.notEqual(rail.radius, other.radius);
-  for (let s = -1000; s <= 1000; s += 0.5) {
+  assert.ok(Math.abs(ROUTE_PERIOD - 2000) <= 200);
+  for (let s = -ROUTE_PERIOD; s <= ROUTE_PERIOD; s += 0.5) {
     const p = rail.sample(s),
       left = rail.sample(s - h),
       right = rail.sample(s + h);
     assert.deepEqual(p, copy.sample(s));
+    assert.equal(p.curvature, rail.sample(s + ROUTE_PERIOD).curvature);
     assert.ok(Math.abs(p.curvature) <= 1 / track.demoCurveRadius);
+    assert.ok(Math.abs(p.curvature) <= 1 / rail.radius);
     assert.ok(Math.abs(left.curvature - right.curvature) < 1e-6);
     assert.ok(Math.abs((right.yaw - left.yaw) / (2 * h) - p.curvature) < 1e-7);
     assert.ok(Math.abs((right.x - left.x) / (2 * h) - Math.cos(p.yaw)) < 1e-6);
     assert.ok(Math.abs((right.z - left.z) / (2 * h) + Math.sin(p.yaw)) < 1e-6);
   }
-  for (const boundary of [-640, 0, 640]) {
+  for (const boundary of [-ROUTE_PERIOD, 0, ROUTE_PERIOD]) {
     const centre = rail.sample(boundary);
     for (const epsilon of [-9e-14, -2e-15, 2e-15, 9e-14]) {
       const p = rail.sample(boundary + epsilon);

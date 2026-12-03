@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { groundLevel, riverCenter, yardFactor, terrainPoint } from './bb-terrain.js';
+import { stationOffset, ROUTE_PERIOD } from './bb-route.js';
 import { weld } from './bb-geometry.js';
 import { quality } from './bb-quality.js';
 import { BIG_BOY_SPECS } from './specs.js';
@@ -66,6 +68,37 @@ function mergeGeometries(pieces) {
   mat.dispose();
   return group.children[0].geometry;
 }
+// Four split blocks share an instance. A darker fracture face distinguishes
+// loose scree at the base of a slope from the bedded rock of the distant mesas.
+function scree() {
+  const pos = [],
+    colors = [];
+  for (const [x, z, r, tilt] of [
+    [0, 0, 0.68, 0.28],
+    [0.82, 0.24, 0.31, -0.46],
+    [-0.65, 0.42, 0.24, 0.65],
+    [0.29, 0.71, 0.18, -0.34]
+  ]) {
+    const piece = new T.DodecahedronGeometry(1)
+      .rotateZ(tilt)
+      .rotateY(tilt * 2)
+      .scale(r, r * 0.8, r * 0.84)
+      .translate(x, 0.4 * r, z);
+    const points = piece.attributes.position,
+      normal = piece.attributes.normal;
+    for (let i = 0; i < points.count; i++) {
+      const c = new T.Color(normal.getY(i) > 0.42 ? 0xc98d68 : normal.getX(i) > 0.15 ? 0x9b624c : 0x825640);
+      pos.push(points.getX(i), points.getY(i), points.getZ(i));
+      colors.push(c.r, c.g, c.b);
+    }
+    piece.dispose();
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
 function cactus() {
   const pieces = [];
   function stem(x, y, h, r, tilt = 0) {
@@ -120,11 +153,11 @@ export function buildDesert(scene) {
   };
   const green = new T.MeshLambertMaterial({ color: 0x697249, flatShading: true });
   const sage = new T.MeshLambertMaterial({ color: 0x899075, flatShading: true });
-  const counts = quality.low ? [1, 1, 3, 7] : [2, 2, 6, 14],
+  const counts = quality.low ? [2, 1, 2, 6, 2] : [3, 2, 5, 12, 4],
     span = 48,
     cells = 13;
-  const sets = [sandstone(false), sandstone(true), cactus(), shrub()].map((geo, i) => {
-    const inst = new T.InstancedMesh(geo, [rock, rock, green, sage][i], counts[i] * cells);
+  const sets = [sandstone(false), sandstone(true), cactus(), shrub(), scree()].map((geo, i) => {
+    const inst = new T.InstancedMesh(geo, [rock, rock, green, sage, rock][i], counts[i] * cells);
     inst.frustumCulled = false;
     root.add(inst);
     return inst;
@@ -137,70 +170,60 @@ export function buildDesert(scene) {
     if (index !== last) {
       last = index;
       anchor = art.railway.sample(index * span);
+      const used = sets.map(() => 0);
       for (let j = 0; j < cells; j++) {
         const cell = index + j - 6;
         sets.forEach((set, kind) => {
-          const rand = random(Math.imul(cell, 73856093) + kind * 3793 + 4014);
+          const rand = random(
+            Math.imul(((cell % (ROUTE_PERIOD / span)) + ROUTE_PERIOD / span) % (ROUTE_PERIOD / span), 73856093) +
+              kind * 3793 +
+              4014
+          );
           for (let i = 0; i < counts[kind]; i++) {
-            const p = art.railway.sample((cell + rand()) * span);
+            const station = (cell + rand()) * span;
+            const p = art.railway.sample(station);
             const sign = (i + cell) % 2 === 0 ? 1 : -1;
-            const side = sign * (kind < 2 ? 201 + rand() * 58 : 7 + rand() * 62);
+            const talus = kind === 0 && i >= (quality.low ? 1 : 2);
+            const side =
+              sign *
+              (talus
+                ? 8 + 42 * rand()
+                : kind < 2
+                  ? 201 + rand() * 58
+                  : 8 + rand() * (50 + 21 * Math.cos(((station * 2 * Math.PI) / ROUTE_PERIOD) * 7)));
+            const flat = terrainPoint(p, side);
             dummy.position.set(
-              p.x + Math.sin(p.yaw) * side - anchor.x,
-              -0.6,
-              p.z + Math.cos(p.yaw) * side - anchor.z
+              flat.x - anchor.x,
+              groundLevel(station, side, quality.low ? 8 : 4) - (talus ? 0.24 : kind < 2 ? 2 : 0.08),
+              flat.z - anchor.z
             );
             dummy.rotation.set(0, rand() * 6.28, 0);
             if (kind === 0) dummy.scale.set(12 + rand() * 17, 9 + rand() * 17, 10 + rand() * 9);
             else if (kind === 1) dummy.scale.set(2.4 + rand() * 4, 8 + rand() * 18, 3 + rand() * 4);
             else dummy.scale.setScalar(0.52 + rand() * (kind === 2 ? 1.12 : 1.55));
+            if (kind === 4) dummy.scale.multiplyScalar(0.62);
             if (kind < 2) dummy.scale.multiplyScalar(1.4);
+            if (talus) dummy.scale.set(1 + 3.4 * rand(), 0.65 + 1.6 * rand(), 1 + 1.6 * rand());
+            if (
+              (kind >= 2 || talus) &&
+              (yardFactor(station, side) > 0.3 || Math.abs(stationOffset(station, riverCenter(side))) < 20)
+            )
+              continue;
+            const cover = 0.68 + 0.3 * Math.sin((station * 10 * Math.PI) / ROUTE_PERIOD + side * 0.044);
+            if (kind === 3 && rand() > cover) continue;
             dummy.updateMatrix();
-            set.setMatrixAt(j * counts[kind] + i, dummy.matrix);
+            set.setMatrixAt(used[kind]++, dummy.matrix);
           }
         });
       }
-      for (const set of sets) set.instanceMatrix.needsUpdate = true;
+      sets.forEach((set, k) => {
+        set.count = used[k];
+        set.instanceMatrix.needsUpdate = true;
+      });
     }
     const p = art.frame.local(anchor);
     root.position.set(BIG_BOY_SPECS.layout.rearEngine.midX + p.x, 0, p.z);
     root.rotation.y = -art.frame.origin.yaw;
   }
   return { update, root };
-}
-
-// Tile in surveyed world coordinates. Recentring by a whole tile keeps both
-// the texture phase and precision stable arbitrarily far along the line.
-export function buildSand() {
-  const size = 128,
-    data = new Uint8Array(size * size * 4),
-    rand = random(1492);
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      const a = (2 * Math.PI * x) / size,
-        b = (2 * Math.PI * y) / size;
-      const value = 188 + 9 * Math.sin(a + 3 * Math.sin(b)) + 7 * Math.cos(a * 3 + b * 2) + rand() * 38;
-      data.set([value, value * 0.97, value * 0.92, 255], 4 * (y * size + x));
-    }
-  const map = new T.DataTexture(data, size, size);
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(200, 200);
-  map.generateMipmaps = true;
-  map.magFilter = T.LinearFilter;
-  map.minFilter = T.LinearMipmapLinearFilter;
-  map.needsUpdate = true;
-  const material = new T.MeshLambertMaterial({ map });
-  const ground = new T.Mesh(new T.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), material);
-  ground.receiveShadow = true;
-  function update(frame) {
-    const origin = frame.origin;
-    const tile = frame.local({
-      x: 12 * Math.floor(origin.x / 12),
-      z: 12 * Math.floor(origin.z / 12),
-      yaw: 0
-    });
-    ground.position.set(BIG_BOY_SPECS.layout.rearEngine.midX + tile.x, -0.59, tile.z);
-    ground.rotation.y = tile.yaw;
-  }
-  return { ground, material, update };
 }

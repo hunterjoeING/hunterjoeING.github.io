@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { createGraphicsSettings } from './bb-settings.js';
+import { quality } from './bb-quality.js';
 import { createJourney, simulationDelta } from './bb-route.js';
 import { buildBigBoy } from './bb-model.js';
 import { bindCamera } from './bb-camera.js';
@@ -38,11 +39,14 @@ function initBigBoyApp() {
   // =========================================================================
   const physics = new BigBoyPhysics();
   const journey = createJourney();
+  // Refresh after the outer tender silhouette has crossed a shadow texel.
+  const shadowAngle = 58 / quality.shadowSize / 14;
   let shadowYaw = Infinity, shadowTenderYaw = Infinity;
   const pvChart = new PVIndicatorChart(document.getElementById('bb-pv-chart'));
   const audio = new BigBoyAudio();
 
   const state = {
+    lights: settings.lights,
     boilerCutaway: false,
     cylinderCutaway: false,
     xray: false,
@@ -99,6 +103,8 @@ function initBigBoyApp() {
 
   function applyViewModes() {
     model.applyModes(state);
+    syncThemeLighting(state.lights, state.boilerCutaway || state.cylinderCutaway || state.xray || state.thermoOverlay);
+    document.querySelector('[data-bb-toggle="lights"]').setAttribute('aria-pressed', String(state.lights));
     renderer.shadowMap.needsUpdate = true;
     const anyCut = state.boilerCutaway || state.cylinderCutaway || state.xray;
     document.querySelectorAll('[data-bb-toggle]').forEach((btn) => {
@@ -140,6 +146,7 @@ function initBigBoyApp() {
         state.xray = false;
       } else if (key in state) {
         state[key] = !state[key];
+        if (key === 'lights') settings.setLights(state.lights);
         if (key === 'asyncMode') physics.asyncMode = state.asyncMode;
       }
       applyViewModes();
@@ -358,8 +365,7 @@ function initBigBoyApp() {
   // =========================================================================
   // 7. THEME SYNC & RESPONSIVE RESIZE
   // =========================================================================
-  syncThemeLighting();
-  const themeObserver = new MutationObserver(() => syncThemeLighting());
+  const themeObserver = new MutationObserver(() => applyViewModes());
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   handleResize();
@@ -423,7 +429,7 @@ function initBigBoyApp() {
     }
     audio.updateAmbient(telemetry, state.paused);
 
-    view.update(cameraDt);
+    view.update(cameraDt, articulation);
 
     // Update p-V Indicator Diagram live at 60 FPS for buttery-smooth piston tracking!
     pvChart.update(telemetry.cutoff, telemetry.steamChestPressureBar, telemetry.cylinders.frontFront);
@@ -444,14 +450,14 @@ function initBigBoyApp() {
       if (telPhase) telPhase.textContent = state.asyncMode ? `${telemetry.phaseOffsetDeg}° (8-Schlag)` : '0° (Synchron)';
     }
 
-    const shadowDirty = Math.abs(articulation.frontYaw - shadowYaw) > .001
-      || Math.abs(articulation.tenderCenter.yaw - shadowTenderYaw) > .001;
+    const shadowDirty = Math.abs(articulation.frontYaw - shadowYaw) > shadowAngle
+      || Math.abs(articulation.tenderCenter.yaw - shadowTenderYaw) > shadowAngle;
     if (shadowDirty) {
       shadowYaw = articulation.frontYaw;
       shadowTenderYaw = articulation.tenderCenter.yaw;
     }
     settings.frame(now);
-    studio.render(state, shadowDirty, wallDt, articulation.frame);
+    studio.render(state, shadowDirty, wallDt, articulation);
   }
 
   requestAnimationFrame(animate);
@@ -461,6 +467,7 @@ function initBigBoyApp() {
     state,
     physics,
     journey,
+    setRouteStation: metres => journey.setStation(metres),
     goTourStep,
     closeTour,
     applyViewModes,
