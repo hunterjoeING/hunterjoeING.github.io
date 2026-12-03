@@ -52,8 +52,27 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
     };
   });
 
+  const featureLabel = document.createElement('span');
+  featureLabel.className = 'bb-brake-label bb-feature-label';
+  featureLabel.hidden = true;
+  viewport.append(featureLabel);
+  const featureTargets = {
+    hinge: ['Drehzapfen',-.70,1.19,0],
+    bearing: ['Gleitlager',4.2,2.01,.52],
+    joint: ['Kugelsitz',-.92,1.85,0],
+    oil: ['Schmierpresse',-1.96,2.53,1.40]
+  };
   const projVec = new THREE.Vector3();
   function updateHotspotPins() {
+    const marker = featureTargets[state.tourFocus];
+    if (!marker && !featureLabel.hidden) featureLabel.hidden = true;
+    if (marker) {
+      projVec.set(marker[1],marker[2],marker[3]).project(camera);
+      featureLabel.hidden = Math.abs(projVec.x)>.84 || Math.abs(projVec.y)>.82 || Math.abs(projVec.z)>1;
+      featureLabel.textContent = marker[0];
+      featureLabel.style.left = (50+50*projVec.x)+'%';
+      featureLabel.style.top = (50-50*projVec.y)+'%';
+    }
     labelLayer.classList.toggle('is-visible', state.showLabels);
     if (!state.showLabels) return;
     const w = viewport.clientWidth;
@@ -102,6 +121,10 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
           return;
         }
       }
+      const range = hit.object.geometry?.userData.pickRanges?.find(
+        r => hit.face && hit.face.a >= r.first && hit.face.a <= r.last
+      );
+      if (range) { selectPart(range.id,false); return; }
       let cur = hit.object;
       while (cur) {
         if (state.cabNear && cur.userData.cabControl) {
@@ -128,7 +151,8 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
       if (camAnim.t >= 1) camAnim.active = false;
     }
-    controls.minDistance = controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
+    controls.maxPolarAngle = state.tourIndex >= 0 ? Math.PI * .72 : Math.PI * .495;
+    controls.minDistance = state.tourIndex >= 0 ? .42 : controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
     controls.update();
     const lowAngle = camera.position.y - controls.target.y < .65 * Math.abs(camera.position.z - controls.target.z);
     if (camera.position.y < 21 || lowAngle) {
@@ -146,7 +170,16 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
         camera.updateMatrixWorld();
       }
     }
+    // In the two underframe inspection views the near plane opens the
+    // foreground tyre and shoe, leaving the full pin or sliding pad in view.
+    const underframe = state.tourFocus==='hinge' || state.tourFocus==='bearing';
+    const distance = controls.getDistance();
+    const near = underframe && distance<3.6 ? Math.max(.12,distance-.54) : .12;
+    if (Math.abs(camera.near-near)>.0005) {
+      camera.near=near;
+      camera.updateProjectionMatrix();
+    }
     updateHotspotPins();
   }
-  return { flyCameraTo, update };
+  return { flyCameraTo, update, get settled() { return !camAnim.active; } };
 }

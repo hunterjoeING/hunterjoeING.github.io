@@ -10,8 +10,8 @@ function footprint(center, progress) {
     const x = 1.87 - 0.21 * progress, z = 2.45 - 0.28 * progress;
     return [[-x, -z], [x, -z], [x, z], [-x, z]];
   }
-  const w = 1.65 - 0.63 * progress;
-  const nose = 5.3 - 2.78 * progress ** 1.45, tail = 1.27 + 0.42 * (1 - progress);
+  const w = 1.48 - 0.46 * progress;
+  const nose = 5.45 - 2.93 * progress ** 2.3, tail = 1.27 + 0.42 * (1 - progress);
   const pts = [[-w, -1.13], [0, -nose], [w, -1.13]];
   for (let i = 0; i <= 8; i++) {
     const theta = Math.PI * i / 8;
@@ -47,11 +47,11 @@ export function bridgeSeat(group, x, capTop, center, stone, sill, low) {
   const wet = new T.MeshLambertMaterial({ color: 0x817766 });
   const foundation = ringAt(foot);
   masonry(group, stone, x, scale(foundation, 1.31), scale(foundation, 1.25), foot - 0.41, 0.42);
-  const plinth = ringAt(WATER_Y + 0.18);
+  const plinth = ringAt(WATER_Y + 0.48);
   masonry(group, wet, x, scale(foundation, 1.25), scale(plinth, 1.06), foot, WATER_Y - 0.32 - foot);
-  masonry(group, wet, x, scale(plinth, 1.075), scale(plinth, 1.075), WATER_Y - 0.32, 0.38);
-  masonry(group, stone, x, scale(plinth, 1.075), scale(plinth, 1.05), WATER_Y + 0.06, 0.12);
-  const y0 = WATER_Y + 0.18, rows = Math.ceil((neck - y0) / 0.224);
+  masonry(group, wet, x, scale(plinth, 1.027), scale(plinth, 1.027), WATER_Y - 0.32, 0.38);
+  masonry(group, stone, x, scale(plinth, 1.027), scale(plinth, 1.012), WATER_Y + 0.06, 0.42);
+  const y0 = WATER_Y + 0.48, rows = Math.ceil((neck - y0) / 0.224);
   const height = (neck - y0) / rows;
   for (let n = 0; n < rows; n++) {
     const y = y0 + n * height, lower = ringAt(y), upper = ringAt(y + height);
@@ -76,22 +76,32 @@ export function bridgeSeat(group, x, capTop, center, stone, sill, low) {
   for (const [offset, h, lower, upper] of [[-0.39, 0.12, 1.01, 1.115], [-0.27, 0.065, 1.115, 1.115], [-0.205, 0.205, 1.18, 1.18]]) {
     masonry(group, sill, x, scale(ringAt(neck), lower), scale(ringAt(neck), upper), capTop + offset, h);
   }
-  // Bank protection around the submerged foot and a pitching apron sloping
-  // up to the waterline. The nose and its footing stay readable above water.
-  const apron = [];
-  for (let i = 0; i < 32; i++) {
-    const a = 2 * Math.PI * i / 32, sin = Math.sin(a);
-    apron.push([Math.cos(a) * 2.1, sin * (sin < 0 ? 5.3 : 3.3)]);
-  }
-  masonry(group, wet, x, scale(apron, 1.40), scale(apron, .89), foot - 0.05, WATER_Y - 0.59 - foot + 0.05);
+  // Separate boulders key into the riverbed around the submerged footing.
   const rockGeo = new T.DodecahedronGeometry(1, 0);
   for (let i = 0; i < (low ? 25 : 54); i++) {
     const a = 2.39996 * i, d = 1.02 + 0.31 * (0.5 + 0.5 * Math.sin(i * 9.18));
     const dx = Math.cos(a) * 2.1 * d, z = Math.sin(a) * (Math.sin(a) < 0 ? 5.3 : 3.3) * d;
     const floor = groundLevel(RIVER + x + dx, z, low ? 8 : 4);
-    const y = i % 3 === 0 ? floor - 0.1 : WATER_Y - 0.59 - (Math.max(.89, d) - .89) * (WATER_Y - 0.59 - foot + 0.05) / 0.51;
+    const y = floor + .04;
     const rock = mesh(group, stoneColor[i % 5], rockGeo, x + dx, y, z);
     rock.rotation.y = a;
     rock.scale.set(0.36 + 0.12 * Math.sin(i), 0.22 + 0.07 * Math.cos(i), 0.46);
+  }
+  if (center) {
+    // Uneven piles of riprap touch the stream bed. Only their crowns break
+    // the surface, leaving the pointed nose and masonry courses exposed.
+    for(const [dx,z] of [[-.83,-3.94],[.82,-3.69],[1.53,-1.45],[-1.49,-.96],[.72,2.88]]) {
+      const bed=groundLevel(RIVER+x+dx,z,low?8:4);
+      const layers=Math.max(1,Math.ceil((WATER_Y-bed)/.43));
+      for(let k=0;k<layers;k++) {
+        const a=k*2.399+z, u=(k+.5)/layers, r=.57-.21*u;
+        for(const shift of [-1,1]) {
+          const rock=mesh(group,stoneColor[(2*k+(shift+1))%5],rockGeo,
+            x+dx+shift*r*.54*Math.cos(a),bed+(WATER_Y-bed+.16)*u,z+shift*r*.54*Math.sin(a));
+          rock.rotation.y=a+shift;
+          rock.scale.set(r,.39,r*.93);
+        }
+      }
+    }
   }
 }

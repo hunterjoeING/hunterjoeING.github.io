@@ -124,8 +124,10 @@ export function buildSteamFlow(root) {
       cos = Math.cos(yaw);
       sin = Math.sin(yaw);
     },
-    sample(type, n, t, out) {
+    sample(type, n, t, out, section) {
       const path = (type === 2 ? live : spent)[n % live.length];
+      if (section==='boiler') t*=path.hotStart;
+      if (section==='delivery') t=path.hotStart+(1-path.hotStart)*t;
       sample(path, t, cos, sin, out);
       return type === 2 ? Math.max(0, Math.min(1, (t - path.wetEnd) / (path.hotStart - path.wetEnd))) : 0;
     }

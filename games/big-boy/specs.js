@@ -4,6 +4,12 @@
 //   +Y = Up (y = 0 is top of rail head)
 //   +Z = Right side (Engineer's side, faces default camera & cutaway plane), -Z = Left side
 
+// US liquid gallon and short ton. UP rates/capacities refer to the coal-era tender.
+export const TENDER_SUPPLY = Object.freeze({
+  gallons: 25000, shortTons: 28, raisedShortTons: 32, gallonsPerHour: 12500, shortTonsPerHour: 22,
+  cubicMetresPerGallon: .003785411784, tonnesPerShortTon: .90718474
+});
+
 export const BIG_BOY_SPECS = Object.freeze({
   identity: {
     roadName: 'Union Pacific',
@@ -112,7 +118,8 @@ export const BIG_BOY_SPECS = Object.freeze({
       length: 14.8, width: 3.22, sideTop: 4.28,
       wheelRadius: 0.457, truckCenter: 2.30, truckHalfBase: 0.91,
       fixedAxles: [6.85, 8.29, 9.73, 11.17, 12.61],
-      waterM3: 94.6, coalTonnes: 25.4
+      waterM3: TENDER_SUPPLY.gallons * TENDER_SUPPLY.cubicMetresPerGallon,
+      coalTonnes: TENDER_SUPPLY.shortTons * TENDER_SUPPLY.tonnesPerShortTon
     },
 
     // Boiler, Firebox, Smokebox, Cab & Tender Front (rigid with rear frame)
@@ -205,7 +212,7 @@ export const BIG_BOY_SPECS = Object.freeze({
     ambientPressureBar: 1.013,
     fireboxTempMaxC: 1420.0,
     fireboxTempIdleC: 760.0,
-    maxCoalRateTph: 11.0,    // Up to ~11 metric tons/hour via mechanical stoker
+    maxCoalRateTph: TENDER_SUPPLY.shortTonsPerHour * TENDER_SUPPLY.tonnesPerShortTon,
     maxSteamRateTph: 48.0,   // ~105,000 lb/h continuous evaporation
     polytropicExp: 1.28,     // Superheated steam expansion exponent
     polytropicComp: 1.25

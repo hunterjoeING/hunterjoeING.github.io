@@ -51,6 +51,17 @@ test('Shoe crowns clear the tread on release and seat under the pressure of thei
         }
     }
   }
+  const colours = group => group.children.find(child => child.userData.partId === 'air_brake' && child.isGroup)
+    .children.find(child => child.isSkinnedMesh).geometry.attributes.color.array;
+  const enginePaint = colours(rear), tenderPaint = colours(bogie);
+  const released = enginePaint.slice(), tenderReleased = tenderPaint.slice();
+  pose({ engineBar: 1.04, tenderBar: 0 }, true);
+  assert.deepEqual(enginePaint, released);
+  pose({ engineBar: 1.05, tenderBar: 0 }, true);
+  assert.ok(enginePaint.some((v, i) => v > released[i] + 0.3));
+  assert.deepEqual(tenderPaint, tenderReleased);
+  pose({ engineBar: 1.05, tenderBar: 0 }, false);
+  assert.deepEqual(enginePaint, released);
 });
 
 test('Control anchors move with the grips; the fire door and labelled gauges follow simulation state while paused', () => {

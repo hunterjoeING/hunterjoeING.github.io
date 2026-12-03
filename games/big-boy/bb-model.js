@@ -1,3 +1,4 @@
+import { buildTourFlow } from './bb-tour-flow.js';
 import { buildBrakes } from './bb-brake-rig.js';
 import { buildCrewEffects } from './bb-crew-effects.js';
 import { buildCabInstruments } from './bb-cab-instruments.js';
@@ -120,8 +121,11 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   locoRoot.add(instruments.root);
   instruments.root.visible = false;
   const crewEffects = buildCrewEffects(locoRoot, frontPivotGroup, mats);
+  const { generator } = boilerSys;
   const setLamps = buildLamps(locoRoot, mats, tender.body);
-  const particleSys = new BigBoyParticleSystem(scene, mats, buildSteamFlow(locoRoot));
+  const steamFlow = buildSteamFlow(locoRoot);
+  const tourFlow = buildTourFlow(locoRoot, steamFlow);
+  const particleSys = new BigBoyParticleSystem(scene, mats, steamFlow);
 
 
   function applyModes(state) {
@@ -174,12 +178,14 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     for (const sync of updates) sync();
 
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
-    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior);
+    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior, state.tourFocus);
 
-    tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand);
+    tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand, telemetry.supplies, state.tourFocus==='tender');
+    generator.update(simDt, state.tourFocus === 'generator', state.lights);
+    tourFlow(simDt, state.tourFocus, articulation);
 
     applyBrakeRig(telemetry.brake, state.selectedPartId === 'air_brake');
-    crewEffects(simDt, telemetry, state);
+    crewEffects(simDt, telemetry, state, articulation);
 
     // Update Dynamic Track Bed (bending rails/sleepers/ballast or Roller Test Stand)
     desert.update(articulation);
@@ -202,13 +208,16 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
       boilerCutaway: state.boilerCutaway,
       cylinderCutaway: state.cylinderCutaway,
       thermoOverlay: state.thermoOverlay,
-      rollerStand: state.rollerStand
+      rollerStand: state.rollerStand, tourFocus: state.tourFocus
     });
 
   }
   function anchor(part, point) {
     point.fromArray(part.anchor);
-    if (frontParts.has(part.id)) {
+    if (part.id === 'tender_supplies') {
+      point.x -= layout.boiler.tenderFrontX;
+      tender.body.localToWorld(point);
+    } else if (frontParts.has(part.id)) {
       point.x -= layout.hingeX;
       frontPivotGroup.localToWorld(point);
     }

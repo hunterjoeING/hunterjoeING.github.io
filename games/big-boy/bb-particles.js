@@ -6,6 +6,7 @@
 //   395 °C superheated steam through ball-joint pipe, exhaust steam into double blastpipe)
 
 import * as THREE from 'three';
+import { safetyOutlets } from './bb-service-pipes.js';
 import { cockOffsets, cockOutletY } from './bb-model-cylinders.js';
 import { BIG_BOY_SPECS } from './specs.js';
 
@@ -79,7 +80,7 @@ export class BigBoyParticleSystem {
     const stackX = stackWhich === 'front' ? B.stackFrontX : B.stackRearX;
     const stackY = B.stackTopY + 0.08;
     // Darker coal smoke under heavy stoker firing, whiter steam at light load
-    const darkMix = Math.min(1, coalRateTph / 10.5);
+    const darkMix = Math.min(1, coalRateTph / BIG_BOY_SPECS.thermo.maxCoalRateTph);
     const shade = Math.round(230 - darkMix * 125);
     const hexColor = (shade << 16) | ((shade + 3) << 8) | (shade + 7);
 
@@ -138,7 +139,7 @@ export class BigBoyParticleSystem {
     this._cockTimer += dt;
     if (this._cockTimer > 0.24) {
       this._cockTimer = 0;
-      if (!telemetry.cab?.manualCocks && telemetry.speedKmh < 24 && telemetry.throttle > 0.08) {
+      if (!telemetry.cab?.manualCocks && Math.abs(telemetry.speedKmh) < 24 && telemetry.throttle > 0.08) {
         for (const isFront of [false, true]) {
           const side=Math.random()>.5?1:-1;
           const engine=isFront?layout.frontEngine:layout.rearEngine;
@@ -160,18 +161,17 @@ export class BigBoyParticleSystem {
           });
         }
       }
-      // Safety pop valve whisper when pressure is at max 20.7 bar
-      if (telemetry.boilerPressureBar >= 20.68) {
+      // The dedicated inspection view draws continuous jets from all three lips.
+      if (flags.tourFocus !== 'safety' && telemetry.boilerPressureBar > BIG_BOY_SPECS.thermo.ratedPressureBar) {
+        const outlet = safetyOutlets[Math.floor(Math.random() * safetyOutlets.length)];
         this.smokePool.spawn({
-          x: -4.55,
-          y: B.centerY + B.barrelRearRadius + 0.32,
-          z: 0,
+          ...outlet,
           vx: windX * 0.25,
           vy: 3.6,
           vz: 0,
-          startScale: 0.16,
+          startScale: 0.22,
           endScale: 0.95,
-          opacity: 0.32,
+          opacity: 0.52,
           life: 0.85,
           color: 0xffffff
         });
@@ -202,7 +202,8 @@ export class BigBoyParticleSystem {
     this.sparkPool.update(dt, 1.5);
 
     // 5. Update Thermodynamics Overlay Flow Particles
-    const showThermo = thermoOverlay || boilerCutaway || cylinderCutaway;
+    const focus = flags.tourFocus;
+    const showThermo = (thermoOverlay || boilerCutaway || cylinderCutaway) && !['tender','exhaust','superheat','joint','firebox','piston'].includes(focus);
     this.thermoPoints.visible = showThermo;
     if (showThermo) {
       this.steamFlow.setYaw(articulation.frontYaw);

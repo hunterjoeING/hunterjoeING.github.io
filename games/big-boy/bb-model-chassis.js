@@ -10,6 +10,7 @@ import { driverAxle, suspension } from './bb-model-wheels.js';
 import { buildCylinderAssembly } from './bb-model-cylinders.js';
 import { createFlutedRod, placeRodBetween, spanPin } from './bb-model-rods.js';
 import { bar, box, plate, weld, instanceMoving } from './bb-geometry.js';
+import { chassisFittings } from './bb-lubrication.js';
 export function buildEngineUnit(engineSpec, mats, pivotOriginX = 0, bindInstances = instanceMoving) {
   const root = new THREE.Group();
   root.position.set(pivotOriginX, 0, 0);
@@ -62,6 +63,7 @@ export function buildEngineUnit(engineSpec, mats, pivotOriginX = 0, bindInstance
       box(frame,mats.castSteel,toLocalX(7.54),1.96,s*.725,.28,.16,.66);
     }
   }
+  chassisFittings(frame, mats, engineSpec, pivotOriginX);
   root.add(weld(frame));
   // 2. Four 68-inch Boxpok Driving Wheelsets (with 90° left-right quartering baked into each axle!)
   const wheelsets = [];

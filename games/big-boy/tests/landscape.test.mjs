@@ -98,8 +98,8 @@ test('The cutwater has a projecting upstream waterline, rounded tail and narrowe
   g.updateMatrixWorld(true);
   const top=(x,z)=>below(g,x,z)[0]?.point.y;
   assert.ok(top(0,-4.65)>WATER_Y);
-  assert.ok(top(0,-4.65)<WATER_Y+.20);
-  assert.ok(top(.95,-4.65)<WATER_Y); // triangular nose at the waterline
+  assert.ok(top(0,-4.65)>WATER_Y+.30); // raised cutwater nose above its submerged foot
+  assert.ok((top(.95,-4.65) ?? -Infinity)<WATER_Y); // triangular nose at the waterline
   assert.ok(top(0,2.38)>top(.88,2.38)); // rounded downstream cap
   assert.ok(top(1.19,0)>top(1.46,0)); // battered shoulders under the cornice
 });

@@ -1,3 +1,4 @@
+import { bindFlowLegend } from './bb-tour-views.js';
 import { bindTour } from './bb-tour.js';
 import { bindCrewDesk } from './bb-crew-desk.js';
 // Main Entry & 3D Orchestrator for Union Pacific Big Boy (Class 4000 / #4014) Explainer
@@ -103,10 +104,12 @@ function initBigBoyApp() {
     }
     if (fly) {
       const a = model.anchor(part, new THREE.Vector3()).toArray();
-      flyCameraTo([a[0] + 4.8, a[1] + 2.0, Math.max(5.5, a[2] + 5.8)], a, 0.85);
+      const offset = part.cameraOffset ?? [4.8, 2, Math.max(5.5 - a[2], 5.8)];
+      flyCameraTo(a.map((value, i) => value + offset[i]), a, 0.85);
     }
   }
 
+  const showFlowLegend = bindFlowLegend($('bb-thermo-legend'));
   function applyViewModes() {
     model.applyModes(state);
     syncThemeLighting(state.lights, state.boilerCutaway || state.cylinderCutaway || state.xray || state.thermoOverlay);
@@ -122,8 +125,7 @@ function initBigBoyApp() {
       }
     });
 
-    const legend = $('bb-thermo-legend');
-    if (legend) legend.classList.toggle('hidden', !state.thermoOverlay && !state.boilerCutaway && !state.cylinderCutaway);
+    showFlowLegend(state);
   }
 
   function syncSlidersToUI() {
@@ -152,7 +154,7 @@ function initBigBoyApp() {
         state.xray = false;
       } else if (key in state) {
         state[key] = !state[key];
-        if (key === 'lights') settings.setLights(state.lights);
+        if (key === 'lights' && !state.generatorLighting) settings.setLights(state.lights);
         if (key === 'asyncMode') physics.asyncMode = state.asyncMode;
       }
       applyViewModes();
@@ -274,7 +276,7 @@ function initBigBoyApp() {
 
   const crew = bindCrewDesk(physics, state, studio, viewport, audio, syncSlidersToUI, syncAudioButtons,
     flyCameraTo, setMobileDrawer, applyViewModes, model.cabAnchor);
-  const { goTourStep, closeTour, advance } = bindTour({
+  const { goTourStep, closeTour, advance, values } = bindTour({
     state, physics, studio, journey, viewport, crew, flyCameraTo, applyViewModes, syncSlidersToUI, selectPart, setMobileDrawer
   });
 
@@ -372,6 +374,7 @@ function initBigBoyApp() {
     // Update telemetry text readouts at ~12 Hz to keep DOM crisp and fast
     if (now - lastUiUpdate > 80) {
       lastUiUpdate = now;
+      values(articulation);
       crew.readouts();
       if (telSpeed) telSpeed.textContent = `${fmt(telemetry.speedKmh, 1)} km/h`;
       if (telSpeedSub) telSpeedSub.textContent = `${fmt(telemetry.speedMph, 1)} mph · ${fmt(telemetry.rpmDrivers, 0)} U/min`;
@@ -410,6 +413,7 @@ function initBigBoyApp() {
     applyViewModes,
     syncSlidersToUI,
     flyCameraTo,
+    get cameraSettled() { return view.settled; },
     get reflectionStats() { return { ...model.river.stats }; },
     get renderStats() { return { ...renderer.info.render }; }
   };

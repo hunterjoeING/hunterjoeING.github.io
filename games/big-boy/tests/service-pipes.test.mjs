@@ -22,7 +22,8 @@ test('Feed check and injector spindles and cab shutoff seat on their own packing
     'feed-check--1',
     'feed-check-1',
     'injector-shutoff--1',
-    'injector-shutoff-1'
+    'injector-shutoff-1',
+    'turbo-isolation'
   ]);
   for (const spindle of spindles) {
     const gland = section.find((g) => g.kind === 'gland' && g.id === spindle.id);

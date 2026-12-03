@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
-import { bar, lathe, weld } from './bb-geometry.js';
+import { bakePaint } from './bb-scenery-batch.js';
+import { bar, lathe } from './bb-geometry.js';
 import { cockOffsets, cockOutletY } from './bb-model-cylinders.js';
+import { safetyOutlets } from './bb-service-pipes.js';
 import { sandGaps } from './bb-service-flex.js';
 const { layout, wheels } = BIG_BOY_SPECS;
 function airPaths(root) {
@@ -86,7 +88,8 @@ export function buildCrewEffects(root, front, m) {
     36
   );
   bar(bell, m.castSteel, [0, -0.1, 0], [0, -0.345, 0], 0.024);
-  root.add(weld(bell));
+  const enamel = new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48});
+  root.add(bakePaint(bell,enamel));
   const pumps = new T.Group();
   front.add(pumps);
   for (const s of [-1, 1])
@@ -106,9 +109,9 @@ export function buildCrewEffects(root, front, m) {
       0.073,
       12
     );
-  weld(pumps);
+  bakePaint(pumps,enamel);
   const paths = airPaths(root),
-    size = 1152,
+    size = 1536,
     positions = new Float32Array(size * 3),
     colors = new Float32Array(size * 3),
     radii = new Float32Array(size);
@@ -145,11 +148,13 @@ export function buildCrewEffects(root, front, m) {
     colors.set(c, 3 * count);
     radii[count++] = r;
   }
-  const sand = [0.86, 0.68, 0.39],
+  const sand = [1.32, 1.01, 0.57],
     steam = [0.78, 0.9, 0.96],
     spark = [3.3, 0.89, 0.055],
     air = [0.35, 0.86, 1];
-  function update(dt, t, state) {
+  const trail = [];
+  let lastStation = NaN;
+  function update(dt, t, state, art) {
     time += dt;
     const b = t.brake,
       c = t.cab;
@@ -175,23 +180,37 @@ export function buildCrewEffects(root, front, m) {
         }
       }
     }
+    if (state.tourFocus === 'safety' && t.boilerPressureBar > BIG_BOY_SPECS.thermo.ratedPressureBar) {
+      for (const { x, y: lip, z } of safetyOutlets) {
+        for (let j = 0; j < 28; j++) {
+          const u = (time * 2.7 + j / 28) % 1;
+          write(
+            x + u * u * (0.055 * Math.sin(j * 2.4) - 0.16),
+            lip + u * 0.88,
+            z + u * 0.07 * Math.cos(j * 2.1),
+            steam,
+            -(65 + u * 270)
+          );
+        }
+      }
+    }
     for (const engine of [layout.frontEngine, layout.rearEngine]) {
       const moving = engine === layout.frontEngine;
       for (const s of [-1, 1]) {
-        if (c.sand)
+        if (c.sand || state.tourFocus === 'sand')
           for (const x of sandGaps(engine))
-            for (let j = 0; j < 18; j++) {
+            for (let j = 0; j < 32; j++) {
               const a = (time * 2.7 + j * 0.618) % 1;
               write(
                 x + 0.1 * a + 0.042 * Math.sin(j * 21) * a,
                 0.145 * (1 - a),
                 s * 0.72 + 0.075 * Math.cos(j * 11) * a,
                 sand,
-                12,
+                18,
                 moving
               );
             }
-        if (c.cocks)
+        if (c.cocks || state.tourFocus === 'drains')
           for (const dx of cockOffsets)
             for (let j = 0; j < 22; j++) {
               const a = (time * 1.65 + j * 0.618) % 1;
@@ -219,6 +238,31 @@ export function buildCrewEffects(root, front, m) {
                 moving
               );
             }
+          }
+      }
+    }
+    if (art?.distance !== undefined && !state.rollerStand) {
+      if (
+        (c.sand || state.tourFocus === 'sand') &&
+        dt &&
+        (!Number.isFinite(lastStation) || Math.abs(art.distance - lastStation) > 0.12)
+      ) {
+        for (const x of sandGaps(layout.frontEngine)) trail.push({ station: art.distance + x, time });
+        lastStation = art.distance;
+      }
+      while (trail.length && (time - trail[0].time > 2.8 || trail.length > 42)) trail.shift();
+      for (const streak of trail) {
+        const p = art.trackPoint(streak.station - art.distance);
+        for (const side of [-0.718, 0.718])
+          for (let k = 0; k < 5; k++) {
+            const along = 0.052 * k;
+            write(
+              p.x + side * Math.sin(p.yaw) + along * Math.cos(p.yaw),
+              0.006,
+              p.z + side * Math.cos(p.yaw) - along * Math.sin(p.yaw),
+              sand,
+              12
+            );
           }
       }
     }

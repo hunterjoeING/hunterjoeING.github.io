@@ -81,7 +81,7 @@ test('Tour adds brake demonstration and footplate after the original eighth stat
   assert.equal(BIG_BOY_TOUR_STEPS[7].id, 'quartering_beat');
   assert.deepEqual(
     BIG_BOY_TOUR_STEPS.slice(8).map((s) => s.id),
-    ['automatic_brake', 'crew']
+    ['crew', 'automatic_brake', 'generator', 'tender']
   );
   for (const step of BIG_BOY_TOUR_STEPS) assert.ok(BIG_BOY_PARTS.some((p) => p.id === step.partId));
 });

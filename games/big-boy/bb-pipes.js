@@ -110,7 +110,8 @@ export function pipeRun(parent, material, id, from, to, via = [], radius = 0.05,
     }
   }
   const { curve, spans } = centreline(points, bend);
-  const radial = quality.low ? 8 : radius > 0.075 ? 16 : 10;
+  // Small service tubes retain their smooth normals and machined end rings.
+  const radial = quality.low ? (radius <= .04 ? 6 : 8) : radius > 0.075 ? 16 : 10;
   const geo = new T.TubeGeometry(curve, spans, radius, radial);
   geo.userData.pipeRings = [from, to].map((port, i) => ({
     kind: 'end',

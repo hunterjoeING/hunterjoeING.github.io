@@ -1,7 +1,9 @@
+import { bakePaint } from './bb-scenery-batch.js';
 import * as T from 'three';
 import { bar, box, mesh, sides, weld } from './bb-geometry.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { bindHoses } from './bb-service-flex.js';
+import { cabWiring, tenderWiring } from './bb-generator.js';
 import { engineLines, tenderLines } from './bb-trainline.js';
 import { BIG_BOY_SPECS } from './specs.js';
 const { cabRearX, tenderFrontX } = BIG_BOY_SPECS.layout.boiler;
@@ -49,12 +51,12 @@ export function buildDrawgear(root, body, fixed, m) {
   const apron = new T.Group();
   box(apron, m.castSteelDark, 0.5, 0, 0, 1, 0.064, 2.15);
   for (let i = 1; i < 8; i++) box(apron, m.castSteel, i / 8, 0.035, 0, 0.025, 0.014, 2.06);
-  span(weld(apron), a + 0.12, 2.075, 0, b - 0.14, 2.035, 0);
+  span(bakePaint(apron,new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.45})), a + 0.12, 2.075, 0, b - 0.14, 2.035, 0);
   const feed = new T.Group();
   pipeRun(feed,m.castSteelDark,'stoker-slip',
     {id:'stoker-engine-ball',at:[0,0,0],axis:[1,0,0]},
     {id:'stoker-tender-ball',at:[1,0,0],axis:[-1,0,0]},[],.195);
-  for (const x of [0.06, 0.78]) bar(feed, m.castSteel, [x, 0, 0], [x + 0.13, 0, 0], 0.222, 24);
+  for (const x of [0.06, 0.78]) bar(feed, m.castSteelDark, [x, 0, 0], [x + 0.13, 0, 0], 0.222, 24);
   const ball = new T.SphereGeometry(0.218, 16, 10);
   for (const [housing, x, direction] of [
     [loco, cabRearX, 1],
@@ -75,7 +77,7 @@ export function buildDrawgear(root, body, fixed, m) {
   span(weld(feed), cabRearX-.145, feedY, feedZ, -.04+.145, feedY, feedZ);
   const hoses=new T.Group(), hardEngine={}, hardTender={};
   root.add(hoses);
-  for(const [name,y,z,r] of [['brake',1.60,.79,.036],['heat',1.60,-.79,.044],
+  for(const [name,y,z,r] of [['brake',1.60,.79,.036],['heat',1.60,-.79,.044],['wire',1.81,-.97,.020],
     ...sides.map(s=>['water-'+s,1.70,s*1.07,.064])]) {
     const [xa,xb]=[a+.05,b-.05];
     // Double-ended angle cock castings bolt to angle irons on the rear sill
@@ -99,6 +101,8 @@ export function buildDrawgear(root, body, fixed, m) {
       .map(([u,sag,bow])=>[start.at[0]-length*u,y-sag,z+dir*bow]);
     pipeRun(hoses,m.castSteelDark,name+'-jumper',start,end,via,r,.081);
   }
+  cabWiring(loco,m,hardEngine.wire);
+  tenderWiring(fixed,m,hardTender.wire);
   engineLines(loco,m,hardEngine);
   tenderLines(fixed,m,hardTender);
   const poseHoses=bindHoses(hoses,tenderFrontX);

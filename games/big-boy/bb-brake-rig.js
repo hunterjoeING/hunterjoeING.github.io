@@ -219,6 +219,19 @@ function axleGroup(carrier, m, id, axles, r, tap, withCylinder = true) {
   carrier.add(assembly);
   assembly.add(fixed, shoes, piston, ...hangers);
   const [, beam, pistonRod, ...joints] = batchRig(assembly, [fixed, shoes, piston, ...hangers], paint);
+  const { color, skinIndex } = assembly.children.find(child => child.isSkinnedMesh).geometry.attributes;
+  const liningVertices = [];
+  for (let i = 0; i < color.count; i++) {
+    if (skinIndex.getX(i) === 1 && Math.abs(color.getX(i) - lining.color.r) < 0.0001) liningVertices.push(i);
+  }
+  let marked = false;
+  function mark(contact) {
+    if (marked === contact) return;
+    marked = contact;
+    const { r, g, b } = lining.color;
+    for (const i of liningVertices) color.setXYZ(i, contact ? 0.98 : r, contact ? 0.34 : g, contact ? 0.048 : b);
+    color.needsUpdate = true;
+  }
   let lastBar = NaN;
   function update(barValue) {
     if (lastBar === barValue) return;
@@ -230,7 +243,7 @@ function axleGroup(carrier, m, id, axles, r, tap, withCylinder = true) {
     beam.position.set(dx, height * (1 - Math.cos(angle)), 0);
   }
   update(0);
-  return { update, beam, ends: [first, last], r };
+  return { update, mark, beam, ends: [first, last], r };
 }
 export function buildBrakes(m, rear, front, tender, lead, trail) {
   const d = layout.tender;
@@ -278,8 +291,8 @@ export function buildBrakes(m, rear, front, tender, lead, trail) {
   }
   return (b, inspect = false) => {
     paint.emissive.setHex(inspect ? 0x224d59 : 0);
-    for (const r of engine) r.update(b.engineBar);
-    for (const r of tank) r.update(b.tenderBar);
+    for (const r of engine) { r.update(b.engineBar); r.mark(inspect && b.engineBar>=1.05); }
+    for (const r of tank) { r.update(b.tenderBar); r.mark(inspect && b.tenderBar>=1.05); }
     bridges.forEach(([left, i, right, j], n) => {
       end(left, i, a);
       end(right, j, v);

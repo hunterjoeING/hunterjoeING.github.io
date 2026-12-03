@@ -4,6 +4,7 @@ import { bar, box, lathe, pipe, sides, weld } from './bb-geometry.js';
 import { quality } from './bb-quality.js';
 import { steamWalkway } from './bb-steam-circuit.js';
 import { jacketRadius, serviceSide, topServices } from './bb-service-pipes.js';
+import { boilerWiring } from './bb-generator.js';
 const B = BIG_BOY_SPECS.layout.boiler;
 export function buildFittings(root, m, remove, xray) {
   const top = new T.Group();
@@ -48,15 +49,12 @@ export function buildFittings(root, m, remove, xray) {
   for (const x of [B.stackFrontX, B.stackRearX]) {
     lathe(top, m.smokeboxGraphite, x, B.stackTopY, 0, [[.43, -.68], [.43, -.52], [.354, -.43], [.34, -.24], [.354, -.10], [.384, -.073], [.384, -.012], [.368, 0], [.276, 0], [.269, -.064], [.264, -.54]], quality.radial);
   }
-  // Turbo-generator with fluted housing and exhaust elbow behind the stacks.
-  bar(top, m.castSteel, [6.10, 4.57, -.31], [6.10, 4.57, .31], .162, 24);
-  for (const z of [-.23, -.14, -.05, .04, .13, .22]) bar(top, m.boilerBlack, [6.10, 4.57, z], [6.10, 4.57, z + .028], .178, 24);
-  box(top, m.castSteel, 6.1, 4.40, 0, .38, .16, .51);
   // Transverse feedwater heater with domed ends and a saddle on each side.
   const heater = lathe(top, m.castSteel, 8.94, 4.36, 0, [[0, -.68], [.14, -.66], [.187, -.57], [.187, .57], [.14, .66], [0, .68]], 32);
   heater.rotation.x = Math.PI / 2;
   for (const s of sides) {
     box(top, m.castSteelDark, 8.94, 4.24, s * .47, .24, .19, .13);
   }
+  boilerWiring(top,m);
   root.add(weld(top));
 }

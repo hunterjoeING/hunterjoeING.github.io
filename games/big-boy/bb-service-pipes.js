@@ -151,15 +151,15 @@ function serviceSide(g, m, s) {
   else {
     const input = port('heater-cold', [8.94, 4.27, z(0.679)], sideways, 0.057);
     const output = port('heater-hot', [8.94, 4.445, z(0.679)], sideways, 0.057);
-    run(
-      'cold-feed',
-      delivery,
-      input,
-      [...common, [8.52, 3.015, z(1.48)], [8.9, 3.3, z(1.36)], [8.94, 4.13, z(0.95)], [8.94, 4.27, z(0.8)]],
-      0.057,
-      0.18,
-      m.boilerBlack
-    );
+    // The reciprocating feed pump is carried by the running-board brackets.
+    const px=5.64, py=2.95, pz=1.48;
+    bar(g,m.castSteel,[px-.23,py,pz],[px+.23,py,pz],.126,20);
+    for(const dx of [-.21,0,.21]) bar(g,m.castSteelDark,[px+dx-.018,py,pz],[px+dx+.018,py,pz],.143,16);
+    for(const dx of [-.14,.14]) bar(g,m.castSteel,[px+dx,2.25,1.52],[px+dx,2.85,pz],.037);
+    const suction=port('feed-pump-in',[px-.24,py,pz],aft,.057);
+    const pressure=port('feed-pump-out',[px+.24,py,pz],fore,.057);
+    run('cold-feed',delivery,suction,[...common,[px-.53,3.015,pz]],.057,.18,m.boilerBlack);
+    run('feed-pump-delivery',pressure,input,[[8.52,3.015,pz],[8.9,3.3,1.36],[8.94,4.13,.95],[8.94,4.27,.8]],.057);
     run(
       'heated-feed',
       output,
@@ -402,14 +402,16 @@ function blower(g, m, port, run) {
   const seatJet = port('blower-ring', [x, y, -0.178], [0, 0, -1], 0.026);
   run('blower-lance', inside, seatJet, [], 0.026);
 }
+const safetyValves = [
+  [-4.31, -0.23, 0.063, 0.24],
+  [-4.54, 0.02, 0.062, 0.28],
+  [-4.79, 0.16, 0.063, 0.24]
+];
+export const safetyOutlets = safetyValves.map(([x, z, , h]) => ({ x, y: crown(x, z) + 0.047 + h, z }));
+
 export function topServices(g, m, s) {
   // Spring-case relief valves and whistle seat on the actual curved jacket.
-  for (const [x, z, r, h] of [
-    [-3.74, -0.35, 0.082, 0.39],
-    [-4.31, -0.23, 0.063, 0.24],
-    [-4.54, 0.02, 0.062, 0.28],
-    [-4.79, 0.16, 0.063, 0.24]
-  ]) {
+  for (const [x, z, r, h] of [[-3.74, -0.35, 0.082, 0.39], ...safetyValves]) {
     if (Math.sign(z) !== s) continue;
     const base = crown(x, z);
     bar(g, m.castSteel, [x, base - 0.046, z], [x, base + 0.061, z], r * 1.34);
@@ -430,43 +432,6 @@ export function topServices(g, m, s) {
         [r * 0.61, h - 0.035]
       ],
       20
-    );
-  }
-  if (s < 0) {
-    const inlet = pipePort(g, m.castSteel, 'generator-throttle', [5.64, crown(5.64, -0.35) + 0.021, -0.35], up, 0.033);
-    const turbine = pipePort(g, m.castSteel, 'generator-nozzle', [6.1, 4.57, -0.333], [0, 0, -1], 0.033);
-    pipeRun(
-      g,
-      m.castSteel,
-      'generator-supply',
-      inlet,
-      turbine,
-      [
-        [5.64, 4.64, -0.35],
-        [5.77, 4.64, -0.48],
-        [6.1, 4.57, -0.48]
-      ],
-      0.033
-    );
-  } else {
-    const exhaust = pipePort(g, m.castSteel, 'generator-exhaust', [6.1, 4.57, 0.333], [0, 0, 1], 0.039);
-    const outlet = pipePort(g, m.castSteel, 'generator-silencer', [6.1, 4.79, 0.43], down, 0.039);
-    pipeRun(g, m.castSteel, 'generator-vent', exhaust, outlet, [[6.1, 4.57, 0.43]], 0.039);
-    lathe(
-      g,
-      m.castSteel,
-      6.1,
-      4.8,
-      0.43,
-      [
-        [0.048, -0.018],
-        [0.06, 0.001],
-        [0.068, 0.07],
-        [0.052, 0.085],
-        [0.039, 0.085],
-        [0.039, 0]
-      ],
-      16
     );
   }
 }

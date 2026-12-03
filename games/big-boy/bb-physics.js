@@ -3,7 +3,7 @@
 // p-V indicator loop, tractive effort, indicated power, coal/steam rates & blastpipe draft.
 
 import { AirBrake } from './bb-air-brake.js';
-import { BIG_BOY_SPECS } from './specs.js';
+import { BIG_BOY_SPECS, TENDER_SUPPLY } from './specs.js';
 import { solveEngineSideKinematics } from './bb-kinematics.js';
 
 const { identity, wheels, cylinder, thermo, layout } = BIG_BOY_SPECS;
@@ -162,6 +162,7 @@ export function generatePVLoop(cutoff, steamChestPressureBar, samples = 96) {
 export class BigBoyPhysics {
   constructor() {
     this.brake = new AirBrake();
+    this.supplies = { waterM3: BIG_BOY_SPECS.layout.tender.waterM3, coalTonnes: BIG_BOY_SPECS.layout.tender.coalTonnes };
     this.cab = {
       water: 0.59, injector: false, feed: false, stoker: true, jets: true, blower: false,
       sand: false, cocks: false, manualCocks: false, bell: false, whistle: 0, door: false, testCock: 0
@@ -296,8 +297,13 @@ export class BigBoyPhysics {
     const targetFireboxC = thermo.fireboxTempIdleC + (thermo.fireboxTempMaxC - thermo.fireboxTempIdleC) * Math.pow(firing, 0.7);
     this.fireboxTempC += (targetFireboxC - this.fireboxTempC) * Math.min(1, dt * 1.8);
 
-    // Coal consumption via mechanical Stoker (up to ~11 t/h; ~4.35 kg steam per kg Wyoming sub-bituminous coal)
-    const coalRateTph = Number(this.cab.stoker) * Math.min(thermo.maxCoalRateTph * 1.1, steamRateTph / 4.35 + 0.18);
+    // Auxiliary demand persists at idle. Under load both rates approach the
+    // historical peak at rated indicated power. Time is simulation time.
+    const duty = Math.min(1, Math.max(loadFrac, indicatedPowerKW / identity.maxIndicatedPowerKW));
+    const waterRate = this.supplies.waterM3 > 0 ? duty * TENDER_SUPPLY.gallonsPerHour * TENDER_SUPPLY.cubicMetresPerGallon : 0;
+    const coalRateTph = this.cab.stoker && this.supplies.coalTonnes > 0 ? duty * thermo.maxCoalRateTph : 0;
+    this.supplies.waterM3 = Math.max(0, this.supplies.waterM3 - dt * waterRate / 3600);
+    this.supplies.coalTonnes = Math.max(0, this.supplies.coalTonnes - dt * coalRateTph / 3600);
 
     // Superheated steam temperature rises with firing rate (flue gas flow through Elesco elements)
     const targetSteamTempC = 315 + 85 * Math.pow(loadFrac, 0.45);
@@ -351,11 +357,12 @@ export class BigBoyPhysics {
       indicatedPowerKW,
       indicatedPowerPS,
       mepBar,
+      supplies: this.supplies, waterRate,
       steamRateTph,
       coalRateTph,
       draftVacuumKPa: this.draftVacuumKPa,
       fireIntensity: Math.max(0.22, Math.min(1, firing * 0.95 + 0.18)),
-      stokerSpeed: this.cab.stoker ? 0.35 + 3.2 * loadFrac : 0,
+      stokerSpeed: this.cab.stoker && this.supplies.coalTonnes > 0 ? 0.35 + 3.2 * loadFrac : 0,
       cab: this.cab, brake: this.brake,
       rearCrankAngle: this.rearCrankAngle,
       frontCrankAngle: this.frontCrankAngle,

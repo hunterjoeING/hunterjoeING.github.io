@@ -2,7 +2,7 @@ import * as T from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, instanceMoving, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
 import { buildBogieTruck, suspension, truckWheelset } from './bb-model-wheels.js';
-import { bunkerLoad, makeScrew, makeTrough } from './bb-fuel.js';
+import { bunkerLoad, makeScrew, screwCharge, makeTrough } from './bb-fuel.js';
 import { buildDrawgear, feedY, feedZ } from './bb-drawgear.js';
 import { buildTankFrames, buildTankWater } from './bb-tender-water.js';
 import { coupler } from './bb-model-front.js';
@@ -15,7 +15,7 @@ export function buildTender(m) {
     shell = new T.Group(),
     coal = new T.Group(),
     fixed = new T.Group();
-  root.userData.partId = body.userData.partId = 'firebox_stoker';
+  root.userData.partId = body.userData.partId = 'tender_supplies';
   root.add(body);
   const h = D.sideTop,
     w = D.width / 2;
@@ -198,12 +198,13 @@ export function buildTender(m) {
     for (const s of sides) bar(shell, m.castSteel, [x, 3.75, s * 1.29], [x, 4.03, s * 1.29], 0.023);
   }
   for (const s of sides) bar(shell, m.castSteel, [-13.29, 4.03, s * 1.29], [-8.43, 4.03, s * 1.29], 0.024);
-  const face = bunkerLoad(coal, m),
+  const {face,setFill} = bunkerLoad(coal, m),
     gear = buildDrawgear(root, body, fixed, m);
   const auger = makeScrew(m, 7.68, 19);
   auger.position.set(-7.72, feedY, feedZ);
   body.add(weld(shell), weld(fixed), coal, auger, face);
-  const truck = buildBogieTruck(D.wheelRadius, [D.truckHalfBase, -D.truckHalfBase], m, 'firebox_stoker');
+  const conveyCoal=screwCharge(body,m.coal,-7.72,7.68,19);
+  const truck = buildBogieTruck(D.wheelRadius, [D.truckHalfBase, -D.truckHalfBase], m, 'tender_supplies');
   body.add(truck.group);
   const fixedSets = D.fixedAxles.map((x) => {
     const axle = truckWheelset(D.wheelRadius, m);
@@ -256,9 +257,10 @@ export function buildTender(m) {
   const tankWater = buildTankWater();
   const tankFrames = buildTankFrames();
   body.add(tankWater.water, tankFrames);
-  let sectionActive = false;
+  let sectionActive = false, xrayActive = false;
   function setMode(cut, xray) {
     sectionActive = cut;
+    xrayActive = xray;
     tankWater.water.visible = tankFrames.visible = cut;
     face.visible = cut;
     nearSlope.visible = !cut && xray;
@@ -269,9 +271,17 @@ export function buildTender(m) {
   }
   const v = new T.Vector3(),
     inverse = new T.Matrix4();
-  function update(dt, speed, art, stokerSpeed, stand = false) {
+  function update(dt, speed, art, stokerSpeed, stand = false, supplies, inspectFeed=false) {
     const speedOverGround = stand ? 0 : speed;
     const curvature = art.tenderCurvature ?? art.frame?.origin.curvature ?? 0;
+    const coalFraction = supplies ? supplies.coalTonnes / D.coalTonnes : 1;
+    setFill(coalFraction);
+    coal.visible = coalFraction > 0 && (!xrayActive || sectionActive);
+    face.visible = coalFraction > 0 && sectionActive;
+    const fill = supplies ? supplies.waterM3 / D.waterM3 : 1;
+    tankWater.water.scale.y = Math.max(0.001, fill);
+    tankWater.water.position.y = 1.68 * (1 - tankWater.water.scale.y);
+    tankWater.water.visible = sectionActive && fill > 0;
     tankWater.update(dt, speedOverGround, curvature);
     const station = (distance) => art.trackPoint(B.tenderFrontX - distance);
     const p = art.tenderCenter ?? station(fixedCenter),
@@ -292,6 +302,7 @@ export function buildTender(m) {
     });
     for (const ws of wheelsets) ws.rotation.z -= (dt * speed) / D.wheelRadius;
     if (speed !== 0) auger.rotation.x += dt * stokerSpeed * 2.6;
+    conveyCoal(auger.rotation.x, sectionActive && inspectFeed && coalFraction>0);
     sync();
     gear.update();
   }

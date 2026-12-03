@@ -10,12 +10,11 @@ import { buildTerrain } from './bb-terrain.js';
 import { createAO } from './bb-ao.js';
 import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
-import { BIG_BOY_TOUR_STEPS } from './bb-data.js';
 import { quality } from './bb-quality.js';
 
 export function createStudio(canvas, viewport) {
-  const defaultTarget = new THREE.Vector3(...BIG_BOY_TOUR_STEPS[0].cameraTarget);
-  const defaultPosition = new THREE.Vector3(...BIG_BOY_TOUR_STEPS[0].cameraPos);
+  const defaultTarget = new THREE.Vector3(-3.8, 2.15, 0);
+  const defaultPosition = new THREE.Vector3(15, 6.35, -29);
   const direction = defaultPosition.clone().sub(defaultTarget).normalize();
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -232,7 +231,8 @@ export function createStudio(canvas, viewport) {
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate ||= dirty;
     renderer.info.reset();
-    bloomPass.enabled = !quality.low && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
+    // In the cylinder lesson the chamber colours must leave the piston rings readable.
+    bloomPass.enabled = !quality.low && state.tourFocus !== 'piston' && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
     const lamps = state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     river.prepare(renderer, scene, camera, skyMaterial.uniforms.panorama.value,
       Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps);

@@ -215,3 +215,60 @@ html[data-theme='light'] .bb-brake-desk select {
   width: 1px;
   background: #a5dade;
 }
+
+/* Keep the mechanism in view while stepping through the portrait tour. */
+.bb-tour-live:not(:empty) {
+  display: block;
+  margin: 4px 0 7px;
+  font: 600 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+.bb-tour-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.bb-tour-views:empty, .bb-tour-fold { display: none; }
+.bb-tour-views button, .bb-tour-fold {
+  cursor: pointer;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--bg-sand);
+  color: var(--text-main);
+  padding: 4px 8px;
+  font: 600 11px var(--font-ui);
+}
+.bb-tour-views [aria-pressed='true'] { border-color: #d49137; }
+@media (max-width: 660px) {
+  .bb-tour-fold {
+    display: block;
+    margin-left: auto;
+  }
+  .bb-tour-compact .bb-tour-body,
+  .bb-tour-compact .bb-tour-views,
+  .bb-tour-compact .bb-tour-dots,
+  .bb-tour-compact #bb-tour-prev { display: none; }
+  .bb-tour-compact .bb-tour-title {
+    max-width: calc(100% - 78px);
+    font-size: 14px;
+  }
+  .bb-tour-compact .bb-tour-actions {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+  }
+  .bb-tour-compact .bb-tour-live { max-width: calc(100% - 80px); }
+  .bb-tour-card {
+    max-height: 58%;
+    overflow: auto;
+  }
+  .bb-tour-dots { gap: 3px; }
+}
+.bb-feature-label {
+  border-color: #d7ad64;
+  background: #26221dec;
+  color: #fff4db;
+}
+.bb-feature-label::after { background: #d7ad64; }

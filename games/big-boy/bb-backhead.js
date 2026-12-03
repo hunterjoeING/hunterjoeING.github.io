@@ -67,10 +67,19 @@ export function buildBackhead(g, m) {
     for(const dz of [-.034,.034]) bar(g,m.brass,[face-.135,3.025,z+dz],[face-.135,3.44,z+dz],.005,8);
   }
   for(const [i,[y,z,r]] of [[3.77,-.32,.16],[3.74,.06,.122],[3.72,.38,.108]].entries()) {
-    const wall=pipePort(g,m.brass,'gauge-'+i+'-tap',[face-.017,y-r-.16,z-.098],[-1,0,0],.014);
-    const gauge=pipePort(g,m.brass,'gauge-'+i+'-socket',[face-.047,y-r-.006,z],[0,-1,0],.014);
-    pipeRun(g,m.brass,'gauge-'+i+'-siphon',wall,gauge,[[face-.11,y-r-.16,z-.098],
-      [face-.12,y-r-.212,z-.061],[face-.103,y-r-.209,z],[face-.047,y-r-.10,z]],.014,.055);
+    const stem=face-.057, bottom=y-r-.151, bend=.044;
+    const wall=pipePort(g,m.brass,'gauge-'+i+'-tap',[face-.017,bottom,z-2*bend],[-1,0,0],.009);
+    const gauge=pipePort(g,m.brass,'gauge-'+i+'-socket',[stem,y-r-.006,z],[0,-1,0],.009);
+    const turns=[];
+    for (let k=0;k<=8;k++) {
+      const angle=Math.PI*k/8;
+      turns.push([stem,bottom-bend*Math.sin(angle),z-bend*(1+Math.cos(angle))]);
+    }
+    pipeRun(g,m.brass,'gauge-'+i+'-siphon',wall,gauge,turns,.009,.012);
+    bar(g,m.brass,[stem,y-r-.079,z],[stem,y-r-.059,z],.019,8);
+    bar(g,m.brass,[stem,y-r-.069,z],[stem-.031,y-r-.069,z],.010);
+    bar(g,m.castSteel,[stem-.033,y-r-.069,z-.023],[stem-.033,y-r-.069,z+.023],.007);
+    bar(g,m.brass,[stem,y-r-.018,z],[stem,y-r+.002,z],.021,6);
   }
   // Regulator on the boiler face, reverser quadrant and automatic brake valve
   // at the engineer's right hand, with their own supports down to the deck.

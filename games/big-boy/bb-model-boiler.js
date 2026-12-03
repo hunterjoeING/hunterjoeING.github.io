@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
 
+import { generatorSet } from './bb-generator.js';
 import { batchShells } from './bb-shells.js';
 import { pipeSurvey } from './bb-pipes.js';
 import { boilerJacket } from './bb-steam-jacket.js';
@@ -63,9 +64,11 @@ export function buildBoilerAndSuperstructure(mats) {
   const boilerGroup = new THREE.Group();
   boilerGroup.userData.partId = 'boiler_superheater';
 
+  const generator = generatorSet(mats);
+  root.add(generator.base);
   buildFittings(root, mats, exteriorRemovable, xrayTargets);
   const serviceBores = pipeSurvey(root).filter(p => p.kind === 'port' &&
-    /^(check-seat|blower-bulkhead--1|pump-supply-cock|generator-throttle|blower-valve)/.test(p.id));
+    /^(check-seat|blower-bulkhead--1|pump-supply-cock|blower-valve)/.test(p.id));
   const barrelLeft = boilerJacket(false,-1,mats.boilerBlack,serviceBores);
   barrelLeft.position.set(barrelMidX, cy, 0);
   const barrelRight = boilerJacket(false,1,mats.boilerBlack,serviceBores);
@@ -223,13 +226,14 @@ export function buildBoilerAndSuperstructure(mats) {
   const hearth = buildFirebox(mats);
   internalsGroup.add(hearth.root);
 
-  const bank = new THREE.Group(), distribution = new THREE.Group();
+  const nozzles = new THREE.Group(), bank = new THREE.Group(), distribution = new THREE.Group();
   distribution.userData.partId = 'ball_joint_pipes';
-  boilerDistribution(distribution, bank, mats, boilerBank(bank, mats));
+  boilerDistribution(distribution, nozzles, mats, boilerBank(bank, mats));
   root.add(distribution);
   batchShells(root, exteriorRemovable, cutawayOnly, xrayTargets);
   cutawayOnly.push(internalsGroup);
-  internalsGroup.add(weld(bank));
+  internalsGroup.add(weld(bank), weld(nozzles));
+  root.add(generator.root);
 
   // 5d. Animated Boiling Water Surface inside Boiler Barrel (subdivided plane with wave motion!)
   const waterGeo = new THREE.PlaneGeometry(barrelLen - 0.35, B.barrelFrontRadius * 0.92, 36, 6);
@@ -326,6 +330,8 @@ export function buildBoilerAndSuperstructure(mats) {
     pipeObj.innerTube.position.set(0, 0, len - innerLen * 0.5);
   }
 
+  const jointFinish = mats.smokeboxGraphite.clone();
+  jointFinish.emissive.setHex(0xa34b18);
   let boilerCutawayActive = false;
   let xrayActive = false;
   const origMaterials = new Map();
@@ -349,7 +355,11 @@ export function buildBoilerAndSuperstructure(mats) {
   // Initialize to exterior mode cleanly
   setBoilerCutaway(false);
 
-  function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false) {
+  function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false, focus) {
+    bank.visible = focus !== 'exhaust';
+    const joint = focus === 'joint';
+    liveSteamPipe.ballStart.material = liveSteamPipe.ballEnd.material = joint ? jointFinish : mats.smokeboxGraphite;
+    liveSteamPipe.outerSleeve.material = joint ? jointFinish : mats.castSteel;
     // Update articulated ball-joint live & exhaust pipes every frame!
     placeTelescopic(liveSteamPipe, articulation.livePipe.start, articulation.livePipe.end);
     placeTelescopic(exhaustSteamPipe, articulation.exhaustPipe.start, articulation.exhaustPipe.end);
@@ -395,7 +405,7 @@ export function buildBoilerAndSuperstructure(mats) {
 
   return {
     root,
-    setBoilerCutaway,
+    generator, setBoilerCutaway,
     setXRay,
     update
   };

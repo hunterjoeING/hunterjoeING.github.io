@@ -38,6 +38,40 @@ export function makeScrew(m, length, turns) {
   mesh(g, m.castSteel, geo);
   return weld(g);
 }
+// Coal rides between successive flights on the visible side of the open trough.
+// A whole turn advances one pitch. Reversal of the engine never reverses the stoker.
+export function screwCharge(parent, material, start, length, turns) {
+  const count = turns * 3,
+    pitch = length / turns;
+  const grains = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), material, count);
+  const piece = new T.Object3D();
+  grains.visible = false;
+  grains.frustumCulled = false;
+  grains.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  parent.add(grains);
+  let previousAngle = NaN;
+  return (angle, visible) => {
+    grains.visible = visible;
+    if (!visible || angle === previousAngle) return;
+    previousAngle = angle;
+    for (let i = 0; i < count; i++) {
+      const row = i % 3,
+        pocket = Math.floor(i / 3) + 0.42 + 0.04 * row;
+      const travel = (((pocket + angle / (2 * Math.PI)) % turns) + turns) % turns;
+      piece.position.set(
+        start + pitch * travel,
+        feedY + 0.018 + 0.021 * row,
+        feedZ + 0.104 + 0.014 * Math.sin(i * 2.7)
+      );
+      piece.rotation.set(i * 0.3 + angle * 0.12, i * 1.6, i * 0.53);
+      piece.scale.set(0.04 + 0.004 * row, 0.031, 0.038);
+      piece.updateMatrix();
+      grains.setMatrixAt(i, piece.matrix);
+    }
+    grains.instanceMatrix.needsUpdate = true;
+  };
+}
+
 export function makeTrough(g, m, start, end) {
   const len = end - start;
   // Positive-X extrusion. The far and bottom walls remain around the screw,
@@ -146,5 +180,34 @@ export function bunkerLoad(g, m) {
   map.minFilter = T.LinearMipmapLinearFilter;
   map.magFilter = T.LinearFilter;
   map.needsUpdate = true;
-  return new T.Mesh(capGeo, new T.MeshLambertMaterial({ vertexColors: true, map, side: T.DoubleSide }));
+  const face = new T.Mesh(capGeo, new T.MeshLambertMaterial({vertexColors:true,map,side:T.DoubleSide}));
+  const stoneRest = stones.instanceMatrix.array.slice();
+  let oldFill = 1;
+  function setFill(fraction) {
+    // At most a few millimetres of height per upload. The two bunker slopes
+    // and the auger stay fixed while the exposed coal and its cut face settle.
+    const fill = Math.max(0, Math.min(1, Math.round(fraction * 500) / 500));
+    if (fill === oldFill) return;
+    oldFill = fill;
+    for (const [geometry, rest] of [
+      [geo, points],
+      [capGeo, capPos]
+    ]) {
+      const attr = geometry.attributes.position;
+      for (let i = 0; i < attr.count; i++) {
+        const base = geometry === capGeo ? floor(0) : floor(rest[3 * i + 2]);
+        attr.setY(i, base + fill * (rest[3 * i + 1] - base));
+      }
+      attr.needsUpdate = true;
+      geometry.computeVertexNormals();
+    }
+    for (let i = 0; i < stones.count; i++) {
+      const k = 16 * i + 13,
+        base = floor(stoneRest[k + 1]);
+      stones.instanceMatrix.array[k] = base + fill * (stoneRest[k] - base);
+    }
+    stones.instanceMatrix.needsUpdate = true;
+    stones.computeBoundingSphere();
+  }
+  return {face,setFill};
 }
