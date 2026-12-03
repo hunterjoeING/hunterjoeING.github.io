@@ -464,4 +464,4 @@ Die Tenderangaben verwenden US-Flüssiggallonen und amerikanische short tons. Da
 - **2026-12-03 · R10 (`codex/bigboy-021`, `9528c7f`)** – Fünf AA-Stufen und direkt startender Unfallfilm mit Druckwelle, ausrollendem Wrack, Schäden am Gleis und brennendem Wrack vor Red Butte.
 - **2026-12-03 · R11 (`codex/bigboy-021`, `f8bb802`)** – Unterflurstoker und gemeinsame Feuerbüchse für Schnitt, Röntgen und Film. Feuer mit Szenentiefe, Wasserschenkel im Querschnitt und freie Sicht auf den Förderweg (R11b). Der Film verbindet den abschmelzenden Pfropfen mit beweglicher Kamera und eigener Klaviermusik.
 
-- **2026-12-03 · R12 (`codex/bigboy-021`, `__R12__`)** – Frontfenster, Stokerauslauf, sichtbares Feuer und Armaturenabstände korrigiert. Das Inferno prüft die Auflage einzelner Trümmer und ordnet die Szene anhand der Berichte von Louviers und Gardners ein.
+- **2026-12-03 · R12 (`codex/bigboy-021`, `c8cd6c7`)** – Frontfenster, Stokerauslauf, sichtbares Feuer und Armaturenabstände korrigiert. Das Inferno prüft die Auflage einzelner Trümmer und ordnet die Szene anhand der Berichte von Louviers und Gardners ein.
