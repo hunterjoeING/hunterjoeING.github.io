@@ -134,7 +134,10 @@ export function buildServiceFlex(root, m) {
   const bundles = sides.map((s) => {
     const group = new T.Group();
     group.userData.partId = 'articulated_chassis';
-    for (const j of serviceJoints(s)) {
+    const routes=serviceJoints(s);
+    if(s>0)routes.push({id:'independent',a:[-.85,1.50,.31],b:[-.23,1.50,.31],start:[1,0,0],end:[-1,0,0],
+      via:[[-.72,1.47,.31],[-.62,1.32,.29],[-.45,1.32,.29],[-.33,1.47,.31]],radius:.022});
+    for (const j of routes) {
       const start = { id: j.id + '-fixed', at: j.a, axis: j.start };
       const end = { id: j.id + '-moving', at: j.b, axis: j.end };
       pipeRun(group, m.castSteelDark, j.id, start, end, j.via, j.radius, 0.12);

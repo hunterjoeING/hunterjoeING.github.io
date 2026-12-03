@@ -35,9 +35,6 @@ export function buildEngineUnit(engineSpec, mats, pivotOriginX = 0, bindInstance
     box(frame, mats.castSteelDark, frameMidX, yAxle + .23, z, frameLen, .40, zPlanes.frameThick);
     for (const ax of driverLocalXs) {
       suspension(frame, mats, ax, yAxle, z, springLift);
-      const shoeX = ax - .86, shoeZ = s * zPlanes.wheelCenter;
-      plate(frame, mats.castSteel, [[-.085, -.23], [.035, -.23], [.006, 0], [.041, .22], [-.074, .24]], .102, shoeX, yAxle - .03, shoeZ);
-      bar(frame, mats.castSteelDark, [shoeX, yAxle, shoeZ], [ax - .68, yAxle + .43, z], .042);
     }
     for (const [a, b] of driverLocalXs.slice(1).map((ax, i) => [ax, driverLocalXs[i]]))
       bar(frame, mats.castSteel, [a + .49, yAxle + springLift + .495, z], [b - .49, yAxle + springLift + .495, z], .049);

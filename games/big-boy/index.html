@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Union Pacific Big Boy 4014 – 3D-Technik-Explainer · HunterJoe Arcade</title>
-  <meta name="description" content="Interaktive 3D-Simulation &amp; Technik-Visualisierung der Union Pacific Big Boy (Class 4000 / #4014): 4-8-8-4 Gelenkfahrwerk, 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt, Live-p-V-Indikatordiagramm und 8-Stationen-Tour." />
+  <meta name="description" content="Interaktive 3D-Simulation &amp; Technik-Visualisierung der Union Pacific Big Boy (Class 4000 / #4014): 4-8-8-4 Gelenkfahrwerk, 4 Frischdampfzylinder, exakte Walschaerts-Steuerung, Kessel- &amp; Zylinderschnitt, Live-p-V-Indikatordiagramm und Technik-Tour." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0b1018" />
   <link rel="stylesheet" href="bb-settings.css" />
@@ -21,7 +21,7 @@
   <meta property="og:site_name" content="HunterJoe Arcade" />
   <meta property="og:locale" content="de_DE" />
   <meta property="og:title" content="Union Pacific Big Boy 4014 – Interaktiver 3D-Explainer · HunterJoe Arcade" />
-  <meta property="og:description" content="Erlebe die legendäre 4-8-8-4 Gelenkdampflok in Echtzeit-3D: Kessel- &amp; Zylinderschnitt, echte Walschaerts-Kinematik, Kurvenfahrt-Gelenk, Live-p-V-Diagramm &amp; 8-Stationen-Tour." />
+  <meta property="og:description" content="Erlebe die legendäre 4-8-8-4 Gelenkdampflok in Echtzeit-3D: Kessel- &amp; Zylinderschnitt, echte Walschaerts-Kinematik, Kurvenfahrt-Gelenk, Live-p-V-Diagramm &amp; Technik-Tour." />
   <meta property="og:url" content="https://hunterjoeing.github.io/games/big-boy/" />
   <meta property="og:image" content="https://hunterjoeing.github.io/og-cover.png" />
   <script type="application/ld+json">
@@ -29,7 +29,7 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "Union Pacific Big Boy 4014 – 3D-Technik-Explainer",
-    "description": "Interaktive 3D-Simulation und Technik-Visualisierung der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit Kessel- und Zylinderschnitt, Walschaerts-Steuerung, Thermodynamik-Overlay, Live-p-V-Indikatordiagramm und 8-Stationen-Tour.",
+    "description": "Interaktive 3D-Simulation und Technik-Visualisierung der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit Kessel- und Zylinderschnitt, Walschaerts-Steuerung, Thermodynamik-Overlay, Live-p-V-Indikatordiagramm und Technik-Tour.",
     "url": "https://hunterjoeing.github.io/games/big-boy/",
     "inLanguage": "de",
     "isAccessibleForFree": true,
@@ -49,6 +49,7 @@
   </script>
   <link rel="stylesheet" href="../../shared/arcade.css" />
   <link rel="stylesheet" href="./styles.css?v=0.1.0" />
+  <link rel="stylesheet" href="bb-crew.css">
 </head>
 <body>
   <header class="arcade-topbar bb-topbar">
@@ -68,6 +69,9 @@
     <section class="bb-viewport" id="bb-viewport" aria-label="Interaktive 3D-Ansicht Union Pacific Big Boy 4014">
       <canvas id="bb-canvas"></canvas>
       <div class="bb-label-layer" id="bb-label-layer" aria-label="3D-Baugruppen-Hotspots"></div>
+
+      <div id="bb-cab-pins" hidden aria-label="Armaturen"></div>
+      <div id="bb-crew-picker" hidden><label for="bb-cab-select">Führerstand</label><select id="bb-cab-select" aria-label="Armatur im Führerstand"></select><button type="button" id="bb-operate">Bedienen</button></div>
 
       <!-- Top View Mode & Demo Dock -->
       <div class="bb-mode-dock" role="toolbar" aria-label="Schnittansichten und Demo-Modi">
@@ -112,11 +116,11 @@
         </div>
       </div>
 
-      <!-- 8-Station Guided Engineering Tour Card -->
+      <!-- Guided Engineering Tour Card -->
       <div class="bb-tour-card hidden" id="bb-tour-card" role="dialog" aria-label="Geführte Technik-Tour"></div>
 
       <div class="bb-bottom-bar">
-        <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour (8 Stationen)</button>
+        <button type="button" class="bb-tour-launcher" id="bb-btn-tour">🧭 Technik-Tour</button>
         <button type="button" class="bb-mobile-toggle" id="bb-mobile-panel-toggle" aria-expanded="false">🎛️ Pult, p-V &amp; Daten</button>
         <div class="bb-orbit-hint">Ziehen: Drehen · Scroll/Pinch: Zoom · Leertaste: Pause · Klick: Bauteil</div>
       </div>
@@ -154,6 +158,18 @@
           <button type="button" class="bb-preset-btn" data-bb-preset="idle" data-throttle="0.05" data-cutoff="0.00" data-speed-ms="0.0">Leerlauf 0%</button>
           <button type="button" class="bb-preset-btn" data-bb-preset="rev" data-throttle="0.55" data-cutoff="-0.60" data-speed-ms="-4.5">Rückwärts −60%</button>
         </div>
+
+        <fieldset class="bb-brake-desk">
+          <legend>Druckluftbremse</legend>
+          <label for="bb-auto-brake">Führerbremsventil</label>
+          <select id="bb-auto-brake"></select>
+          <label for="bb-loco-brake">Zusatzbremse <output id="bb-loco-percent">0 %</output></label>
+          <input type="range" class="bb-slider" id="bb-loco-brake" min="0" max="100" step="1" value="0">
+          <div class="bb-air-dials" id="bb-air-dials"></div>
+          <div class="bb-brake-result">Verzögerung <output id="bb-deceleration">0 m/s²</output></div>
+          <div class="bb-brake-result">Bremsweg <output id="bb-stop-distance">0 m</output></div>
+          <button type="button" class="bb-preset-btn" id="bb-visit-cab">In den Führerstand</button>
+        </fieldset>
 
         <div class="bb-speed-wrap">
           <div class="bb-sub-head">

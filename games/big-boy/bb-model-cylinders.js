@@ -3,6 +3,9 @@ import { BIG_BOY_SPECS } from './specs.js';
 import { saddleBranches } from './bb-steam-circuit.js';
 import { bar, weld } from './bb-geometry.js';
 const { cylinder, zPlanes } = BIG_BOY_SPECS;
+// Mating face of each drain cock below its own cylinder cover.
+export const cockOutletY=cylinder.centerY-cylinder.boreRadius-.095-.12;
+export const cockOffsets=[-.32,.32];
 export function buildCylinderAssembly(cylX, sideSign, mats, isCutawayTarget, engineId) {
   const group = new THREE.Group();
   group.position.set(cylX, 0, 0);
@@ -71,9 +74,9 @@ export function buildCylinderAssembly(cylX, sideSign, mats, isCutawayTarget, eng
 
   // Cylinder cocks (underneath)
   const cockGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.14, 10);
-  for (const ex of [-0.32, 0.32]) {
+  for (const ex of cockOffsets) {
     const cock = new THREE.Mesh(cockGeo, mats.brass);
-    cock.position.set(ex, cylinder.centerY - rOut - 0.05, zCyl);
+    cock.position.set(ex, cockOutletY+.07, zCyl);
     group.add(cock);
   }
 

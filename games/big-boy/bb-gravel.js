@@ -62,13 +62,22 @@ export function gritPatches(root, low) {
       if (k > 0 && k < facets - 1) triangle(crown[0], crown[n], crown[k], color);
     }
   }
+  // Weathered chips share the same four upward facets and instance draw.
+  for (let i = 0; i < (low ? 25 : 54); i++) {
+    const x = (rand() - .5) * 3.2, z = (rand() - .5) * 2.9;
+    const r = .010 + .032 * rand() ** 1.7, w = .55 + .35 * rand(), h = .31 * r;
+    stone = { x, z, r, w, h };
+    const edge = [[x-r, 0, z], [x+.28*r, 0, z+r*w], [x+r, 0, z-.2*r*w], [x-.25*r, 0, z-r*w]];
+    const crest = [x + .18 * r, h, z], base = stones[i % stones.length];
+    edge.forEach((v, k) => triangle(v, edge[(k + 1) % 4], crest, base));
+  }
   stone = null;
   // Individually bent blades share the root of each bunch. Tall outer stalks
   // curve towards the sand, exposing lighter dry tips above the green basal leaf.
   for (let i = 0; i < (low ? 7 : 13); i++) {
     const angle = Math.PI * 2 * rand(), height = 0.105 + 0.205 * rand(), lean = height * (0.18 + 0.86 * rand());
     const dx = Math.cos(angle), dz = Math.sin(angle), width = 0.005 + 0.011 * rand();
-    const cx = 0.18 + (i % 3) * 0.035 + dx * rand() * 0.05, cz = -0.21 + (i % 3) * 0.027 + dz * rand() * 0.05;
+    const cx = 0.18 + (i % 3) * 0.223 + dx * rand() * 0.05, cz = -0.21 + (i % 3) * 0.181 + dz * rand() * 0.05;
     const left = [cx - width * dz, -0.012, cz + width * dx], right = [cx + width * dz, -0.012, cz - width * dx];
     const mx = cx + 0.29 * lean * dx, mz = cz + 0.29 * lean * dz;
     const a = [mx - width * 0.68 * dz, height * 0.68, mz + width * 0.68 * dx];
@@ -95,7 +104,7 @@ export function gritPatches(root, low) {
       const rand = random(19381 * T.MathUtils.euclideanModulo(j, cellsInPeriod) + 414);
       for (let n = 0; n < count; n++) {
         const station = (j + rand()) * 48,
-          side = (n % 2 ? 1 : -1) * (2.65 + rand() ** 1.5 * 39);
+          side = (n % 2 ? 1 : -1) * (2.55 + rand() ** 2.3 * 24);
         if (yardFactor(station, side) > 0.4 || Math.abs(stationOffset(station, riverCenter(side))) < 20) continue;
         const route = art.railway.sample(station), p = terrainPoint(route, side);
         const y = groundLevel(station, side, stride);
@@ -105,7 +114,7 @@ export function gritPatches(root, low) {
         dummy.position.set(p.x - anchor.x, y, p.z - anchor.z);
         dummy.quaternion.setFromUnitVectors(up, normal);
         dummy.rotateY(rand() * Math.PI * 2);
-        dummy.scale.setScalar(0.6 + rand());
+        dummy.scale.set(1 + rand() * .8, .83 + rand() * .51, 1 + rand() * .7);
         dummy.updateMatrix();
         set.setMatrixAt(used++, dummy.matrix);
       }

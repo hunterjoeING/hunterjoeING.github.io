@@ -72,7 +72,7 @@ export function buildFace(smokebox, m) {
   chalk.rotation.y = Math.PI / 2;
   const bellY = y + 1.09;
   pipe(face, m.castSteel, [[x - .22, bellY - .02, -.235], [x - .19, bellY + .31, -.235], [x - .13, bellY + .35, 0], [x - .19, bellY + .31, .235], [x - .22, bellY - .02, .235]], .031);
-  lathe(face, m.brass, x - .14, bellY, 0, [[.155, .018], [.174, 0], [.177, .033], [.139, .080], [.114, .144], [.104, .210], [.082, .245], [.033, .26], [.025, .34]], 36);
+
   smokebox.add(weld(face));
 }
 
@@ -122,7 +122,7 @@ export function buildFrontPilotAssembly(m, hinge) {
     bar(g, m.castSteel, [10.76, 1.42, s * 1.42], [10.76, 2.58, s * 1.42], .022);
     pilotServiceSockets(g, m, s);
     const pumps = 10.76;
-    for (const y of [1.71, 2.07]) bar(g, m.castSteelDark, [pumps - .20, y - .17, s * .77], [pumps - .20, y + .18, s * .77], .20, 24);
+    for (const y of [1.71, 2.07]) bar(g, m.castSteelDark, [pumps - .20, y - .126, s * .77], [pumps - .20, y + .126, s * .77], .20, 24);
     box(g, m.castSteel, pumps, 1.90, s * .58, .40, .91, 1.12);
     const wing = plate(g, m.castSteel, [[-.28, -.43], [.28, -.43], [.28, .26], [.18, .49], [-.16, .49], [-.28, .29]], .13, pumps + .12, 1.92, s * 1.07);
     wing.rotation.y = Math.PI / 2;

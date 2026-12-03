@@ -6,6 +6,7 @@
 //   395 °C superheated steam through ball-joint pipe, exhaust steam into double blastpipe)
 
 import * as THREE from 'three';
+import { cockOffsets, cockOutletY } from './bb-model-cylinders.js';
 import { BIG_BOY_SPECS } from './specs.js';
 
 const { layout } = BIG_BOY_SPECS;
@@ -137,14 +138,17 @@ export class BigBoyParticleSystem {
     this._cockTimer += dt;
     if (this._cockTimer > 0.24) {
       this._cockTimer = 0;
-      if (telemetry.speedKmh < 24 && telemetry.throttle > 0.08) {
+      if (!telemetry.cab?.manualCocks && telemetry.speedKmh < 24 && telemetry.throttle > 0.08) {
         for (const isFront of [false, true]) {
-          const basePt = isFront ? articulation.livePipe.end : { x: layout.rearEngine.cylinderX, z: 0 };
-          const side = Math.random() > 0.5 ? 1 : -1;
+          const side=Math.random()>.5?1:-1;
+          const engine=isFront?layout.frontEngine:layout.rearEngine;
+          const dx=engine.cylinderX+cockOffsets[Math.random()>.5?1:0]-layout.hingeX;
+          const z=side*BIG_BOY_SPECS.zPlanes.cylinderCenter;
+          const yaw=isFront?articulation.frontYaw:0;
           this.smokePool.spawn({
-            x: basePt.x + (Math.random() - 0.5) * 0.35,
-            y: 0.42,
-            z: basePt.z + side * 1.15,
+            x:layout.hingeX+dx*Math.cos(yaw)+z*Math.sin(yaw),
+            y:cockOutletY,
+            z:z*Math.cos(yaw)-dx*Math.sin(yaw),
             vx: windX * 0.2,
             vy: 0.35,
             vz: side * (1.2 + Math.random() * 0.6),

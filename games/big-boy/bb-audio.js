@@ -125,6 +125,22 @@ export class BigBoyAudio {
   /**
    * Iconic Deep Union Pacific Big Boy #4014 5-Chime Steam Whistle (rich harmonic minor/sixth chord + breathy steam)
    */
+  ringBell() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const [hz, level, decay] of [[443, .24, 1.35], [1062, .085, .82], [1667, .045, .58], [2352, .025, .32]]) {
+      const bell = this.ctx.createOscillator(), gain = this.ctx.createGain();
+      bell.frequency.value = hz;
+      gain.gain.setValueAtTime(.0001, now);
+      gain.gain.exponentialRampToValueAtTime(level, now + .007);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + decay);
+      bell.connect(gain);
+      gain.connect(this.masterGain);
+      bell.start(now);
+      bell.stop(now + decay + .02);
+    }
+  }
+
   blowWhistle(durationSec = 1.65) {
     if (!this.enabled) this.setEnabled(true);
     if (!this.ctx) return;

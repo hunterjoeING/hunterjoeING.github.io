@@ -1,3 +1,6 @@
+import { buildBrakes } from './bb-brake-rig.js';
+import { buildCrewEffects } from './bb-crew-effects.js';
+import { buildCabInstruments } from './bb-cab-instruments.js';
 import { reflectionLayer } from './bb-river.js';
 import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
@@ -68,10 +71,18 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   // The boiler and cab are fixed to the rear engine.
   const boilerSys = buildBoilerAndSuperstructure(mats);
   locoRoot.add(boilerSys.root);
+  const cabShell = [];
+  boilerSys.root.traverse(group => {
+    if (group.userData.partId === 'cab_controls') group.traverse(mesh => {
+      if (mesh.isMesh && !mesh.material.transparent) cabShell.push(mesh);
+    });
+  });
+  let cabFirst = false;
 
   const serviceFlex = buildServiceFlex(locoRoot, mats);
   const tender = buildTender(mats);
   locoRoot.add(tender.root);
+  bindInstances(leadingTruck.group, [...leadingTruck.wheelsets, ...trailingTruck.wheelsets]);
   const updates = [];
   for (const [id, pivots] of assemblies) {
     const layer = new THREE.Group();
@@ -82,15 +93,11 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   // Only pose-invariant silhouettes cast into the cached directional map.
   // A tyre has the same outline at every crank angle. Rods and counterweights
   // would leave a stale shadow as the wheels rotate on the scrolling track.
-  const looseWheels = new Set();
-  for (const ws of [...leadingTruck.wheelsets, ...trailingTruck.wheelsets]) {
-    ws.traverse(o => looseWheels.add(o));
-  }
   const shadowCasters = new Set([mats.boilerBlack, mats.smokeboxGraphite, mats.castSteel, mats.castSteelDark]);
   locoRoot.traverse(obj => {
     if (!obj.isMesh) return;
     if (obj.material === mats.coal) obj.castShadow = true;
-    else if (obj.isInstancedMesh || looseWheels.has(obj)) obj.castShadow = obj.material === mats.wheelTireSteel;
+    else if (obj.isInstancedMesh) obj.castShadow = obj.material === mats.wheelTireSteel;
     else obj.castShadow = shadowCasters.has(obj.material);
   });
   // Large painted masses, tyres and lamps read in the broken reflection.
@@ -108,6 +115,11 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   locoRoot.traverse((o) => {
     if (o.isMesh && reflected.has(o.material)) o.layers.enable(reflectionLayer);
   });
+  const applyBrakeRig = buildBrakes(mats, rearEngine.root, frontPivotGroup, tender, leadingTruck.group, trailingTruck.group);
+  const instruments = buildCabInstruments(mats);
+  locoRoot.add(instruments.root);
+  instruments.root.visible = false;
+  const crewEffects = buildCrewEffects(locoRoot, frontPivotGroup, mats);
   const setLamps = buildLamps(locoRoot, mats, tender.body);
   const particleSys = new BigBoyParticleSystem(scene, mats, buildSteamFlow(locoRoot));
 
@@ -150,12 +162,24 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     rearEngine.updateKinematics(rearKin, telemetry.cylinders.rearFront, telemetry.cylinders.rearRear, state.thermoOverlay);
     frontEngine.updateKinematics(frontKin, telemetry.cylinders.frontFront, telemetry.cylinders.frontRear, state.thermoOverlay);
 
+    instruments.root.visible = Boolean(state.cabVisible || state.boilerCutaway || state.xray);
+    const prioritizeCab = Boolean(state.cabNear && !state.xray);
+    if (cabFirst !== prioritizeCab) {
+      cabFirst = prioritizeCab;
+      // The solid backhead writes depth before the much larger boiler seen behind it.
+      for (const mesh of cabShell) mesh.renderOrder = cabFirst ? -3 : 0;
+    }
+    instruments.highlight(state.cabNear ? state.cabSelection : null);
+    instruments.update(telemetry);
     for (const sync of updates) sync();
 
     // Update Boiler cutaway water waves, Stoker auger, Firebox glow & Articulated Ball-Joint Steam Pipes!
-    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay);
+    boilerSys.update(simDt, elapsed, telemetry, articulation, state.thermoOverlay, state.cabInterior);
 
     tender.update(simDt, telemetry.speedMs, articulation, telemetry.stokerSpeed, state.rollerStand);
+
+    applyBrakeRig(telemetry.brake, state.selectedPartId === 'air_brake');
+    crewEffects(simDt, telemetry, state);
 
     // Update Dynamic Track Bed (bending rails/sleepers/ballast or Roller Test Stand)
     desert.update(articulation);
@@ -190,5 +214,5 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     }
     return point;
   }
-  return { river: wayside.river, root: locoRoot, applyModes, anchor, update };
+  return { cabAnchor: instruments.anchor, river: wayside.river, root: locoRoot, applyModes, anchor, update };
 }

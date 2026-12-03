@@ -28,9 +28,9 @@ Interaktive Three.js-3D-Simulation und Technik-Visualisierung der **Union Pacifi
 | `bb-model-boiler.js` | Montiert Kessel, Feuerbüchse, Rohrbündel, Armaturen und Dampfverteilung. Steuert Schnittdarstellung, Wasser, Feuerbett und die Kugel- und Schiebegelenke an den beweglichen Dampfanschlüssen. |
 | `bb-model-fittings.js` | Profilierte Sand- und Dampfdome, zwei offene Schlote, Generator, Vorwärmer, Pfeife, Sicherheitsventile, Laufblechstützen, Behälter, Sand-, Luft- und Speiseleitungen. |
 | `bb-model-front.js` | Rauchkammertür, Handrad, Spitzenlicht, Glocke, Nummernkästen und Wappen am Kessel. Pumpenschutz, Geländer, geschlitzter Gusspilot und Kupplung sitzen auf dem Vorderrahmen. |
-| `bb-model-cab.js` | Gewölbtes Dach mit Überstand, Rinnen und Lüfter, tiefe Fensterrahmen, zurückgesetzte Frontscheiben neben der Kesselrückwand, Schiebescheiben, Windabweiser, Rückdurchgang, Bedienstand, Tritte und Griffstangen. Drei gedrehte Durchführungen sitzen in Bohrungen des Führerhausbodens. Die beiden Injektoren hängen an dessen Unterseite. |
+| `bb-model-cab.js` | Gewölbtes Dach mit Überstand, Rinnen und Lüfter, tiefe Fensterrahmen, zurückgesetzte Frontscheiben neben der Kesselrückwand, Schiebescheiben, Windabweiser, Rückdurchgang, Bedienstand, Tritte und Griffstangen. Vier gedrehte Durchführungen sitzen in Bohrungen des Führerhausbodens. Die beiden Injektoren hängen an dessen Unterseite. |
 | `bb-model-tender.js` | Centipede-Kohletender mit Schüttgutoberfläche, einzelnen Kohlestücken, Bunkerförderschnecke, Wasserdeck, Luken, Leitern, Rücklichtern, Kupplung und Übergang. Der Kesselschnitt öffnet die rechte Tenderhälfte und zeigt das Wasser im hinteren Tank. |
-| `bb-backhead.js` / `bb-firebox.js` | Stehkesselrückwand mit Feuertür, Skalen, Wasserständen, Regler, Umsteuerung und Bremsventil. Der Längsschnitt nimmt die nahe Seitenwand vollständig weg und legt Krümmung und Stirnflächen der Schamotte an einem schrägen Anschnitt frei. Der hintere Abschluss bleibt als vollständiger Bogen mit ebener Stirnfläche erhalten. Vier zur Bogenunterseite tangentiale Wasserrohre tragen die versetzten Steinlagen. Rost und Feuerbüchsenstoker liegen darunter. |
+| `bb-backhead.js` / `bb-firebox.js` | Stehkesselrückwand mit Türrahmen, Glashaltern und Anschlusssitzen. Die beweglichen Armaturen ergänzt `bb-cab-instruments.js`. Der Längsschnitt nimmt die nahe Seitenwand vollständig weg und legt Krümmung und Stirnflächen der Schamotte an einem schrägen Anschnitt frei. Der hintere Abschluss bleibt als vollständiger Bogen mit ebener Stirnfläche erhalten. Vier zur Bogenunterseite tangentiale Wasserrohre tragen die versetzten Steinlagen. Rost und Feuerbüchsenstoker liegen darunter. |
 | `bb-drawgear.js` / `bb-fuel.js` | Bolzen und Zugtaschen an beiden Rahmen, längenveränderliche Zugstange, Fallblech, Schlauchkupplungen und gelenkiges Förderrohr. Geschlossener Kohlekörper mit eigener körniger Schnittfläche, schrägem Bunkerboden, Trog und gewendelten Stahlflügeln. |
 | `bb-route.js` / `bb-desert.js` | In Bogenlänge vermessene Strecke mit glatten Krümmungsübergängen, mitfahrendem Koordinatensystem und signiertem Wegzähler. Sand, geschichtete Tafelberge, Felsnadeln, Kakteen und Salbeibüsche folgen festen Weltkoordinaten. |
 | `bb-terrain.js` | Recycelt vermessene Geländestreifen für Dämme, Einschnitte, trockene Rinnen und Flusstal. Landschaft, Uferbewuchs und Orbitkamera verwenden dieselbe Höhenabtastung. |
@@ -48,11 +48,18 @@ Interaktive Three.js-3D-Simulation und Technik-Visualisierung der **Union Pacifi
 | `bb-particles.js` / `bb-puffs.js` | Getrennte Auspuffstöße, Zylinderhähne, Sicherheitsventile, Funken und vier Thermodynamikkreise. Rauch und Funken nutzen je einen instanzierten Satz kamerazugewandter Flächen. |
 | `bb-pv-chart.js` | Live-SVG-Renderer für das p-V-Indikatordiagramm (0–22 bar über Kolbenhub) mit farbigen Phasen (Füllung, Expansion, Auslass, Kompression), synchronisiertem Kolben-Marker und einblendbarer Referenz-Geisterkurve (75 % Anfahrfüllung vs. 25 % „Hooking Up“-Marschfüllung) |
 | `bb-audio.js` | Prozeduraler Web-Audio-Synthesizer (standardmäßig stumm): zweistimmige, auslass-synchrone Dampfschläge (vorderes/hinteres Triebwerk inkl. 8-Schlag-Schwebung), Saugzug-Kesselrauschen und 5-Klang-Big-Boy-Dampfpfeife |
-| `bb-data.js` | 8 geführte Technik-Tour-Stationen (Kameraflüge, automatische Schnitte/Zeitlupe/Kurvenfahrt, deutsche Ingenieur-Fachtexte) sowie 10 klickbare 3D-Baugruppen-Hotspots |
-| `bb-main.js` | Verknüpft Simulation, Telemetrie, Audio, p-V-Diagramm, acht Tourstationen, Ansichtsmodi und Debug-Hook. |
+| `bb-data.js` | 10 geführte Technik-Tour-Stationen (Kameraflüge, automatische Schnitte/Zeitlupe/Kurvenfahrt, deutsche Ingenieur-Fachtexte) sowie 11 klickbare 3D-Baugruppen-Hotspots |
+| `bb-air-brake.js` | Druckregler, Hauptbehälter, Hauptleitung, Steuerventile, Hilfsluftbehälter und getrennte Zylinderdrücke. Liefert die Bremskraft an die Fahrphysik. |
+| `bb-brake-rig.js` / `bb-rig-batch.js` | Rahmenfeste Zylinder und Verteiler, profilierte Sohlen, Wellen, Gehänge und Zugstangen an beiden Triebwerken, Laufgestellen und Tenderachsen. Starr gewichtete Geometrien teilen sich einen Zeichenaufruf pro Träger. |
+| `bb-cab-instruments.js` | Armaturenplan, beschriftete Zifferblätter, Wasserstände, Hähne, Quadranten, bewegliche Griffe und Flügel der Feuertür. Der Plan verankert die Bedienelemente direkt an den beweglichen Griffen. |
+| `bb-crew-desk.js` / `bb-crew.css` | Bremsregler, Manometer, Messwerte, projizierte Armaturen und bedienbare Auswahlliste für Tastatur und Touch. |
+| `bb-crew-effects.js` | Luftmarkierungen aus vermessenen Rohrmittellinien, Sandstrahlen, Zylinderentwässerung, Kontaktglut und Funken an den Bremssohlen, Pumpenhub und schwenkende Glocke. |
+| `bb-tour.js` | Stationswechsel, Zähler aus den Tourdaten, Vorführung einer Bremsung und Übergang vom Rad zur Bedienung im Führerstand. |
+| `tests/brake.test.mjs` / `tests/brake-geometry.test.mjs` | Prüfen Bremsweg, Verzögerung, Lösen, Zusatzbremse, Prüfstand, druckabhängigen Abstand der Klotzsohlen und Bewegung der Griffe. |
+| `bb-main.js` | Verknüpft Simulation, Telemetrie, Audio, p-V-Diagramm, Tour, Ansichtsmodi und Debug-Hook. |
 | `bb-studio.js` / `bb-quality.js` | Orbit-Kamera, Studioleuchten, PMREM-Umgebung, ACES, Schatten und Hell-/Dunkelumschaltung. Zwei gerichtete Leuchten und zwei nur in die Umgebungstextur eingerechnete Lichtflächen zeichnen Glanzkanten auf Lack, Rohren und Glas. Bloom kommt auf stärkerer Hardware bei Schnitt, X-Ray oder Thermo hinzu. |
 | `bb-output.js` | Richtungsabhängige Kantenglättung aus den Nachbarpixeln des einfach abgetasteten HDR-Bildes. Ein Vollbilddreieck übernimmt zugleich ACES und die sRGB-Ausgabe. |
-| `bb-camera.js` | Kameraflüge, anklickbare Baugruppen, Raycasting und Projektion der zehn Hotspots. Im Einschnitt prüft die Orbitkamera die Sichtlinie zu den Rädern und hebt den Blick für die Dauer der Verdeckung über die Böschung. |
+| `bb-camera.js` | Kameraflüge, anklickbare Baugruppen, Raycasting und Projektion der Baugruppen-Hotspots. Im Einschnitt prüft die Orbitkamera die Sichtlinie zu den Rädern und hebt den Blick für die Dauer der Verdeckung über die Böschung. |
 | `index.html` / `styles.css` | Responsives Studio-Layout (einklappbare Desktop-Sidebar + mobiler Drawer), Meta-CSP & lokale Three.js-Importmap |
 | `tests/big-boy.test.mjs` | Automatisierte Node-Testsuite für Z-Ebenen-Abstände, Stangenlängen-Invarianz über 360° & alle Füllungen, 90°-Versatz, Walschaerts-Steuerzeiten, 87,3-m-Kurven-Artikulation und Thermodynamik/p-V-Plausibilität |
 | `tests/index.js` / `tests/importmap.mjs` / `tests/model-fixture.mjs` | Einstieg für `node --test games/big-boy/tests/`. Die Tests laden dieselbe lokale Three-Version wie die Seite und ersetzen nur die Canvas-Zeichenoperationen. |
@@ -178,10 +185,40 @@ Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke 
 
 </details>
 
+## Bildzeiten mit Bremse und Führerstand
+
+Die Tabelle vergleicht R5b (`17d0f06`) und R6 auf demselben SwiftShader-Renderer bei DPR 1 und 1400 × 785 Canvaspixeln. Beide Stände starten bei Meter −40 im Preset Anfahrt und fahren mit 0,65×. Außenkamera und Qualitätsstufen entsprechen R5. Die Führerstandkamera blickt von `[-13.55, 3.55, 0.18]` nach `[-10.9, 3.23, 0]` bei geöffnetem Kesselschnitt. So sind auch die Kosten des Sichtmodus vergleichbar. Die neue Tour benutzt den geschlossenen Führerstand. In Schnittansichten blendet das Spiel die äußeren Betriebslichter aus.
+
+Jede Zelle enthält **ms pro Bild / Zeichenaufrufe / Dreiecke**, jeweils den Median aus drei Durchläufen mit 14 Aufwärmbildern und 20 Messbildern. Mittel verwendet hohe Geometrie bei deaktiviertem AO und Schatten. Rohdaten für beide Stände liegen neben den Screenshots in `r6/codex/R5.jsonl` und `R6.jsonl`.
+
+| Stufe · Kamera | R5 Licht aus | R6 Licht aus | R5 Licht an | R6 Licht an |
+| :--- | ---: | ---: | ---: | ---: |
+| Niedrig · Fahrt | 183,4 / 260 / 339.710 | 183,3 / 263 / 358.373 | 200,0 / 263 / 339.881 | 183,3 / 266 / 358.557 |
+| Niedrig · Führerstand | 650,0 / 257 / 321.164 | 583,2 / 273 / 350.287 | 650,0 / 309 / 417.144 | 575,0 / 273 / 350.883 |
+| Mittel · Fahrt | 275,0 / 260 / 410.819 | 266,6 / 263 / 444.716 | 283,3 / 263 / 410.704 | 266,7 / 266 / 444.786 |
+| Mittel · Führerstand | 1083,3 / 269 / 391.776 | 966,6 / 286 / 437.388 | 1041,7 / 270 / 390.143 | 958,3 / 286 / 438.317 |
+| Hoch · Fahrt | 316,7 / 260 / 409.613 | 300,0 / 263 / 444.404 | 316,7 / 263 / 409.655 | 300,0 / 266 / 444.496 |
+| Hoch · Führerstand | 1250,0 / 297 / 574.239 | 1066,6 / 315 / 623.506 | 1224,9 / 335 / 597.105 | 1050,0 / 315 / 623.773 |
+
+In der Außenfahrt erhöht das zusätzliche Fahrwerk die Zahl der Zeichenaufrufe um drei. Im Führerstand zeichnet der Renderer die beweglichen Griffe und Zeiger gemeinsam. Die undurchsichtige Stehkesselrückwand füllt im Führerstand früh den Tiefenpuffer, sodass der Renderer verdeckte Teile des Kessels günstiger zeichnen kann. Druckanzeigen aktualisieren ihren DOM-Wert erst bei einer Änderung um ein Hundertstel bar. Die niedrige Stufe wurde nach dieser Optimierung vollständig wiederholt. Eine Vormessung der Außenfahrt ohne Licht lag bei 208,3 ms, der Schlusslauf bei 183,3 ms.
+
+Bei 390 × 844 ergab ein ergänzender Kurzlauf im Führerstand ohne Kesselschnitt auf niedriger Stufe 266,6 ms/228 Aufrufe für R5 und 200,0 ms/248 Aufrufe für R6 (14 Aufwärmbilder, 20 Messbilder, jeweils das Sichtfeld des betreffenden Stands). Die Werte stammen vom Software-Renderer.
+
+## Druckluftbremse und Führerstand
+
+Das Führerbremsventil regelt den Druck der durchgehenden Hauptleitung. Eine Drucksenkung lässt die beiden Steuerventile Luft aus ihren Hilfsbehältern in die Zylinder abgeben. Die Leitung am Tender folgt mit Verzögerung. Beim Lösen laden Leitung und Hilfsbehälter nach, die Zylinder entlüften. Die Zusatzbremse beaufschlagt ausschließlich die Lok. An der Lok wirkt jeweils der größere der beiden Zylinderdrücke. Die Pumpe füllt den Hauptbehälter zwischen 7,7 und 8,4 bar. Das Anschlussverzeichnis enthält mit den Steuer- und Führerstandsleitungen 154 Rohrläufe und 308 Anschlüsse. In fünf Gelenkstellungen betrug der größte gemessene Endversatz 1,001 mm bei 5 mm Toleranz.
+
+Für die Klotzkraft verwendet das Lehrmodell 56 % des Fahrzeuggewichts bei 3,6 bar. Der Reibwert fällt nach `0,135 + 0,155 / (1 + |v| / 7,5)` mit der Geschwindigkeit in m/s. Lok und Tender wiegen zusammen 548 t. Zugkraft und Reibung wirken gleichzeitig. Beim Ausrollen kann die Bremse das Tempo bis auf null senken. Der Wegzähler integriert denselben Radweg wie das Gleis und hält den letzten Bremsweg nach dem Anhalten fest. Im Test mit geschlossenem Regler und Vollbremsung aus 60 mph hält die Maschine nach **353,5 m in 23,9 s**. Die Koeffizienten dienen der Anschauung und sind keine vermessene Bremskennlinie von 4014.
+
+Station 9 zeigt zunächst den Klotzspalt, leitet nach zwei Simulationssekunden die Vollbremsung ein und wechselt bei Sekunde elf zum Führerbremsventil. Station 10 führt durch 20 Bedienstellen. Die gewählte Armatur trägt eine Markierung mit Namen. Hebel, Handräder und Zeiger erhalten zusätzlich einen warmen Glanz direkt auf der Geometrie. Griffe lassen sich antippen, die Auswahlliste erreicht auch eng benachbarte Hähne. Regler, Umsteuerung und beide Bremsventile teilen ihren Zustand mit dem Pult. Die Manometer zeigen Kesseldruck, modellierten Stokerzweigdruck, Hauptbehälterdruck und beide Bremsdrücke. Die zwei Wasserstände reagieren auf Verbrauch, Injektor und Speisepumpe. Stoker und Verteildüsen beeinflussen das Feuer, der Bläser den Saugzug.
+
 ## Stellschrauben und Kennwerte
 
 | Parameter | Wert | Bedeutung |
 | :--- | :--- | :--- |
+| `bb-air-brake.js` | Fahrt/Lösen 5 bar, Betrieb 4,35 bar, Vollbremsung 3,55 bar | Ziel-Hauptleitungsdruck. Der Zylinderdruck ist auf 3,6 bar begrenzt. |
+| `bb-brake-rig.js` | 44 mm Löseweg, Anlage ab 1,05 bar | Für die Nahansicht vergrößerter Leerhub. Weitere Drucksteigerung erhöht die Klotzkraft. |
+| `bb-crew-desk.js` | Armaturenwechsel alle 3,3 s, mobil 76° Sichtfeld | Die geführte Markierung hält bei Pause an. Der Nahorbit im Führerstand reicht bis 0,35 m. |
 | `wheels.driverDiameter` | `1,727 m` (68") | Kompakte Güterzug-Boxpok-Treibräder (16 Stück) |
 | `cylinder.bore × stroke` | `0,603 × 0,813 m` | 4 identische Frischdampfzylinder (23¾" × 32") |
 | `cylinder.valveBore` | `0,305 m` (12") | Innen einströmender Kolbenschieber (max. ~190 mm Hub) |
@@ -219,3 +256,5 @@ Beim Festhalten der Schattenkarte entfielen 116 Draw Calls und 216.718 Dreiecke 
 - **2026-12-03 · R4** (`codex/bigboy-hd`, `5be1904`) – Schamottegewölbe und wandgebundene Stehbolzen. Wüstenrelief über 2016 m mit Flussbrücke, Weiche und Wasserturm sowie schaltbare Lokbeleuchtung bei Dämmerung und Nacht. R4b verfeinert Lichtkegel und Lichtflecken, legt den gemauerten Bogen im Seitenschnitt frei und zeigt die Fachwerklager.
 
 - **2026-12-03 · R5** (`codex/bigboy-hd`, `1216654`) – Gemauerter Gewölbeabschluss, Brückenpfeiler mit Vorkopf, Kiesboden, bewegtes Tenderwasser und Flussspiegelung. Zwei Weichen erschließen Red Butte. **R5b Rohrleitungen** verbindet Dom, Überhitzer, Zylinder, Hilfsbetriebe und Tender an vermessenen Anschlüssen. Geländeprofile, Pfeiler und Tankspanten sind verfeinert.
+
+- **2026-12-03 · R6** (`codex/bigboy-hd`, `SHA: (folgt)`) – Druckluftbremse mit Lok- und Tenderbremsen, bedienbarer Führerstand und zwei neue Tourstationen. Kiesverteilung und Sockel des Brückenpfeilers verfeinert.

@@ -1,4 +1,4 @@
-// Engineering Tour Stations (8 Stations) & Clickable 3D Hotspot Catalog for UP Big Boy #4014
+// Engineering Tour Stations & Clickable 3D Hotspot Catalog for UP Big Boy #4014
 
 export const BIG_BOY_PARTS = [
   {
@@ -100,6 +100,13 @@ export const BIG_BOY_PARTS = [
     spec: 'Regler · Umsteuerung · Stoker-Ventile · Manometer',
     summary:
       'Im riesigen Stahl-Führerhaus bedient der Lokführer Regler (Dampfmenge) und Umsteuerung (Cut-Off / Füllung), während der Heizer Kesseldruck (300 psi), Wasserstand und die Dampfmaschine des Kohle-Stokers regelt.'
+  },
+  {
+    id: 'air_brake', num: 11,
+    name: 'Druckluftbremse', shortName: 'Druckluftbremse',
+    anchor: [-4.1, 1.42, 0.82],
+    spec: '5 bar Hauptleitung · getrennte Bremszylinder an Lok und Tender',
+    summary: 'Sinkt der Hauptleitungsdruck, strömt gespeicherte Luft in die Bremszylinder. Hebel und Zugstangen drücken die Klötze an die Radreifen. Die Zusatzbremse wirkt nur auf die Lok.'
   }
 ];
 
@@ -250,5 +257,17 @@ export const BIG_BOY_TOUR_STEPS = [
     },
     body:
       'Innerhalb jedes Triebwerks sind linke und rechte Kurbel exakt um 90° versetzt – so kann die Lok in keiner Stellung im Totpunkt steckenbleiben. Zwischen vorderem und hinterem Triebwerk gibt es jedoch keine mechanische Koppelstange: Minimale Drehzahldifferenzen lassen beide Einheiten gegeneinander driften und erzeugen die berühmte synkopierte Big-Boy-Auspuff-Schwebung am Doppelschornstein.'
+  },
+  {
+    id: 'automatic_brake', num: 9, title: 'Druckluftbremse', partId: 'air_brake',
+    cameraPos: [-3.18, 1.98, 5.75], cameraTarget: [-3.52, 1.17, 0.82],
+    preset: { timeScale: 1, throttle: 0, cutoff: 0.25 },
+    body: 'Bei Fahrt stehen 5 bar in der Hauptleitung. Sinkt der Druck, bewegt der Bremskolben das Gestänge. Achte darauf, wie sich der Spalt zwischen Klotz und Radreifen schließt. Am Führerbremsventil lässt sich die Bremse wieder lösen.'
+  },
+  {
+    id: 'crew', num: 10, title: 'Im Führerstand', partId: 'cab_controls',
+    cameraPos: [-13.35, 3.43, 0.04], cameraTarget: [-10.86, 3.23, 0],
+    preset: { timeScale: 0.65 },
+    body: 'Folge den markierten Armaturen. Tippe auf einen Griff, um ihn zu bedienen. Links speist der Heizer Wasser und Kohle nach, rechts bedient der Lokführer Umsteuerung und Bremse.'
   }
 ];

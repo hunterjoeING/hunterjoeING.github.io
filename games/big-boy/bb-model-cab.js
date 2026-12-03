@@ -13,14 +13,14 @@ export function cabDeck(shell, m, mid) {
   shape.lineTo(-1.31,1.56);
   shape.closePath();
   const x = BIG_BOY_SPECS.layout.boiler.cabFrontX - .56;
-  for (const [z,r] of [[-1.22,.043],[1.22,.043],[1.11,.033]]) {
+  for (const [z,r,dx=0] of [[-1.22,.043],[1.22,.043],[1.11,.033],[1.18,.022,-.24]]) {
     const radius = r * 1.16;
     const hole = new T.Path();
-    hole.absarc(x-mid,-z,radius,0,Math.PI*2,true);
+    hole.absarc(x+dx-mid,-z,radius,0,Math.PI*2,true);
     shape.holes.push(hole);
     // Opposed shoulders capture the deck plate around its bored hole.
     const flange = radius * 1.28;
-    lathe(shell,m.castSteel,x,1.905,z,[
+    lathe(shell,m.castSteel,x+dx,1.905,z,[
       [r*.82,-.012],[flange,-.012],[flange,0],[radius,0],[radius,.17],
       [flange,.17],[flange,.182],[r*.82,.182],[r*.82,-.012]
     ],16);

@@ -3,7 +3,7 @@ import { viewClearance } from './bb-terrain.js';
 import { quality } from './bb-quality.js';
 import { BIG_BOY_PARTS } from './bb-data.js';
 
-export function bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart) {
+export function bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart, useControl) {
   const { camera, controls } = studio;
   const camAnim = {
     active: false,
@@ -94,8 +94,20 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       let ancestor = hit.object;
       while (ancestor && ancestor.visible) ancestor = ancestor.parent;
       if (ancestor) continue;
+      if (state.cabNear && hit.object.isSkinnedMesh && hit.face) {
+        const joint = hit.object.geometry.attributes.skinIndex.getX(hit.face.a);
+        const control = hit.object.skeleton.bones[joint].userData.cabControl;
+        if (control) {
+          useControl(control);
+          return;
+        }
+      }
       let cur = hit.object;
       while (cur) {
+        if (state.cabNear && cur.userData.cabControl) {
+          useControl(cur.userData.cabControl);
+          return;
+        }
         if (cur.userData && cur.userData.partId) {
           selectPart(cur.userData.partId, false);
           return;
@@ -116,6 +128,7 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
       if (camAnim.t >= 1) camAnim.active = false;
     }
+    controls.minDistance = controls.target.x < -10.5 && controls.target.x > -12.8 && controls.target.y > 2.4 ? .35 : 2.6;
     controls.update();
     const lowAngle = camera.position.y - controls.target.y < .65 * Math.abs(camera.position.z - controls.target.z);
     if (camera.position.y < 21 || lowAngle) {

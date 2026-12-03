@@ -1,3 +1,5 @@
+import { bindTour } from './bb-tour.js';
+import { bindCrewDesk } from './bb-crew-desk.js';
 // Main Entry & 3D Orchestrator for Union Pacific Big Boy (Class 4000 / #4014) Explainer
 // Three.js 0.170.0 (local vendored) + RoomEnvironment PMREM + ACESFilmic + UnrealBloomPass
 
@@ -65,7 +67,7 @@ function initBigBoyApp() {
   // =========================================================================
   // 4. SMOOTH CAMERA TRANSITIONS & 3D HOTSPOT PIN PROJECTION
   // =========================================================================
-  const view = bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart);
+  const view = bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart, id => crew.use(id));
   const { flyCameraTo } = view;
 
   // =========================================================================
@@ -78,7 +80,6 @@ function initBigBoyApp() {
   const elCutoff = $('bb-cutoff-slider');
   const elCutoffVal = $('bb-cutoff-val');
   const elInspector = $('bb-inspector');
-  const elTourCard = $('bb-tour-card');
   const elSidePanel = $('bb-side-panel');
   const elBackdrop = $('bb-drawer-backdrop');
   const elWorkspace = document.querySelector('.bb-workspace');
@@ -95,6 +96,10 @@ function initBigBoyApp() {
         <h3 class="bb-inspector-title">${part.name}</h3>
         <p class="bb-inspector-desc">${part.summary}</p>
       `;
+    }
+    if (fly && part.id === 'cab_controls') {
+      crew.inspect();
+      return;
     }
     if (fly) {
       const a = model.anchor(part, new THREE.Vector3()).toArray();
@@ -243,6 +248,7 @@ function initBigBoyApp() {
     syncAudioButtons();
   });
   $('bb-btn-whistle')?.addEventListener('click', () => {
+    physics.cab.whistle = 1.7;
     audio.blowWhistle(1.7);
     syncAudioButtons();
   });
@@ -266,91 +272,17 @@ function initBigBoyApp() {
     }
   });
 
-  // =========================================================================
-  // 6. 8-STATION GUIDED ENGINEERING TOUR
-  // =========================================================================
-  function renderTourCard() {
-    if (!elTourCard) return;
-    if (state.tourIndex < 0) {
-      elTourCard.classList.add('hidden');
-      return;
-    }
-    const step = BIG_BOY_TOUR_STEPS[state.tourIndex];
-    const total = BIG_BOY_TOUR_STEPS.length;
-    elTourCard.classList.remove('hidden');
-    elTourCard.innerHTML = `
-      <div class="bb-tour-head">
-        <span class="bb-tour-step-badge">Station ${step.num} / ${total}</span>
-        <button type="button" class="bb-tour-close" id="bb-tour-close" aria-label="Tour beenden">✕</button>
-      </div>
-      <h3 class="bb-tour-title">${step.title}</h3>
-      <p class="bb-tour-body">${step.body}</p>
-      <div class="bb-tour-actions">
-        <button type="button" class="bb-tour-nav" id="bb-tour-prev" ${state.tourIndex === 0 ? 'disabled' : ''}>← Zurück</button>
-        <div class="bb-tour-dots">${BIG_BOY_TOUR_STEPS.map((_, idx) =>
-      `<button type="button" class="bb-tour-dot ${idx === state.tourIndex ? 'active' : ''}" data-tour-dot="${idx}" aria-label="Station ${idx + 1}"></button>`
-    ).join('')}</div>
-        <button type="button" class="bb-tour-nav primary" id="bb-tour-next">${state.tourIndex === total - 1 ? 'Fertig ✓' : 'Weiter →'}</button>
-      </div>
-    `;
-
-    $('bb-tour-close')?.addEventListener('click', () => closeTour());
-    $('bb-tour-prev')?.addEventListener('click', () => goTourStep(state.tourIndex - 1));
-    $('bb-tour-next')?.addEventListener('click', () => {
-      if (state.tourIndex >= total - 1) closeTour();
-      else goTourStep(state.tourIndex + 1);
-    });
-    elTourCard.querySelectorAll('[data-tour-dot]').forEach((dot) => {
-      dot.addEventListener('click', () => goTourStep(Number(dot.dataset.tourDot)));
-    });
-  }
-
-  function goTourStep(idx) {
-    if (idx < 0 || idx >= BIG_BOY_TOUR_STEPS.length) return;
-    state.tourIndex = idx;
-    const step = BIG_BOY_TOUR_STEPS[idx];
-    const p = step.preset || {};
-    state.boilerCutaway = Boolean(p.boilerCutaway);
-    state.cylinderCutaway = Boolean(p.cylinderCutaway);
-    state.xray = false;
-    state.thermoOverlay = Boolean(p.thermoOverlay);
-    if (p.routeSection) {
-      state.rollerStand = false;
-      journey.visitCurve();
-    }
-    state.paused = false;
-    if (p.timeScale !== undefined) state.timeScale = p.timeScale;
-    if (p.throttle !== undefined) physics.throttle = p.throttle;
-    if (p.cutoff !== undefined) physics.cutoff = p.cutoff;
-    if (p.asyncMode !== undefined) {
-      state.asyncMode = p.asyncMode;
-      physics.asyncMode = p.asyncMode;
-    }
-
-    applyViewModes();
-    syncSlidersToUI();
-    selectPart(step.partId, false);
-    if (idx === 0) flyCameraTo(studio.defaultPosition.toArray(), studio.defaultTarget.toArray(), 1.05);
-    else flyCameraTo(step.cameraPos, step.cameraTarget, 1.05);
-    renderTourCard();
-  }
-
-  function closeTour() {
-    state.tourIndex = -1;
-    renderTourCard();
-  }
-
-  $('bb-btn-tour')?.addEventListener('click', () => {
-    setMobileDrawer(false);
-    if (state.tourIndex >= 0) closeTour();
-    else goTourStep(0);
+  const crew = bindCrewDesk(physics, state, studio, viewport, audio, syncSlidersToUI, syncAudioButtons,
+    flyCameraTo, setMobileDrawer, applyViewModes, model.cabAnchor);
+  const { goTourStep, closeTour, advance } = bindTour({
+    state, physics, studio, journey, viewport, crew, flyCameraTo, applyViewModes, syncSlidersToUI, selectPart, setMobileDrawer
   });
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && settings.close(true)) return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-    if (e.code === 'Space') {
+    if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
       state.paused = !state.paused;
       syncSlidersToUI();
@@ -407,13 +339,14 @@ function initBigBoyApp() {
   function animate(now) {
     requestAnimationFrame(animate);
     const wallDt = document.hidden ? 0 : Math.max(0, (now - lastNow) / 1000);
-    const cameraDt = Math.min(.05, wallDt);
+    const cameraDt = Math.min(.35, wallDt);
     lastNow = now;
 
     // Compute simulation dt (respecting Pause, Single-Step & Super-Slow-Mo down to 0.02x)
     const simDt = simulationDelta(wallDt, state, pendingSingleStep);
     pendingSingleStep = false;
     elapsed += simDt;
+    advance(simDt);
 
     // Step real-time thermodynamics & independent front/rear wheel motion
     const telemetry = physics.step(simDt, { rollerStand: state.rollerStand });
@@ -431,6 +364,7 @@ function initBigBoyApp() {
     audio.updateAmbient(telemetry, state.paused);
 
     view.update(cameraDt, articulation);
+    crew.frame(wallDt, simDt);
 
     // Update p-V Indicator Diagram live at 60 FPS for buttery-smooth piston tracking!
     pvChart.update(telemetry.cutoff, telemetry.steamChestPressureBar, telemetry.cylinders.frontFront);
@@ -438,6 +372,7 @@ function initBigBoyApp() {
     // Update telemetry text readouts at ~12 Hz to keep DOM crisp and fast
     if (now - lastUiUpdate > 80) {
       lastUiUpdate = now;
+      crew.readouts();
       if (telSpeed) telSpeed.textContent = `${fmt(telemetry.speedKmh, 1)} km/h`;
       if (telSpeedSub) telSpeedSub.textContent = `${fmt(telemetry.speedMph, 1)} mph · ${fmt(telemetry.rpmDrivers, 0)} U/min`;
       if (telTE) telTE.textContent = `${fmt(telemetry.tractiveEffortKN, 0)} kN`;

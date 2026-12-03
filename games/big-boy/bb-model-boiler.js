@@ -349,7 +349,7 @@ export function buildBoilerAndSuperstructure(mats) {
   // Initialize to exterior mode cleanly
   setBoilerCutaway(false);
 
-  function update(dt, elapsed, telemetry, articulation, thermoOverlay) {
+  function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false) {
     // Update articulated ball-joint live & exhaust pipes every frame!
     placeTelescopic(liveSteamPipe, articulation.livePipe.start, articulation.livePipe.end);
     placeTelescopic(exhaustSteamPipe, articulation.exhaustPipe.start, articulation.exhaustPipe.end);
@@ -365,7 +365,10 @@ export function buildBoilerAndSuperstructure(mats) {
     const fire = telemetry.fireIntensity * flicker;
     mats.coalBed.emissiveIntensity = 1.4 + fire * 2.8;
     fireboxLight.intensity = (boilerCutawayActive || xrayActive ? 3.4 : 0.1) * fire;
-    fireboxLight.visible = ashpanGlowLight.visible = boilerCutawayActive || xrayActive;
+    // Steel floor and backhead screen the crew from the ashpan and hearth.
+    const exposeFire=boilerCutawayActive||xrayActive;
+    fireboxLight.visible=exposeFire&&(!cabInterior||telemetry.cab?.door);
+    ashpanGlowLight.visible=exposeFire&&!cabInterior;
     ashpanGlowLight.intensity = 0.85 * fire;
 
     // Superheater glow intensity boosts with steam temp & thermo overlay
@@ -373,6 +376,10 @@ export function buildBoilerAndSuperstructure(mats) {
 
     // Gently ripple water surface inside cutaway boiler!
     if (internalsGroup.visible) {
+      const lift=((telemetry.cab?.water ?? .59)-.59)*.4;
+      waterMesh.position.y=B.waterLevelY+lift;
+      waterSidePlane.position.y=B.waterLevelY-waterBathH*.5+lift*.5;
+      waterSidePlane.scale.y=1+lift/waterBathH;
       const pos = waterGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);

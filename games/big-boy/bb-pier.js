@@ -11,7 +11,7 @@ function footprint(center, progress) {
     return [[-x, -z], [x, -z], [x, z], [-x, z]];
   }
   const w = 1.65 - 0.63 * progress;
-  const nose = 5.3 - 2.78 * progress, tail = 1.27 + 0.42 * (1 - progress);
+  const nose = 5.3 - 2.78 * progress ** 1.45, tail = 1.27 + 0.42 * (1 - progress);
   const pts = [[-w, -1.13], [0, -nose], [w, -1.13]];
   for (let i = 0; i <= 8; i++) {
     const theta = Math.PI * i / 8;
@@ -48,9 +48,9 @@ export function bridgeSeat(group, x, capTop, center, stone, sill, low) {
   const foundation = ringAt(foot);
   masonry(group, stone, x, scale(foundation, 1.31), scale(foundation, 1.25), foot - 0.41, 0.42);
   const plinth = ringAt(WATER_Y + 0.18);
-  masonry(group, wet, x, scale(foundation, 1.25), scale(plinth, 1.12), foot, WATER_Y - 0.32 - foot);
-  masonry(group, wet, x, scale(plinth, 1.14), scale(plinth, 1.14), WATER_Y - 0.32, 0.38);
-  masonry(group, stone, x, scale(plinth, 1.14), scale(plinth, 1.05), WATER_Y + 0.06, 0.12);
+  masonry(group, wet, x, scale(foundation, 1.25), scale(plinth, 1.06), foot, WATER_Y - 0.32 - foot);
+  masonry(group, wet, x, scale(plinth, 1.075), scale(plinth, 1.075), WATER_Y - 0.32, 0.38);
+  masonry(group, stone, x, scale(plinth, 1.075), scale(plinth, 1.05), WATER_Y + 0.06, 0.12);
   const y0 = WATER_Y + 0.18, rows = Math.ceil((neck - y0) / 0.224);
   const height = (neck - y0) / rows;
   for (let n = 0; n < rows; n++) {
@@ -83,13 +83,13 @@ export function bridgeSeat(group, x, capTop, center, stone, sill, low) {
     const a = 2 * Math.PI * i / 32, sin = Math.sin(a);
     apron.push([Math.cos(a) * 2.1, sin * (sin < 0 ? 5.3 : 3.3)]);
   }
-  masonry(group, wet, x, scale(apron, 1.66), scale(apron, 1.05), foot - 0.05, WATER_Y - 0.085 - foot + 0.05);
+  masonry(group, wet, x, scale(apron, 1.40), scale(apron, .89), foot - 0.05, WATER_Y - 0.59 - foot + 0.05);
   const rockGeo = new T.DodecahedronGeometry(1, 0);
   for (let i = 0; i < (low ? 25 : 54); i++) {
     const a = 2.39996 * i, d = 1.02 + 0.31 * (0.5 + 0.5 * Math.sin(i * 9.18));
     const dx = Math.cos(a) * 2.1 * d, z = Math.sin(a) * (Math.sin(a) < 0 ? 5.3 : 3.3) * d;
     const floor = groundLevel(RIVER + x + dx, z, low ? 8 : 4);
-    const y = i % 3 === 0 ? floor - 0.1 : WATER_Y - 0.085 - (Math.max(1.05, d) - 1.05) * (WATER_Y - 0.085 - foot + 0.05) / 0.61;
+    const y = i % 3 === 0 ? floor - 0.1 : WATER_Y - 0.59 - (Math.max(.89, d) - .89) * (WATER_Y - 0.59 - foot + 0.05) / 0.51;
     const rock = mesh(group, stoneColor[i % 5], rockGeo, x + dx, y, z);
     rock.rotation.y = a;
     rock.scale.set(0.36 + 0.12 * Math.sin(i), 0.22 + 0.07 * Math.cos(i), 0.46);

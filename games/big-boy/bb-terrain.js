@@ -161,10 +161,10 @@ function desertGrain(low) {
       const value = 210 + 25 * rand() + 3 * Math.sin(a * 3 + 2 * Math.cos(b * 2)) + 2 * Math.sin(a * 7 + b * 5);
       data.set([value, value, value, 255], 4 * (x + y * size));
     }
-  for (let n = 0; n < size * 5; n++) {
+  for (let n = 0; n < size * 7; n++) {
     const x = Math.floor(rand() * size),
       y = Math.floor(rand() * size);
-    const r = (0.0015 + 0.0058 * rand() ** 3) * size,
+    const r = (0.0016 + 0.009 * rand() ** 3) * size,
       tilt = rand() - 0.5,
       tint = rand();
     for (let j = -Math.ceil(r); j <= Math.ceil(r) + 1; j++)
@@ -174,7 +174,7 @@ function desertGrain(low) {
           d = u * u * 0.58 + v * v;
         if (d > 1) continue;
         const at = 4 * (((x + i + size) % size) + ((y + j + size) % size) * size);
-        const value = 173 + 45 * tint + Math.max(0, 0.66 - v * 0.58 - u * 0.32) * 24;
+        const value = 149 + 54 * tint + Math.max(0, 0.68 - v * 0.85 - u * 0.46) * 45;
         data.set([value, value * (0.98 + 0.04 * tint), value * (0.94 + 0.10 * tint), 255], at);
       }
   }
