@@ -11,6 +11,7 @@ import { createAO } from './bb-ao.js';
 import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { quality } from './bb-quality.js';
+import { followShadows, showShadowReceivers } from './bb-shadows.js';
 
 export function createStudio(canvas, viewport) {
   const defaultTarget = new THREE.Vector3(-3.8, 2.15, 0);
@@ -28,6 +29,7 @@ export function createStudio(canvas, viewport) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
@@ -75,21 +77,17 @@ export function createStudio(canvas, viewport) {
   const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.55);
   keyLight.position.set(11, 19, 17);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
-  keyLight.shadow.camera.near = 2;
-  keyLight.shadow.camera.far = 65;
-  keyLight.shadow.camera.left = -36;
-  keyLight.shadow.camera.right = 22;
-  keyLight.shadow.camera.top = 22;
-  keyLight.shadow.camera.bottom = -22;
-  keyLight.shadow.bias = -0.0005;
-  scene.add(keyLight);
+  scene.add(keyLight, keyLight.target);
+  const updateShadows = followShadows(keyLight, scene, quality);
 
   // Cool steel rim light behind locomotive to sculpt the massive UP black silhouette!
   const rimLight = new THREE.DirectionalLight(0xb6c9df, 1.35);
   rimLight.position.set(-10, 14, -18);
   scene.add(rimLight);
 
+  const inspectionLight = new THREE.PointLight(0xffe6c6, 6, 4);
+  inspectionLight.visible = false;
+  scene.add(inspectionLight);
   const sand = buildTerrain(quality.low);
   // Fill the large sand triangles after the opaque train, mesas and track.
   // Early depth rejection then skips hidden terrain, including lamp shading.
@@ -108,7 +106,7 @@ export function createStudio(canvas, viewport) {
   composer.addPass(bloomPass);
   composer.addPass(outputPass);
 
-  const graphics = createAO(renderer, scene, camera, composer, keyLight, quality.low);
+  const graphics = createAO(renderer, scene, camera, composer, outputPass, quality.low);
   // The panorama follows camera rotation only. Drawing the far plane last
   // lets the depth buffer mask out every pixel already covered by the world.
   const skyMaterial = new THREE.ShaderMaterial({
@@ -124,6 +122,7 @@ export function createStudio(canvas, viewport) {
     side: THREE.BackSide, depthWrite: false
   });
   const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMaterial);
+  skyDome.name = 'sky';
   skyDome.frustumCulled = false;
   skyDome.renderOrder = 2;
   scene.add(skyDome);
@@ -219,7 +218,7 @@ export function createStudio(canvas, viewport) {
     outputPass.uniforms.texel.value.set(1 / width, 1 / height);
   }
 
-  function render(state, dirty, dt, articulation, river) {
+  function render(state, moving, dt, articulation, river) {
     const far = Math.max(480, Math.ceil(controls.getDistance() / 100) * 180);
     if (camera.far !== far) {
       camera.far = far;
@@ -228,15 +227,23 @@ export function createStudio(canvas, viewport) {
     sand.update(articulation);
     // Portrait framing needs a longer lens-to-model distance for the same train.
     scene.fog.density = fogDensity * Math.min(1, 38 / controls.getDistance());
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate ||= dirty;
+    updateShadows(controls.target, controls.getDistance(), articulation, moving, dt, renderer.shadowMap, graphics.shadows);
+    if (!graphics.shadows) {
+      renderer.shadowMap.needsUpdate = false;
+      // The wide track batch can be attached after the player switches off.
+      showShadowReceivers(scene, false);
+    }
+    const inspect = ['hinge', 'bearing', 'joint', 'joint-slide'].includes(state.tourFocus);
+    inspectionLight.visible = inspect;
+    if (inspect) inspectionLight.position.copy(camera.position).addScaledVector(camera.up, .24);
     renderer.info.reset();
     // In the cylinder lesson the chamber colours must leave the piston rings readable.
     bloomPass.enabled = !quality.low && state.tourFocus !== 'piston' && (state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway || state.xray);
     const lamps = state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     river.prepare(renderer, scene, camera, skyMaterial.uniforms.panorama.value,
-      Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps);
+      Number(document.documentElement.dataset.theme === 'dark' || lamps), lamps, graphics.shadows && keyLight.shadow.map !== null);
     graphics.render(dt);
+    scene.userData.shadowViewProjection = null;
   }
   return {
     scene, renderer, controls, camera, graphics, defaultPosition, defaultTarget,

@@ -30,8 +30,8 @@ test('AO levels allocate at half resolution, preserve camera layers, retain manu
   t.after(() => (previous === undefined ? delete globalThis.location : (globalThis.location = previous)));
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(),
-    light = new T.DirectionalLight();
-  const renderer = { extensions: { has: () => true }, shadowMap: {} };
+    output = { uniforms: { antialias: { value: true } } };
+  const renderer = { extensions: { has: () => true }, shadowMap: { enabled: true } };
   const composer = {
     passes: [{}, {}],
     readBuffer: { width: 720, height: 390 },
@@ -45,7 +45,10 @@ test('AO levels allocate at half resolution, preserve camera layers, retain manu
       assert.equal(camera.layers.mask, 2);
     }
   };
-  const pipe = createAO(renderer, scene, camera, composer, light, true);
+  const receiver = new T.Mesh();
+  receiver.receiveShadow = true;
+  scene.add(receiver);
+  const pipe = createAO(renderer, scene, camera, composer, output, true);
   assert.equal(pipe.aoLevel, 0);
   for (const level of [1, 2, 3]) {
     pipe.setAoLevel(level);
@@ -56,10 +59,21 @@ test('AO levels allocate at half resolution, preserve camera layers, retain manu
     pipe.render(0.01);
     assert.equal(camera.layers.mask, 1);
     pipe.setShadows(false);
-    assert.equal(light.castShadow, false);
+    assert.equal(pipe.shadows, false);
+    assert.equal(receiver.receiveShadow, false);
+    assert.equal(renderer.shadowMap.needsUpdate, false);
+    assert.equal(pipe.aoLevel, 0);
+    assert.equal(pass.enabled, false);
+    assert.equal(composer.passes[2].enabled, false);
+    pipe.setAntialias(false);
+    assert.equal(output.uniforms.antialias.value, false);
     pipe.setShadows(true);
-    assert.equal(renderer.shadowMap.enabled, true);
+    assert.equal(pipe.shadows, true);
+    assert.equal(receiver.receiveShadow, true);
+    assert.equal(renderer.shadowMap.needsUpdate, true);
     assert.equal(pipe.aoLevel, level);
+    assert.equal(pass.enabled, true);
+    assert.equal(composer.passes[1], pass);
   }
   let disposed = false;
   composer.passes[1].normalRenderTarget.addEventListener('dispose', () => (disposed = true));
@@ -81,10 +95,10 @@ test('Automatic AO uses sustained frame rate; manual, URL and hardware capabilit
   });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(),
-    light = new T.DirectionalLight();
+    output = { uniforms: { antialias: { value: true } } };
   const composer = { readBuffer: { width: 128, height: 72 }, insertPass() {}, removePass() {}, render() {} };
   const make = (capable) =>
-    createAO({ extensions: { has: () => capable }, shadowMap: {} }, scene, camera, composer, light, false);
+    createAO({ extensions: { has: () => capable }, shadowMap: { enabled: true } }, scene, camera, composer, output, false);
   const pipe = make(true);
   for (let i = 0; i < 130; i++) pipe.render(1 / 60);
   assert.equal(pipe.aoLevel, 1);
@@ -98,6 +112,10 @@ test('Automatic AO uses sustained frame rate; manual, URL and hardware capabilit
   globalThis.location.search = '?ao=1';
   const forced = make(true);
   forced.setAoLevel(0);
+  assert.equal(forced.aoLevel, 2);
+  forced.setShadows(false);
+  assert.equal(forced.aoLevel, 0);
+  forced.setShadows(true);
   assert.equal(forced.aoLevel, 2);
   assert.equal(make(false).aoLevel, 0);
 });

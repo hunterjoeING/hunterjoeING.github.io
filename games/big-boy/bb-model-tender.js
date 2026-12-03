@@ -1,3 +1,4 @@
+import { castsSolidShadow } from './bb-shadows.js';
 import * as T from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
 import { bar, box, instanceMoving, lathe, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
@@ -27,8 +28,8 @@ export function buildTender(m) {
     [
       [-w, 2.01],
       [-w, 3.69],
-      [-w + 0.12, 3.79],
-      [w - 0.12, 3.79],
+      [-w + 0.12, D.waterDeckY],
+      [w - 0.12, D.waterDeckY],
       [w, 3.69],
       [w, 2.01],
       [w - 0.16, 1.78],
@@ -165,12 +166,17 @@ export function buildTender(m) {
     ],
     0.019
   );
-  for (const x of [-9.34, -11.7]) {
+  const hatch = new T.Group();
+  D.waterHatches.forEach((x, i) => {
+    const lid = i === 0 ? hatch : shell;
+    const hinge = i === 0 ? x + .52 : 0;
+    lathe(shell, m.castSteel, x, D.waterDeckY, 0,
+      [[.44, 0], [.51, 0], [.51, .055], [.44, .055], [.44, 0]], 32);
     lathe(
-      shell,
+      lid,
       m.castSteel,
-      x,
-      3.79,
+      x - hinge,
+      D.waterDeckY,
       0,
       [
         [0.49, -0.035],
@@ -183,17 +189,23 @@ export function buildTender(m) {
       40
     );
     pipe(
-      shell,
+      lid,
       m.castSteel,
       [
-        [x - 0.14, 3.91, 0],
-        [x - 0.14, 4.0, 0],
-        [x + 0.14, 4.0, 0],
-        [x + 0.14, 3.91, 0]
+        [x - hinge - .14, D.waterDeckY + .12, 0],
+        [x - hinge - .14, D.waterDeckY + .21, 0],
+        [x - hinge + .14, D.waterDeckY + .21, 0],
+        [x - hinge + .14, D.waterDeckY + .12, 0]
       ],
       0.018
     );
-  }
+  });
+  const lid = new T.Group();
+  const lidHinge = D.waterHatches[0] + .52;
+  hatch.position.y = -D.waterDeckY;
+  lid.position.set(lidHinge, D.waterDeckY, 0);
+  lid.add(weld(hatch));
+  body.add(lid);
   for (const x of [-8.45, -13.27]) {
     for (const s of sides) bar(shell, m.castSteel, [x, 3.75, s * 1.29], [x, 4.03, s * 1.29], 0.023);
   }
@@ -261,11 +273,14 @@ export function buildTender(m) {
   function setMode(cut, xray) {
     sectionActive = cut;
     xrayActive = xray;
+    lid.visible = !cut && !xray;
     tankWater.water.visible = tankFrames.visible = cut;
     face.visible = cut;
     nearSlope.visible = !cut && xray;
-    for (const { obj, original, section } of modeMaterials)
+    for (const { obj, original, section } of modeMaterials) {
       obj.material = cut ? section : xray ? m.xrayShell : original;
+      obj.castShadow = castsSolidShadow(obj);
+    }
     coal.visible = !xray || cut;
     auger.visible = trough.visible = cut || xray;
   }
@@ -307,5 +322,6 @@ export function buildTender(m) {
     gear.update();
   }
   setMode(false, false);
-  return { root, body, truck, wheelsets, auger, face, gear, update, setMode };
+  return { root, body, truck, wheelsets, auger, face, gear, update, setMode,
+    setHatch(amount) { lid.rotation.z = -1.32 * amount; } };
 }

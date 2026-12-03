@@ -80,16 +80,28 @@ export function buildRiver(low) {
     density: { value: 0.008 }
   };
   const mat = new T.ShaderMaterial({
-    uniforms: u,
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...u },
+    lights: true,
     transparent: true,
     depthWrite: false,
     defines: low ? {} : { PLANAR: 1 },
     vertexShader: `attribute float waterDepth; uniform mat4 projectMirror;
       varying vec3 world; varying vec2 uvBed; varying float depth; varying vec4 projected;
-      void main(){world=(modelMatrix*vec4(position,1.)).xyz;uvBed=position.xz;depth=waterDepth;
+      #include <common>
+      #include <shadowmap_pars_vertex>
+      void main(){
+        vec4 worldPosition = modelMatrix * vec4(position, 1.);
+        vec3 transformedNormal = mat3(viewMatrix) * vec3(0., 1., 0.);
+        #include <shadowmap_vertex>
+        world=worldPosition.xyz;uvBed=position.xz;depth=waterDepth;
         projected=projectMirror*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
     fragmentShader: `uniform sampler2D waveMap,sky,mirrorMap; uniform float time,lit,night,density; uniform vec3 mist;
       varying vec3 world; varying vec2 uvBed; varying float depth; varying vec4 projected;
+      #include <common>
+      #include <packing>
+      #include <shadowmap_pars_fragment>
+      uniform bool receiveShadow;
+      #include <shadowmask_pars_fragment>
       vec3 skyReflection(vec3 ray) {
         vec2 uv=vec2(atan(ray.z,ray.x)*.15915494+.5,asin(clamp(ray.y,-1.,1.))*.31830989+.5);
         return texture2D(sky,uv).rgb;
@@ -113,6 +125,7 @@ export function buildRiver(low) {
         float absorption=1.-exp(-max(depth,0.)*.65/incidence);
         float fresnel=.065+.83*pow(1.-clamp(dot(n,eye),0.,1.),4.);
         vec3 liquid=mix(vec3(.23,.44,.37),vec3(.034,.15,.16),absorption)*mix(1.,.32,night);
+        liquid *= mix(.62, 1., getShadowMask());
         float shore=(1.-smoothstep(.035,.31,abs(depth)))*smoothstep(.18,.37,a.y+b.y);
         vec3 lamp=vec3(9.8,3.06,0.)-world;
         float glint=pow(max(0.,dot(ray,normalize(lamp))),80.)*lit*110./(35.+dot(lamp,lamp));
@@ -123,6 +136,7 @@ export function buildRiver(low) {
   });
   const water = new T.Mesh(geo, mat);
   water.name = 'river';
+  water.receiveShadow = true;
   water.renderOrder = 1;
   const mirror = new T.PerspectiveCamera(),
     eye = new T.Vector3(),
@@ -139,7 +153,7 @@ export function buildRiver(low) {
     lastShadow,
     age = 0;
   const stats = { updates: 0, calls: 0, triangles: 0 };
-  function prepare(renderer, scene, camera, panorama, night, lights) {
+  function prepare(renderer, scene, camera, panorama, night, lights, shadows) {
     u.sky.value = panorama;
     u.night.value = night;
     u.lit.value = Number(lights);
@@ -162,7 +176,7 @@ export function buildRiver(low) {
     if (
       target &&
       lastSky === panorama &&
-      lastShadow === renderer.shadowMap.enabled &&
+      lastShadow === shadows &&
       width === target.width &&
       height === target.height
     ) {
@@ -178,7 +192,7 @@ export function buildRiver(low) {
     age = 0;
     previous.copy(localView);
     lastSky = panorama;
-    lastShadow = renderer.shadowMap.enabled;
+    lastShadow = shadows;
     if (!target) target = new T.WebGLRenderTarget(width, height, { type: T.HalfFloatType });
     target.setSize(width, height);
     u.mirrorMap.value = target.texture;

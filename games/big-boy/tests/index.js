@@ -11,3 +11,5 @@ import './steam-pipes.test.mjs';
 import './brake.test.mjs';
 import './brake-geometry.test.mjs';
 import './tour.test.mjs';
+import './shadows.test.mjs';
+import './version.test.mjs';

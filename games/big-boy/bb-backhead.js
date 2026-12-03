@@ -1,7 +1,7 @@
 import { bar, box, plate, sides } from './bb-geometry.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { valveBonnet } from './bb-service-pipes.js';
-import { BIG_BOY_SPECS } from './specs.js';
+import { BIG_BOY_SPECS, CAB_GAUGES } from './specs.js';
 export function buildBackhead(g, m) {
   const { cabFrontX: x, cabRearX: rear } = BIG_BOY_SPECS.layout.boiler;
   const head = plate(
@@ -30,9 +30,7 @@ export function buildBackhead(g, m) {
     bar(g, m.brass, [face + 0.027, y, z], [face - 0.074, y, z], r, 32);
     bar(g, m.wheelWhitewall, [face - 0.074, y, z], [face - 0.085, y, z], r * 0.85, 32);
   };
-  dial(3.77, -0.32, 0.16);
-  dial(3.74, 0.06, 0.122);
-  dial(3.72, 0.38, 0.108);
+  for (const { y, z, radius } of CAB_GAUGES) dial(y, z, radius);
   const fireDoor = plate(
     g,
     m.castSteelDark,
@@ -66,20 +64,20 @@ export function buildBackhead(g, m) {
     bar(g, m.polishedSteel, [face-.135,3.03,z], [face-.135,3.43,z], .014,16);
     for(const dz of [-.034,.034]) bar(g,m.brass,[face-.135,3.025,z+dz],[face-.135,3.44,z+dz],.005,8);
   }
-  for(const [i,[y,z,r]] of [[3.77,-.32,.16],[3.74,.06,.122],[3.72,.38,.108]].entries()) {
-    const stem=face-.057, bottom=y-r-.151, bend=.044;
-    const wall=pipePort(g,m.brass,'gauge-'+i+'-tap',[face-.017,bottom,z-2*bend],[-1,0,0],.009);
-    const gauge=pipePort(g,m.brass,'gauge-'+i+'-socket',[stem,y-r-.006,z],[0,-1,0],.009);
-    const turns=[];
-    for (let k=0;k<=8;k++) {
-      const angle=Math.PI*k/8;
+  for (const [i, { y, z, radius: r }] of CAB_GAUGES.slice(0, -1).entries()) {
+    const stem = face - .069, shoulder = y - r, bottom = shoulder - .135, bend = .035, tube = .006;
+    const wall = pipePort(g, m.brass, 'gauge-'+i+'-tap', [face-.017, bottom + .054, z-2*bend], [-1,0,0], tube);
+    const gauge = pipePort(g, m.brass, 'gauge-'+i+'-socket', [stem, shoulder-.004, z], [0,-1,0], tube);
+    const turns = [[stem, bottom + .054, z - 2 * bend]];
+    for (let k = 0; k <= 12; k++) {
+      const angle = Math.PI * k / 12;
       turns.push([stem,bottom-bend*Math.sin(angle),z-bend*(1+Math.cos(angle))]);
     }
-    pipeRun(g,m.brass,'gauge-'+i+'-siphon',wall,gauge,turns,.009,.012);
-    bar(g,m.brass,[stem,y-r-.079,z],[stem,y-r-.059,z],.019,8);
-    bar(g,m.brass,[stem,y-r-.069,z],[stem-.031,y-r-.069,z],.010);
-    bar(g,m.castSteel,[stem-.033,y-r-.069,z-.023],[stem-.033,y-r-.069,z+.023],.007);
-    bar(g,m.brass,[stem,y-r-.018,z],[stem,y-r+.002,z],.021,6);
+    pipeRun(g,m.brass,'gauge-'+i+'-siphon',wall,gauge,turns,tube,.013);
+    bar(g, m.brass, [stem, shoulder-.081, z], [stem, shoulder-.053, z], .013, 8);
+    bar(g, m.brass, [stem, shoulder-.067, z], [stem-.026, shoulder-.067, z], .008);
+    bar(g, m.castSteel, [stem-.028, shoulder-.067, z-.019], [stem-.028, shoulder-.067, z+.019], .0045);
+    bar(g, m.brass, [stem, shoulder-.016, z], [stem, shoulder+.002, z], .0135, 6);
   }
   // Regulator on the boiler face, reverser quadrant and automatic brake valve
   // at the engineer's right hand, with their own supports down to the deck.
@@ -98,8 +96,8 @@ export function buildBackhead(g, m) {
   const inlet=pipePort(g,m.brass,'air-cock-in',[stand[0],3.035,stand[2]],[0,-1,0],.035);
   pipeRun(g,m.castSteel,'air-riser',gaugeFloor,inlet,[],.035);
   const outlet=pipePort(g,m.brass,'air-cock-out',[stand[0]+.103,stand[1],stand[2]],[1,0,0],.025);
-  const brakeGauge=pipePort(g,m.brass,'cab-air-gauge-fitting',[face-.046,3.34,-.83],[0,-1,0],.025);
-  bar(g,m.brass,[face+.02,3.43,-.83],[face-.074,3.43,-.83],.092,16);
-  bar(g,m.wheelWhitewall,[face-.073,3.43,-.83],[face-.08,3.43,-.83],.073,18);
-  pipeRun(g,m.brass,'brake-air-gauge',outlet,brakeGauge,[[face-.05,stand[1],stand[2]],[face-.046,3.19,-.83]],.025);
+  const { y, z, radius } = CAB_GAUGES.at(-1);
+  const fittingY = y - radius;
+  const brakeGauge=pipePort(g,m.brass,'cab-air-gauge-fitting',[face-.046,fittingY,z],[0,-1,0],.025);
+  pipeRun(g,m.brass,'brake-air-gauge',outlet,brakeGauge,[[face-.05,stand[1],stand[2]],[face-.046,fittingY-.15,z]],.025);
 }

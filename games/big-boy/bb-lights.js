@@ -131,7 +131,9 @@ function ashpanSlots() {
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geo.setIndex(idx);
-  return new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  const slots = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  slots.userData.shadowSurface = 'overlay';
+  return slots;
 }
 
 // A single batch of camera-facing quads gives individual lamps a local glow.

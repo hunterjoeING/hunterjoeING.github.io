@@ -64,6 +64,7 @@ export function cullSurveyedInstances(scene, root) {
     matrix = new T.Matrix4(),
     clip = new T.Matrix4();
   const previous = new T.Matrix4();
+  const shadowView = new T.Frustum();
   const sets = root.children
     .filter((mesh) => mesh.isInstancedMesh)
     .map((mesh) => {
@@ -96,14 +97,18 @@ export function cullSurveyedInstances(scene, root) {
     before.call(this, renderer, current, camera, target);
     if (!root.visible) return;
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld);
-    if (!fresh && previous.equals(clip)) return;
+    const shadow = renderer?.shadowMap.needsUpdate && scene.userData.shadowViewProjection;
+    if (!fresh && !shadow && previous.equals(clip)) return;
     previous.copy(clip);
     view.setFromProjectionMatrix(clip);
+    if (shadow) shadowView.setFromProjectionMatrix(clip.multiplyMatrices(shadow, root.matrixWorld));
     for (const { mesh, source, bounds, selected, count } of sets) {
       let visible = 0,
         changed = false;
       for (let i = 0; i < count; i++) {
-        if (!view.intersectsSphere(bounds[i])) continue;
+        const bound = bounds[i];
+        if (!view.intersectsSphere(bound) &&
+          !(shadow && mesh.castShadow && shadowView.intersectsSphere(bound))) continue;
         if (selected[visible] !== i) {
           changed = true;
           selected[visible] = i;
@@ -114,7 +119,8 @@ export function cullSurveyedInstances(scene, root) {
       mesh.count = visible;
       if (changed) mesh.instanceMatrix.needsUpdate = true;
     }
-    fresh = false;
+    // A union result cannot be reused by an ordinary colour-only pass.
+    fresh = Boolean(shadow);
   };
   return refresh;
 }

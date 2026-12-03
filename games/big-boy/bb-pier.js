@@ -10,8 +10,8 @@ function footprint(center, progress) {
     const x = 1.87 - 0.21 * progress, z = 2.45 - 0.28 * progress;
     return [[-x, -z], [x, -z], [x, z], [-x, z]];
   }
-  const w = 1.48 - 0.46 * progress;
-  const nose = 5.45 - 2.93 * progress ** 2.3, tail = 1.27 + 0.42 * (1 - progress);
+  const w = 1.37 - 0.35 * progress;
+  const nose = 5.46 - 2.72 * progress ** 4.0, tail = 1.27 + 0.42 * (1 - progress);
   const pts = [[-w, -1.13], [0, -nose], [w, -1.13]];
   for (let i = 0; i <= 8; i++) {
     const theta = Math.PI * i / 8;
@@ -47,11 +47,12 @@ export function bridgeSeat(group, x, capTop, center, stone, sill, low) {
   const wet = new T.MeshLambertMaterial({ color: 0x817766 });
   const foundation = ringAt(foot);
   masonry(group, stone, x, scale(foundation, 1.31), scale(foundation, 1.25), foot - 0.41, 0.42);
-  const plinth = ringAt(WATER_Y + 0.48);
+  const plinthTop = WATER_Y + (center ? .82 : .48);
+  const plinth = ringAt(plinthTop);
   masonry(group, wet, x, scale(foundation, 1.25), scale(plinth, 1.06), foot, WATER_Y - 0.32 - foot);
   masonry(group, wet, x, scale(plinth, 1.027), scale(plinth, 1.027), WATER_Y - 0.32, 0.38);
-  masonry(group, stone, x, scale(plinth, 1.027), scale(plinth, 1.012), WATER_Y + 0.06, 0.42);
-  const y0 = WATER_Y + 0.48, rows = Math.ceil((neck - y0) / 0.224);
+  masonry(group, stone, x, scale(plinth, 1.027), scale(plinth, 1.012), WATER_Y + 0.06, plinthTop - WATER_Y - .06);
+  const y0 = plinthTop, rows = Math.ceil((neck - y0) / 0.224);
   const height = (neck - y0) / rows;
   for (let n = 0; n < rows; n++) {
     const y = y0 + n * height, lower = ringAt(y), upper = ringAt(y + height);
@@ -90,7 +91,7 @@ export function bridgeSeat(group, x, capTop, center, stone, sill, low) {
   if (center) {
     // Uneven piles of riprap touch the stream bed. Only their crowns break
     // the surface, leaving the pointed nose and masonry courses exposed.
-    for(const [dx,z] of [[-.83,-3.94],[.82,-3.69],[1.53,-1.45],[-1.49,-.96],[.72,2.88]]) {
+    for(const [dx,z] of [[-.77,-4.55],[.76,-4.14],[1.42,-2.62],[-1.4,-1.4],[.72,2.88]]) {
       const bed=groundLevel(RIVER+x+dx,z,low?8:4);
       const layers=Math.max(1,Math.ceil((WATER_Y-bed)/.43));
       for(let k=0;k<layers;k++) {

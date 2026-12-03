@@ -1,3 +1,4 @@
+import { setSolidShadows } from './bb-shadows.js';
 import { buildTown } from './bb-town.js';
 import { buildSiding } from './bb-siding.js';
 export { sidingOffset } from './bb-siding.js';
@@ -142,7 +143,6 @@ function buildCrossing() {
     stonelet.rotation.y = i * 2.39;
   }
   bakePaint(g);
-  g.children[0].receiveShadow = true;
   reflectScenery(g);
   return g;
 }
@@ -154,15 +154,14 @@ export function buildWayside(scene) {
   const town = buildTown(quality.low);
   town.root.position.x = TOWN - TURNOUT;
   const tower = buildWaterTower(girder);
-  tower.position.x = WATER_TOWER - TURNOUT;
-  siding.add(tower, town.root);
+  tower.root.position.x = WATER_TOWER - TURNOUT;
+  siding.add(tower.root, town.root);
+  reflectScenery(tower.root);
   const river = buildRiver(quality.low);
   crossing.add(river.water);
   for (const obj of [crossing, siding]) {
     obj.visible = false;
-    obj.traverse((o) => {
-      o.castShadow = false;
-    });
+    setSolidShadows(obj);
     scene.add(obj);
   }
   function place(obj, station, length, art, reach = 255) {
@@ -175,10 +174,10 @@ export function buildWayside(scene) {
   }
   function update(art, lights = false, wide = false) {
     if (!art.railway) return;
-    place(crossing, RIVER, BRIDGE_HALF, art);
+    place(crossing, RIVER, BRIDGE_HALF, art, wide ? 710 : 255);
     place(siding, TURNOUT, SIDING_LENGTH, art, wide ? 710 : 210);
     yard.setLights(lights);
     town.setLights(lights);
   }
-  return { update, crossing, siding, river };
+  return { update, crossing, siding, river, tower };
 }

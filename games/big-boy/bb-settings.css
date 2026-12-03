@@ -37,6 +37,6 @@
 .bb-setting-row { display: flex; justify-content: space-between; align-items: center; }
 label.bb-setting-row { min-height: 42px; cursor: pointer; }
 .bb-settings-panel input { accent-color: var(--accent-primary); }
-#bb-shadows { width: 20px; height: 20px; }
+.bb-setting-row input[type="checkbox"] { width: 20px; height: 20px; }
 .bb-settings-panel output, .bb-fps span { font-variant-numeric: tabular-nums; }
 .bb-fps { border-top: 1px solid var(--border-subtle); padding-top: 8px; }

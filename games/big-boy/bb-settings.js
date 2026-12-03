@@ -7,6 +7,7 @@ export function loadSettings(win) {
   return {
     lights: saved?.lights === true,
     aoLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : null,
+    antialias: saved?.antialias !== false,
     shadows: typeof saved?.shadows === 'boolean' ? saved.shadows : true
   };
 }
@@ -17,7 +18,7 @@ export function createGraphicsSettings(doc, win, pipe) {
   const toggle = byId('bb-btn-settings'), panel = byId('bb-settings');
   const group = byId('bb-ao-options'), status = byId('bb-ao-status');
   const levels = Array.from(doc.querySelectorAll('[name="bb-ao"]'));
-  const shadows = byId('bb-shadows');
+  const shadows = byId('bb-shadows'), antialias = byId('bb-antialias');
   const fps = byId('bb-settings-fps');
   let displayedLevel, since = null, frames = 0;
 
@@ -27,8 +28,9 @@ export function createGraphicsSettings(doc, win, pipe) {
   function showAO() {
     displayedLevel = pipe.aoLevel;
     for (const radio of levels) radio.checked = Number(radio.value) === displayedLevel;
-    group.disabled = !pipe.capable || pipe.forcedLevel !== null;
-    if (!pipe.capable) status.textContent = 'Kontaktschatten auf diesem Gerät nicht verfügbar';
+    group.disabled = !settings.shadows || !pipe.capable || pipe.forcedLevel !== null;
+    if (!settings.shadows) status.textContent = 'Kontaktschatten · Schatten ausgeschaltet';
+    else if (!pipe.capable) status.textContent = 'Kontaktschatten auf diesem Gerät nicht verfügbar';
     else if (pipe.forcedLevel !== null) status.textContent = 'Kontaktschatten · per URL vorgegeben';
     else status.textContent = settings.aoLevel === null ? 'Kontaktschatten · automatisch' : 'Kontaktschatten · manuell';
   }
@@ -50,6 +52,16 @@ export function createGraphicsSettings(doc, win, pipe) {
   shadows.addEventListener('change', () => {
     settings.shadows = shadows.checked;
     pipe.setShadows(settings.shadows);
+    showAO();
+    resetFps();
+    save();
+  });
+  antialias.checked = settings.antialias;
+  pipe.setAntialias(settings.antialias);
+  antialias.addEventListener('change', () => {
+    settings.antialias = antialias.checked;
+    pipe.setAntialias(settings.antialias);
+    resetFps();
     save();
   });
   pipe.setAoLevel(settings.aoLevel);

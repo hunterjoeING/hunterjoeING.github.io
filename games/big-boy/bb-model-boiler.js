@@ -1,3 +1,4 @@
+import { castsSolidShadow } from './bb-shadows.js';
 // Procedural 3D Builder for UP Big Boy #4014 Boiler, Cutaway Internals, Stoker, Superheater,
 // Articulated steam pipes and cutaway internals. Exterior fittings use independent builders.
 
@@ -282,9 +283,11 @@ export function buildBoilerAndSuperstructure(mats) {
         indices:Array.from({length:14},(_,k)=>row*15+k)}];
     }
     const body = new THREE.Group();
-    body.add(outerSleeve, innerTube);
+    const gland = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.29, radius * 1.29, .065, 20), pipeMat);
+    gland.rotation.x = Math.PI / 2;
+    body.add(outerSleeve, innerTube, gland);
     g.add(ballStart, ballEnd, body);
-    return { group: g, ballStart, ballEnd, body, outerSleeve, innerTube };
+    return { group: g, ballStart, ballEnd, body, outerSleeve, innerTube, gland };
   }
 
   const liveSteamPipe = makeTelescopicPipe(0.115, mats.castSteel, mats.smokeboxGraphite,
@@ -324,6 +327,7 @@ export function buildBoilerAndSuperstructure(mats) {
     // Outer sleeve covers first 60% from start, inner sliding tube extends smoothly to end!
     const sleeveLen = len * 0.58;
     const innerLen = len * 0.52;
+    pipeObj.gland.position.z = sleeveLen;
     pipeObj.outerSleeve.scale.set(1, sleeveLen, 1);
     pipeObj.outerSleeve.position.set(0, 0, sleeveLen * 0.5);
     pipeObj.innerTube.scale.set(1, innerLen, 1);
@@ -331,7 +335,11 @@ export function buildBoilerAndSuperstructure(mats) {
   }
 
   const jointFinish = mats.smokeboxGraphite.clone();
-  jointFinish.emissive.setHex(0xa34b18);
+  jointFinish.color.setHex(0xcc7840);
+  jointFinish.emissive.setHex(0x75351a);
+  const slideFinish = mats.polishedSteel.clone();
+  slideFinish.color.setHex(0x83bacb);
+  slideFinish.emissive.setHex(0x254751);
   let boilerCutawayActive = false;
   let xrayActive = false;
   const origMaterials = new Map();
@@ -348,6 +356,7 @@ export function buildBoilerAndSuperstructure(mats) {
     xrayActive = enabled;
     for (const m of xrayTargets) {
       m.material = enabled ? mats.xrayShell : origMaterials.get(m);
+      m.castShadow = castsSolidShadow(m);
     }
     for (const obj of cutawayOnly) obj.visible = boilerCutawayActive || enabled;
   }
@@ -357,9 +366,10 @@ export function buildBoilerAndSuperstructure(mats) {
 
   function update(dt, elapsed, telemetry, articulation, thermoOverlay, cabInterior=false, focus) {
     bank.visible = focus !== 'exhaust';
-    const joint = focus === 'joint';
+    const joint = focus === 'joint' || focus === 'joint-slide';
     liveSteamPipe.ballStart.material = liveSteamPipe.ballEnd.material = joint ? jointFinish : mats.smokeboxGraphite;
     liveSteamPipe.outerSleeve.material = joint ? jointFinish : mats.castSteel;
+    liveSteamPipe.gland.material = liveSteamPipe.innerTube.material = joint ? slideFinish : mats.smokeboxGraphite;
     // Update articulated ball-joint live & exhaust pipes every frame!
     placeTelescopic(liveSteamPipe, articulation.livePipe.start, articulation.livePipe.end);
     placeTelescopic(exhaustSteamPipe, articulation.exhaustPipe.start, articulation.exhaustPipe.end);

@@ -147,6 +147,8 @@ export function buildTourFlow(root, steamFlow) {
     lastMode,
     lastPose;
   return function update(dt, mode, pose) {
+    if (mode === 'joint') mode = null; // Keep the mechanical sliding surfaces readable.
+    if (mode === 'joint-cylinders') mode = 'joint';
     holders.visible = ['generator', 'tender', 'sand', 'oil', 'exhaust', 'joint', 'superheat'].includes(mode);
     const unchanged = mode === lastMode && pose === lastPose;
     lastMode = mode;

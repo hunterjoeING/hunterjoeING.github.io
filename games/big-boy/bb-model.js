@@ -2,6 +2,7 @@ import { buildTourFlow } from './bb-tour-flow.js';
 import { buildBrakes } from './bb-brake-rig.js';
 import { buildCrewEffects } from './bb-crew-effects.js';
 import { buildCabInstruments } from './bb-cab-instruments.js';
+import { setSolidShadows } from './bb-shadows.js';
 import { reflectionLayer } from './bb-river.js';
 import * as THREE from 'three';
 import { BIG_BOY_SPECS } from './specs.js';
@@ -15,6 +16,7 @@ import { buildFrontPilotAssembly } from './bb-model-front.js';
 import { buildLamps } from './bb-lights.js';
 import { buildWayside } from './bb-wayside.js';
 import { buildDesert } from './bb-desert.js';
+import { WATER_TOWER, stationOffset } from './bb-route.js';
 import { buildTrackSystem } from './bb-track.js';
 import { buildBogieTruck } from './bb-model-wheels.js';
 import { buildBoilerAndSuperstructure } from './bb-model-boiler.js';
@@ -91,16 +93,6 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     locoRoot.add(layer);
     updates.push(instanceMoving(layer, pivots));
   }
-  // Only pose-invariant silhouettes cast into the cached directional map.
-  // A tyre has the same outline at every crank angle. Rods and counterweights
-  // would leave a stale shadow as the wheels rotate on the scrolling track.
-  const shadowCasters = new Set([mats.boilerBlack, mats.smokeboxGraphite, mats.castSteel, mats.castSteelDark]);
-  locoRoot.traverse(obj => {
-    if (!obj.isMesh) return;
-    if (obj.material === mats.coal) obj.castShadow = true;
-    else if (obj.isInstancedMesh) obj.castShadow = obj.material === mats.wheelTireSteel;
-    else obj.castShadow = shadowCasters.has(obj.material);
-  });
   // Large painted masses, tyres and lamps read in the broken reflection.
   // Omit fine valve gear and fasteners from the half-resolution pass.
   const reflected = new Set([
@@ -126,6 +118,8 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
   const steamFlow = buildSteamFlow(locoRoot);
   const tourFlow = buildTourFlow(locoRoot, steamFlow);
   const particleSys = new BigBoyParticleSystem(scene, mats, steamFlow);
+  setSolidShadows(locoRoot);
+  const hatchPoint = new THREE.Vector3();
 
 
   function applyModes(state) {
@@ -192,6 +186,11 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     const lit =
       state.lights && !(state.xray || state.thermoOverlay || state.boilerCutaway || state.cylinderCutaway);
     wayside.update(articulation, lit, wide);
+    const parked = !state.rollerStand && Math.abs(telemetry.speedMs) < .025 &&
+      Math.abs(stationOffset(articulation.distance, WATER_TOWER)) < layout.tender.length * 2;
+    if (parked) tender.body.localToWorld(hatchPoint.set(layout.tender.waterHatches[0], layout.tender.waterDeckY + .05, 0));
+    const hatchOpen = wayside.tower.update(simDt, parked, hatchPoint, telemetry.supplies);
+    tender.setHatch(hatchOpen);
     if (telemetry.speedMs && !state.rollerStand) wayside.river.advance(simDt);
     if (wide && !yardTrack) {
       yardTrack = buildTrackSystem(mats, true, scene);
@@ -223,5 +222,5 @@ export function buildBigBoy(scene, mats = createBigBoyMaterials()) {
     }
     return point;
   }
-  return { cabAnchor: instruments.anchor, river: wayside.river, root: locoRoot, applyModes, anchor, update };
+  return { get waterTowerMoving() { return wayside.tower.moving; }, cabAnchor: instruments.anchor, river: wayside.river, root: locoRoot, applyModes, anchor, update };
 }

@@ -56,7 +56,7 @@
     <div class="topbar-left">
       <a class="back-hub-btn" href="../../index.html" aria-label="Zurück zur HunterJoe Arcade">← Arcade</a>
       <h1 class="topbar-title">🚂 Big Boy 4014 · 3D</h1>
-      <button type="button" class="bb-version-pill" id="bb-version-btn" title="Änderungen dieser Version anzeigen">v0.2.0</button>
+      <button type="button" class="bb-version-pill" id="bb-version-btn" aria-haspopup="dialog" title="Änderungen dieser Version anzeigen">v0.2.0</button>
     </div>
     <div class="topbar-right">
       <button type="button" class="bb-whistle-top-btn" id="bb-btn-whistle" title="Big-Boy-Dampfpfeife auslösen">🎺 Pfeife</button>
@@ -103,7 +103,8 @@
               <label><input type="radio" name="bb-ao" value="3"><span>Stark</span></label>
             </div>
           </fieldset>
-          <label class="bb-setting-row">Schatten <input type="checkbox" id="bb-shadows" checked></label>
+          <label class="bb-setting-row">Echtzeitschatten <input type="checkbox" id="bb-shadows" checked></label>
+          <label class="bb-setting-row">Kantenglättung (AA) <input type="checkbox" id="bb-antialias" checked></label>
           <div class="bb-setting-row bb-fps">FPS <span id="bb-settings-fps">–</span></div>
         </section>
         <!-- Thermodynamics Color Legend (flows cleanly below dock rows, zero overlap) -->

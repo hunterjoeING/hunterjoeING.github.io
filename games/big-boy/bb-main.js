@@ -7,7 +7,6 @@ import { bindCrewDesk } from './bb-crew-desk.js';
 import { pipeSurvey } from './bb-pipes.js';
 import * as THREE from 'three';
 import { createGraphicsSettings } from './bb-settings.js';
-import { quality } from './bb-quality.js';
 import { createJourney, simulationDelta } from './bb-route.js';
 import { buildBigBoy } from './bb-model.js';
 import { bindCamera } from './bb-camera.js';
@@ -16,6 +15,10 @@ import { BigBoyPhysics } from './bb-physics.js';
 import { PVIndicatorChart } from './bb-pv-chart.js';
 import { BigBoyAudio } from './bb-audio.js';
 import { BIG_BOY_PARTS, BIG_BOY_TOUR_STEPS } from './bb-data.js';
+
+export function bindVersionBadge(button, win) {
+  button?.addEventListener('click', () => win.ArcadeUpdates?.openChangelog?.('big_boy', button));
+}
 
 function fmt(num, digits = 1) {
   return Number(num).toLocaleString('de-DE', {
@@ -43,9 +46,6 @@ function initBigBoyApp() {
   // =========================================================================
   const physics = new BigBoyPhysics();
   const journey = createJourney();
-  // Refresh after the outer tender silhouette has crossed a shadow texel.
-  const shadowAngle = 58 / quality.shadowSize / 14;
-  let shadowYaw = Infinity, shadowTenderYaw = Infinity;
   const pvChart = new PVIndicatorChart(document.getElementById('bb-pv-chart'));
   const audio = new BigBoyAudio();
 
@@ -268,11 +268,7 @@ function initBigBoyApp() {
   elBackdrop?.addEventListener('click', () => setMobileDrawer(false));
 
   // Version pill -> ArcadeUpdates changelog dialog
-  $('bb-version-btn')?.addEventListener('click', () => {
-    if (window.ArcadeUpdates && typeof window.ArcadeUpdates.openDialog === 'function') {
-      window.ArcadeUpdates.openDialog('big_boy');
-    }
-  });
+  bindVersionBadge($('bb-version-btn'), window);
 
   const crew = bindCrewDesk(physics, state, studio, viewport, audio, syncSlidersToUI, syncAudioButtons,
     flyCameraTo, setMobileDrawer, applyViewModes, model.cabAnchor);
@@ -389,14 +385,9 @@ function initBigBoyApp() {
       if (telPhase) telPhase.textContent = state.asyncMode ? `${telemetry.phaseOffsetDeg}° (8-Schlag)` : '0° (Synchron)';
     }
 
-    const shadowDirty = Math.abs(articulation.frontYaw - shadowYaw) > shadowAngle
-      || Math.abs(articulation.tenderCenter.yaw - shadowTenderYaw) > shadowAngle;
-    if (shadowDirty) {
-      shadowYaw = articulation.frontYaw;
-      shadowTenderYaw = articulation.tenderCenter.yaw;
-    }
     settings.frame(now);
-    studio.render(state, shadowDirty, wallDt, articulation, model.river);
+    const moving = simDt > 0 && (telemetry.speedMs !== 0 || state.tourIndex >= 0 || model.waterTowerMoving);
+    studio.render(state, moving, wallDt, articulation, model.river);
   }
 
   requestAnimationFrame(animate);
@@ -419,8 +410,8 @@ function initBigBoyApp() {
   };
 }
 
-if (document.readyState === 'loading') {
+if (typeof document !== 'undefined' && document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initBigBoyApp);
-} else {
+} else if (typeof document !== 'undefined') {
   initBigBoyApp();
 }

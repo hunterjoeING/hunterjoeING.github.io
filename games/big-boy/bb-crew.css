@@ -261,8 +261,19 @@ html[data-theme='light'] .bb-brake-desk select {
   }
   .bb-tour-compact .bb-tour-live { max-width: calc(100% - 80px); }
   .bb-tour-card {
-    max-height: 58%;
+    left: 10px;
+    width: calc(100% - 20px);
+    max-height: 39%;
+    padding: 8px 10px;
     overflow: auto;
+  }
+  .bb-tour-head, .bb-tour-title { margin-bottom: 3px; }
+  .bb-tour-body { font-size: 12px; line-height: 1.35; margin-bottom: 6px; }
+  .bb-tour-views { margin-bottom: 5px; }
+  .bb-tour-nav { padding: 5px 8px; }
+  .bb-tour-live:not(:empty) { margin: 2px 0 4px; }
+  @media (max-height: 520px) {
+    .bb-tour-card:not(.bb-tour-compact) { max-height: 45%; }
   }
   .bb-tour-dots { gap: 3px; }
 }

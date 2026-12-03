@@ -5,7 +5,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // fullscreen triangle. A flat pixel only needs the four diagonal neighbours.
 export function createOutputPass() {
   return new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2() } },
+    uniforms: { tDiffuse: { value: null }, texel: { value: new Vector2() }, antialias: { value: true } },
     vertexShader: `
       varying vec2 uv0;
       void main() {
@@ -15,10 +15,10 @@ export function createOutputPass() {
     fragmentShader: `
       uniform sampler2D tDiffuse;
       uniform vec2 texel;
+      uniform bool antialias;
       varying vec2 uv0;
       float luma(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
-      void main() {
-        vec3 centre = texture2D(tDiffuse, uv0).rgb;
+      vec3 smoothEdge(vec3 centre) {
         float nw = luma(texture2D(tDiffuse, uv0 + texel * vec2(-1, 1)).rgb);
         float ne = luma(texture2D(tDiffuse, uv0 + texel).rgb);
         float sw = luma(texture2D(tDiffuse, uv0 - texel).rgb);
@@ -35,7 +35,11 @@ export function createOutputPass() {
                                    texture2D(tDiffuse, uv0 - .5 * stepUV).rgb);
           centre = mix(centre, luma(b) < lo || luma(b) > hi ? a : b, .85);
         }
-        gl_FragColor = vec4(centre, 1.0);
+        return centre;
+      }
+      void main() {
+        vec3 centre = texture2D(tDiffuse, uv0).rgb;
+        gl_FragColor = vec4(antialias ? smoothEdge(centre) : centre, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

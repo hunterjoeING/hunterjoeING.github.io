@@ -3,7 +3,7 @@ import { bar, box, mesh, pipe, plate, sides, weld } from './bb-geometry.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { batchRig } from './bb-rig-batch.js';
 import { signMaterial } from './bb-lettering.js';
-import { BIG_BOY_SPECS } from './specs.js';
+import { BIG_BOY_SPECS, CAB_GAUGES } from './specs.js';
 
 const x = BIG_BOY_SPECS.layout.boiler.cabFrontX,
   f = x - 0.29;
@@ -14,10 +14,7 @@ export const instruments = [
   ['reverser', 'Kraftumsteuerung', x - 0.76, 3.02, 0.91],
   ['automatic', 'Führerbremsventil', x - 0.6, 3.01, 1.22],
   ['independent', 'Zusatzbremsventil', x - 0.81, 2.77, 1.18],
-  ['pressure', 'Kesseldruck', f - 0.1, 3.77, -0.32],
-  ['steam', 'Stokerdruck', f - 0.1, 3.74, 0.06],
-  ['air', 'Bremsdoppelmanometer', f - 0.1, 3.72, 0.38],
-  ['reservoir', 'Hauptbehälterdruck', f - 0.1, 3.43, -0.83],
+  ...CAB_GAUGES.map(({ id, name, y, z }) => [id, name, f - .1, y, z]),
   ['water', 'Wasserstand', f - 0.17, 3.23, -0.7],
   ['testCock', 'Probierhähne', f - 0.12, 3.18, -0.82],
   ['injector', 'Injektor', f - 0.17, 3.03, -0.43],
@@ -35,16 +32,10 @@ const brassPaint = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0
 const red = new T.MeshStandardMaterial({ color: 0x9b3928 }),
   black = new T.MeshStandardMaterial({ color: 0x302622 });
 const valveIds = ['injector', 'feed', 'stoker', 'jets', 'sand', 'cocks', 'blower', 'bell'];
-const dials = [
-  [3.77, -0.32, 0.16, 'KESSEL', 25],
-  [3.74, 0.06, 0.122, 'STOKER', 25],
-  [3.72, 0.38, 0.108, 'BREMSE', 10],
-  [3.43, -0.83, 0.092, 'VORRAT', 10]
-];
 function dialAtlas() {
   if (typeof document === 'undefined') return new T.MeshBasicMaterial({ color: 0xe9dfbd });
-  return signMaterial(256 * dials.length, 256, (c) => {
-    for (const [i, [, , , label, max]] of dials.entries()) {
+  return signMaterial(256 * CAB_GAUGES.length, 256, (c) => {
+    for (const [i, { face, max }] of CAB_GAUGES.entries()) {
       c.save();
       c.translate(i * 256 + 128, 128);
       c.fillStyle = '#efe4c8';
@@ -70,7 +61,7 @@ function dialAtlas() {
         }
       }
       c.font = 'bold 17px sans-serif';
-      c.fillText(label, 0, 46);
+      c.fillText(face, 0, 46);
       c.font = '13px sans-serif';
       c.fillText('bar', 0, 63);
       c.restore();
@@ -163,10 +154,10 @@ export function buildCabInstruments(m) {
     );
   }
   const atlas = dialAtlas();
-  for (const [i, [y, z, r]] of dials.entries()) {
+  for (const [i, { id, y, z, radius: r, max }] of CAB_GAUGES.entries()) {
     const geo = new T.PlaneGeometry(r * 1.71, r * 1.71),
       uv = geo.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / dials.length);
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / CAB_GAUGES.length);
     mesh(faces, atlas, geo, f - 0.093, y, z).rotation.y = -Math.PI / 2;
     const needles = [['boiler'], ['steam'], ['pipe', 'engineBar'], ['main']][i];
     needles.forEach((key, n) =>
@@ -185,9 +176,9 @@ export function buildCabInstruments(m) {
                   ? t.boilerPressureBar * 0.63
                   : 0
                 : t.brake[key];
-          g.rotation.x = -2.32 + (4.64 * value) / dials[i][4];
+          g.rotation.x = -2.32 + (4.64 * value) / max;
         },
-        ['pressure', 'steam', 'air', 'reservoir'][i]
+        id
       )
     );
   }

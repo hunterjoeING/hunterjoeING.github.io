@@ -1,4 +1,5 @@
 import { reflectScenery } from './bb-river.js';
+import { setSolidShadows } from './bb-shadows.js';
 import { cullSurveyedInstances } from './bb-scenery-batch.js';
 import { gritPatches } from './bb-gravel.js';
 import * as T from 'three';
@@ -234,6 +235,7 @@ export function buildDesert(scene) {
     root.position.set(BIG_BOY_SPECS.layout.rearEngine.midX + p.x, 0, p.z);
     root.rotation.y = -art.frame.origin.yaw;
   }
+  setSolidShadows(root);
   reflectScenery(root);
   return { update, root };
 }

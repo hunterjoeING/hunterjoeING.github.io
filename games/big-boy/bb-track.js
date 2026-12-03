@@ -1,4 +1,5 @@
 import { cullSurveyedInstances } from './bb-scenery-batch.js';
+import { setSolidShadows } from './bb-shadows.js';
 import { reflectionLayer } from './bb-river.js';
 import * as THREE from 'three';
 import { frogOffset, frogHalf } from './bb-siding.js';
@@ -30,6 +31,7 @@ export function buildTrackSystem(mats, wide = false, scene) {
   ballastGeo.computeVertexNormals();
   const ballastMesh = new THREE.Mesh(ballastGeo, mats.ballast);
   ballastMesh.position.y = track.ballastTopY - .075 - track.ballastHeight * 0.5;
+  ballastMesh.userData.shadowSurface = 'ground';
   ballastMesh.receiveShadow = true;
   group.add(ballastMesh);
 
@@ -37,7 +39,6 @@ export function buildTrackSystem(mats, wide = false, scene) {
   const sleeperCount = Math.ceil(length / track.sleeperSpacing) + 2;
   const sleeperGeo = new THREE.BoxGeometry(track.sleeperDepth, track.sleeperHeight, track.sleeperWidth);
   const sleeperInst = new THREE.InstancedMesh(sleeperGeo, mats.sleeperWood, sleeperCount);
-  sleeperInst.receiveShadow = true;
   group.add(sleeperInst);
   sleeperInst.layers.enable(reflectionLayer);
 
@@ -54,8 +55,6 @@ export function buildTrackSystem(mats, wide = false, scene) {
     const base = new Float32Array(pos.array);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = yCenter;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
     return { mesh, geo, pos, base };
   }
 
@@ -123,6 +122,7 @@ export function buildTrackSystem(mats, wide = false, scene) {
     rollerGroup.add(bed);
   }
   group.add(rollerGroup);
+  setSolidShadows(group);
 
   const up = new THREE.Vector3(0, 1, 0);
   function activate() { mats.ballast.map.repeat.x = length / 3; }

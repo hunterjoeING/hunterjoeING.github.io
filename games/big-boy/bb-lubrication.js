@@ -1,4 +1,4 @@
-import { bar, box } from './bb-geometry.js';
+import { bar, box, lathe } from './bb-geometry.js';
 import { pipePort, pipeRun } from './bb-pipes.js';
 import { BIG_BOY_SPECS } from './specs.js';
 
@@ -15,12 +15,26 @@ export function chassisFittings(frame, m, engine, offset) {
       box(frame, m.brass, 4.2 - offset, 1.985, s * 0.52, 0.66, 0.055, 0.37);
     }
   }
-  if (!front) for (const s of [-1, 1]) box(frame, m.castSteel, 4.2 - offset, 2.104, s * 0.52, 0.88, 0.183, 0.42);
-  if (front) bar(frame, m.castSteel, [hx, 1.275, 0], [hx, 1.405, 0], 0.325, 32);
+  if (!front) for (const s of [-1, 1]) {
+    const x = 4.2 - offset, z = s * .52;
+    box(frame, m.castSteel, x, 2.112, z, .88, .16, .42);
+    box(frame, m.polishedSteel, x, 2.022, z, .76, .02, .38);
+    for (const dx of [-.32, .32]) bar(frame, m.castSteelDark, [x + dx, 2.17, z], [x + dx, 2.211, z], .047, 6);
+  }
+  if (front) {
+    lathe(frame, m.castSteel, hx, 1.268, 0, [[.208, 0], [.29, 0], [.325, .033],
+      [.325, .111], [.29, .141], [.208, .141]], 28);
+    for (const y of [1.268, 1.395]) {
+      lathe(frame, m.brass, hx, y, 0, [[.184, 0], [.214, 0], [.214, .014], [.184, .014]], 24);
+    }
+  }
   else {
     for (const h of [1.209, 1.43]) bar(frame, m.castSteelDark, [hx, h, 0], [hx, h + 0.064, 0], 0.35, 32);
     bar(frame, m.castSteel, [hx, 1.165, 0], [hx, 1.515, 0], 0.182, 28);
-    bar(frame, m.brass, [hx, 1.144, 0], [hx, 1.186, 0], 0.223, 8);
+    lathe(frame, m.polishedSteel, hx, 1.101, 0, [[0, 0], [.155, 0], [.182, .026],
+      [.182, .11], [.195, .116], [.195, .136]], 24);
+    bar(frame, m.castSteel, [hx, 1.126, -.23], [hx, 1.126, .23], .022, 10);
+    box(frame, m.castSteelDark, hx - .18, 1.177, 0, .56, .055, .38);
   }
 
   const start = frame.children.length;

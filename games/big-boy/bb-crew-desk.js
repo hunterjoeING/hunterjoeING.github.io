@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { cabAim, cabEye, instruments } from './bb-cab-instruments.js';
+import { brakeContactBar } from './bb-brake-rig.js';
 import { brakeNotches } from './bb-air-brake.js';
 const $ = (id) => document.getElementById(id);
 const formats = [0, 1, 2].map(
@@ -195,7 +196,7 @@ export function bindCrewDesk(
         el.style.left = 50 + vp.x * 50 + '%';
         el.style.top = 50 - vp.y * 50 + '%';
         el.textContent = i
-          ? b.engineBar >= 1.05
+          ? b.engineBar >= brakeContactBar
             ? 'Klotz liegt an'
             : 'Klotz frei'
           : 'Bremszylinder · ' + fmt(b.engineBar) + ' bar';

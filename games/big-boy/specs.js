@@ -118,6 +118,8 @@ export const BIG_BOY_SPECS = Object.freeze({
       length: 14.8, width: 3.22, sideTop: 4.28,
       wheelRadius: 0.457, truckCenter: 2.30, truckHalfBase: 0.91,
       fixedAxles: [6.85, 8.29, 9.73, 11.17, 12.61],
+      waterHatches: [-9.34, -11.7],
+      waterDeckY: 3.79,
       waterM3: TENDER_SUPPLY.gallons * TENDER_SUPPLY.cubicMetresPerGallon,
       coalTonnes: TENDER_SUPPLY.shortTons * TENDER_SUPPLY.tonnesPerShortTon
     },
@@ -244,3 +246,10 @@ export const STEAM_PIPE_ANCHORS = Object.freeze({
   // Smokebox bottom front blastpipe intake (rigid with boiler)
   exhaustSmokeboxBall: { x: 8.20, y: 2.38, z: 0.0 }
 });
+
+export const CAB_GAUGES = [
+  { id: 'pressure', name: 'Kesseldruck', face: 'KESSEL', y: 3.77, z: -.32, radius: .16, max: 25 },
+  { id: 'steam', name: 'Stokerdruck', face: 'STOKER', y: 3.74, z: .06, radius: .122, max: 25 },
+  { id: 'air', name: 'Bremsdoppelmanometer', face: 'BREMSE', y: 3.72, z: .38, radius: .108, max: 10 },
+  { id: 'reservoir', name: 'Hauptbehälterdruck', face: 'VORRAT', y: 3.43, z: -.83, radius: .092, max: 10 }
+];

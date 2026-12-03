@@ -1,7 +1,9 @@
+import { slideAim } from './bb-tour-views.js';
 import * as THREE from 'three';
 import { viewClearance } from './bb-terrain.js';
 import { quality } from './bb-quality.js';
 import { BIG_BOY_PARTS } from './bb-data.js';
+import { BIG_BOY_SPECS, STEAM_PIPE_ANCHORS } from './specs.js';
 
 export function bindCamera(studio, model, viewport, canvas, labelLayer, state, selectPart, useControl) {
   const { camera, controls } = studio;
@@ -57,11 +59,27 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
   featureLabel.hidden = true;
   viewport.append(featureLabel);
   const featureTargets = {
-    hinge: ['Drehzapfen',-.70,1.19,0],
+    hinge: ['Drehzapfen',BIG_BOY_SPECS.layout.hingeX,1.31,0],
     bearing: ['Gleitlager',4.2,2.01,.52],
-    joint: ['Kugelsitz',-.92,1.85,0],
+    joint: ['Kugelsitz', ...Object.values(STEAM_PIPE_ANCHORS.liveRearBall)],
+    'joint-slide': ['Schieberohr', ...slideAim],
     oil: ['Schmierpresse',-1.96,2.53,1.40]
   };
+  const card = viewport.querySelector('.bb-tour-card');
+  let cardHeight;
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => { cardHeight = card.offsetHeight; }).observe(card);
+  }
+  function offsetTourView() {
+    const width = viewport.clientWidth, height = viewport.clientHeight;
+    const shift = state.tourIndex >= 0 && width <= 660
+      ? Math.round((cardHeight ?? card.offsetHeight) * .42) : 0;
+    if (shift) {
+      if (!camera.view?.enabled || camera.view.offsetY !== shift || camera.view.width !== width || camera.view.height !== height) {
+        camera.setViewOffset(width, height, 0, shift, width, height);
+      }
+    } else if (camera.view?.enabled) camera.clearViewOffset();
+  }
   const projVec = new THREE.Vector3();
   function updateHotspotPins() {
     const marker = featureTargets[state.tourFocus];
@@ -170,15 +188,15 @@ export function bindCamera(studio, model, viewport, canvas, labelLayer, state, s
         camera.updateMatrixWorld();
       }
     }
-    // In the two underframe inspection views the near plane opens the
-    // foreground tyre and shoe, leaving the full pin or sliding pad in view.
-    const underframe = state.tourFocus==='hinge' || state.tourFocus==='bearing';
+    // The near plane slices foreground wheels and rods in the underframe views.
+    const underframe = ['hinge', 'bearing', 'joint', 'joint-slide'].includes(state.tourFocus);
     const distance = controls.getDistance();
-    const near = underframe && distance<3.6 ? Math.max(.12,distance-.54) : .12;
+    const near = underframe && distance<3.6 ? Math.max(.12,distance-(state.tourFocus?.startsWith('joint') ? .46 : .64)) : .12;
     if (Math.abs(camera.near-near)>.0005) {
       camera.near=near;
       camera.updateProjectionMatrix();
     }
+    offsetTourView();
     updateHotspotPins();
   }
   return { flyCameraTo, update, get settled() { return !camAnim.active; } };

@@ -82,6 +82,7 @@ export function bindTour({
       if (detail.focus === 'drains') physics.speedMs = 1.1;
       syncSlidersToUI();
     }
+    if (step.id === 'four_cylinders') state.thermoOverlay = detail.focus === 'joint-cylinders';
     selectPart(detail.part ?? step.partId, false);
     applyViewModes();
     pointCamera(step, detail);
