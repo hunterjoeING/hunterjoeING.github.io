@@ -32,7 +32,7 @@ function fittingPlanes({ geometry, rings }) {
 }
 
 const laneCases = [];
-for (const layout of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) {
+for (const layout of ['r4', 'r6', 'boxer4', 'boxer6', 'v6', 'v8', 'w16', 'v16']) {
   for (const concept of allowedConceptsForLayout(layout)) {
     laneCases.push([layout, concept, undefined]);
     if (concept === 'otto' && layout !== 'w16' && layout !== 'v16') laneCases.push([layout, concept, 'vtg']);

@@ -210,6 +210,15 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "combustion_engine", version: "0.7.0", date: "2026-12-04", type: "feature", title: "Neuer 6-Zylinder-Boxermotor (180° Boxer-6)",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Zusätzliche Bauform Boxer-6 (3,0 l, 24V DOHC) mit sechs gegenläufigen Zylindern, sieben Hauptlagern, 60°-Hubzapfen-Teilung und 120°-Zündfolge (1–6–3–2–5–4).",
+        "Verfügbar als Otto-Sauger, Otto-Turbo (Wastegate & VTG) sowie als Common-Rail-Turbodiesel inklusive angepasster Kamera und Tour-Ansichten.",
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Übersicht der 3D-Explainer.",
+      ],
+    },
+    {
       app: "combustion_engine", version: "0.6.0", date: "2026-11-29", type: "feature", title: "VTG-Lader im Detail, R6 sowie Bugatti W16 & V16",
       author: "Joe", model: "Neon",
       highlights: [

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LANE_RADIUS } from './ce-lanes.js?v=0.6.0';
+import { LANE_RADIUS } from './ce-lanes.js?v=0.7.0';
 
 // The boundary of a cast Y/tee fitting is the convex hull of its port rings
 // with the coplanar end caps omitted. Each port reuses the duct's actual rim.

@@ -42,20 +42,20 @@
   {
     "imports": {
       "three": "../../shared/vendor/three-0.170.0/build/three.module.min.js",
-      "three/addons/postprocessing/GTAOPass.js": "./vendor/three-0.170.0-addons/postprocessing/GTAOPass.js?v=0.6.0",
+      "three/addons/postprocessing/GTAOPass.js": "./vendor/three-0.170.0-addons/postprocessing/GTAOPass.js?v=0.7.0",
       "three/addons/": "../../shared/vendor/three-0.170.0/examples/jsm/"
     }
   }
   </script>
   <link rel="stylesheet" href="../../shared/arcade.css" />
-  <link rel="stylesheet" href="./styles.css?v=0.6.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.7.0" />
 </head>
 <body>
   <header class="arcade-topbar ce-topbar">
     <div class="topbar-left">
-      <a class="back-hub-btn" href="../../index.html" aria-label="Zurück zur HunterJoe Arcade">← Arcade</a>
+      <a class="back-hub-btn" href="../../explainers.html" aria-label="Zurück zu den 3D-Technik-Explainer-Modellen">← 3D-Explainer</a>
       <h1 class="topbar-title">🔥 Verbrennungsmotor 3D</h1>
-      <button type="button" class="ce-version-pill" id="ce-version-btn" title="Änderungen dieser Version anzeigen">v0.6.0</button>
+      <button type="button" class="ce-version-pill" id="ce-version-btn" title="Änderungen dieser Version anzeigen">v0.7.0</button>
     </div>
     <div class="topbar-right">
       <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkel-Modus wechseln">☀️</button>
@@ -142,7 +142,8 @@
         <div class="ce-layout-row" role="group" aria-label="Motor-Bauform">
           <button type="button" class="ce-variant-btn active" data-layout="r4" aria-pressed="true">R4</button>
           <button type="button" class="ce-variant-btn" data-layout="r6" aria-pressed="false">R6</button>
-          <button type="button" class="ce-variant-btn" data-layout="boxer4" aria-pressed="false">Boxer</button>
+          <button type="button" class="ce-variant-btn" data-layout="boxer4" aria-pressed="false" title="180° Vierzylinder-Boxer (2,0 l)">Boxer 4</button>
+          <button type="button" class="ce-variant-btn" data-layout="boxer6" aria-pressed="false" title="180° Sechszylinder-Boxer (3,0 l)">Boxer 6</button>
           <button type="button" class="ce-variant-btn" data-layout="v6" aria-pressed="false">V6</button>
           <button type="button" class="ce-variant-btn" data-layout="v8" aria-pressed="false">V8</button>
           <button type="button" class="ce-variant-btn ce-variant-otto-only" data-layout="w16" aria-pressed="false" title="Bugatti 8,0 l W16 Quad-Turbo (nur Otto)">W16 8.0</button>
@@ -303,9 +304,9 @@
   </main>
 
   <script src="../../shared/arcade.js?v=0.4.1"></script>
-  <script src="../../shared/releases.js?v=0.6.0"></script>
+  <script src="../../shared/releases.js?v=0.7.0"></script>
   <script src="../../shared/update-banner.js?v=0.4.0"></script>
   <script src="../../shared/burger-menu.js?v=0.4.0"></script>
-  <script type="module" src="./ce-main.js?v=0.6.0"></script>
+  <script type="module" src="./ce-main.js?v=0.7.0"></script>
 </body>
 </html>
