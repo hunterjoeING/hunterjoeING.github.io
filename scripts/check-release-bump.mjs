@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 
@@ -52,7 +52,8 @@ function affectedApps(paths, apps) {
   for (const path of paths) {
     if (path === manifest || path === 'games/e-roadtrip/dist/e-roadtrip.js' ||
         /\.md$/i.test(path) || /(?:^|\/)tests\//.test(path)) continue;
-    if (path.startsWith('shared/') || path === 'index.html' || path === 'changelogs.html') {
+    if (path.startsWith('shared/') || path === 'index.html' || path === 'explainers.html' ||
+        path === 'games.html' || path === 'quizzes.html' || path === 'changelogs.html') {
       affected.add('arcade');
       continue;
     }
@@ -88,6 +89,15 @@ async function main() {
   const previousVersions = latestVersions(before);
   const currentVersions = latestVersions(after);
   const affected = affectedApps(paths, { ...before.apps, ...after.apps });
+  for (const app of [...affected]) {
+    if (!after.apps[app] && before.apps[app]) {
+      const directory = before.apps[app].href.match(/^(?:\.\/)?games\/([^/]+)\//)?.[1];
+      if (directory && !existsSync(new URL(`games/${directory}/`, repository))) {
+        affected.delete(app);
+        affected.add('arcade');
+      }
+    }
+  }
   const missing = [];
 
   for (const app of affected) {

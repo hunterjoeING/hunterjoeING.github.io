@@ -28,7 +28,6 @@
   ];
 
   const GAMES_NAV = [
-    { id: 'explainers', icon: '🔬', title: '3D-Technik-Explainer', meta: `${EXPLAINERS_NAV.length} Modelle`, path: 'explainers.html' },
     { id: 'podracer', icon: '🏎️', title: 'Canyon Podracer 3D', meta: 'Three.js', path: 'games/podracer/index.html' },
     { id: 'eroadtrip', icon: '⚡', title: 'e-Roadtrip: Pixel Europe', meta: 'Phaser 3', path: 'games/e-roadtrip/index.html' },
     { id: 'minesweeper', icon: '💣', title: '3D Minesweeper', meta: 'Tech Demo', path: 'games/minesweeper/index.html' },
@@ -36,9 +35,7 @@
     { id: 'roadster', icon: '🚀', title: 'Hyper-Roadster Lander', meta: 'Arcade', path: 'games/roadster/index.html' },
     { id: 'zombie', icon: '🧟', title: 'Zombie Horde: Gate Runner', meta: 'Action', path: 'games/zombie/index.html' },
     { id: 'tower', icon: '🛸', title: 'Bastion Tower Defense', meta: 'Taktik', path: 'games/tower/index.html' },
-    { id: 'solitaire3d', icon: '🕷️', title: '3D Spider Solitär', meta: '4 Farben', path: 'games/solitaire3d/index.html' },
-    { id: 'solitaire', icon: '🃏', title: 'Klondike Solitaire', meta: 'Karten', path: 'games/solitaire/index.html' },
-    { id: 'p2048', icon: '🔷', title: '2048 Prism', meta: 'Logik', path: 'games/2048/index.html' }
+    { id: 'solitaire3d', icon: '🕷️', title: '3D Spider Solitär', meta: '4 Farben', path: 'games/solitaire3d/index.html' }
   ];
 
   const QUIZZES_1000_NAV = [
@@ -90,12 +87,13 @@
     try {
       const p = (window.location.pathname || '').toLowerCase();
       if (p.endsWith('/explainers.html')) return 'explainers';
+      if (p.endsWith('/games.html')) return 'games';
+      if (p.endsWith('/quizzes.html')) return 'quizzes';
       if (p.endsWith('/impressum.html')) return 'impressum';
       if (p.endsWith('/datenschutz.html')) return 'datenschutz';
       if (p.endsWith('/changelogs.html')) return 'changelogs';
       const all = [...EXPLAINERS_NAV, ...GAMES_NAV, ...QUIZZES_1000_NAV, ...QUIZZES_THEMEN_NAV, ...QUIZZES_FOTO_NAV];
       for (const item of all) {
-        if (item.path === 'explainers.html') continue;
         const slug = item.path.replace('/index.html', '').toLowerCase();
         if (p.includes('/' + slug)) return item.id;
       }
@@ -247,75 +245,94 @@
     const pub1000 = QUIZZES_1000_NAV.filter(it => !it.unlisted);
     const pubThemen = QUIZZES_THEMEN_NAV.filter(it => !it.unlisted);
     const pubFoto = QUIZZES_FOTO_NAV.filter(it => !it.unlisted);
-    const standaloneGamesCount = GAMES_NAV.filter(it => it.id !== 'explainers').length;
+    const publicQuizzes = [...pub1000, ...pubThemen, ...pubFoto];
     const isOnExplainer = EXPLAINERS_NAV.some(it => it.id === drawerState.currentId);
-    const groups = [
-      { label: `🎮 Games (${standaloneGamesCount}) & 3D-Explainer (${EXPLAINERS_NAV.length})`, items: GAMES_NAV, hasExplainersSub: true },
-      { label: `🌟 Flagship-Quizzes & Mega-Mix (${pub1000.length})`, items: QUIZZES_1000_NAV },
-      { label: `🧠 Themen-Quizzes (${pubThemen.length})`, items: QUIZZES_THEMEN_NAV },
-      { label: `📷 Foto- & Exkursions-Quizzes (${pubFoto.length})`, items: QUIZZES_FOTO_NAV }
+    const isOnGame = GAMES_NAV.some(it => it.id === drawerState.currentId);
+    const isOnQuiz = publicQuizzes.some(it => it.id === drawerState.currentId);
+
+    const overviewGroups = [
+      {
+        label: `🔬 3D-Technik-Explainer (${EXPLAINERS_NAV.length})`,
+        overview: { id: 'explainers', icon: '🔬', title: 'Alle 3D-Explainer', meta: `${EXPLAINERS_NAV.length} Modelle`, path: 'explainers.html' },
+        subLabel: 'Einzelne 3D-Explainer',
+        items: EXPLAINERS_NAV,
+        openDefault: isOnExplainer
+      },
+      {
+        label: `🎮 Games (${GAMES_NAV.length})`,
+        overview: { id: 'games', icon: '🎮', title: 'Alle Games', meta: `${GAMES_NAV.length} Spiele`, path: 'games.html' },
+        subLabel: 'Einzelne Games',
+        items: GAMES_NAV,
+        openDefault: isOnGame
+      },
+      {
+        label: `🧠 Quiz-Welten (${publicQuizzes.length})`,
+        overview: { id: 'quizzes', icon: '🧠', title: 'Alle Quiz-Welten', meta: `${publicQuizzes.length} Quizze`, path: 'quizzes.html' },
+        subLabel: 'Einzelne Quizze',
+        items: publicQuizzes,
+        openDefault: isOnQuiz
+      }
     ];
+
+    let html = '';
+    let matches = 0;
+
+    for (const grp of overviewGroups) {
+      const overviewMatches = !q || (grp.overview.title + ' ' + grp.overview.meta + ' ' + grp.label).toLowerCase().includes(q);
+      const filtered = q
+        ? grp.items.filter(it => (it.title + ' ' + it.meta).toLowerCase().includes(q))
+        : grp.items;
+      if (!overviewMatches && !filtered.length) continue;
+      matches += (overviewMatches ? 1 : 0) + (q ? filtered.length : 0);
+
+      html += `<div><div class="abm-sec-title">${esc(grp.label)}</div><div class="abm-list">`;
+      if (overviewMatches) {
+        const ovActive = drawerState.currentId === grp.overview.id;
+        html += `<a class="abm-link${ovActive ? ' active' : ''}" href="${esc(drawerState.rootHref + grp.overview.path)}">`
+          + `<span class="abm-link-icon">${grp.overview.icon}</span>`
+          + `<span class="abm-link-title">${esc(grp.overview.title)}</span>`
+          + `<span class="abm-link-meta">${ovActive ? 'Aktiv' : esc(grp.overview.meta)}</span>`
+          + `</a>`;
+      }
+      if (filtered.length) {
+        html += `<details class="abm-sub-details"${(q || grp.openDefault) ? ' open' : ''}>`
+          + `<summary>▸ ${esc(grp.subLabel)} (${filtered.length})</summary><div class="abm-list">`;
+        for (const it of filtered) {
+          const isActive = drawerState.currentId === it.id;
+          html += `<a class="abm-link${isActive ? ' active' : ''}" href="${esc(drawerState.rootHref + it.path)}">`
+            + `<span class="abm-link-icon">${it.icon}</span>`
+            + `<span class="abm-link-title">${esc(it.title)}</span>`
+            + `<span class="abm-link-meta">${isActive ? 'Aktiv' : esc(it.meta)}</span>`
+            + `</a>`;
+        }
+        html += `</div></details>`;
+      }
+      html += `</div></div>`;
+    }
+
     if (isAdmin) {
       const hiddenItems = [
         ...QUIZZES_1000_NAV.filter(it => it.unlisted),
         ...QUIZZES_THEMEN_NAV.filter(it => it.unlisted)
       ];
-      if (hiddenItems.length > 0) {
-        groups.push({
-          label: `🔒 Versteckte Quizze (${hiddenItems.length})`,
-          items: hiddenItems,
-          allowUnlisted: true
-        });
-      }
-    }
-    let html = '';
-    let matches = 0;
-    for (const grp of groups) {
-      const visible = grp.allowUnlisted ? grp.items : grp.items.filter(it => !it.unlisted);
-      const filtered = q
-        ? visible.filter(it => (it.title + ' ' + it.meta).toLowerCase().includes(q))
-        : visible;
-      const filteredExplainers = grp.hasExplainersSub
-        ? (q ? EXPLAINERS_NAV.filter(it => (it.title + ' ' + it.meta).toLowerCase().includes(q)) : EXPLAINERS_NAV)
-        : [];
-      if (!filtered.length && !filteredExplainers.length) continue;
-      matches += filtered.length + (q ? filteredExplainers.length : 0);
-      html += `<div><div class="abm-sec-title">${esc(grp.label)}</div><div class="abm-list">`;
-      let renderedSub = false;
-      for (const it of filtered) {
-        const isActive = drawerState.currentId === it.id;
-        html += `<a class="abm-link${isActive ? ' active' : ''}" href="${esc(drawerState.rootHref + it.path)}">`
-          + `<span class="abm-link-icon">${it.icon}</span>`
-          + `<span class="abm-link-title">${esc(it.title)}</span>`
-          + `<span class="abm-link-meta">${isActive ? 'Aktiv' : esc(it.meta)}</span>`
-          + `</a>`;
-        if (grp.hasExplainersSub && it.id === 'explainers' && filteredExplainers.length) {
-          renderedSub = true;
-          html += `<details class="abm-sub-details"${(q || isOnExplainer) ? ' open' : ''}>`
-            + `<summary>▸ Einzelne 3D-Explainer (${filteredExplainers.length})</summary><div class="abm-list">`;
-          for (const ex of filteredExplainers) {
-            const exActive = drawerState.currentId === ex.id;
-            html += `<a class="abm-link${exActive ? ' active' : ''}" href="${esc(drawerState.rootHref + ex.path)}">`
-              + `<span class="abm-link-icon">${ex.icon}</span>`
-              + `<span class="abm-link-title">${esc(ex.title)}</span>`
-              + `<span class="abm-link-meta">${exActive ? 'Aktiv' : esc(ex.meta)}</span>`
-              + `</a>`;
-          }
-          html += `</div></details>`;
-        }
-      }
-      if (grp.hasExplainersSub && !renderedSub && filteredExplainers.length) {
-        for (const ex of filteredExplainers) {
-          const exActive = drawerState.currentId === ex.id;
-          html += `<a class="abm-link${exActive ? ' active' : ''}" href="${esc(drawerState.rootHref + ex.path)}">`
-            + `<span class="abm-link-icon">${ex.icon}</span>`
-            + `<span class="abm-link-title">${esc(ex.title)}</span>`
-            + `<span class="abm-link-meta">${exActive ? 'Aktiv' : esc(ex.meta)}</span>`
+      const filteredHidden = q
+        ? hiddenItems.filter(it => (it.title + ' ' + it.meta).toLowerCase().includes(q))
+        : hiddenItems;
+      if (filteredHidden.length > 0) {
+        matches += filteredHidden.length;
+        html += `<div><div class="abm-sec-title">🔒 Versteckte Quizze (${filteredHidden.length})</div><div class="abm-list">`;
+        for (const it of filteredHidden) {
+          const isActive = drawerState.currentId === it.id;
+          html += `<a class="abm-link${isActive ? ' active' : ''}" href="${esc(drawerState.rootHref + it.path)}">`
+            + `<span class="abm-link-icon">${it.icon}</span>`
+            + `<span class="abm-link-title">${esc(it.title)}</span>`
+            + `<span class="abm-link-meta">${isActive ? 'Aktiv' : esc(it.meta)}</span>`
             + `</a>`;
         }
+        html += `</div></div>`;
       }
-      html += `</div></div>`;
     }
+
     if (!matches) {
       html = `<div style="text-align:center;padding:18px 8px;color:#94a3b8;font-size:13px;">Keine Module für „${esc(drawerState.filter)}“ gefunden.</div>`;
     }
@@ -377,19 +394,19 @@
     drawer.setAttribute('aria-hidden', 'true');
 
     const root = drawerState.rootHref;
-    const fbTarget = (drawerState.currentId === 'hub' || drawerState.currentId === 'explainers' || drawerState.currentId === 'impressum' || drawerState.currentId === 'datenschutz' || drawerState.currentId === 'changelogs')
+    const fbTarget = (drawerState.currentId === 'hub' || drawerState.currentId === 'explainers' || drawerState.currentId === 'games' || drawerState.currentId === 'quizzes' || drawerState.currentId === 'impressum' || drawerState.currentId === 'datenschutz' || drawerState.currentId === 'changelogs')
       ? 'all'
       : drawerState.currentId;
     const publicQuizCount = QUIZZES_1000_NAV.filter(it => !it.unlisted).length
       + QUIZZES_THEMEN_NAV.filter(it => !it.unlisted).length
       + QUIZZES_FOTO_NAV.filter(it => !it.unlisted).length;
-    const standaloneGamesCount = GAMES_NAV.filter(it => it.id !== 'explainers').length;
+    const standaloneGamesCount = GAMES_NAV.length;
 
     drawer.innerHTML = `
       <div class="abm-head">
         <div class="abm-brand">
           <strong>🕹️ HunterJoe Arcade</strong>
-          <span>${standaloneGamesCount} Games · ${EXPLAINERS_NAV.length} 3D-Explainer · ${publicQuizCount} Quizze</span>
+          <span>${EXPLAINERS_NAV.length} 3D-Explainer · ${standaloneGamesCount} Games · ${publicQuizCount} Quizze</span>
         </div>
         <button type="button" class="abm-close" id="abm-btn-close" aria-label="Menü schließen">✕</button>
       </div>
@@ -402,7 +419,7 @@
           <button type="button" class="abm-mini-btn" id="abm-btn-account">👤 Profil</button>
         </div>
         <div class="abm-quick-grid">
-          <a class="abm-quick-btn" href="${esc(root + 'index.html')}">🏠 Dashboard</a>
+          <a class="abm-quick-btn" href="${esc(root + 'index.html')}">🏠 Startseite</a>
           <button type="button" class="abm-quick-btn" id="abm-quick-board">🏆 Bestenliste</button>
           <button type="button" class="abm-quick-btn" id="abm-quick-feedback">💬 Wünsche</button>
           <button type="button" class="abm-quick-btn" id="abm-quick-theme">☀️ Hell</button>
