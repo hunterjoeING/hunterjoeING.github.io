@@ -15,6 +15,8 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
+- 🔒 in Arbeit: Hub-Unterkategorien (`games.html`, `quizzes.html`), Back-Navigation (`Startseite` / Elternebene), Entfernung Solitaire & 2048 Prism, Verbrennungsmotor 3D Boxer-6 · Joe / Antigravity · `feat/nav-subcategories-and-boxer6` · 2026-12-04
+
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
