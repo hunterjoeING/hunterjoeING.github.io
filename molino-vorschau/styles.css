@@ -4,23 +4,27 @@
    ========================================================================== */
 
 :root {
-  /* Farbpalette: Warmes Creme, Salbeigrün, Terrakotta, Honiggelb, Anthrazit */
+  /* Farbpalette: Warmes Creme + sanft auf das Kinder-Windrad abgestimmte Akzente */
   --bg-canvas: #fbf8f3;
   --bg-surface: #ffffff;
   --bg-tinted: #f3ede2;
   --bg-footer: #ece4d6;
 
-  --sage: #4a6b54;
-  --sage-dark: #385240;
-  --sage-soft: #e7f0e9;
+  --sage: #447c60;
+  --sage-dark: #326049;
+  --sage-soft: #e5f1ea;
 
-  --terracotta: #be6849;
-  --terracotta-dark: #9e5237;
-  --terracotta-soft: #f8ebe4;
+  --terracotta: #c85a45;
+  --terracotta-dark: #a34331;
+  --terracotta-soft: #f9ebe7;
 
-  --honey: #cf9435;
-  --honey-soft: #fbf1dc;
-  --honey-ink: #5a3e13;
+  --honey: #d49b2f;
+  --honey-soft: #fcf2db;
+  --honey-ink: #5d4010;
+
+  --sky: #4a86a3;
+  --sky-dark: #346780;
+  --sky-soft: #e6f2f7;
 
   --ink: #252926;
   --ink-muted: #535c56;
@@ -629,7 +633,12 @@ button {
 
 .photo-placeholder--honey {
   background: linear-gradient(155deg, #fcf4e2 0%, #f3e6ca 100%);
-  border-color: rgba(207, 148, 53, 0.38);
+  border-color: rgba(212, 155, 47, 0.38);
+}
+
+.photo-placeholder--sky {
+  background: linear-gradient(155deg, #eef6fa 0%, #e0eef4 100%);
+  border-color: rgba(74, 134, 163, 0.34);
 }
 
 .photo-placeholder__tag {
@@ -659,6 +668,10 @@ button {
 
 .photo-placeholder--honey .photo-placeholder__art {
   color: #a9731e;
+}
+
+.photo-placeholder--sky .photo-placeholder__art {
+  color: var(--sky);
 }
 
 .photo-placeholder__title {
@@ -726,6 +739,11 @@ button {
 .fact-card__icon--honey {
   background: var(--honey-soft);
   color: var(--honey-ink);
+}
+
+.fact-card__icon--sky {
+  background: var(--sky-soft);
+  color: var(--sky-dark);
 }
 
 .fact-card__label {
@@ -862,6 +880,10 @@ button {
 
 .pillar-card__dot--honey {
   background: var(--honey);
+}
+
+.pillar-card__dot--sky {
+  background: var(--sky);
 }
 
 .clean-list {
@@ -1026,8 +1048,8 @@ button {
   top: 12px;
   bottom: 12px;
   width: 2px;
-  background: linear-gradient(180deg, var(--sage) 0%, var(--terracotta) 65%, var(--honey) 100%);
-  opacity: 0.38;
+  background: linear-gradient(180deg, var(--sage) 0%, var(--terracotta) 35%, var(--honey) 68%, var(--sky) 100%);
+  opacity: 0.4;
 }
 
 .timeline__item {
@@ -1083,6 +1105,14 @@ button {
   background: var(--honey);
 }
 
+.timeline__item--sky .timeline__marker {
+  border-color: var(--sky);
+}
+
+.timeline__item--sky .timeline__marker::after {
+  background: var(--sky);
+}
+
 .timeline__head {
   display: flex;
   flex-wrap: wrap;
@@ -1109,6 +1139,11 @@ button {
 .timeline__item--honey .timeline__time {
   background: var(--honey-soft);
   color: var(--honey-ink);
+}
+
+.timeline__item--sky .timeline__time {
+  background: var(--sky-soft);
+  color: var(--sky-dark);
 }
 
 .timeline__title {
