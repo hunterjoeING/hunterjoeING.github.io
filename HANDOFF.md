@@ -15,13 +15,16 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
+- 🔒 in Arbeit: F-14D Super Tomcat 3D-Modell (`.glb`-Integration, Schwenkflügel, Cutaway/X-Ray, Vorschau) (`games/f14-tomcat/`, `shared/explainer-previews/f14-tomcat.webp`, `shared/vendor/three-0.170.0/`) · Joe / Antigravity · `feat/f14-tomcat-glb` · 2026-12-05
+- 🔒 in Arbeit: e-Roadtrip 3D-Automodelle (`.glb`-Integration, Showroom-3D, konsistente Top-Down-Sprites, Vorschau-Thumbnail) (`games/e-roadtrip/`, `shared/game-previews/eroadtrip.webp`) · Joe / Antigravity · `feat/eroadtrip-3d-cars` · 2026-12-05
+
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
-| Arcade v0.10.0 (Unterkategorien `games.html` & `quizzes.html`, 3-Karten-Startseite, einheitliche Elternebene-Navigation `Startseite` / `3D-Explainer` / `Games` / `Quizze`, Entfernung Klondike Solitaire & 2048 Prism) + Verbrennungsmotor 3D v0.7.0 (zusätzlicher 6-Zylinder-Boxer `boxer6`) | Joe / Antigravity · Neon | `feat/nav-subcategories-and-boxer6` (`3d4c221`, `96ce768`) · [Upstream-PR #42](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/42) | 🚧 PR #42 offen, bereit zum Merge |
+| Arcade v0.10.0 (Unterkategorien `games.html` & `quizzes.html`, 3-Karten-Startseite mit echten WebP-Vorschauen, Lucide-Icons, einheitliche Elternebene-Navigation, Entfernung Klondike Solitaire & 2048 Prism) + Verbrennungsmotor 3D v0.7.0 (zusätzlicher 6-Zylinder-Boxer `boxer6`) | Joe / Antigravity · Neon | `feat/nav-subcategories-and-boxer6` (`3d4c221`, `96ce768`, `e4b0b7b`, `ebd7370`) · [Upstream-PR #42](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/42) | ✅ Gemerged und live |
 | 3D-Explainer: Grumman F-14D Super Tomcat (`games/f14-tomcat/`) v0.1.0 + Arcade v0.9.0 Integration (Kategorie „Luftfahrt“, 3D-WebP-Vorschau, Hub-/Burger-/Worker-/Sitemap-Verknüpfung) | Joe / Antigravity · Neon | `feat/f14-tomcat-3d` (`9450685`) · [Upstream-PR #38](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/38) | ✅ Gemerged |
 | Big Boy 4014 3D v0.3.0 · Explosionsansicht als Kinosequenz mit Volumenfeuer und Klaviermusik, Führerhaus-Tour mit 22 Stationen, Unterflur-Stoker, korrekt aufgebaute Feuerbüchse mit Schmelzpfropfen, Schatten- und fünf Kantenglättungs-Stufen im Grafikmenü | Michi / Codex CLI · gpt-6.2-astra high (R10–R12), gpt-6.2-sol high (R8–R9) · Orchestrator | `codex/bigboy-021` (R8–R12, zuletzt `c8cd6c7` / `f6fc7d0`) · Release `6c84d3b` · Upstream-PR [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) | 🚧 Upstream-PR #39 zum Merge |
 | Arcade v0.9.1 · Big-Boy-Kachel mit neuer Vorschau (Lok auf der Brücke mit Spiegelung) und neuem Kacheltext | Michi / Grok Bot (Orchestrator) | `codex/bigboy-021` · Release `6c84d3b` · Upstream-PR [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) | 🚧 Upstream-PR #39 zum Merge |
