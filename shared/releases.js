@@ -52,7 +52,7 @@ const arcadeReleases = {
   releases: [
     {
       app: "arcade", version: "0.12.1", date: "2026-12-05", type: "patch", title: "Aktualisiertes 3D-Vorschaubild für PistenBully 800 W",
-      author: "Joe",
+      author: "Joe", model: "Neon",
       highlights: [
         "Vorschaubild in der 3D-Explainer-Übersicht auf das überarbeitete PistenBully-800-W-Modell (v0.2.0) aktualisiert.",
       ],
@@ -491,7 +491,7 @@ const arcadeReleases = {
     },
     {
       app: "pistenbully_800w", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Neues 3D-Modell, Blaue-Stunde-Beleuchtung & Alpen-Panorama",
-      author: "Joe",
+      author: "Joe", model: "Neon",
       highlights: [
         "Authentische PistenBully-800-W-Geometrie mit abgerundeter Karosserie, nach vorne geneigter Panorama-Frontscheibe, beleuchtetem Cockpit (Instrumenten-Display & SNOWsat), profilierten Alu-Kombiketten, 5 Laufrollen mit Schwingarmen und 360°-Seilwinde.",
         "Neu aufgebaute AlpinFlexFräse über die volle Kettenbreite inkl. klappbarer roter Seitenflügel, rotierender Fräswelle und bündig aufliegendem, segmentiertem schwarzem Gummi-Finisher.",

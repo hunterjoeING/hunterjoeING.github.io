@@ -80,9 +80,9 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 ## 2. Session-Log (Neueste Einträge oben)
 
-### 2026-12-05 – Joe / Antigravity – PistenBully 800 W v0.2.0: Modell-, Licht- & Umgebungs-Upgrade + Arcade v0.12.1
+### 2026-12-05 – Joe / Antigravity · Neon – PistenBully 800 W v0.2.0: Modell-, Licht- & Umgebungs-Upgrade + Arcade v0.12.1
 
-- **Stand** · Direkt auf `main` nach Joes Anweisung („Direkt danach auf Main pushen“) · Push auf `origin/main` (kein PR).
+- **Stand** · Direkt auf `main` nach Joes Anweisung („Direkt danach auf Main pushen“) · Feature-Commit `012a1df` · Push auf `origin/main` (kein PR).
 - **Erledigt** ·
   1. **Authentische PistenBully-800-W-Geometrie (`pb-model-implements.js`, `pb-model-chassis.js`, `pb-particles.js`):** Abgerundete Kässbohrer-800-Karosserie (`ExtrudeGeometry` mit Bevel), nach vorne geneigte Panorama-Frontscheibe, schwarzer Frontgrill, Außenspiegel mit echtem Spiegelglas, Scheibenwischer, seitliche Lüftungsgitter an der Motorhaube und sichtbares beleuchtetes Cockpit (Sitz, Joystick, Instrumenten- & SNOWsat-Displays). Profilierte Alu-Kombiketten, detailliertes 13-Zahn-Sternrad mit Speichenausschnitten & Planeten-Nabe, 5 Laufrollen mit Schwingarmen/Dämpfern und vorderes Leitrad. 12-Wege-Räumschild mit offenem Schneeschutzgitter, verchromten Hydraulikzylindern und geschobener 3D-Schneewelle (flache weiße Klecks-Punkte entfernt). **Bugfix & Neuaufbau Heckfräse:** seitlich abstehenden gelben Stab entfernt und vollbreite AlpinFlexFräse inkl. klappbarer roter Seitenflügel, rotierender Fräswelle und bündig aufliegendem, segmentiertem schwarzem Gummi-Finisher aufgebaut. 360°-Winden-Drehturm mit schlankem Ausleger, Umlenkrolle und straff gespanntem Stahlseil zum Berganker.
   2. **Blaue Stunde, Scheinwerfer, Rundumleuchten & PBR (`pb-main.js`, `pb-textures.js`):** Getrennte prozedurale Tag-/Blaue-Stunde-PMREM-Environment-Maps + `ACESFilmicToneMapping`, Clearcoat-Lack, Spiegelchrom, matter Industriestahl, reflektierendes getöntes Kabinenglas. Echte `SpotLight`s + weich ausblendende additive Lichtkegel an Dachleiste (vorne), Front und Heck (auf Fräse/Corduroy) sowie zwei animierte orangefarbene LED-Rundumleuchten mit warm-orangem Streulicht.
@@ -90,7 +90,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 - **Sichtprüfung** · Headless Chromium (Playwright) in Blaue Stunde (Front/3/4 & Heck/Fräse/Corduroy) und Alpinem Tag verifiziert; alle Modi (Außen, 01 Hydraulik-X-Ray, 02 Fräsen-/Sinter-Schnitt, Kräfte, SNOWsat, Hotspots, 8-Stationen-Tour) ohne Seitenfehler geprüft.
 - **Geprüft** · `node --check` auf alle geänderten JS-Dateien; `node --test games/pistenbully-800w/tests/pistenbully.test.mjs` (**7/7 PASS**); `node --test games/e-roadtrip/tests/releases.test.mjs` (**PASS**); `node scripts/check-release-bump.mjs origin/main` (**PASS: arcade, pistenbully_800w**); `git diff --check`.
 - **GitHub** · `gh issue list` & `gh pr list` vor Arbeitsbeginn geprüft: 0 offene Issues, 0 offene PRs. Ältester §2-Eintrag (`F-14D v0.2.0`) nach `HANDOFF-archive.md` verschoben.
-- Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10): `pistenbully_800w` v0.2.0 (Feature, Joe) und `arcade` v0.12.1 (Patch, Joe).
+- Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10): `pistenbully_800w` v0.2.0 (Feature, Joe · Neon) und `arcade` v0.12.1 (Patch, Joe · Neon).
 
 ### 2026-12-05 – Joe / Antigravity – 2-Etagen-Funitel Galzigbahn (`games/gondola-station/`) v0.3.0: Alpen-Realismus-Upgrade
 
