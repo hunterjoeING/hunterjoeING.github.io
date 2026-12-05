@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' blob: https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Grumman F-14D Super Tomcat – 3D-Technik-Explainer · HunterJoe Arcade</title>
   <meta name="description" content="Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat: Titan-Zentralkasten mit gekoppelten Schwenkflügel-Spindelantrieben (20°–75°), variable Überschall-Lufteinläufe (AIC), zwei GE F110-GE-400 Nachbrenner-Triebwerke im Längsschnitt und sichtbare Gasströmung mit Mach-Diamanten." />
@@ -47,14 +47,14 @@
   }
   </script>
   <link rel="stylesheet" href="../../shared/arcade.css" />
-  <link rel="stylesheet" href="./styles.css?v=0.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.2.0" />
 </head>
 <body>
   <header class="arcade-topbar f14-topbar">
     <div class="topbar-left">
       <a class="back-hub-btn" href="../../explainers.html" aria-label="Zurück zu den 3D-Technik-Explainer-Modellen">← 3D-Explainer</a>
       <h1 class="topbar-title">✈️ F-14D Super Tomcat · 3D</h1>
-      <button type="button" class="f14-version-pill" id="f14-version-btn" title="Änderungen dieser Version anzeigen">v0.1.0</button>
+      <button type="button" class="f14-version-pill" id="f14-version-btn" title="Änderungen dieser Version anzeigen">v0.2.0</button>
     </div>
     <div class="topbar-right">
       <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkel-Modus wechseln">☀️</button>
@@ -227,13 +227,21 @@
           <div class="f14-metric-sub" id="f14-tel-nozzle-sub">Kerosin: 318 kg/min</div>
         </div>
       </div>
+
+      <footer class="f14-model-credits" aria-label="3D-Modell-Lizenz und Urheber">
+        <strong>3D-Außenmodell:</strong> Grumman F-14B Tomcat (VF-103) aus
+        <a href="https://github.com/Zaretto/fg-aircraft/tree/master/aircraft/f-14b" target="_blank" rel="noopener noreferrer">FlightGear FGAddon</a>
+        (Alexis Bory, Enrique Laso, Richard Harrison, Nikolai V. Chr.) · Lizenz:
+        <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv2+</a>.
+        Innenleben, Kinematik &amp; Thermodynamik: HunterJoe Arcade.
+      </footer>
     </aside>
   </main>
 
   <script src="../../shared/arcade.js?v=0.4.4"></script>
-  <script src="../../shared/releases.js?v=0.9.0"></script>
+  <script src="../../shared/releases.js?v=0.9.2"></script>
   <script src="../../shared/update-banner.js?v=0.4.0"></script>
   <script src="../../shared/burger-menu.js?v=0.4.5"></script>
-  <script type="module" src="./f14-main.js?v=0.1.0"></script>
+  <script type="module" src="./f14-main.js?v=0.2.0"></script>
 </body>
 </html>

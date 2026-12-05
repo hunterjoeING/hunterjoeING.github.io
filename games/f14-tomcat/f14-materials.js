@@ -374,7 +374,7 @@ export function createF14Materials() {
       roughness: 0.46,
       metalness: 0.72
     }),
-    // X-Ray translucent smoke-slate shell material (Fresnel-enhanced)
+    // X-Ray translucent smoke-slate shell material (fallback standard physical)
     xrayShell: new THREE.MeshPhysicalMaterial({
       color: 0x7a8ca3,
       roughness: 0.28,
@@ -383,6 +383,47 @@ export function createF14Materials() {
       opacity: 0.20,
       depthWrite: false,
       side: THREE.DoubleSide
+    }),
+    // Fresnel-enhanced Technical X-Ray Ghost Shader for GLB outer hull (crisp grazing-angle blueprint rim)
+    xrayShellFresnel: new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(0x6482a3) },
+        uRimColor: { value: new THREE.Color(0x93d5ff) },
+        uBaseOpacity: { value: 0.10 },
+        uRimOpacity: { value: 0.56 },
+        uRimPower: { value: 2.1 }
+      },
+      vertexShader: `
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mvPos.xyz;
+          vNormalView = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uBaseColor;
+        uniform vec3 uRimColor;
+        uniform float uBaseOpacity;
+        uniform float uRimOpacity;
+        uniform float uRimPower;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vec3 n = normalize(vNormalView);
+          vec3 v = normalize(vViewPos);
+          float ndotv = abs(dot(n, v));
+          float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), uRimPower);
+          vec3 col = mix(uBaseColor, uRimColor, fresnel);
+          float alpha = mix(uBaseOpacity, uRimOpacity, fresnel);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
     }),
     xrayWire: new THREE.LineBasicMaterial({
       color: 0x94a3b8,

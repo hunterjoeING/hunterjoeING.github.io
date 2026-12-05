@@ -108,7 +108,9 @@ export function buildAirframeAssembly(mats) {
   noseGroup.add(radomeMesh);
   skinMeshes.push({ mesh: radomeMesh, normalMat: mats.radomeTan, isRadome: true });
 
-  // Pitot nose boom
+  const proceduralExteriorOnly = [];
+
+  // Pitot nose boom (procedural fallback only when GLB is inactive)
   const pitotLen = f.pitotTipX - f.noseTipX;
   const pitot = new THREE.Mesh(
     new THREE.CylinderGeometry(0.008, 0.022, pitotLen, 10),
@@ -117,31 +119,33 @@ export function buildAirframeAssembly(mats) {
   pitot.rotation.z = -Math.PI / 2;
   pitot.position.set(f.noseTipX + pitotLen * 0.5, -0.105, 0);
   noseGroup.add(pitot);
+  proceduralExteriorOnly.push(pitot);
 
-  // Internal AN/APG-71 Planar Array Radar Dish & Gimbal Bulkhead (visible in X-Ray & Skeleton!)
+  // Internal AN/APG-71 Planar Array Radar Dish & Gimbal Bulkhead (visible in Cutaway, X-Ray & Skeleton!)
+  const radarY = f.radarCenterY ?? 0.16;
   const radarBulkhead = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.50, 0.50, 0.08, 24),
+    new THREE.CylinderGeometry(0.36, 0.36, 0.08, 24),
     mats.titaniumDark
   );
   radarBulkhead.rotation.z = Math.PI / 2;
-  radarBulkhead.position.set(f.radomeBulkheadX + 0.04, -0.05, 0);
+  radarBulkhead.position.set(f.radomeBulkheadX + 0.04, radarY, 0);
   noseGroup.add(radarBulkhead);
 
   const radarGimbal = new THREE.Group();
   radarGimbal.name = 'apg71Radar';
   radarGimbal.userData.partId = 'radar';
-  radarGimbal.position.set(f.radarDishX, -0.05, 0);
+  radarGimbal.position.set(f.radarDishX, radarY, 0);
 
   const radarPost = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.075, 0.095, 0.36, 12),
+    new THREE.CylinderGeometry(0.065, 0.082, 0.34, 12),
     mats.titaniumBox
   );
   radarPost.rotation.z = Math.PI / 2;
-  radarPost.position.x = -0.18;
+  radarPost.position.x = -0.17;
   radarGimbal.add(radarPost);
 
   const radarPlate = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.38, 0.38, 0.045, 28),
+    new THREE.CylinderGeometry(0.31, 0.31, 0.04, 28),
     mats.radarDish
   );
   radarPlate.rotation.z = Math.PI / 2;
@@ -149,12 +153,12 @@ export function buildAirframeAssembly(mats) {
 
   // Slotted waveguide grille bars on front of radar dish
   for (let i = -3; i <= 3; i++) {
-    const barW = Math.sqrt(Math.max(0.04, 0.36 * 0.36 - (i * 0.09) * (i * 0.09))) * 1.9;
+    const barW = Math.sqrt(Math.max(0.03, 0.29 * 0.29 - (i * 0.075) * (i * 0.075))) * 1.9;
     const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.015, 0.018, barW),
+      new THREE.BoxGeometry(0.014, 0.015, barW),
       mats.titaniumDark
     );
-    bar.position.set(0.028, i * 0.09, 0);
+    bar.position.set(0.025, i * 0.075, 0);
     radarGimbal.add(bar);
   }
   noseGroup.add(radarGimbal);
@@ -191,6 +195,7 @@ export function buildAirframeAssembly(mats) {
   }
   noseGroup.add(chinPod);
   skinMeshes.push({ mesh: chinBody, normalMat: mats.navyGreyLower });
+  proceduralExteriorOnly.push(chinPod);
 
   // Anti-glare black strip ahead of windshield
   const antiGlare = new THREE.Mesh(
@@ -200,6 +205,7 @@ export function buildAirframeAssembly(mats) {
   antiGlare.position.set(7.22, 0.60, 0);
   antiGlare.rotation.z = -0.10;
   noseGroup.add(antiGlare);
+  proceduralExteriorOnly.push(antiGlare);
 
   // =========================================================================
   // 2. TANDEM COCKPIT (PILOT + RIO NACES SEATS, HUD, MFDS, FRAMED CANOPY)
@@ -209,31 +215,33 @@ export function buildAirframeAssembly(mats) {
   cockpitGroup.userData.partId = 'cockpit';
   root.add(cockpitGroup);
 
-  // Dark recessed cockpit tub coaming
+  const cBaseY = f.cockpitBaseY ?? 0.80;
+
+  // Dark recessed cockpit tub coaming (narrowed cleanly inside GLB cockpit sills!)
   const cockpitTub = new THREE.Mesh(
-    new THREE.BoxGeometry(3.45, 0.26, 0.88),
+    new THREE.BoxGeometry(3.05, 0.22, 0.68),
     mats.antiGlareBlack
   );
-  cockpitTub.position.set(4.85, 0.62, 0);
+  cockpitTub.position.set((f.pilotSeatX + f.rioSeatX) * 0.5 + 0.08, cBaseY - 0.02, 0);
   cockpitGroup.add(cockpitTub);
 
   // Two Martin-Baker NACES Ejection Seats (Pilot front + RIO rear)
   const buildEjectionSeat = (xPos) => {
     const sg = new THREE.Group();
-    sg.position.set(xPos, 0.68, 0);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.68, 0.42), mats.antiGlareBlack);
-    back.position.set(-0.18, 0.34, 0);
+    sg.position.set(xPos, cBaseY + 0.02, 0);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.58, 0.36), mats.antiGlareBlack);
+    back.position.set(-0.16, 0.28, 0);
     back.rotation.z = 0.22;
-    const headbox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, 0.30), mats.titaniumDark);
-    headbox.position.set(-0.26, 0.68, 0);
-    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.10, 0.42), mats.sealBagRubber);
-    cushion.position.set(0.02, 0.06, 0);
+    const headbox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.17, 0.25), mats.titaniumDark);
+    headbox.position.set(-0.23, 0.58, 0);
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.09, 0.36), mats.sealBagRubber);
+    cushion.position.set(0.02, 0.05, 0);
     // Yellow/black ejection pull handle on headrest
     const handle = new THREE.Mesh(
-      new THREE.TorusGeometry(0.055, 0.012, 8, 14),
+      new THREE.TorusGeometry(0.046, 0.011, 8, 14),
       mats.shaftN2
     );
-    handle.position.set(-0.22, 0.80, 0);
+    handle.position.set(-0.19, 0.68, 0);
     sg.add(back, headbox, cushion, handle);
     return sg;
   };
@@ -241,26 +249,26 @@ export function buildAirframeAssembly(mats) {
   cockpitGroup.add(buildEjectionSeat(f.rioSeatX));
 
   // Pilot Instrument Coaming + Glowing Green HUD Combiner Glass
-  const pilotDash = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.68), mats.antiGlareBlack);
-  pilotDash.position.set(6.22, 0.78, 0);
+  const pilotDash = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.20, 0.54), mats.antiGlareBlack);
+  pilotDash.position.set(f.pilotSeatX + 0.54, cBaseY + 0.14, 0);
   cockpitGroup.add(pilotDash);
 
-  const hudGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.24), mats.hudGlass);
-  hudGlass.position.set(6.16, 0.98, 0);
+  const hudGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.20), mats.hudGlass);
+  hudGlass.position.set(f.pilotSeatX + 0.48, cBaseY + 0.32, 0);
   hudGlass.rotation.y = Math.PI / 2;
   hudGlass.rotation.z = -0.42;
   cockpitGroup.add(hudGlass);
 
   // RIO Radar MFD Console
-  const rioDash = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.66), mats.antiGlareBlack);
-  rioDash.position.set(4.78, 0.82, 0);
+  const rioDash = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.52), mats.antiGlareBlack);
+  rioDash.position.set(f.rioSeatX + 0.58, cBaseY + 0.18, 0);
   cockpitGroup.add(rioDash);
-  const mfdScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.16), mats.hudGlass);
-  mfdScreen.position.set(4.59, 0.86, 0);
+  const mfdScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.14), mats.hudGlass);
+  mfdScreen.position.set(f.rioSeatX + 0.41, cBaseY + 0.22, 0);
   mfdScreen.rotation.y = -Math.PI / 2;
   cockpitGroup.add(mfdScreen);
 
-  // Curved Bubble Canopy Glass (lofted open upper shell)
+  // Curved Bubble Canopy Glass (procedural fallback only when GLB is inactive)
   const canopyStations = [
     { x: 6.72, yTop: 0.65, yBot: 0.64, halfW: 0.42 },
     { x: 6.20, yTop: 1.18, yBot: 0.64, halfW: 0.56 },
@@ -273,7 +281,7 @@ export function buildAirframeAssembly(mats) {
   canopyMesh.renderOrder = 3;
   cockpitGroup.add(canopyMesh);
 
-  // Canopy Bow Frames (windscreen arch & mid-canopy structural bow)
+  // Canopy Bow Frames (procedural fallback only)
   for (const bowX of [6.05, 4.75, 3.40]) {
     const bowR = bowX > 5.0 ? 0.56 : 0.52;
     const bow = new THREE.Mesh(
@@ -283,6 +291,7 @@ export function buildAirframeAssembly(mats) {
     bow.rotation.y = Math.PI / 2;
     bow.position.set(bowX, 0.74, 0);
     cockpitGroup.add(bow);
+    proceduralExteriorOnly.push(bow);
   }
 
   // =========================================================================
@@ -319,36 +328,36 @@ export function buildAirframeAssembly(mats) {
   // Internal Titanium Fuselage Keel Backbone (always visible -> connects radar, cockpit, wing box & tail in X-Ray/Skeleton!)
   const spineFrontLen = f.radomeBulkheadX - wb.xFront + 0.12;
   const fwdKeelBeam = new THREE.Mesh(
-    new THREE.BoxGeometry(spineFrontLen, 0.22, 0.34),
+    new THREE.BoxGeometry(spineFrontLen, 0.18, 0.30),
     mats.titaniumDark
   );
-  fwdKeelBeam.position.set((f.radomeBulkheadX + wb.xFront) * 0.5, 0.32, 0);
+  fwdKeelBeam.position.set((f.radomeBulkheadX + wb.xFront) * 0.5, 0.22, 0);
   centerGroup.add(fwdKeelBeam);
 
-  // Structural vertical riser connecting radar bulkhead down/up to forward keel beam
+  // Structural vertical riser connecting radar bulkhead cleanly to forward keel beam
   const radarRiser = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.44, 0.28),
+    new THREE.BoxGeometry(0.14, 0.28, 0.24),
     mats.titaniumDark
   );
-  radarRiser.position.set(f.radomeBulkheadX + 0.02, 0.14, 0);
+  radarRiser.position.set(f.radomeBulkheadX + 0.02, 0.18, 0);
   centerGroup.add(radarRiser);
 
   // Aft titanium keel beam connecting wing box rear spar to Beaver-Tail airbrake & arrestor hook bulkhead
-  const aftKeelLen = Math.abs(wb.xRear - f.airbrakeHingeX) + 0.20;
+  const aftKeelLen = Math.abs(wb.xRear - f.airbrakeHingeX) + 0.10;
   const aftKeelBeam = new THREE.Mesh(
-    new THREE.BoxGeometry(aftKeelLen, 0.20, 0.38),
+    new THREE.BoxGeometry(aftKeelLen, 0.14, 0.32),
     mats.titaniumDark
   );
-  aftKeelBeam.position.set((wb.xRear + f.airbrakeHingeX) * 0.5, 0.04, 0);
+  aftKeelBeam.position.set((wb.xRear + f.airbrakeHingeX) * 0.5, -0.04, 0);
   centerGroup.add(aftKeelBeam);
 
-  // Twin lateral structural cross-frames tying aft keel beam cleanly into both F110 engine mounts & fin roots
-  for (const fx of [-2.40, -5.60, -7.25]) {
+  // Twin lateral structural cross-frames tying aft keel beam cleanly into both F110 engine mounts
+  for (const fx of [-2.55, -5.20, -6.55]) {
     const crossFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 0.22, eng.nacelleZ * 2),
+      new THREE.BoxGeometry(0.14, 0.16, eng.nacelleZ * 1.92),
       mats.titaniumDark
     );
-    crossFrame.position.set(fx, 0.16, 0);
+    crossFrame.position.set(fx, -0.05, 0);
     centerGroup.add(crossFrame);
   }
 
@@ -621,7 +630,12 @@ export function buildAirframeAssembly(mats) {
   hookPivot.add(hookShoe);
   root.add(hookPivot);
 
+  proceduralExteriorOnly.push(airbrakeUpper, airbrakeLower, hookPivot, ...tailerons);
+
   let currentHookAngle = 0;
+  let externalHullActive = false;
+  let lastViewMode = 'cutaway';
+  let lastDualCutaway = false;
 
   function update(telemetry, dt, elapsedTime) {
     // 1. Subtle radar dish azimuth scan inside radome
@@ -651,12 +665,30 @@ export function buildAirframeAssembly(mats) {
   }
 
   function setViewMode(mode, dualCutaway) {
+    lastViewMode = mode;
+    lastDualCutaway = Boolean(dualCutaway);
+
     const isCut = mode === 'cutaway';
     const isXray = mode === 'xray';
     const isSkeleton = mode === 'skeleton';
 
+    // When the real GLB hull is active, hide all procedural exterior shell & control surfaces
+    // while keeping internal APG-71 radar, tandem NACES cockpit/HUD, and titanium keel spine!
+    if (externalHullActive) {
+      wingBoxRimGroup.visible = false;
+      canopyMesh.visible = false;
+      for (const obj of proceduralExteriorOnly) obj.visible = false;
+      for (const item of skinMeshes) item.mesh.visible = false;
+      for (const key of ['right', 'left']) {
+        nacelleExterior[key].nacClosed.visible = false;
+        nacelleExterior[key].nacCut.visible = false;
+      }
+      return;
+    }
+
     wingBoxRimGroup.visible = isCut;
     canopyMesh.visible = !isSkeleton;
+    for (const obj of proceduralExteriorOnly) obj.visible = !isSkeleton;
 
     for (const item of skinMeshes) {
       if (item.isNacelle) continue;
@@ -690,6 +722,11 @@ export function buildAirframeAssembly(mats) {
     }
   }
 
+  function setExternalHullActive(active) {
+    externalHullActive = Boolean(active);
+    setViewMode(lastViewMode, lastDualCutaway);
+  }
+
   return {
     group: root,
     radarGimbal,
@@ -699,6 +736,7 @@ export function buildAirframeAssembly(mats) {
     airbrakeLower,
     hookPivot,
     update,
-    setViewMode
+    setViewMode,
+    setExternalHullActive
   };
 }

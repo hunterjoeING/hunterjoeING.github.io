@@ -2,6 +2,15 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-12-01 – Joe / Antigravity · Neon – 3D-Explainer-Untermenü (`explainers.html`) & aufgeräumte Hub-Sammelkarte (Arcade v0.8.0)
+
+- **Stand** · Branch `feat/3d-explainers-hub` ab `main` (`a3a271d`, nach Lock-Commit) · Feature-Commit `3104631` · Push auf `origin/feat/3d-explainers-hub` · [Upstream-PR #32](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/32).
+- **Erledigt** · Alle fünf 3D-Technik-Explainer (`wind_turbine`, `combustion_engine`, `big_boy`, `pistenbully_800w`, `gondola_station`) werden auf der Startseite (`index.html`) nicht mehr als fünf einzelne Karten angezeigt, sondern als **eine Sammelkarte** („3D-Technik-Explainer (5 Modelle)“) mit 5er-Vorschau-Streifen und Update-Hinweis gebündelt (das interne `GAMES`-Array bleibt vollständig erhalten, damit `releases.test.mjs` unverändert grün bleibt). Neue eigene Unterseite [`explainers.html`](explainers.html) mit interaktivem Hero-Spotlight, Thumbnail-Auswahlleiste, Pfeil-/Tastaturnavigation, Bereichsfiltern (`Energie & Antrieb`, `Schienen & Bahn`, `Alpin & Spezial`), Kurzbeschreibungen, Technik-Eckdaten, Update-Badges und Feedback-Anbindung. Neue modulare Katalogdatei [`shared/explainers-catalog.js`](shared/explainers-catalog.js) sowie fünf echte, aus den laufenden Three.js-Szenen gerenderte 16:9-WebP-Vorschaubilder unter `shared/explainer-previews/` (22–53 KB pro Bild). Burger-Menü (`shared/burger-menu.js`) zeigt `🔬 3D-Technik-Explainer` als einen Hauptpunkt mit einklappbarem Untermenü (bei Suche oder aktivem Explainer automatisch geöffnet). `sitemap.xml` und `changelogs.html` (`releases.js?v=0.8.0`) aktualisiert.
+- **Sichtprüfung** · Headless Chrome auf Desktop (`1280×1050` / `1280×1350`) und Mobil (`390×844`) jeweils im Hell- und Dunkelmodus sowie mit geöffnetem Burger-Menü geprüft: 0 Seitenfehler, 0 horizontaler Überlauf, 11 statt 15 Karten im Hub-Games-Grid, alle 5 3D-Vorschauen geladen, Spotlight-Wechsel und Kategoriefilter interaktiv verifiziert. Drei visuelle Feinschliffe direkt nach Screenshot-Prüfung behoben (doppelter Wünsche-Button in der Topbar entfernt, hoher Kontrast für Update-Badges über dunklen 3D-Vorschauen im Hellmodus, mobile Spotlight-Pfeile ohne Abschneiden).
+- **Geprüft** · `node --check` für `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/releases.js`, `shared/update-banner.js`; `releases.test.mjs` (7/7 PASS); `node scripts/check-release-bump.mjs origin/main`; `git diff --check`.
+- **GitHub** · `gh issue list` und `gh pr list` vor Arbeitsbeginn geprüft: 0 offene Issues, 0 offene PRs. Lock in `HANDOFF.md` in diesem PR wieder entfernt.
+- Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10): `arcade` v0.8.0 (Feature, Joe · Neon, 3 Stichpunkte).
+
 ### 2026-12-03 – Michi / Codex CLI · gpt-6.2-astra high – Big Boy 4014 R12
 
 - **Stand** · `codex/bigboy-021` ab `c621755` mit R11 `f8bb802`. R12 `c8cd6c7`. Push: ja (Fork), kein PR. [Fork-Vorschau](https://mic4rd.github.io/hunterjoeING.github.io/games/big-boy/) zeigt R12.

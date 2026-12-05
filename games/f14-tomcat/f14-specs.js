@@ -24,52 +24,55 @@ export const F14_SPECS = Object.freeze({
     overallPressureRatio: 30.7
   },
 
-  // Main longitudinal fuselage stations (meters)
+  // Main longitudinal fuselage stations (meters, aligned to f14_tomcat.glb hull)
   fuselage: {
     pitotTipX: 10.45,
-    noseTipX: 9.85,
-    radomeBulkheadX: 7.75,
-    radarDishX: 8.15,
-    cockpitFrontX: 6.75,
-    cockpitRearX: 2.85,
-    pilotSeatX: 5.45,
-    rioSeatX: 4.05,
-    gloveFrontX: 3.65,
-    gloveRearX: -2.25,
-    pancakeHalfWidth: 0.88,
-    pancakeTopY: 0.36,
-    pancakeBotY: -0.44,
-    beaverTailTipX: -8.55,
-    airbrakeHingeX: -7.15,
-    airbrakeLength: 1.28,
-    arrestorHookHingeX: -6.95,
-    arrestorHookHingeY: -0.34,
+    noseTipX: 9.96,
+    radomeBulkheadX: 7.72,
+    radarDishX: 8.18,
+    radarCenterY: 0.16,
+    cockpitFrontX: 5.75,
+    cockpitRearX: 2.24,
+    pilotSeatX: 4.92,
+    rioSeatX: 3.55,
+    cockpitBaseY: 0.80,
+    gloveFrontX: 2.45,
+    gloveRearX: -3.45,
+    pancakeHalfWidth: 0.82,
+    pancakeTopY: 0.28,
+    pancakeBotY: -0.38,
+    beaverTailTipX: -8.35,
+    airbrakeHingeX: -6.786,
+    airbrakeLength: 1.18,
+    arrestorHookHingeX: -6.675,
+    arrestorHookHingeY: -0.458,
     arrestorHookLength: 2.15
   },
 
   // Ti-6Al-4V Electron-Beam-Welded Carry-Through Titanium Wing Box
+  // Anchored directly to exact GLB WingPivot_Left / WingPivot_Right pins at (-1.247, +0.49, ±2.615)
   wingBox: {
-    xFront: 1.48,
-    xRear: -0.36,
-    yBottom: 0.38,     // Sits cleanly above engine/intake ceiling (y = +0.34)
-    yTop: 0.86,
-    yCenter: 0.62,     // Exact wing-pivot & screw-jack horizontal plane
-    halfSpan: 2.05,    // Pivot pin centerline z = ±2.05 m
-    clevisInnerZ: 1.76,
-    clevisOuterZ: 2.26,
-    pivotX: 0.55,
-    pivotPinRadius: 0.17,
-    pivotPinHeight: 0.52,
+    xFront: -0.35,
+    xRear: -2.05,
+    yBottom: 0.30,     // Sits cleanly above engine/intake ceiling (y = +0.24)
+    yTop: 0.68,        // Stays strictly inside GLB dorsal fuselage spine (y = +0.74..+0.95)
+    yCenter: 0.49,     // Exact wing-pivot & screw-jack horizontal plane
+    halfSpan: 2.615,   // Exact GLB pivot pin centerline z = ±2.615 m
+    clevisInnerZ: 2.28,
+    clevisOuterZ: 2.82,
+    pivotX: -1.247,    // Exact GLB wing pivot X station
+    pivotPinRadius: 0.15,
+    pivotPinHeight: 0.42,
     // Fixed fuselage anchor for hydraulic screw jacks (inside front titanium bay)
-    jackAnchorX: 1.18,
-    jackAnchorY: 0.62,
-    jackAnchorZ: 0.18, // ±0.18 m from central synchronizer gearbox
+    jackAnchorX: -0.58,
+    jackAnchorY: 0.49,
+    jackAnchorZ: 0.24, // ±0.24 m from central synchronizer gearbox
     // Moving crank-horn attachment in WING LOCAL coordinates (relative to pivot)
     // Wing local +Z is outboard on starboard (+1), -Z is outboard on port (-1).
-    hornLocalX: 0.52,
-    hornLocalInboardZ: 0.48, // Subtracted toward fuselage centerline: zLocal = -side * 0.48
-    jackBarrelLength: 1.46,  // Outer hydraulic cylinder barrel length
-    jackRodLength: 1.38      // Inner chrome ball-screw rod length
+    hornLocalX: 0.54,
+    hornLocalInboardZ: 0.52, // Subtracted toward fuselage centerline: zLocal = -side * 0.52
+    jackBarrelLength: 1.72,  // Outer hydraulic cylinder barrel length
+    jackRodLength: 1.65      // Inner chrome ball-screw rod length
   },
 
   // Variable-Sweep Wings (20° unswept → 68° supersonic → 75° carrier oversweep)
@@ -77,118 +80,119 @@ export const F14_SPECS = Object.freeze({
     minSweepDeg: 20,
     maxFlightSweepDeg: 68,
     oversweepDeg: 75,
-    spanFromPivot: 7.45, // Pivot at 2.05 + 7.45*cos(20°) = 9.05 m half-span (~18.1–19.2 m with tip)
-    rootChord: 2.38,
-    tipChord: 0.86,
-    rootLeadX: 0.72,     // Relative to pivot X in wing local frame
+    glbBaseSweepDeg: 20, // f14_tomcat.glb wings are modeled in 20° unswept pose
+    spanFromPivot: 7.20, // Pivot at 2.615 + 7.20*cos(20°) = 9.38 m half-span (inside GLB 9.58 m!)
+    rootChord: 2.15,
+    tipChord: 0.78,
+    rootLeadX: 0.68,     // Relative to pivot X in wing local frame
     tipLeadX: 0.18,
-    rootThickness: 0.22,
-    tipThickness: 0.08,
+    rootThickness: 0.18,
+    tipThickness: 0.06,
     dihedralRad: -0.018, // Subtle Tomcat anhedral (~-1°)
     // Inflatable seal bag pocket behind pivot
-    sealBagXFront: 0.20,
-    sealBagXRear: -2.20,
-    sealBagZInner: 1.88,
-    sealBagZOuter: 2.52
+    sealBagXFront: -1.55,
+    sealBagXRear: -3.45,
+    sealBagZInner: 2.02,
+    sealBagZOuter: 2.62
   },
 
   // Twin Variable-Geometry Supersonic Air Intakes (AIC)
   intake: {
-    nacelleZ: 1.42,       // Centerline Z = ±1.42 m (wide Tomcat twin-nacelle stance!)
-    centerY: -0.22,       // Engine & duct vertical centerline
-    lipTopX: 3.92,
-    lipBotX: 3.32,        // Classic downward-raked supersonic inlet opening
-    ductWidth: 1.00,      // Inner width (z from 0.92 to 1.92 on starboard)
-    ductHeight: 1.04,     // Inner height (y from -0.74 to +0.30)
-    ceilingY: 0.30,
-    floorY: -0.74,
-    wallThickness: 0.05,
-    // 3 articulated compression ramps hung from duct ceiling (x = 3.72 aft to 0.72)
-    rampStartX: 3.72,
-    rampEndX: 0.72,
-    ramp1Len: 1.04,
-    ramp2Len: 0.96,
-    rampMaxAngle1Deg: 12.0,
-    rampMaxAngle2Deg: 18.0,
-    rampWidth: 0.94,      // Cleanly fits inside 1.00 m duct width (0.03 m side seal clearance)
-    rampThickness: 0.045,
+    nacelleZ: 1.44,       // Centerline Z = ±1.44 m (aligned to GLB twin nacelles)
+    centerY: -0.19,       // Duct vertical centerline inside GLB scoop
+    lipTopX: 3.04,
+    lipBotX: 2.48,        // Classic downward-raked supersonic inlet opening inside GLB scoop
+    ductWidth: 0.74,      // Inner width (z from 1.07 to 1.81 on starboard)
+    ductHeight: 0.80,     // Inner height (y from -0.59 to +0.21)
+    ceilingY: 0.21,
+    floorY: -0.59,
+    wallThickness: 0.04,
+    // 3 articulated compression ramps hung from duct ceiling (x = 2.88 aft to 0.08)
+    rampStartX: 2.88,
+    rampEndX: 0.08,
+    ramp1Len: 0.94,
+    ramp2Len: 0.88,
+    rampMaxAngle1Deg: 10.5,
+    rampMaxAngle2Deg: 15.0,
+    rampWidth: 0.68,      // Cleanly fits inside 0.74 m duct width (0.03 m side seal clearance)
+    rampThickness: 0.04,
     // Subsonic diffuser transition from rectangular ramp bay to round engine fan face
-    diffuserStartX: 0.72,
-    diffuserEndX: -2.20,
+    diffuserStartX: 0.08,
+    diffuserEndX: -2.35,
     // Upper bypass/bleed doors above aft ramp bay
-    bleedDoorX: 1.38,
-    bleedDoorLen: 0.72
+    bleedDoorX: 0.85,
+    bleedDoorLen: 0.64
   },
 
   // Twin General Electric F110-GE-400 Afterburning Turbofan Engines
   engine: {
-    nacelleZ: 1.42,
-    centerY: -0.22,
-    fanFaceX: -2.20,
-    // Axial stations along engine (strictly contiguous, zero gaps!)
+    nacelleZ: 1.44,
+    centerY: -0.24,
+    fanFaceX: -2.35,
+    // Axial stations along engine (strictly contiguous, zero gaps, flush with GLB tail at -7.75!)
     stations: {
-      spinnerTipX: -1.78,
-      fanStartX: -2.20,
-      fanEndX: -3.14,         // 3-stage fan (0.94 m)
-      hpcStartX: -3.14,
-      hpcEndX: -4.64,         // 6 visible HPC stages (1.50 m)
-      combustorStartX: -4.64,
-      combustorEndX: -5.44,   // Annular combustor (0.80 m)
-      hptStartX: -5.44,
-      hptEndX: -5.74,         // 1-stage HPT (0.30 m)
-      lptStartX: -5.74,
-      lptEndX: -6.28,         // 2-stage LPT (0.54 m)
-      augmentorStartX: -6.28,
-      flameholderX: -6.58,
-      augmentorEndX: -7.85,   // Afterburner tube (1.57 m)
-      nozzleHingeX: -7.85,
-      nozzleExitX: -8.95      // Variable turkey-feather nozzle (1.10 m)
+      spinnerTipX: -1.98,
+      fanStartX: -2.35,
+      fanEndX: -3.15,         // 3-stage fan (0.80 m)
+      hpcStartX: -3.15,
+      hpcEndX: -4.45,         // 6 visible HPC stages (1.30 m)
+      combustorStartX: -4.45,
+      combustorEndX: -5.18,   // Annular combustor (0.73 m)
+      hptStartX: -5.18,
+      hptEndX: -5.46,         // 1-stage HPT (0.28 m)
+      lptStartX: -5.46,
+      lptEndX: -5.96,         // 2-stage LPT (0.50 m)
+      augmentorStartX: -5.96,
+      flameholderX: -6.28,
+      augmentorEndX: -7.75,   // Afterburner tube (1.79 m, meets GLB rear nacelle rim!)
+      nozzleHingeX: -7.75,
+      nozzleExitX: -8.75      // Variable turkey-feather nozzle (1.00 m)
     },
-    // Radii (meters)
-    outerCaseRadius: 0.56,
-    nacelleSkinRadius: 0.62,
-    fanTipRadius: 0.51,
-    fanHubFrontRadius: 0.16,
-    fanHubRearRadius: 0.21,
-    bypassOuterRadius: 0.51,
-    bypassInnerRadius: 0.365,  // Core cowl outer wall
-    coreCasingFrontR: 0.345,
-    coreCasingRearR: 0.265,
-    coreHubFrontR: 0.175,
-    coreHubRearR: 0.205,
-    combustorOuterR: 0.335,
-    combustorInnerR: 0.205,
-    turbineFrontOuterR: 0.29,
-    turbineRearOuterR: 0.39,
-    turbineHubR: 0.185,
-    augmentorInnerR: 0.485,
+    // Radii (meters, cleanly housed inside GLB nacelles with zero exterior clipping!)
+    outerCaseRadius: 0.48,
+    nacelleSkinRadius: 0.52,
+    fanTipRadius: 0.44,
+    fanHubFrontRadius: 0.14,
+    fanHubRearRadius: 0.18,
+    bypassOuterRadius: 0.44,
+    bypassInnerRadius: 0.315,  // Core cowl outer wall
+    coreCasingFrontR: 0.30,
+    coreCasingRearR: 0.23,
+    coreHubFrontR: 0.15,
+    coreHubRearR: 0.175,
+    combustorOuterR: 0.29,
+    combustorInnerR: 0.175,
+    turbineFrontOuterR: 0.25,
+    turbineRearOuterR: 0.34,
+    turbineHubR: 0.16,
+    augmentorInnerR: 0.43,
     // Concentric coaxial shafts
-    lpShaftRadius: 0.052,     // Inner N1 shaft (Fan ↔ LPT)
-    hpShaftOuterRadius: 0.095,// Outer hollow N2 shaft (HPC ↔ HPT)
-    hpShaftInnerRadius: 0.068,
+    lpShaftRadius: 0.046,      // Inner N1 shaft (Fan ↔ LPT)
+    hpShaftOuterRadius: 0.084, // Outer hollow N2 shaft (HPC ↔ HPT)
+    hpShaftInnerRadius: 0.060,
     // Variable convergent-divergent nozzle
     nozzlePetalCount: 16,
-    nozzleHingeRadius: 0.51,
-    nozzleMinExitRadius: 0.345, // Military / subsonic cruise
-    nozzleMaxExitRadius: 0.495, // Max Afterburner Zone 5
-    nozzleLength: 1.10
+    nozzleHingeRadius: 0.47,
+    nozzleMinExitRadius: 0.32, // Military / subsonic cruise
+    nozzleMaxExitRadius: 0.46, // Max Afterburner Zone 5
+    nozzleLength: 1.00
   },
 
   // Empennage (Twin Canted Vertical Fins, Ventral Strakes, All-Moving Tailerons)
   tail: {
-    finBaseXFront: -5.45,
-    finBaseXRear: -8.55,
-    finBaseY: 0.34,       // Anchored directly onto top of rear nacelle casing
-    finBaseZ: 1.44,
-    finHeight: 2.52,
-    finCantDeg: 5.5,      // Outward cant
+    finBaseXFront: -4.55,
+    finBaseXRear: -9.05,
+    finBaseY: 0.42,
+    finBaseZ: 1.48,
+    finHeight: 2.55,
+    finCantDeg: 5.5,
     strakeBaseY: -0.78,
     strakeHeight: 0.52,
-    taileronPivotX: -7.30,
-    taileronPivotY: -0.18,
-    taileronRootZ: 1.98,  // Exits outboard side of rear nacelle
-    taileronSpan: 3.10,
-    taileronRootChord: 2.45,
+    taileronPivotX: -6.158,
+    taileronPivotY: -0.111,
+    taileronRootZ: 2.325,
+    taileronSpan: 2.65,
+    taileronRootChord: 2.35,
     taileronTipChord: 0.72
   }
 });

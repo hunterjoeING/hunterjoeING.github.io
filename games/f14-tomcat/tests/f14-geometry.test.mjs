@@ -224,3 +224,34 @@ test('CADC auto-sweep schedule and telemetry cover full flight envelope', () => 
   assert.equal(parkTel.sweepDeg, 75);
   assert.equal(parkTel.totalThrustKN, 0);
 });
+
+test('Local f14_tomcat.glb exists, stays mobile-friendly (< 5 MB), and contains all rigged pivot nodes aligned to F14_SPECS', async () => {
+  const { readFileSync, statSync } = await import('node:fs');
+  const { F14_GLB_CONFIG } = await import('../f14-glb-airframe.js');
+
+  const glbUrl = new URL('../assets/models/f14_tomcat.glb', import.meta.url);
+  const st = statSync(glbUrl);
+  assert.ok(st.size > 100_000, `GLB unexpectedly small: ${st.size} bytes`);
+  assert.ok(st.size < 5 * 1024 * 1024, `GLB exceeds 5 MB mobile budget: ${(st.size / 1e6).toFixed(2)} MB`);
+
+  const buf = readFileSync(glbUrl);
+  assert.equal(buf.readUInt32LE(0), 0x46546C67, 'Invalid glTF magic header');
+  assert.equal(buf.readUInt32LE(4), 2, 'Expected glTF version 2');
+  const jsonLen = buf.readUInt32LE(12);
+  assert.equal(buf.readUInt32LE(16), 0x4E4F534A, 'Expected JSON chunk');
+
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+  const nodeByName = new Map(gltf.nodes.map((n) => [n.name, n]));
+
+  for (const reqName of F14_GLB_CONFIG.requiredNodes) {
+    assert.ok(nodeByName.has(reqName), `Missing required rigged GLB node: ${reqName}`);
+  }
+
+  // Verify GLB wing pivots match F14_SPECS.wingBox exact mechanical pin coordinates
+  const wr = nodeByName.get('WingPivot_Right').translation;
+  const wl = nodeByName.get('WingPivot_Left').translation;
+  assert.ok(Math.abs(wr[0] - F14_SPECS.wingBox.pivotX) < 1e-3, `WingPivot_Right X mismatch: ${wr[0]}`);
+  assert.ok(Math.abs(wr[2] - F14_SPECS.wingBox.halfSpan) < 1e-3, `WingPivot_Right Z mismatch: ${wr[2]}`);
+  assert.ok(Math.abs(wl[0] - F14_SPECS.wingBox.pivotX) < 1e-3, `WingPivot_Left X mismatch: ${wl[0]}`);
+  assert.ok(Math.abs(wl[2] + F14_SPECS.wingBox.halfSpan) < 1e-3, `WingPivot_Left Z mismatch: ${wl[2]}`);
+});
