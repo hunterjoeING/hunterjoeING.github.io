@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { volute } from './ce-volute.js?v=0.6.0';
-import { junctionGeometry } from './ce-junctions.js?v=0.6.0';
-import { DISC_RADIUS, DISC_THICKNESS, DUCT_SIDES as SIDES } from './ce-throttle.js?v=0.6.0';
-import { buildVtgAssembly, buildWastegateAssembly } from './ce-turbo.js?v=0.6.0';
+import { volute } from './ce-volute.js?v=0.7.0';
+import { junctionGeometry } from './ce-junctions.js?v=0.7.0';
+import { DISC_RADIUS, DISC_THICKNESS, DUCT_SIDES as SIDES } from './ce-throttle.js?v=0.7.0';
+import { buildVtgAssembly, buildWastegateAssembly } from './ce-turbo.js?v=0.7.0';
 
 // Fillet the design polyline without spline overshoot. Both the wall and the
 // tracer lookup use these same equally spaced cross sections.

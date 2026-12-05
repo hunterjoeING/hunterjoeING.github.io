@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { DIESEL_NOZZLE_Y } from './ce-plumbing.js?v=0.6.0';
-import { SEAT_Y } from './ce-mechanics.js?v=0.6.0';
+import { DIESEL_NOZZLE_Y } from './ce-plumbing.js?v=0.7.0';
+import { SEAT_Y } from './ce-mechanics.js?v=0.7.0';
 
 export const PLUG_TIP_Y = SEAT_Y - 0.01;
 const GAP_X = 0.070, GAP_Y = -0.105;

@@ -552,8 +552,12 @@ test('Die Tour wechselt die Live-Daten und gibt bei Reglern, Kennfeld, Navigatio
   }
 });
 
-test('v0.6.0 ist als Feature vor den bisherigen Releases eingetragen', () => {
-  const [v60, patch52, patch51, flow, patch41, latest, patch31, feature, previous] = releaseCatalog.releases.filter(entry => entry.app === 'combustion_engine');
+test('v0.7.0 ist als Feature vor den bisherigen Releases eingetragen', () => {
+  const [v70, v60, patch52, patch51, flow, patch41, latest, patch31, feature, previous] = releaseCatalog.releases.filter(entry => entry.app === 'combustion_engine');
+  assert.deepEqual([v70.version, v70.type, v70.date, v70.author, v70.model],
+    ['0.7.0', 'feature', '2026-12-04', 'Joe', 'Neon']);
+  assert.notEqual(v70.banner, false);
+  assert.ok(v70.highlights.length >= 3 && v70.highlights.length <= 5);
   assert.deepEqual([v60.version, v60.type, v60.date, v60.author, v60.model],
     ['0.6.0', 'feature', '2026-11-29', 'Joe', 'Neon']);
   assert.notEqual(v60.banner, false);
@@ -579,9 +583,9 @@ test('v0.6.0 ist als Feature vor den bisherigen Releases eingetragen', () => {
   assert.equal(latest.author, 'Joe');
   assert.equal(latest.model, 'Neon');
   assert.ok(latest.highlights.length >= 3 && latest.highlights.length <= 5);
-  assert.doesNotMatch([v60.title, v60.author, v60.model, ...v60.highlights, patch52.title, ...patch52.highlights, patch51.title, ...patch51.highlights, flow.title, ...flow.highlights, patch41.title, ...patch41.highlights, latest.title, latest.author, latest.model, ...latest.highlights].join(' '),
+  assert.doesNotMatch([v70.title, v70.author, v70.model, ...v70.highlights, v60.title, v60.author, v60.model, ...v60.highlights, patch52.title, ...patch52.highlights, patch51.title, ...patch51.highlights, flow.title, ...flow.highlights, patch41.title, ...patch41.highlights, latest.title, latest.author, latest.model, ...latest.highlights].join(' '),
     /\b(?:codex|cursor|antigravity|cli|gta(?:-?2)?|easter|motorschaden|explodier|überdreh)\b/i);
-  assert.match(html, /id="ce-version-btn"[^>]*>v0\.6\.0</);
+  assert.match(html, /id="ce-version-btn"[^>]*>v0\.7\.0</);
 
   assert.equal(patch31.version, '0.3.1');
   assert.equal(patch31.date, '2026-11-27');

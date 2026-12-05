@@ -894,6 +894,10 @@ for (const [layoutId, conceptId, turboMode] of [
   ['r6', 'otto', 'vtg'],
   ['r6', 'diesel', 'wastegate'],
   ['r6', 'diesel', 'vtg'],
+  ['boxer6', 'otto', 'none'],
+  ['boxer6', 'otto', 'vtg'],
+  ['boxer6', 'diesel', 'wastegate'],
+  ['boxer6', 'diesel', 'vtg'],
   ['w16', 'otto', 'wastegate'],
   ['w16', 'otto', 'vtg'],
   ['v16', 'otto', 'none']

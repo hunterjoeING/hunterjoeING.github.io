@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { DUCT_SIDES, TRACER_SIZE } from './ce-throttle.js?v=0.6.0';
+import { DUCT_SIDES, TRACER_SIZE } from './ce-throttle.js?v=0.7.0';
 
 const STRIDE = 9; // centre and two radius vectors per wall cross section
 const apothem = Math.cos(Math.PI / DUCT_SIDES);

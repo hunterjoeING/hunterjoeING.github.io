@@ -1551,3 +1551,20 @@ html[data-theme="dark"] .wg-modal-card {
     transform: none;
   }
 }
+
+.lucide-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.14em;
+  stroke: currentColor;
+}
+.hub-action-btn,
+.icon-btn,
+.arcade-feedback-btn,
+.back-hub-btn,
+.domain-tab,
+.cat-play-cta,
+.play-cta,
+.card-fb-trigger {
+  gap: 6px;
+}

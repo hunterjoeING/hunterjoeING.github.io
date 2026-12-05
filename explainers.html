@@ -764,19 +764,19 @@
 <body data-no-leaderboard="1">
   <header class="arcade-topbar">
     <div class="topbar-left">
-      <a href="./index.html" class="back-hub-btn">← Dashboard</a>
-      <span class="topbar-title">🔬 3D-Technik-Explainer</span>
+      <a href="./index.html" class="back-hub-btn">← Startseite</a>
+      <span class="topbar-title" style="display:inline-flex;align-items:center;gap:7px;"><svg class="lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>3D-Technik-Explainer</span></span>
     </div>
     <div class="topbar-right">
       <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkelmodus wechseln"></button>
-      <button type="button" class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
+      <button type="button" class="icon-btn" id="btn-mute" title="Ton an/aus"></button>
     </div>
   </header>
 
   <main class="exp-shell">
     <section class="exp-intro">
       <div>
-        <div class="exp-eyebrow">🔬 Interaktive Echtzeit-3D-Bibliothek</div>
+        <div class="exp-eyebrow"><svg class="lucide-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Interaktive Echtzeit-3D-Bibliothek</span></div>
         <h1>3D-Technik-Explainer</h1>
         <p>
           Drehe, schneide auf und verstehe komplexe Maschinen direkt im Browser – mit Cutaway-Aufschnitten,
@@ -784,7 +784,7 @@
         </p>
       </div>
       <div class="exp-intro-metrics" aria-label="Überblick">
-        <div class="exp-metric"><b id="exp-total-count">5</b><span>3D-Modelle</span></div>
+        <div class="exp-metric"><b id="exp-total-count">6</b><span>3D-Modelle</span></div>
         <div class="exp-metric"><b>360°</b><span>Cutaway &amp; X-Ray</span></div>
         <div class="exp-metric"><b>100 %</b><span>Im Browser</span></div>
       </div>
@@ -816,7 +816,7 @@
           <div class="exp-chip-row" id="spot-chips"></div>
           <div class="exp-spot-actions">
             <a class="exp-launch-btn" id="spot-cta" href="#">3D starten →</a>
-            <button type="button" class="exp-fb-btn" id="spot-fb">💬 Wünsche</button>
+            <button type="button" class="exp-fb-btn" id="spot-fb">Wünsche</button>
           </div>
         </div>
       </div>
@@ -836,9 +836,13 @@
     <footer class="exp-footer">
       <div>HunterJoe Arcade · Interaktive 3D-Technik-Explainer direkt im Browser ohne Download</div>
       <nav class="exp-footer-nav" aria-label="Navigation">
-        <a href="./index.html">🏠 Zurück zum Dashboard</a>
+        <a href="./index.html">Startseite</a>
         <span aria-hidden="true">·</span>
-        <a href="./changelogs.html">📝 Changelogs</a>
+        <a href="./games.html">Games</a>
+        <span aria-hidden="true">·</span>
+        <a href="./quizzes.html">Quiz-Welten</a>
+        <span aria-hidden="true">·</span>
+        <a href="./changelogs.html">Changelogs</a>
         <span aria-hidden="true">·</span>
         <a href="./impressum.html">Impressum</a>
         <span aria-hidden="true">·</span>
@@ -847,10 +851,11 @@
     </footer>
   </main>
 
-  <script src="./shared/arcade.js?v=0.4.1"></script>
-  <script src="./shared/releases.js?v=0.9.1"></script>
+  <script src="./shared/icons.js?v=0.10.0"></script>
+  <script src="./shared/arcade.js?v=0.10.0"></script>
+  <script src="./shared/releases.js?v=0.10.0"></script>
   <script src="./shared/update-banner.js?v=0.4.0"></script>
-  <script src="./shared/explainers-catalog.js?v=0.9.1"></script>
+  <script src="./shared/explainers-catalog.js?v=0.10.0"></script>
   <script>
     (function () {
       'use strict';
@@ -928,8 +933,17 @@
         elSpotCta.href = item.href;
         elSpotCta.textContent = item.cta || '3D starten →';
 
+        const iconMap = {
+          f14_tomcat: 'plane',
+          wind_turbine: 'wind',
+          combustion_engine: 'flame',
+          big_boy: 'train-front',
+          pistenbully_800w: 'snowflake',
+          gondola_station: 'cable-car'
+        };
+        const ico = (name, size) => (window.ArcadeIcons ? window.ArcadeIcons.svg(name, { size: size || 14 }) : '');
         const fbTotal = getFbCount(item.id);
-        elSpotFb.textContent = fbTotal > 0 ? `💬 Wünsche (${fbTotal})` : '💬 Wünsche';
+        elSpotFb.innerHTML = `${ico('message-square', 14)}<span>${fbTotal > 0 ? `Wünsche (${fbTotal})` : 'Wünsche'}</span>`;
         elSpotFb.dataset.targetId = item.id;
 
         elThumbs.querySelectorAll('.exp-thumb').forEach((btn, i) => {
@@ -940,6 +954,15 @@
       }
 
       function buildThumbs() {
+        const iconMap = {
+          f14_tomcat: 'plane',
+          wind_turbine: 'wind',
+          combustion_engine: 'flame',
+          big_boy: 'train-front',
+          pistenbully_800w: 'snowflake',
+          gondola_station: 'cable-car'
+        };
+        const ico = (name, size) => (window.ArcadeIcons ? window.ArcadeIcons.svg(name, { size: size || 13 }) : '');
         elThumbs.innerHTML = '';
         items.forEach((item, idx) => {
           const btn = document.createElement('button');
@@ -953,7 +976,7 @@
             <div class="exp-thumb-img-wrap">
               <img src="${esc(item.preview)}" alt="${esc(item.title)}" loading="lazy" />
             </div>
-            <span class="exp-thumb-label">${item.icon} ${esc(item.title)}</span>
+            <span class="exp-thumb-label" style="display:inline-flex;align-items:center;gap:5px;">${ico(iconMap[item.id] || 'box', 13)}<span>${esc(item.title)}</span></span>
           `;
           btn.addEventListener('click', () => {
             if (window.ArcadeAudio) ArcadeAudio.click();
@@ -984,6 +1007,15 @@
       }
 
       function renderGrid() {
+        const iconMap = {
+          f14_tomcat: 'plane',
+          wind_turbine: 'wind',
+          combustion_engine: 'flame',
+          big_boy: 'train-front',
+          pistenbully_800w: 'snowflake',
+          gondola_station: 'cable-car'
+        };
+        const ico = (name, size) => (window.ArcadeIcons ? window.ArcadeIcons.svg(name, { size: size || 13 }) : '');
         const list = activeCat === 'all' ? items : items.filter(it => it.category === activeCat);
         elGridCount.textContent = `${list.length} ${list.length === 1 ? 'Modell' : 'Modelle'}`;
         elGrid.innerHTML = '';
@@ -1002,14 +1034,14 @@
               <img src="${esc(item.preview)}" alt="${esc(item.previewAlt)}" loading="lazy" />
               <div class="exp-card-scrim"></div>
               <div class="exp-card-top-overlay">
-                <span class="exp-card-cat">${item.icon} ${esc(item.categoryLabel)}</span>
+                <span class="exp-card-cat" style="display:inline-flex;align-items:center;gap:5px;">${ico(iconMap[item.id] || 'box', 12)}<span>${esc(item.categoryLabel)}</span></span>
                 ${updateBadge}
               </div>
               <div class="exp-card-bottom-overlay">
                 <div class="exp-card-specs-mini">
                   ${item.specs.slice(0, 2).map(s => `<span class="exp-card-spec-mini">${esc(s)}</span>`).join('')}
                 </div>
-                <button type="button" class="exp-spot-btn" data-spot-idx="${idxInAll}" title="Großansicht im Spotlight zeigen">👁️ Vorschau</button>
+                <button type="button" class="exp-spot-btn" data-spot-idx="${idxInAll}" title="Großansicht im Spotlight zeigen">Vorschau</button>
               </div>
             </div>
             <div class="exp-card-body">
@@ -1020,8 +1052,8 @@
                 ${item.chips.map(c => `<span class="exp-chip">${esc(c)}</span>`).join('')}
               </div>
               <div class="exp-card-foot">
-                <button type="button" class="fb-reply-toggle card-fb-trigger" data-fb-target="${esc(item.id)}" title="Verbesserungswünsche &amp; Bugs zu diesem 3D-Explainer öffnen" style="padding:6px 10px;font-size:12px;">💬${fbTotal > 0 ? ' ' + fbTotal : ' Wünsche'}</button>
-                <span class="exp-card-cta">${esc(item.cta || '3D starten →')}</span>
+                <button type="button" class="fb-reply-toggle card-fb-trigger" data-fb-target="${esc(item.id)}" title="Verbesserungswünsche &amp; Bugs zu diesem 3D-Explainer öffnen" style="padding:6px 10px;font-size:12px;">${ico('message-square', 13)}<span>${fbTotal > 0 ? fbTotal : 'Wünsche'}</span></button>
+                <span class="exp-card-cta">${esc((item.cta || '3D starten').replace(/\s*→\s*$/, ''))} ${ico('arrow-right', 14)}</span>
               </div>
             </div>
           `;
