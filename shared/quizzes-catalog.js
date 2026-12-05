@@ -15,7 +15,7 @@
     {
       id: 'quiz_fussball',
       href: './games/quiz-fussball/index.html',
-      preview: './shared/quiz-previews/quiz_fussball.svg',
+      preview: './shared/quiz-previews/quiz_fussball.webp?v=2',
       shortLabel: 'Fußball',
       hubPreview: true,
       cat: 'sport',
@@ -30,7 +30,7 @@
     {
       id: 'quiz_f1',
       href: './games/quiz-f1/index.html',
-      preview: './shared/quiz-previews/quiz_f1.svg',
+      preview: './shared/quiz-previews/quiz_f1.webp?v=2',
       shortLabel: 'Formel 1',
       hubPreview: true,
       cat: 'sport',
@@ -45,7 +45,7 @@
     {
       id: 'quiz_ai',
       href: './games/quiz-ai/index.html',
-      preview: './shared/quiz-previews/quiz_ai.svg',
+      preview: './shared/quiz-previews/quiz_ai.webp?v=2',
       shortLabel: 'KI & AI',
       hubPreview: true,
       cat: 'aviation_tech',
@@ -60,7 +60,7 @@
     {
       id: 'quiz_swiss_trains',
       href: './games/quiz-swiss-trains/index.html',
-      preview: './shared/quiz-previews/quiz_swiss_trains.webp',
+      preview: './shared/quiz-previews/quiz_swiss_trains.webp?v=2',
       shortLabel: 'Schweizer Züge',
       hubPreview: true,
       isPhoto: true,
@@ -79,7 +79,7 @@
     {
       id: 'quiz_bitcoin',
       href: './games/quiz-bitcoin/index.html',
-      preview: './shared/quiz-previews/quiz_bitcoin.svg',
+      preview: './shared/quiz-previews/quiz_bitcoin.webp?v=2',
       shortLabel: 'Bitcoin',
       hubPreview: true,
       cat: 'finance_history',
@@ -94,7 +94,7 @@
     {
       id: 'quiz_pilze_aachen',
       href: './games/quiz-pilze-aachen/index.html',
-      preview: './shared/quiz-previews/quiz_pilze_aachen.webp',
+      preview: './shared/quiz-previews/quiz_pilze_aachen.webp?v=2',
       shortLabel: 'Pilze',
       hubPreview: true,
       isPhoto: true,
@@ -113,7 +113,7 @@
     {
       id: 'quiz_american_football',
       href: './games/quiz-american-football/index.html',
-      preview: './shared/quiz-previews/quiz_american_football.svg',
+      preview: './shared/quiz-previews/quiz_american_football.webp?v=2',
       shortLabel: 'NFL Football',
       cat: 'sport',
       catLabel: 'Sport &amp; Fankultur · 6 Kategorien',
@@ -127,7 +127,7 @@
     {
       id: 'quiz_golf',
       href: './games/quiz-golf/index.html',
-      preview: './shared/quiz-previews/quiz_golf.svg',
+      preview: './shared/quiz-previews/quiz_golf.webp?v=2',
       shortLabel: 'Golf',
       cat: 'sport',
       catLabel: 'Sport &amp; Präzision · 4 Kategorien',
@@ -141,7 +141,7 @@
     {
       id: 'quiz_mil_air',
       href: './games/quiz-military-aircraft/index.html',
-      preview: './shared/quiz-previews/quiz_mil_air.svg',
+      preview: './shared/quiz-previews/quiz_mil_air.webp?v=2',
       shortLabel: 'Kampfjets',
       cat: 'aviation_tech',
       catLabel: 'Militärluftfahrt · Jets &amp; Historie',
@@ -155,7 +155,7 @@
     {
       id: 'quiz_airliners',
       href: './games/quiz-airliners/index.html',
-      preview: './shared/quiz-previews/quiz_airliners.svg',
+      preview: './shared/quiz-previews/quiz_airliners.webp?v=2',
       shortLabel: 'Airliner',
       cat: 'aviation_tech',
       catLabel: 'Zivilluftfahrt · Airbus, Boeing &amp; Co.',
@@ -169,7 +169,7 @@
     {
       id: 'quiz_etfs',
       href: './games/quiz-etfs/index.html',
-      preview: './shared/quiz-previews/quiz_etfs.svg',
+      preview: './shared/quiz-previews/quiz_etfs.webp?v=2',
       shortLabel: 'ETFs & Finanzen',
       cat: 'finance_history',
       catLabel: 'Finanzbildung · Weltportfolio (DE)',
@@ -183,7 +183,7 @@
     {
       id: 'quiz_porsche',
       href: './games/quiz-porsche/index.html',
-      preview: './shared/quiz-previews/quiz_porsche.svg',
+      preview: './shared/quiz-previews/quiz_porsche.webp?v=2',
       shortLabel: 'Porsche',
       cat: 'aviation_tech',
       catLabel: 'Sportwagen &amp; E-Technik · Weissach',
@@ -197,7 +197,7 @@
     {
       id: 'quiz_apple',
       href: './games/quiz-apple/index.html',
-      preview: './shared/quiz-previews/quiz_apple.svg',
+      preview: './shared/quiz-previews/quiz_apple.webp?v=2',
       shortLabel: 'Apple',
       cat: 'aviation_tech',
       catLabel: 'Kultmarke &amp; Technikgeschichte · 5 Welten',
@@ -211,7 +211,7 @@
     {
       id: 'quiz_md11',
       href: './games/quiz-md11/index.html',
-      preview: './shared/quiz-previews/quiz_md11.svg',
+      preview: './shared/quiz-previews/quiz_md11.webp?v=2',
       shortLabel: 'MD-11 Trijet',
       cat: 'aviation_tech',
       catLabel: 'Trijet · Langstrecke &amp; Cargo',
@@ -225,7 +225,7 @@
     {
       id: 'quiz_cpus',
       href: './games/quiz-cpus/index.html',
-      preview: './shared/quiz-previews/quiz_cpus.webp',
+      preview: './shared/quiz-previews/quiz_cpus.webp?v=2',
       shortLabel: 'Prozessoren',
       isPhoto: true,
       cat: 'photo',
@@ -243,7 +243,7 @@
     {
       id: 'quiz_gpus',
       href: './games/quiz-gpus/index.html',
-      preview: './shared/quiz-previews/quiz_gpus.webp',
+      preview: './shared/quiz-previews/quiz_gpus.webp?v=2',
       shortLabel: 'Grafikkarten',
       isPhoto: true,
       cat: 'photo',
@@ -261,7 +261,7 @@
     {
       id: 'quiz_phones',
       href: './games/quiz-phones/index.html',
-      preview: './shared/quiz-previews/quiz_phones.webp',
+      preview: './shared/quiz-previews/quiz_phones.webp?v=2',
       shortLabel: 'Kult-Handys',
       isPhoto: true,
       cat: 'photo',
@@ -279,7 +279,7 @@
     {
       id: 'quiz_movies',
       href: './games/quiz-movies/index.html',
-      preview: './shared/quiz-previews/quiz_movies.svg',
+      preview: './shared/quiz-previews/quiz_movies.webp?v=2',
       shortLabel: 'Kino & Filme',
       cat: 'lifestyle',
       catLabel: 'Kino · Alles ohne RomComs',
@@ -293,7 +293,7 @@
     {
       id: 'quiz_naildesign',
       href: './games/quiz-naildesign/index.html',
-      preview: './shared/quiz-previews/quiz_naildesign.svg',
+      preview: './shared/quiz-previews/quiz_naildesign.webp?v=2',
       shortLabel: 'Nageldesign',
       cat: 'lifestyle',
       catLabel: 'Maniküre &amp; Pediküre · Studio-Wissen',
@@ -307,7 +307,7 @@
     {
       id: 'quiz_torten',
       href: './games/quiz-torten/index.html',
-      preview: './shared/quiz-previews/quiz_torten.svg',
+      preview: './shared/quiz-previews/quiz_torten.webp?v=2',
       shortLabel: 'Patisserie',
       cat: 'lifestyle',
       catLabel: 'Patisserie &amp; Konditorei · Backkunst',
@@ -321,7 +321,7 @@
     {
       id: 'quiz_geburt',
       href: './games/quiz-geburt/index.html',
-      preview: './shared/quiz-previews/quiz_geburt.svg',
+      preview: './shared/quiz-previews/quiz_geburt.webp?v=2',
       shortLabel: 'Geburt',
       cat: 'lifestyle',
       catLabel: 'Schwangerschaft &amp; Geburt · Wissen',
@@ -335,7 +335,7 @@
     {
       id: 'quiz_egypt',
       href: './games/quiz-egypt/index.html',
-      preview: './shared/quiz-previews/quiz_egypt.svg',
+      preview: './shared/quiz-previews/quiz_egypt.webp?v=2',
       shortLabel: 'Ägypten',
       cat: 'finance_history',
       catLabel: 'Geschichte · Ägypten',
@@ -349,7 +349,7 @@
     {
       id: 'quiz_diving',
       href: './games/quiz-diving/index.html',
-      preview: './shared/quiz-previews/quiz_diving.svg',
+      preview: './shared/quiz-previews/quiz_diving.webp?v=2',
       shortLabel: 'Tauchen',
       cat: 'sport',
       catLabel: 'Tauchsport · Scuba Diving',
@@ -363,7 +363,7 @@
     {
       id: 'quiz_emob',
       href: './games/quiz-emobility/index.html',
-      preview: './shared/quiz-previews/quiz_emob.svg',
+      preview: './shared/quiz-previews/quiz_emob.webp?v=2',
       shortLabel: 'E-Mobilität',
       cat: 'aviation_tech',
       catLabel: 'E-Mobilität &amp; Laden',
@@ -377,7 +377,7 @@
     {
       id: 'quiz_pol',
       href: './games/quiz-politics/index.html',
-      preview: './shared/quiz-previews/quiz_pol.svg',
+      preview: './shared/quiz-previews/quiz_pol.webp?v=2',
       shortLabel: 'Ökonomie',
       cat: 'finance_history',
       catLabel: 'Politik &amp; Ökonomie',
@@ -391,7 +391,7 @@
     {
       id: 'quiz_hist',
       href: './games/quiz-history/index.html',
-      preview: './shared/quiz-previews/quiz_hist.svg',
+      preview: './shared/quiz-previews/quiz_hist.webp?v=2',
       shortLabel: 'Geschichte',
       cat: 'finance_history',
       catLabel: 'Geschichte',
@@ -405,7 +405,7 @@
     {
       id: 'quiz_china',
       href: './games/quiz-china/index.html',
-      preview: './shared/quiz-previews/quiz_china.svg',
+      preview: './shared/quiz-previews/quiz_china.webp?v=2',
       shortLabel: 'China',
       cat: 'finance_history',
       catLabel: 'Neuere Geschichte · China',
@@ -419,7 +419,7 @@
     {
       id: 'quiz',
       href: './games/quiz/index.html',
-      preview: './shared/quiz-previews/quiz.svg',
+      preview: './shared/quiz-previews/quiz.webp?v=2',
       shortLabel: 'Mega-Mix',
       cat: 'finance_history',
       catLabel: 'Allgemeinwissen',
@@ -435,7 +435,7 @@
     {
       id: 'quiz_waldgarten',
       href: './games/quiz-waldgarten/index.html',
-      preview: './shared/quiz-previews/quiz_waldgarten.svg',
+      preview: './shared/quiz-previews/quiz_waldgarten.webp?v=2',
       shortLabel: 'Waldgarten',
       cat: 'lifestyle',
       catLabel: 'Natur &amp; Historie · Heideblick',
@@ -451,7 +451,7 @@
     {
       id: 'quiz_napoli72h',
       href: './games/quiz-napoli72h/index.html',
-      preview: './shared/quiz-previews/quiz_napoli72h.svg',
+      preview: './shared/quiz-previews/quiz_napoli72h.webp?v=2',
       shortLabel: 'Napoli72H',
       cat: 'lifestyle',
       catLabel: 'Pizza-Handwerk &amp; Kulinarik · Aachen',
@@ -467,7 +467,7 @@
     {
       id: 'quiz_herr_tutto',
       href: './games/quiz-herr-tutto/index.html',
-      preview: './shared/quiz-previews/quiz_herr_tutto.svg',
+      preview: './shared/quiz-previews/quiz_herr_tutto.webp?v=2',
       shortLabel: 'Herr Tutto',
       cat: 'lifestyle',
       catLabel: 'Italienische Küche · Eilendorf',

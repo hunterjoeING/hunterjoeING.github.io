@@ -43,7 +43,7 @@
     {
       id: 'tower',
       href: './games/tower/index.html',
-      preview: './shared/game-previews/tower.webp',
+      preview: './shared/game-previews/tower.webp?v=2',
       shortLabel: 'Bastion TD',
       hubPreview: true,
       cat: 'strategy',
@@ -73,7 +73,7 @@
     {
       id: 'minesweeper',
       href: './games/minesweeper/index.html',
-      preview: './shared/game-previews/minesweeper.webp',
+      preview: './shared/game-previews/minesweeper.webp?v=2',
       shortLabel: 'Minesweeper 3D',
       hubPreview: true,
       cat: 'logic',
@@ -88,7 +88,7 @@
     {
       id: 'zombie',
       href: './games/zombie/index.html',
-      preview: './shared/game-previews/zombie.webp',
+      preview: './shared/game-previews/zombie.webp?v=2',
       shortLabel: 'Zombie Horde',
       hubPreview: true,
       cat: 'action',
