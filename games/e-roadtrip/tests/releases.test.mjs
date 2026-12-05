@@ -231,8 +231,8 @@ export default function register(test) {
   });
   test('every release names its author and optional model, never the agent tool', () => {
     const people = new Set(['Joe', 'Michi']);
-    // Model names as the user knows them, e.g. "Sol 6.2", "Grok 4.7", "Neon", "Hydrogen".
-    const modelPattern = /^[A-Z][A-Za-z]*(?: \d+(?:\.\d+)*)?$/;
+    // Model names as the user knows them, e.g. "Sol 6.2", "Grok 4.7", "Neon", "Hydrogen", "Gemini 4 Neon".
+    const modelPattern = /^[A-Z][A-Za-z]*(?: (?:\d+(?:\.\d+)*|[A-Z][A-Za-z]*))*$/;
     const toolPattern = /\b(?:codex|cursor|antigravity|copilot|windsurf|aider|claude code|cli)\b/i;
     for (const release of releases) {
       const label = `${release.app} v${release.version}`;

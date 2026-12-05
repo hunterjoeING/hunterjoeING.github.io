@@ -52,7 +52,7 @@ const arcadeReleases = {
   releases: [
     {
       app: "arcade", version: "0.12.0", date: "2026-12-05", type: "feature", title: "Neuer 3D-Explainer: USS Nimitz (CVN-68)",
-      author: "Joe",
+      author: "Joe", model: "Gemini 4 Neon",
       highlights: [
         "Neuer 3D-Technik-Explainer USS Nimitz (CVN-68) im 3D-Explainer-Katalog und im Seitenmenü integriert.",
         "Neues Anker-Icon für Marine- & Träger-Module ergänzt.",
@@ -544,8 +544,17 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "nimitz_carrier", version: "0.1.1", date: "2026-12-05", type: "patch", title: "Realistischer Flugbetrieb im Wechsel (Katapultstart & Fangseil-Landung)",
+      author: "Joe", model: "Gemini 4 Neon",
+      highlights: [
+        "Automatischer Flugbetrieb wechselt jetzt zuverlässig 1:1 zwischen Katapultstarts (C-13) und Fangseil-Landungen (Wire 3) statt in einer Endlos-Startschleife zu hängen.",
+        "Realistische 18-Sekunden-Taktung nach vollständig abgeschlossenem Manöver samt eingefahrenem Jet Blast Deflector – nach dem ersten Start folgt die erste Landung direkt kurz darauf.",
+        "Landende Jets kommen sichtbar im Endanflug rein, fangen Wire 3 inklusive Seildehnung, lösen das Seil und rollen mit angelegten Schwenkflügeln sauber vom Winkeldeck.",
+      ],
+    },
+    {
       app: "nimitz_carrier", version: "0.1.0", date: "2026-12-05", type: "feature", title: "Erste Version",
-      author: "Joe",
+      author: "Joe", model: "Gemini 4 Neon",
       highlights: [
         "Maßstabsgetreuer 333-m-Flugzeugträger USS Nimitz (CVN-68) auf animiertem Custom-Ozean mit Bugwelle, Wasserlinien-Gischt, Kielwasser und wählbarer Lichtstimmung (Tag, Sunset, Nordatlantik-Seegang).",
         "X-Ray-Flugdeck-Transparenz legt C-13-Dampfkatapult-Doppelzylinder samt Dampfströmung sowie Mk-7-Fangseil-Hydraulikzylinder unter Deck synchron zu Katapultstart- und Fangseil-Sequenzen der F-14D frei.",

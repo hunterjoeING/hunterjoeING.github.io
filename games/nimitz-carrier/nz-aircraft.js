@@ -296,6 +296,13 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
   // =========================================================================
   function update(aircraftState, machinery, dt, elapsedTime) {
     if (!aircraftState) return;
+    const isVisible = aircraftState.visible !== false;
+    root.visible = isVisible;
+    if (!isVisible) {
+      abGroup.visible = false;
+      updateSteam(dt || 0.016, machinery);
+      return;
+    }
 
     root.position.set(aircraftState.x, aircraftState.y, aircraftState.z);
     root.rotation.order = 'YZX';

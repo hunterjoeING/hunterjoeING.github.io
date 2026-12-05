@@ -13,6 +13,8 @@ import {
 } from './nz-data.js';
 
 export const SEQUENCE_DURATION = 12.0;
+export const INITIAL_TRANSITION_COOLDOWN_S = 2.5;
+export const INTER_OP_COOLDOWN_S = 18.0;
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -59,15 +61,18 @@ export function computeExplainerFrame(sequenceId, rawTime) {
   const { angleRad, wiresS, wireMaxRunoutM, glideslopeRad } = NIMITZ_SPECS.angledDeck;
 
   if (sequenceId === 'arresting') {
-    // 12-second Arresting Wire Recovery Sequence (Wire 3 ideal 3-Wire catch)
+    // 12-second Arresting Wire Recovery Sequence (Wire 3 ideal 3-Wire catch + taxi clear)
     const wireIdx = 2; // Wire 3 (0-indexed)
     const wire3S = wiresS[wireIdx]; // 66 m
     const touchS = 54.0;
     const stopS = wire3S + wireMaxRunoutM; // 160 m
 
     let s = -220;
+    let lateral = 0;
     let h = 0;
+    let headingRad = angleRad;
     let pitchRad = 0;
+    let sweepDeg = 20;
     let speedKt = 138;
     let throttle = 0.72;
     let afterburner = 0.0;
@@ -75,6 +80,7 @@ export function computeExplainerFrame(sequenceId, rawTime) {
     let caughtWireIndex = -1;
     let hydraulicStroke = 0;
     let gLoad = 1.0;
+    let visible = true;
     let phaseLabel = 'Endanflug · 3,5° Gleitpfad (IFLOLS Ball zentriert)';
 
     if (t < 3.6) {
@@ -115,44 +121,67 @@ export function computeExplainerFrame(sequenceId, rawTime) {
       hydraulicStroke = decelEase;
       gLoad = 1.0 + 3.1 * Math.sin(u * Math.PI);
       phaseLabel = 'Fangseil Wire 3 gefangen! Mk-7-Hydraulik bremst mit ~4,1 G';
-    } else if (t < 8.6) {
-      // Stopped on deck, wire retracts
-      const u = (t - 6.2) / 2.4;
+    } else if (t < 8.2) {
+      // Stopped on deck briefly, wire detaches and retracts
+      const u = (t - 6.2) / 2.0;
       s = stopS - Math.sin(Math.min(1, u * 1.4) * Math.PI) * 1.4;
       h = 0;
       pitchRad = 0;
       speedKt = 0;
       throttle = 0.15;
       afterburner = 0;
-      hookAngleRad = (32 * (1 - smoothstep(0.45, 0.95, u))) * DEG2RAD;
-      caughtWireIndex = u < 0.45 ? wireIdx : -1;
-      hydraulicStroke = 1.0 - smoothstep(0.35, 1.0, u);
-      phaseLabel = 'OK 3-WIRE · Stillstand nach 94 m · Seil läuft ein';
+      hookAngleRad = (32 * (1 - smoothstep(0.42, 0.92, u))) * DEG2RAD;
+      caughtWireIndex = u < 0.42 ? wireIdx : -1;
+      hydraulicStroke = 1.0 - smoothstep(0.32, 0.96, u);
+      phaseLabel = 'OK 3-WIRE · Stillstand nach 94 m · Seil löst sich';
+    } else if (t < 11.4) {
+      // Taxi starboard clear of the angled landing box & sweep wings for parking
+      const u = (t - 8.2) / 3.2;
+      const moveEase = smoothstep(0.0, 1.0, u);
+      s = stopS + 35.0 * moveEase;
+      lateral = 26.0 * Math.pow(moveEase, 1.35);
+      headingRad = angleRad - 38 * DEG2RAD * Math.sin(Math.min(1, u * 1.15) * (Math.PI * 0.5));
+      sweepDeg = 20 + 48 * smoothstep(0.15, 0.85, u);
+      h = 0;
+      pitchRad = 0;
+      speedKt = 12 * Math.sin(Math.min(1, u * 1.1) * Math.PI * 0.85);
+      throttle = 0.28;
+      afterburner = 0;
+      hookAngleRad = 0;
+      caughtWireIndex = -1;
+      hydraulicStroke = 0;
+      phaseLabel = 'Landebereich wird geräumt · F-14D rollt vom Winkeldeck';
     } else {
-      // Hold & prepare next approach
-      s = stopS;
+      // Landing deck completely clear & jet despawned
+      s = stopS + 35.0;
+      lateral = 26.0;
+      headingRad = angleRad - 38 * DEG2RAD;
+      sweepDeg = 68;
       h = 0;
       speedKt = 0;
-      throttle = 0.12;
+      throttle = 0;
+      afterburner = 0;
       hookAngleRad = 0;
-      phaseLabel = 'Deck geräumt · Nächster Endanflug bereit';
+      visible = false;
+      phaseLabel = 'Winkeldeck geräumt · Bereit für nächsten Flugbetrieb';
     }
 
-    const pos = angledToWorld(s, 0, gearY + h);
-    const hookTip = computeHookTipWorld(pos, angleRad, pitchRad, hookAngleRad);
+    const pos = angledToWorld(s, lateral, gearY + h);
+    const hookTip = computeHookTipWorld(pos, headingRad, pitchRad, hookAngleRad);
 
     return {
       sequenceId: 'arresting',
       t,
       phaseLabel,
       aircraft: {
+        visible,
         x: pos.x,
         y: pos.y,
         z: pos.z,
-        headingRad: angleRad,
+        headingRad,
         pitchRad,
         rollRad: 0,
-        sweepDeg: 20,
+        sweepDeg,
         gearDeployed: 1,
         hookAngleRad,
         throttle,
@@ -194,6 +223,7 @@ export function computeExplainerFrame(sequenceId, rawTime) {
   let steamIntensity = 0;
   let steamBar = 41.0;
   let gLoad = 1.0;
+  let visible = true;
   let phaseLabel = 'Einhaken am Katapult 1 · JBD fährt hoch';
 
   if (t < 1.6) {
@@ -248,15 +278,19 @@ export function computeExplainerFrame(sequenceId, rawTime) {
     steamBar = 27.0 + u * 14.0;
     phaseLabel = 'Abgehoben! Positives Steigen · Fahrwerk fährt ein';
   } else {
-    // Reset smoothly back to Cat 1 for next loop
+    // Departed & deck reset cleanly (JBD flat, shuttle home, no teleport spam)
     x = cat1.startX;
     y = deckY + gearY;
     z = cat1.z;
+    throttle = 0;
+    afterburner = 0;
     jbdAngleRad = 0;
     catShuttleX = cat1.startX;
     catPistonProgress = 0;
-    steamIntensity = 0.08;
-    phaseLabel = 'Katapultschlitten zurück · Bereit für nächsten Start';
+    steamIntensity = 0;
+    steamBar = 41.0;
+    visible = false;
+    phaseLabel = 'Katapultschlitten zurück · JBD eingefahren · Deck frei';
   }
 
   return {
@@ -264,6 +298,7 @@ export function computeExplainerFrame(sequenceId, rawTime) {
     t,
     phaseLabel,
     aircraft: {
+      visible,
       x,
       y,
       z,
@@ -293,6 +328,169 @@ export function computeExplainerFrame(sequenceId, rawTime) {
       gLoad,
       sinkFpm: t > 5.4 && t < 9.8 ? 1450 : 0
     }
+  };
+}
+
+/**
+ * Automatic Carrier Flight Operations State Machine (Explainer Mode).
+ * Alternates cleanly 1:1 between Catapult Launch and Arresting Wire Recovery with realistic
+ * deck-clear cooldown intervals (18 s) after a short initial transition (2.5 s) so the first
+ * landing appears promptly right after scene load.
+ */
+export function createDeckOpsController({
+  initialOp = 'catapult',
+  initialOpTime = 2.0,
+  initialTransitionCooldownS = INITIAL_TRANSITION_COOLDOWN_S,
+  interOpCooldownS = INTER_OP_COOLDOWN_S
+} = {}) {
+  const cat1 = NIMITZ_SPECS.catapults[0];
+  const deckY = NIMITZ_SPECS.hull.deckY;
+  const gearY = NIMITZ_SPECS.f14.gearHeightM;
+
+  let phase = 'active'; // 'active' | 'cooldown'
+  let currentOp = initialOp === 'arresting' ? 'arresting' : 'catapult';
+  let nextOp = currentOp === 'catapult' ? 'arresting' : 'catapult';
+  let opTime = clamp(initialOpTime, 0, SEQUENCE_DURATION - 0.01);
+  let cooldownRemaining = 0;
+  let cooldownDuration = interOpCooldownS;
+  let completedOps = 0;
+
+  function buildCooldownFrame() {
+    const secsLeft = Math.max(1, Math.ceil(cooldownRemaining));
+    const nextLabel = nextOp === 'arresting' ? 'Fangseil-Landung' : 'Katapultstart';
+    const progress01 = cooldownDuration > 0
+      ? clamp(1 - cooldownRemaining / cooldownDuration, 0, 1)
+      : 1;
+
+    return {
+      sequenceId: 'cooldown',
+      t: cooldownDuration - cooldownRemaining,
+      phaseLabel: `Flugdeck frei · Nächster Vorgang: ${nextLabel} in ${secsLeft} s`,
+      aircraft: {
+        visible: false,
+        x: cat1.startX,
+        y: deckY + gearY,
+        z: cat1.z,
+        headingRad: 0,
+        pitchRad: 0,
+        rollRad: 0,
+        sweepDeg: 20,
+        gearDeployed: 1,
+        hookAngleRad: 0,
+        throttle: 0,
+        afterburner: 0
+      },
+      machinery: {
+        jbdAngleRad: 0,
+        catShuttleX: cat1.startX,
+        catPistonProgress: 0,
+        steamIntensity: 0,
+        steamBar: 41.0,
+        caughtWireIndex: -1,
+        wireTipWorld: null,
+        hydraulicStroke: 0,
+        hydraulicBar: 45
+      },
+      telemetry: {
+        speedKt: 0,
+        altitudeFt: 0,
+        gLoad: 1.0,
+        sinkFpm: 0
+      },
+      deckOps: {
+        phase: 'cooldown',
+        currentOp: null,
+        nextOp,
+        cooldownRemaining,
+        cooldownDuration,
+        completedOps,
+        progress01
+      }
+    };
+  }
+
+  function getFrame() {
+    if (phase === 'cooldown') {
+      return buildCooldownFrame();
+    }
+    const frame = computeExplainerFrame(currentOp, opTime);
+    frame.deckOps = {
+      phase: 'active',
+      currentOp,
+      nextOp,
+      cooldownRemaining: 0,
+      cooldownDuration: 0,
+      completedOps,
+      progress01: clamp(opTime / SEQUENCE_DURATION, 0, 1)
+    };
+    return frame;
+  }
+
+  function step(rawDt) {
+    let remainingDt = Math.max(0, Number.isFinite(rawDt) ? rawDt : 0);
+    let guard = 0;
+
+    while (remainingDt > 1e-9 && guard < 16) {
+      guard++;
+      if (phase === 'active') {
+        const timeLeftInOp = SEQUENCE_DURATION - opTime;
+        if (remainingDt < timeLeftInOp) {
+          opTime += remainingDt;
+          remainingDt = 0;
+        } else {
+          remainingDt -= timeLeftInOp;
+          completedOps += 1;
+          nextOp = currentOp === 'catapult' ? 'arresting' : 'catapult';
+          phase = 'cooldown';
+          cooldownDuration = completedOps === 1 ? initialTransitionCooldownS : interOpCooldownS;
+          cooldownRemaining = cooldownDuration;
+          opTime = 0;
+        }
+      } else {
+        if (remainingDt < cooldownRemaining) {
+          cooldownRemaining -= remainingDt;
+          remainingDt = 0;
+        } else {
+          remainingDt -= cooldownRemaining;
+          cooldownRemaining = 0;
+          phase = 'active';
+          currentOp = nextOp;
+          nextOp = currentOp === 'catapult' ? 'arresting' : 'catapult';
+          opTime = 0;
+        }
+      }
+    }
+
+    return getFrame();
+  }
+
+  function triggerSequence(seqId) {
+    const normalized = seqId === 'arresting' ? 'arresting' : 'catapult';
+    phase = 'active';
+    currentOp = normalized;
+    nextOp = normalized === 'catapult' ? 'arresting' : 'catapult';
+    opTime = 0;
+    cooldownRemaining = 0;
+    return getFrame();
+  }
+
+  function getState() {
+    return {
+      phase,
+      currentOp: phase === 'active' ? currentOp : null,
+      nextOp,
+      opTime,
+      cooldownRemaining,
+      cooldownDuration,
+      completedOps
+    };
+  }
+
+  return {
+    step,
+    getFrame,
+    triggerSequence,
+    getState
   };
 }
 

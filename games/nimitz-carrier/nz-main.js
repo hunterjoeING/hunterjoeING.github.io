@@ -11,7 +11,7 @@ import { CAMERA_PRESETS, HOTSPOT_SPECS, WEATHER_PRESETS } from './nz-data.js';
 import { createNimitzOcean } from './nz-ocean.js';
 import { buildNimitzCarrier } from './nz-carrier.js';
 import { createNimitzAircraft } from './nz-aircraft.js';
-import { computeExplainerFrame, createFlightSim, SEQUENCE_DURATION } from './nz-physics.js';
+import { computeExplainerFrame, createDeckOpsController, createFlightSim, SEQUENCE_DURATION } from './nz-physics.js';
 import { createNimitzAudio } from './nz-audio.js';
 import { createNimitzCIWS } from './nz-ciws.js';
 import { createNimitzDeckLife } from './nz-decklife.js';
@@ -92,6 +92,7 @@ function initNimitzApp() {
     onLoaded: (model, buildGearFn) => deckLife.attachF14Model(model, buildGearFn)
   });
   const audio = createNimitzAudio();
+  const deckOps = createDeckOpsController();
   const flightSim = createFlightSim();
   const ciws = createNimitzCIWS(scene, audio);
 
@@ -101,8 +102,7 @@ function initNimitzApp() {
   const state = {
     mode: 'explainer',      // 'explainer' | 'play' | 'ciws'
     ciwsSubMode: 'auto',    // 'auto' | 'manual'
-    sequenceId: 'catapult', // 'catapult' | 'arresting'
-    seqTime: 2.2,
+    sequenceId: 'catapult', // Tracks currently active/highlighted op
     playing: true,
     timeScale: 1.0,
     xray: 0.0,
@@ -215,9 +215,17 @@ function initNimitzApp() {
     });
   }
 
+  function syncSequenceButtons(activeSeqId) {
+    if (!activeSeqId || state.sequenceId === activeSeqId) return;
+    state.sequenceId = activeSeqId;
+    document.querySelectorAll('[data-sequence]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.sequence === activeSeqId);
+    });
+  }
+
   function setSequence(seqId) {
+    deckOps.triggerSequence(seqId);
     state.sequenceId = seqId;
-    state.seqTime = 0;
     state.playing = true;
     document.querySelectorAll('[data-sequence]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.sequence === seqId);
@@ -676,13 +684,16 @@ function initNimitzApp() {
   // 7. HUD & TELEMETRY DOM UPDATES
   // =========================================================================
   function updateExplainerTelemetry(frame) {
+    if (frame.deckOps) {
+      syncSequenceButtons(frame.deckOps.currentOp || frame.deckOps.nextOp);
+    }
     if ($('nz-phase-pill')) $('nz-phase-pill').textContent = frame.phaseLabel;
     if ($('nz-tel-speed')) $('nz-tel-speed').textContent = `${Math.round(frame.telemetry.speedKt)} kt`;
     if ($('nz-tel-gload')) $('nz-tel-gload').textContent = `${frame.telemetry.gLoad.toFixed(1)} G`;
     if ($('nz-tel-steam')) $('nz-tel-steam').textContent = `${frame.machinery.steamBar.toFixed(0)} bar`;
     if ($('nz-tel-hyd')) $('nz-tel-hyd').textContent = `${frame.machinery.hydraulicBar} bar`;
 
-    const progress = (frame.t / SEQUENCE_DURATION) * 100;
+    const progress = (frame.deckOps ? frame.deckOps.progress01 : frame.t / SEQUENCE_DURATION) * 100;
     const bar = $('nz-seq-progress');
     if (bar) bar.style.width = `${progress.toFixed(1)}%`;
   }
@@ -911,13 +922,11 @@ function initNimitzApp() {
     ciws.update(rawDt, elapsed);
 
     if (state.mode === 'explainer') {
-      if (state.playing) {
-        state.seqTime = (state.seqTime + rawDt * state.timeScale) % SEQUENCE_DURATION;
-      }
-      const frame = computeExplainerFrame(state.sequenceId, state.seqTime);
+      const dtSim = state.playing ? rawDt * state.timeScale : 0;
+      const frame = deckOps.step(dtSim);
       carrier.update(frame.machinery, elapsed, 0);
       deckLife.update(rawDt, elapsed, frame.machinery);
-      aircraft.update(frame.aircraft, frame.machinery, rawDt * state.timeScale, elapsed);
+      aircraft.update(frame.aircraft, frame.machinery, dtSim, elapsed);
       audio.update(frame.aircraft.throttle, frame.aircraft.afterburner, frame.machinery.steamIntensity);
       updateExplainerTelemetry(frame);
 
