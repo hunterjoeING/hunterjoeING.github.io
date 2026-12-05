@@ -44,3 +44,4 @@
 ## 5. Changelog
 
 - **2026-12-05** (`feat/2048-prism-trilogy`): Restored `games/2048/` selectively from pre-removal commit `96ce768^` with original game logic & `p2048` leaderboard ID preserved; updated topbar back-link to `../../games.html`.
+- **2026-12-05** (`feat/prism-live-lb-and-tower-upgrades`): Integrated shared responsive Live-Leaderboard (`../../shared/live-leaderboard.js` & `.css`, `gameId: 'p2048'`, cyan accent): desktop side panel next to the board and expandable mobile live-rank bar with local per-move sorting, FLIP overtake animation, and single initial fetch.
