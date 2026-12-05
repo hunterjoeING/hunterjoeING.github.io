@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { getCityById, getEdgeById } from '../data/europeMap';
 import { getVehicleById } from '../data/vehicles';
+import { applyVehicleScale } from './VehicleSprites';
 import { alpineLeg } from '../sim/AlpineDriving';
 import { alpineRoadEnergy, brakesOverheat } from '../sim/AlpineDescent';
 import { computeConsumptionKwh100 } from '../sim/EnergyModel';
@@ -188,13 +189,16 @@ export class AutobahnScene extends Phaser.Scene {
     this.playerLane = 1;
     this.playerLanePos = 1;
     this.playerHalo = this.add.ellipse(w / 2, h * 0.72, 54, 78, 0x38bdf8, 0.22).setStrokeStyle(4, 0xf8fafc, 0.95).setDepth(9);
-    this.playerCar = this.add.image(w / 2, h * 0.72, `car_${this.bridge.plan.vehicleId}`).setDepth(10);
-    this.playerReflection = this.add
-      .image(this.playerCar.x, this.playerCar.y + 8, this.playerCar.texture.key)
-      .setTint(0x93c5fd)
-      .setScale(0.96, -0.7)
-      .setDepth(3)
-      .setAlpha(0);
+    this.playerCar = applyVehicleScale(this.add.image(w / 2, h * 0.72, `car_${this.bridge.plan.vehicleId}`).setDepth(10));
+    this.playerReflection = applyVehicleScale(
+      this.add
+        .image(this.playerCar.x, this.playerCar.y + 8, this.playerCar.texture.key)
+        .setTint(0x93c5fd)
+        .setDepth(3)
+        .setAlpha(0),
+      0.96,
+      -0.7
+    );
     this.playerHeadlight = this.add
       .image(this.playerCar.x, this.playerCar.y, 'headlight_cone')
       .setOrigin(0.5, 0.95)
@@ -436,11 +440,17 @@ export class AutobahnScene extends Phaser.Scene {
       const playerOccupiesLane = home === this.playerLane || Math.abs(home - this.playerLanePos) < 1;
       if (playerOccupiesLane && Math.abs(y - playerY) < playerGap) y = playerY + playerGap;
       lastByLane[home] = { y, kind };
-      const sprite = this.add.image(0, y, textureForKind(kind, i)).setDepth(8);
-      if (kind === 'truck') sprite.setScale(0.9);
+      const sprite = applyVehicleScale(
+        this.add.image(0, y, textureForKind(kind, i)).setDepth(8),
+        kind === 'truck' ? 0.9 : 1
+      );
       const reflection = this.isMobilePerf
         ? undefined
-        : this.add.image(0, 0, sprite.texture.key).setTint(0x93c5fd).setScale(0.9, -0.62).setAlpha(0).setDepth(3);
+        : applyVehicleScale(
+            this.add.image(0, 0, sprite.texture.key).setTint(0x93c5fd).setAlpha(0).setDepth(3),
+            0.9,
+            -0.62
+          );
       const headlight = this.add
         .image(0, 0, 'headlight_cone')
         .setOrigin(0.5, 0.95)
@@ -730,8 +740,10 @@ export class AutobahnScene extends Phaser.Scene {
     if (this.playerTaillight) {
       const fx = Math.sin(playerRot);
       const fy = -Math.cos(playerRot);
-      this.playerTaillight.setPosition(this.playerCar.x - fx * 18, playerY - fy * 18);
-      this.playerTaillight.setAlpha(inWork ? 0.7 : 0.35);
+      const playerBraking = urgent || (!!brakingLead && commanded < this.playerSpeedKmh - 4);
+      this.playerTaillight.setPosition(this.playerCar.x - fx * 19, playerY - fy * 19);
+      this.playerTaillight.setScale(playerBraking ? 0.66 : 0.45);
+      this.playerTaillight.setAlpha(playerBraking ? 0.88 : inWork ? 0.7 : showLights ? 0.55 : 0.32);
     }
 
     for (let i = 0; i < this.shimmers.length; i++) {

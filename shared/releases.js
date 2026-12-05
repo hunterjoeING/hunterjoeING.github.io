@@ -47,6 +47,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.10.2", date: "2026-12-05", type: "patch", title: "Neues Vorschaubild für e-Roadtrip",
+      author: "Joe",
+      highlights: [
+        "Das Vorschaubild von e-Roadtrip zeigt jetzt die neuen 3D-Fahrzeuge im Autobahnverkehr.",
+      ],
+    },
+    {
       app: "arcade", version: "0.10.1", date: "2026-12-05", type: "patch", title: "Neues F-14-Vorschaubild & lokaler 3D-Modell-Loader",
       author: "Joe",
       highlights: [
@@ -468,6 +475,16 @@ const arcadeReleases = {
       banner: false,
       highlights: [
         "Der Start des Web-Projekts HunterJoe Arcade",
+      ],
+    },
+    {
+      app: "eroadtrip", version: "0.9.0", date: "2026-12-05", type: "feature", title: "Neue 3D-Automodelle im Autohaus und im Verkehr",
+      author: "Joe",
+      highlights: [
+        "Sechs E-Autos im Autohaus und in „Auto & Abo“ (MG4, Tesla Model S, Model 3 Highland, Model Y Juniper, VW Polo/ID. Polo und Porsche Taycan Turbo) erscheinen jetzt als vorbildgetreue 3D-Modelle mit glänzendem Klarlack, dunklem Glas, Alufelgen und leuchtenden Scheinwerfern sowie Rücklichtern.",
+        "Jedes 3D-Modell steht maßstabsgetreu auf dem drehbaren Podest mit weichem Bodenschatten, passend zu Hell- und Dunkelmodus sowie Wisch-Drehen und Zoom.",
+        "Auf der Autobahn, in den Städten, an Autohöfen, auf der Europakarte und am Alpenpass fahren jetzt hochauflösende Top-Down-Fahrzeuge aus denselben 3D-Modellen – inklusive neuem Sattelzug, Lieferwagen und europäischem Polizeiwagen.",
+        "Dynamische Bremslichter beim Verzögern auf der Autobahn und präzise abgestimmte Fahrzeuggrößen für saubere Fahrspuren und Ladebuchten.",
       ],
     },
     {

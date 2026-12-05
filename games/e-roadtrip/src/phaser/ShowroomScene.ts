@@ -33,10 +33,10 @@ export class ShowroomScene extends Phaser.Scene {
 
   create(): void {
     this.motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.view = new ShowroomView(this.vehicle);
+    this.view = new ShowroomView(this.vehicle, false, () => { this.dirty = true; });
     this.light = this.isLight();
     this.texture = this.textures.createCanvas(TEXTURE, SHOWROOM_WIDTH, SHOWROOM_HEIGHT)!;
-    this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.sceneImage = this.add.image(0, 0, TEXTURE);
     this.fitStage();
     this.draw();

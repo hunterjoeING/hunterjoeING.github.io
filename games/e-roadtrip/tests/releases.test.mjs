@@ -130,13 +130,13 @@ export default function register(test) {
     }
   });
 
-  test('the hub shows the unread v0.8 dot for the full release window', () => {
+  test('the hub shows the unread v0.9 dot for the full release window', () => {
     const window = { ARCADE_RELEASES: loadCatalog() };
-    let now = new Date(2026, 10, 30, 12).getTime();
+    let now = new Date(2026, 11, 5, 12).getTime();
     class FixedDate extends Date {
       constructor(value = now) { super(value); }
     }
-    const values = new Map([['arcade_seen_release_eroadtrip', '0.7.0']]);
+    const values = new Map([['arcade_seen_release_eroadtrip', '0.8.0']]);
     const localStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
     runInNewContext(read('shared/update-banner.js'), {
       window, URL, Date: FixedDate, localStorage,
@@ -147,11 +147,15 @@ export default function register(test) {
       }
     });
     const { badgeHtml, latest, markSeen } = window.ArcadeUpdates;
-    const latestFix = latest('eroadtrip');
-    assert.equal(latestFix.version, '0.8.2');
-    assert.equal(latestFix.type, 'patch');
+    const current = latest('eroadtrip');
+    assert.equal(current.version, '0.9.0');
+    assert.equal(current.type, 'feature');
+    assert.equal(current.date, '2026-12-05');
+    assert.equal(current.author, 'Joe');
+    assert.equal(current.title, 'Neue 3D-Automodelle im Autohaus und im Verkehr');
     const fix = releases.find(entry => entry.app === 'eroadtrip' && entry.version === '0.8.1');
     assert.ok(fix);
+    assert.equal(fix.version, '0.8.1');
     assert.equal(fix.type, 'patch');
     assert.equal(fix.date, '2026-12-01');
     assert.equal(fix.author, 'Michi');
@@ -194,14 +198,14 @@ export default function register(test) {
     assert.equal(feature.model, 'Sol 6.2');
     assert.equal(feature.highlights.length, 5);
     assert.match(feature.highlights[2], /⚡.*🏁.*Anfahren.*Auslassen.*Ankunft mit.*Akkustand.*Restkilometer.*Ankunftsuhrzeit.*27km • 8:25.*unten links.*ohne führende Null/u);
-    assert.match(badgeHtml('eroadtrip'), /arcade-update-dot.*Neues Update v0\.8/s);
-    now = new Date(2026, 11, 14, 12).getTime();
+    assert.match(badgeHtml('eroadtrip'), /arcade-update-dot.*Neues Update v0\.9/s);
+    now = new Date(2026, 11, 19, 12).getTime();
     assert.match(badgeHtml('eroadtrip'), /arcade-update-dot/);
     markSeen('eroadtrip');
-    assert.equal(values.get('arcade_seen_release_eroadtrip'), '0.8.0');
-    assert.match(badgeHtml('eroadtrip'), /Neues Update v0\.8/);
+    assert.equal(values.get('arcade_seen_release_eroadtrip'), '0.9.0');
+    assert.match(badgeHtml('eroadtrip'), /Neues Update v0\.9/);
     assert.doesNotMatch(badgeHtml('eroadtrip'), /arcade-update-dot/);
-    now = new Date(2026, 11, 15, 12).getTime();
+    now = new Date(2026, 11, 20, 12).getTime();
     assert.equal(badgeHtml('eroadtrip'), '');
     assert.equal(badgeHtml('arcade'), '');
   });

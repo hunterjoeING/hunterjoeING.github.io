@@ -12,7 +12,7 @@ export class OwnedVehicleView {
   private frame?: number;
 
   constructor(private vehicle: VehicleSpec) {
-    this.view = new ShowroomView(vehicle, true);
+    this.view = new ShowroomView(vehicle, true, this.requestDraw);
     this.view.fitCanvas(this.canvas);
     this.unbind = this.orbit.bind(this.canvas, this.requestDraw);
     window.addEventListener('arcade:theme-changed', this.requestDraw, { signal: this.listeners.signal });
