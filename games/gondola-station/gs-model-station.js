@@ -4,28 +4,25 @@
 import * as THREE from 'three';
 import { GS_SPECS } from './specs.js';
 import { evalTerrainY, buildSeamlessAlpineWorld } from './gs-alpine-world.js';
-import { buildBergstation, buildFunitelTower } from './gs-model-bergstation.js';
+import { buildFunitelTower } from './gs-model-bergstation.js';
 
 export { evalTerrainY };
 
-export function buildAlpineEnvironment(mats, kin) {
+export function buildAlpineEnvironment(mats) {
   const group = new THREE.Group();
   group.name = 'AlpineEnvironment';
 
-  // 1. Seamless High-Res Height/Slope Alpine Terrain, 360° Skyline, Instanced Spruces & Piste Details
+  // Seamless High-Res Height/Slope Alpine Terrain, 360° Skyline, Alpha-Cutout Spruces & Piste Markers
+  // Note: Upper turnaround is tucked far up behind the snowy ridge crest (X ≈ 226 m) — no miniature Bergstation in sight!
   const world = buildSeamlessAlpineWorld(mats);
   group.add(world.group);
 
-  // 2. Full Modern Tyrolean Steel-Glass-Timber Bergstation (2.185 m) enclosing the upper return bullwheel
-  const berg = buildBergstation(mats, kin);
-  group.add(berg.group);
-
   return {
     group,
-    returnWheel: berg.returnWheel,
+    returnWheel: null,
     terrainMat: world.terrainMat,
-    bergSheaves: berg.bergSheaves,
-    bergLights: berg.bergLights
+    bergSheaves: [],
+    bergLights: []
   };
 }
 
@@ -55,12 +52,12 @@ export function buildStationArchitecture(mats, kin) {
   baseSlab.receiveShadow = true;
   egGroup.add(baseSlab);
 
-  // Paved / snow-cleared alpine granite access forecourt (Zugangsvorplatz) leading seamlessly onto EG floor
+  // Paved / snow-cleared alpine granite access forecourt (Zugangsvorplatz) for queue corrals & trail map
   const forecourtPlaza = new THREE.Mesh(
-    new THREE.BoxGeometry(8.4, 0.14, 18.6),
+    new THREE.BoxGeometry(11.6, 0.14, 19.6),
     mats.forecourtPaver
   );
-  forecourtPlaza.position.set(F.stationMaxX + 3.2, -0.05, 0);
+  forecourtPlaza.position.set(F.stationMaxX + 5.2, -0.05, 0);
   forecourtPlaza.receiveShadow = true;
   egGroup.add(forecourtPlaza);
 
@@ -75,14 +72,15 @@ export function buildStationArchitecture(mats, kin) {
     egGroup.add(sideWalk);
   }
 
-  // Ski-Pass RFID Turnstiles & Queue Lane Dividers (Drehkreuz-/Zugangsbereich) at Talstation Forecourt
+  // Ski-Pass RFID Turnstiles (Drehkreuz-Zugangsbereich) right at the Talstation entrance
+  const turnstileX = F.stationMaxX + 1.5; // X = 16.7 m
   for (let lane = 0; lane < 4; lane++) {
     const gz = -2.7 + lane * 1.8;
     const gatePedestal = new THREE.Mesh(
       new THREE.BoxGeometry(0.95, 1.02, 0.24),
       mats.steelAnthracite
     );
-    gatePedestal.position.set(F.stationMaxX + 2.4, 0.52, gz);
+    gatePedestal.position.set(turnstileX, 0.52, gz);
     gatePedestal.castShadow = true;
     egGroup.add(gatePedestal);
 
@@ -91,7 +89,7 @@ export function buildStationArchitecture(mats, kin) {
       new THREE.BoxGeometry(0.32, 0.06, 0.20),
       mats.ledCoolStrip
     );
-    rfidCap.position.set(F.stationMaxX + 2.7, 1.05, gz);
+    rfidCap.position.set(turnstileX + 0.3, 1.05, gz);
     egGroup.add(rfidCap);
 
     // Stainless steel tripod turnstile arms in the lane gap
@@ -101,21 +99,22 @@ export function buildStationArchitecture(mats, kin) {
         mats.steelPolishedRail
       );
       armHub.rotation.x = Math.PI / 2;
-      armHub.position.set(F.stationMaxX + 2.4, 0.78, gz + 0.22);
+      armHub.position.set(turnstileX, 0.78, gz + 0.22);
       const armBar = new THREE.Mesh(
         new THREE.CylinderGeometry(0.02, 0.02, 0.58, 6),
         mats.steelPolishedRail
       );
       armBar.rotation.x = Math.PI / 2;
-      armBar.position.set(F.stationMaxX + 2.4, 0.78, gz + 0.52);
+      armBar.position.set(turnstileX, 0.78, gz + 0.52);
       egGroup.add(armHub, armBar);
     }
   }
 
-  // Exterior Architectural Bollard Lights (Außenpoller-Beleuchtung) framing the forecourt & side walks
+  // Exterior Architectural Bollard Lights (Außenpoller-Beleuchtung) framing the enlarged forecourt & side walks
   const bollardCoords = [
-    [F.stationMaxX + 6.4, -7.8], [F.stationMaxX + 6.4, -3.6],
-    [F.stationMaxX + 6.4, 3.6],  [F.stationMaxX + 6.4, 7.8],
+    [F.stationMaxX + 10.2, -8.8], [F.stationMaxX + 10.2, -4.4],
+    [F.stationMaxX + 10.2, 4.4],  [F.stationMaxX + 10.2, 8.8],
+    [F.stationMaxX + 5.6, -8.8],  [F.stationMaxX + 5.6, 8.8],
     [10.5, 9.8], [2.5, 9.8], [-5.5, 9.8],
     [10.5, -9.8], [2.5, -9.8], [-5.5, -9.8]
   ];
@@ -496,7 +495,7 @@ export function buildStationArchitecture(mats, kin) {
   root.add(shellGroup);
 
   // =========================================================================
-  // 4. FUNITEL LINE TOWERS: STÜTZE 1 (4×12 = 48 ROLLEN) & STÜTZE 2 (4×8 = 32 ROLLEN)
+  // 4. FUNITEL LINE TOWERS: STÜTZE 1 (48), STÜTZE 2 (32) & STÜTZE 3 (32 ROLLEN)
   // =========================================================================
   const towerSheaves = [];
   const sheaveGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.09, 14);
@@ -514,7 +513,7 @@ export function buildStationArchitecture(mats, kin) {
     towerNumber: 1,
     x: T.tower1X,
     sheaveY: T.tower1SheaveY,
-    slopeAngle: Math.atan(0.305),
+    slopeAngle: Math.atan(0.33),
     rollersPerRope: T.tower1RollersPerRope
   });
   root.add(tower1.group);
@@ -525,11 +524,22 @@ export function buildStationArchitecture(mats, kin) {
     towerNumber: 2,
     x: T.tower2X,
     sheaveY: T.tower2SheaveY,
-    slopeAngle: Math.atan(0.365),
+    slopeAngle: Math.atan(0.41),
     rollersPerRope: T.tower2RollersPerRope
   });
   root.add(tower2.group);
   towerSheaves.push(...tower2.towerSheaves);
+
+  const tower3 = buildFunitelTower(mats, {
+    name: 'Tower3_FunitelStuetze3',
+    towerNumber: 3,
+    x: T.tower3X,
+    sheaveY: T.tower3SheaveY,
+    slopeAngle: Math.atan(0.42),
+    rollersPerRope: T.tower3RollersPerRope
+  });
+  root.add(tower3.group);
+  towerSheaves.push(...tower3.towerSheaves);
 
   // =========================================================================
   // 5. FOUR PARALLEL BRAIDED 54 mm FUNITEL STEEL HAUL ROPES (2 CONTINUOUS LOOPS!)
@@ -552,16 +562,16 @@ export function buildStationArchitecture(mats, kin) {
       const x = xB + (T.portalDeflectorX - xB) * (i / 12);
       pts.push(new THREE.Vector3(x, yOG, T.innerRopeZ));
     }
-    for (let i = 1; i <= 42; i++) {
-      const x = T.portalDeflectorX + (kin.xTop - T.portalDeflectorX) * (i / 42);
+    for (let i = 1; i <= 76; i++) {
+      const x = T.portalDeflectorX + (kin.xTop - T.portalDeflectorX) * (i / 76);
       pts.push(new THREE.Vector3(x, kin.sampleMountainY(x, sagOffset).y, T.innerRopeZ));
     }
     for (let i = 1; i <= 16; i++) {
       const psi = Math.PI * 0.5 - Math.PI * (i / 16);
       pts.push(new THREE.Vector3(kin.xTop + T.innerRopeZ * Math.cos(psi), T.mountainTopY, T.innerRopeZ * Math.sin(psi)));
     }
-    for (let i = 1; i <= 42; i++) {
-      const x = kin.xTop + (T.portalDeflectorX - kin.xTop) * (i / 42);
+    for (let i = 1; i <= 76; i++) {
+      const x = kin.xTop + (T.portalDeflectorX - kin.xTop) * (i / 76);
       pts.push(new THREE.Vector3(x, kin.sampleMountainY(x, sagOffset).y, -T.innerRopeZ));
     }
     for (let i = 1; i <= 12; i++) {
@@ -593,8 +603,8 @@ export function buildStationArchitecture(mats, kin) {
       pts.push(new THREE.Vector3(x, yOG, T.outerRopeZ));
     }
     // 4. Outgoing mountain catenary (Z = +4.85 m)
-    for (let i = 1; i <= 42; i++) {
-      const x = T.portalDeflectorX + (kin.xTop - T.portalDeflectorX) * (i / 42);
+    for (let i = 1; i <= 76; i++) {
+      const x = T.portalDeflectorX + (kin.xTop - T.portalDeflectorX) * (i / 76);
       pts.push(new THREE.Vector3(x, kin.sampleMountainY(x, sagOffset).y, T.outerRopeZ));
     }
     // 5. Mountain top outer 180° return sheave (R = 4.85 m)
@@ -603,8 +613,8 @@ export function buildStationArchitecture(mats, kin) {
       pts.push(new THREE.Vector3(kin.xTop + T.outerRopeZ * Math.cos(psi), T.mountainTopY, T.outerRopeZ * Math.sin(psi)));
     }
     // 6. Incoming mountain catenary (Z = -4.85 m)
-    for (let i = 1; i <= 42; i++) {
-      const x = kin.xTop + (T.portalDeflectorX - kin.xTop) * (i / 42);
+    for (let i = 1; i <= 76; i++) {
+      const x = kin.xTop + (T.portalDeflectorX - kin.xTop) * (i / 76);
       pts.push(new THREE.Vector3(x, kin.sampleMountainY(x, sagOffset).y, -T.outerRopeZ));
     }
     // 7. Incoming Detach straight (Z = -4.85 m, X = 15.0 -> 9.6 m)
@@ -618,14 +628,14 @@ export function buildStationArchitecture(mats, kin) {
   };
 
   const ropeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(buildInnerRopePoints(0), true), 300, 0.044, 8, true),
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(buildInnerRopePoints(0), true), 420, 0.044, 8, true),
     mats.steelRope
   );
   ropeMesh.castShadow = true;
   ropeGroup.add(ropeMesh);
 
   const outerRopeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(buildOuterRopePoints(0), true), 320, 0.044, 8, true),
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(buildOuterRopePoints(0), true), 440, 0.044, 8, true),
     mats.steelRope
   );
   outerRopeMesh.castShadow = true;

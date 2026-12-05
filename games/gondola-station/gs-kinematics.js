@@ -34,9 +34,10 @@ function evalHermiteCatenarySpan(x, x0, y0, m0, x1, y1, m1, sag) {
   return { y, dydx };
 }
 
-// 3-Span C1-Continuous Catenary Profile:
+// 5-Span C1-Continuous Catenary Profile:
 // Station Portal (X=15.0, Y=10.10, slope=0) -> Tower 1 (X=36.0, Y=15.65) ->
-// Tower 2 (X=53.5, Y=22.15) -> Bergstation Turnaround (X=xTop, Y=26.8, slope=0)
+// Tower 2 (X=80.0, Y=32.20) -> Tower 3 (X=130.0, Y=53.50) ->
+// Ridge Crest (X=170.0, Y=66.50) -> Hidden Upper Turnaround (X=xTop, Y=62.50, slope=0)
 function evalMountainY(x, xTop, dynamicSagOffset = 0) {
   const { ogRailY } = GS_SPECS.floors;
   const {
@@ -45,25 +46,37 @@ function evalMountainY(x, xTop, dynamicSagOffset = 0) {
     tower1SheaveY,
     tower2X,
     tower2SheaveY,
+    tower3X,
+    tower3SheaveY,
+    ridgeCrestX,
+    ridgeCrestY,
     mountainTopY,
     catenarySagM
   } = GS_SPECS.track;
 
-  const mTower1 = 0.305;
-  const mTower2 = 0.365;
+  const mTower1 = 0.33;
+  const mTower2 = 0.41;
+  const mTower3 = 0.42;
+  const mCrest = 0.04;
   const sag = catenarySagM + dynamicSagOffset;
 
   if (x <= portalDeflectorX) {
     return { y: ogRailY, dydx: 0 };
   }
   if (x <= tower1X) {
-    return evalHermiteCatenarySpan(x, portalDeflectorX, ogRailY, 0, tower1X, tower1SheaveY, mTower1, sag * 0.92);
+    return evalHermiteCatenarySpan(x, portalDeflectorX, ogRailY, 0, tower1X, tower1SheaveY, mTower1, sag * 0.85);
   }
   if (x <= tower2X) {
-    return evalHermiteCatenarySpan(x, tower1X, tower1SheaveY, mTower1, tower2X, tower2SheaveY, mTower2, sag * 0.78);
+    return evalHermiteCatenarySpan(x, tower1X, tower1SheaveY, mTower1, tower2X, tower2SheaveY, mTower2, sag * 1.15);
+  }
+  if (x <= tower3X) {
+    return evalHermiteCatenarySpan(x, tower2X, tower2SheaveY, mTower2, tower3X, tower3SheaveY, mTower3, sag * 1.25);
+  }
+  if (x <= ridgeCrestX) {
+    return evalHermiteCatenarySpan(x, tower3X, tower3SheaveY, mTower3, ridgeCrestX, ridgeCrestY, mCrest, sag * 0.95);
   }
   if (x <= xTop) {
-    return evalHermiteCatenarySpan(x, tower2X, tower2SheaveY, mTower2, xTop, mountainTopY, 0, sag * 0.65);
+    return evalHermiteCatenarySpan(x, ridgeCrestX, ridgeCrestY, mCrest, xTop, mountainTopY, 0, sag * 0.55);
   }
   return { y: mountainTopY, dydx: 0 };
 }
@@ -185,7 +198,7 @@ function buildLoopSamples(xTop, dynamicSagOffset = 0) {
 
   // --- SEG J: Outgoing Funitel Mountain Line (X = 15.0 -> xTop, Z = +3.90, v = 6.0 m/s) ---
   {
-    const n = 160;
+    const n = 260;
     for (let i = 0; i < n; i++) {
       const x = T.portalDeflectorX + (xTop - T.portalDeflectorX) * (i / n);
       const { y } = evalMountainY(x, xTop, dynamicSagOffset);
@@ -208,7 +221,7 @@ function buildLoopSamples(xTop, dynamicSagOffset = 0) {
 
   // --- SEG L: Incoming Funitel Mountain Line (X = xTop -> 15.0, Z = -3.90, v = 6.0 m/s) ---
   {
-    const n = 160;
+    const n = 260;
     for (let i = 0; i < n; i++) {
       const x = xTop + (T.portalDeflectorX - xTop) * (i / n);
       const { y } = evalMountainY(x, xTop, dynamicSagOffset);
@@ -378,8 +391,8 @@ export class GondolaKinematics {
     this.armHeadwayNom = this.wheelPeriodNom / W.armCount;
     this.targetCycleTime = N * this.armHeadwayNom;
 
-    let lo = 44.0;
-    let hi = 130.0;
+    let lo = 178.0;
+    let hi = 300.0;
     let bestLoop = null;
     for (let iter = 0; iter < 48; iter++) {
       const mid = 0.5 * (lo + hi);
