@@ -10,6 +10,13 @@
       .replace(/"/g, '&quot;');
   }
 
+  function icon(name, size) {
+    if (window.ArcadeIcons && typeof window.ArcadeIcons.svg === 'function') {
+      return window.ArcadeIcons.svg(name, { size: size || 14 });
+    }
+    return '';
+  }
+
   function readItemBest(id) {
     if (!window.ArcadeScores) return null;
     if (id === 'minesweeper') {
@@ -40,30 +47,46 @@
     const fbCounts = window.ArcadeFeedback ? ArcadeFeedback.getCountsForTarget(item.id) : { total: 0 };
     const a = document.createElement('a');
     a.href = item.href;
-    a.className = 'cat-card' + (item.featured ? ' featured' : '');
+    a.className = 'cat-card' + (item.featured ? ' featured' : '') + (item.preview ? ' has-cover' : '');
     a.style.setProperty('--card-accent', item.accent || '#2563eb');
     a.style.setProperty('--card-glow', item.glow || 'rgba(37, 99, 235, 0.25)');
 
+    const plainTitle = String(item.title || '').replace(/<[^>]+>/g, '');
+    const updateBadge = window.ArcadeUpdates?.badgeHtml(item.id) || '';
+
     const footerLeft = item.noHighscore
-      ? `<span class="cat-card-best note-info">${escapeHtml(item.footerNote || '☕ Ohne Zeitdruck · Ohne Highscore')}</span>`
-      : `<span class="cat-card-best ${best ? '' : 'empty'}">${best ? '🏆 ' + escapeHtml(best) : 'Noch kein globaler Rekord'}</span>`;
+      ? `<span class="cat-card-best note-info">${icon(item.footerIcon || 'camera', 13)}<span>${escapeHtml(item.footerNote || 'Ohne Zeitdruck · Ohne Highscore')}</span></span>`
+      : `<span class="cat-card-best ${best ? '' : 'empty'}">${best ? `${icon('trophy', 13)}<span>${escapeHtml(best)}</span>` : '<span>Noch kein globaler Rekord</span>'}</span>`;
+
+    const coverHtml = item.preview
+      ? `<div class="cat-card-media">
+          <img src="${escapeHtml(item.preview)}" alt="${escapeHtml(plainTitle)}" loading="lazy" />
+          <div class="cat-card-scrim" aria-hidden="true"></div>
+          <div class="cat-card-media-badges">
+            <span class="cat-media-pill">${item.catLabel || ''}</span>
+            ${item.badge ? `<span class="cat-media-pill accent">${item.badge}</span>` : ''}
+            ${updateBadge}
+          </div>
+        </div>`
+      : `<div class="cat-card-top">
+          <div class="cat-card-badges">
+            <span class="cat-badge-cat">${item.catLabel || ''}</span>
+            ${item.badge ? `<span class="cat-badge-new">${item.badge}</span>` : ''}
+            ${updateBadge}
+          </div>
+        </div>`;
 
     a.innerHTML = `
-      <div class="cat-card-top">
-        <div class="cat-icon-box">${item.icon || ''}</div>
-        <div class="cat-card-badges">
-          <span class="cat-badge-cat">${item.catLabel || ''}</span>
-          ${item.badge ? `<span class="cat-badge-new">${item.badge}</span>` : ''}
-          ${window.ArcadeUpdates?.badgeHtml(item.id) || ''}
-        </div>
-      </div>
-      <h3 class="cat-card-title">${item.title}</h3>
-      <p class="cat-card-desc">${item.desc}</p>
-      <div class="cat-card-footer">
-        ${footerLeft}
-        <div class="cat-card-actions">
-          <button type="button" class="fb-reply-toggle card-fb-trigger" data-fb-target="${escapeHtml(item.id)}" title="Verbesserungswünsche &amp; Bugs zu diesem Modul öffnen">💬${fbCounts.total > 0 ? ' ' + fbCounts.total : ''}</button>
-          <span class="cat-play-cta">${item.cta || 'Starten →'}</span>
+      ${coverHtml}
+      <div class="cat-card-body">
+        <h3 class="cat-card-title">${item.title}</h3>
+        <p class="cat-card-desc">${item.desc}</p>
+        <div class="cat-card-footer">
+          ${footerLeft}
+          <div class="cat-card-actions">
+            <button type="button" class="fb-reply-toggle card-fb-trigger" data-fb-target="${escapeHtml(item.id)}" title="Verbesserungswünsche &amp; Bugs zu diesem Modul öffnen">${icon('message-square', 13)}${fbCounts.total > 0 ? `<span>${fbCounts.total}</span>` : ''}</button>
+            <span class="cat-play-cta"><span>${escapeHtml((item.cta || 'Starten').replace(/\s*→\s*$/, ''))}</span>${icon('arrow-right', 14)}</span>
+          </div>
         </div>
       </div>
     `;

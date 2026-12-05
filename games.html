@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Games · HunterJoe Arcade</title>
-  <meta name="description" content="Alle Browser-Spiele von HunterJoe Arcade im Überblick: Canyon Podracer 3D, e-Roadtrip: Pixel Europe, 3D Spider Solitär, 3D Minesweeper, Hyper-Roadster, Zombie Horde &amp; Bastion Tower Defense." />
+  <meta name="description" content="Alle Browser-Spiele von HunterJoe Arcade im Überblick: Canyon Podracer 3D, e-Roadtrip: Pixel Europe, Bastion Tower Defense, 3D Spider Solitär, 3D Minesweeper, Hyper-Roadster &amp; Zombie Horde." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#F6F8FC" />
   <link rel="canonical" href="https://hunterjoeing.github.io/games.html" />
@@ -19,6 +19,25 @@
   <script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('arcade_theme')==='dark'?'dark':'light');}catch(e){}})();</script>
   <link rel="stylesheet" href="./shared/arcade.css" />
   <style>
+    :root {
+      --page-accent: #d97706;
+      --page-accent-hover: #b45309;
+      --page-accent-soft: rgba(245, 158, 11, 0.13);
+      --page-accent-border: rgba(245, 158, 11, 0.32);
+    }
+    html[data-theme="dark"] {
+      --page-accent: #f59e0b;
+      --page-accent-hover: #d97706;
+      --page-accent-soft: rgba(245, 158, 11, 0.18);
+      --page-accent-border: rgba(251, 191, 36, 0.34);
+    }
+
+    .topbar-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
     .cat-shell {
       max-width: 1200px;
       margin: 0 auto;
@@ -40,9 +59,9 @@
       gap: 7px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: var(--accent-gold-soft);
-      border: 1px solid rgba(37, 99, 235, 0.25);
-      color: var(--accent-gold);
+      background: var(--page-accent-soft);
+      border: 1px solid var(--page-accent-border);
+      color: var(--page-accent);
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.03em;
@@ -79,11 +98,14 @@
       min-width: 96px;
     }
     .cat-metric b {
-      display: block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-family: var(--font-serif);
       font-size: 19px;
-      color: var(--accent-primary);
+      color: var(--page-accent);
       line-height: 1.2;
+      min-height: 23px;
     }
     .cat-metric span {
       display: block;
@@ -98,7 +120,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border-hairline);
     }
@@ -139,26 +161,24 @@
       transition: all 0.2s var(--ease-boutique);
     }
     .cat-filter-btn:hover {
-      border-color: var(--accent-primary);
-      color: var(--accent-primary);
+      border-color: var(--page-accent);
+      color: var(--page-accent);
     }
     .cat-filter-btn.active {
-      background: var(--accent-primary);
-      border-color: var(--accent-primary);
+      background: var(--page-accent);
+      border-color: var(--page-accent);
       color: #FFFFFF;
     }
 
     .cat-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-      gap: 18px;
+      gap: 20px;
     }
     .cat-card {
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 20px;
       border-radius: 18px;
       text-decoration: none;
       color: var(--text-main);
@@ -167,72 +187,84 @@
       box-shadow: var(--shadow-soft);
       overflow: hidden;
       transition: transform 0.26s var(--ease-boutique), box-shadow 0.26s var(--ease-boutique), border-color 0.26s;
+      animation: editorialFadeIn 0.45s var(--ease-boutique) both;
     }
-    .cat-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at 12% 10%, var(--card-glow, rgba(37, 99, 235, 0.24)), transparent 54%);
-      opacity: 0.35;
-      transition: opacity 0.26s;
+    .cat-card.has-cover {
+      padding: 0 !important;
     }
     .cat-card:hover {
       transform: translateY(-4px);
       box-shadow: var(--shadow-hover);
-      border-color: var(--card-accent, var(--accent-primary));
+      border-color: var(--card-accent, var(--page-accent));
     }
-    .cat-card:hover::before {
-      opacity: 0.58;
-    }
-    .cat-card > * {
+
+    .cat-card-media {
       position: relative;
-      z-index: 1;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #0b1120;
+      overflow: hidden;
     }
-    .cat-card-top {
+    .cat-card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s var(--ease-boutique);
+    }
+    .cat-card:hover .cat-card-media img {
+      transform: scale(1.06);
+    }
+    .cat-card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 17, 32, 0.42) 0%, rgba(11, 17, 32, 0) 40%, rgba(11, 17, 32, 0.56) 100%);
+      pointer-events: none;
+    }
+    .cat-card-media-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
-    }
-    .cat-icon-box {
-      width: 50px;
-      height: 50px;
-      border-radius: 13px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      background: var(--bg-sand);
-      border: 1px solid var(--border-hairline);
-    }
-    .cat-card-badges {
-      display: flex;
+      gap: 8px;
       flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 6px;
     }
-    .cat-badge-cat {
+    .cat-media-pill {
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--bg-sand);
-      border: 1px solid var(--border-hairline);
-      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(248, 250, 252, 0.20);
+      color: #F8FAFC;
       font-size: 11px;
       font-weight: 600;
     }
-    .cat-badge-new {
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(37, 99, 235, 0.14);
-      border: 1px solid rgba(37, 99, 235, 0.28);
-      color: var(--accent-primary);
+    .cat-card-media .arcade-update-badge {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-color: rgba(251, 191, 36, 0.72);
+      color: #F8FAFC;
+      min-height: 26px;
+      padding: 3px 10px;
       font-size: 11px;
-      font-weight: 700;
+    }
+
+    .cat-card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
     }
     .cat-card-title {
       margin: 0;
       font-family: var(--font-serif);
-      font-size: 18px;
+      font-size: 18.5px;
       font-weight: 700;
       line-height: 1.25;
       letter-spacing: -0.015em;
@@ -262,18 +294,20 @@
       border-top: 1px solid var(--border-hairline);
     }
     .cat-card-best {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--accent-primary);
+      color: var(--page-accent);
       min-width: 0;
+    }
+    .cat-card-best span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .cat-card-best.empty {
-      color: var(--text-muted);
-      font-weight: 500;
-    }
+    .cat-card-best.empty,
     .cat-card-best.note-info {
       color: var(--text-muted);
       font-weight: 500;
@@ -285,16 +319,19 @@
       flex-shrink: 0;
     }
     .cat-card .card-fb-trigger {
-      padding: 5px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 9px;
       font-size: 11.5px;
     }
     .cat-play-cta {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 7px 12px;
+      gap: 5px;
+      padding: 7px 13px;
       border-radius: 10px;
-      background: var(--accent-primary);
+      background: var(--page-accent);
       color: #FFFFFF;
       font-size: 12.5px;
       font-weight: 600;
@@ -302,6 +339,7 @@
       transition: transform 0.2s var(--ease-boutique), background 0.2s;
     }
     .cat-card:hover .cat-play-cta {
+      background: var(--page-accent-hover);
       transform: translateX(2px);
     }
 
@@ -324,12 +362,15 @@
       gap: 10px;
     }
     .cat-footer-nav a {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       color: var(--text-muted);
       text-decoration: none;
       font-weight: 500;
     }
     .cat-footer-nav a:hover {
-      color: var(--accent-primary);
+      color: var(--page-accent);
       text-decoration: underline;
     }
 
@@ -339,11 +380,10 @@
       }
       .cat-grid {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: 14px;
       }
-      .cat-card {
-        padding: 15px;
-        gap: 9px;
+      .cat-card-body {
+        padding: 15px 16px 16px;
       }
       .cat-filters {
         width: 100%;
@@ -365,19 +405,19 @@
   <header class="arcade-topbar">
     <div class="topbar-left">
       <a href="./index.html" class="back-hub-btn">← Startseite</a>
-      <span class="topbar-title">🎮 Games</span>
+      <span class="topbar-title"><svg class="lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg><span>Games</span></span>
     </div>
     <div class="topbar-right">
-      <button type="button" class="icon-btn" id="btn-leaderboard" title="Globale Bestenliste öffnen">🏆</button>
+      <button type="button" class="icon-btn" id="btn-leaderboard" title="Globale Bestenliste öffnen"><svg class="lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></button>
       <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkelmodus wechseln"></button>
-      <button type="button" class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
+      <button type="button" class="icon-btn" id="btn-mute" title="Ton an/aus"></button>
     </div>
   </header>
 
   <main class="cat-shell">
     <section class="cat-intro">
       <div>
-        <div class="cat-eyebrow">🎮 Eigenständige Web-Spiele</div>
+        <div class="cat-eyebrow"><svg class="lucide-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg><span>Eigenständige Web-Spiele</span></div>
         <h1>Games</h1>
         <p>
           Von 3D-Canyon-Rennen und E-Auto-Langstreckenplanung über 3D Spider Solitär und 3D Minesweeper bis zu
@@ -386,7 +426,7 @@
       </div>
       <div class="cat-metrics" aria-label="Überblick">
         <div class="cat-metric"><b id="games-total-count">8</b><span>Spiele</span></div>
-        <div class="cat-metric"><b>🏆</b><span>Global-Rekorde</span></div>
+        <div class="cat-metric"><b><svg class="lucide-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></b><span>Global-Rekorde</span></div>
         <div class="cat-metric"><b>100 %</b><span>Im Browser</span></div>
       </div>
     </section>
@@ -402,13 +442,13 @@
     <footer class="cat-footer">
       <div>HunterJoe Arcade · Eigenständige Browser-Spiele mit weltweiten Bestenlisten</div>
       <nav class="cat-footer-nav" aria-label="Navigation">
-        <a href="./index.html">🏠 Startseite</a>
+        <a href="./index.html">Startseite</a>
         <span aria-hidden="true">·</span>
-        <a href="./explainers.html">🔬 3D-Explainer</a>
+        <a href="./explainers.html">3D-Explainer</a>
         <span aria-hidden="true">·</span>
-        <a href="./quizzes.html">🧠 Quiz-Welten</a>
+        <a href="./quizzes.html">Quiz-Welten</a>
         <span aria-hidden="true">·</span>
-        <a href="./changelogs.html">📝 Changelogs</a>
+        <a href="./changelogs.html">Changelogs</a>
         <span aria-hidden="true">·</span>
         <a href="./impressum.html">Impressum</a>
         <span aria-hidden="true">·</span>
@@ -417,6 +457,7 @@
     </footer>
   </main>
 
+  <script src="./shared/icons.js?v=0.10.0"></script>
   <script src="./shared/arcade.js?v=0.10.0"></script>
   <script src="./shared/releases.js?v=0.10.0"></script>
   <script src="./shared/update-banner.js?v=0.4.0"></script>

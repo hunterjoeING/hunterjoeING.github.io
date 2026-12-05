@@ -100,13 +100,31 @@
     src.stop(t0 + dur + 0.01);
   }
 
+  const UI_ICONS = {
+    'user': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    'trophy': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'
+  };
+  function uiSvg(name, size) {
+    if (window.ArcadeIcons && typeof window.ArcadeIcons.svg === 'function') {
+      return window.ArcadeIcons.svg(name, { size: size || 16 });
+    }
+    const s = size || 16;
+    const p = UI_ICONS[name] || '';
+    return `<svg class="lucide-icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  }
+
   window.ArcadeAudio = {
     isMuted: () => muted,
     toggleMute: (btnEl) => {
       muted = !muted;
       try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
       if (btnEl) {
-        btnEl.textContent = muted ? '🔇' : '🔊';
+        btnEl.innerHTML = uiSvg(muted ? 'volume-x' : 'volume-2', 16);
         btnEl.classList.toggle('muted', muted);
       }
       if (!muted) tone(620, 0.06, 'sine', 0.1);
@@ -114,7 +132,7 @@
     },
     syncButton: (btnEl) => {
       if (!btnEl) return;
-      btnEl.textContent = muted ? '🔇' : '🔊';
+      btnEl.innerHTML = uiSvg(muted ? 'volume-x' : 'volume-2', 16);
       btnEl.classList.toggle('muted', muted);
     },
     click: () => tone(580, 0.045, 'triangle', 0.09),
@@ -330,7 +348,7 @@
     const hasCustom = !!cleanName(safeGet(NAME_KEY));
     const display = hasCustom ? cleanName(safeGet(NAME_KEY)) : 'Name setzen';
     document.querySelectorAll('#btn-arcade-player').forEach(btn => {
-      btn.innerHTML = `👤 <span class="arcade-nav-label">${escapeHtml(display)}</span>`;
+      btn.innerHTML = `${uiSvg('user', 15)}<span class="arcade-nav-label">${escapeHtml(display)}</span>`;
       btn.title = hasCustom
         ? `Spielername: ${display} (klicken zum Ändern)`
         : 'Spielernamen für globale Highscores festlegen';
@@ -946,8 +964,8 @@
       document.querySelectorAll('#btn-arcade-theme, [data-arcade-theme-btn]').forEach(btn => {
         const showLabel = btn.classList.contains('hub-action-btn') || btn.dataset.withLabel === '1';
         btn.innerHTML = showLabel
-          ? (isLight ? '🌙 <span>Dunkel</span>' : '☀️ <span>Hell</span>')
-          : (isLight ? '🌙' : '☀️');
+          ? (isLight ? `${uiSvg('moon', 15)}<span>Dunkel</span>` : `${uiSvg('sun', 15)}<span>Hell</span>`)
+          : uiSvg(isLight ? 'moon' : 'sun', 16);
         btn.title = isLight
           ? 'In den Dunkelmodus wechseln'
           : 'In den Hellmodus wechseln';
@@ -2273,7 +2291,7 @@
       fbBtn.id = 'btn-arcade-feedback';
       fbBtn.setAttribute('data-arcade-feedback-btn', '1');
       fbBtn.title = 'Verbesserungswunsch oder Bug für dieses Modul eintragen';
-      fbBtn.innerHTML = `💬 <span class="arcade-fb-label">Wünsche</span> <span class="arcade-feedback-count">${counts.total}</span>`;
+      fbBtn.innerHTML = `${uiSvg('message-square', 15)}<span class="arcade-fb-label">Wünsche</span> <span class="arcade-feedback-count">${counts.total}</span>`;
       fbBtn.addEventListener('click', () => {
         if (window.ArcadeAudio) window.ArcadeAudio.click();
         window.ArcadeFeedback.openModal(gameId || 'all');
@@ -2316,7 +2334,7 @@
       boardBtn.className = 'icon-btn';
       boardBtn.id = 'btn-arcade-board';
       boardBtn.title = 'Globale Bestenliste';
-      boardBtn.textContent = '🏆';
+      boardBtn.innerHTML = uiSvg('trophy', 16);
       boardBtn.addEventListener('click', () => window.ArcadeScores.openLeaderboardModal(gameId));
 
       const fbEl = document.getElementById('btn-arcade-feedback');

@@ -18,64 +18,115 @@
     }
   }
 
+  const ABM_ICON_PATHS = {
+    'home': '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    'box': '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    'gamepad-2': '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>',
+    'brain': '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
+    'user': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    'trophy': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
+    'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    'scale': '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+    'file-text': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    'shield': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    'plane': '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    'wind': '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+    'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    'train-front': '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+    'snowflake': '<line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/>',
+    'cable-car': '<path d="m2 9 20-5"/><path d="M12 12V6.5"/><rect width="16" height="10" x="4" y="12" rx="3"/><path d="M4 17h16"/>',
+    'zap': '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    'rocket': '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>',
+    'crosshair': '<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
+    'spade': '<path d="M5 9c-1.5 1.5-3 3.2-3 5.5A5.5 5.5 0 0 0 7.5 20c1.8 0 3-.5 4.5-2 1.5 1.5 2.7 2 4.5 2a5.5 5.5 0 0 0 5.5-5.5c0-2.3-1.5-4-3-5.5l-7-7-7 7Z"/><path d="M12 18v4"/>',
+    'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    'coins': '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/>',
+    'circle-help': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    'leaf': '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+    'car': '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L16 10l-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5l-3 5v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    'cpu': '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+    'smartphone': '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    'camera': '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    'film': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M17 3v18"/><path d="M3 12h18"/>',
+    'landmark': '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+    'waves': '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+    'flag': '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+    'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+    'heart': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'
+  };
+  function ico(name, size) {
+    if (window.ArcadeIcons && typeof window.ArcadeIcons.svg === 'function') {
+      return window.ArcadeIcons.svg(name, { size: size || 15 });
+    }
+    const s = size || 15;
+    const p = ABM_ICON_PATHS[name] || ABM_ICON_PATHS['circle-help'];
+    return `<svg class="lucide-icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  }
+
   const EXPLAINERS_NAV = [
-    { id: 'f14_tomcat', icon: '✈️', title: 'F-14D Super Tomcat · 3D', meta: '3D Explainer', path: 'games/f14-tomcat/index.html' },
-    { id: 'wind_turbine', icon: '🌬️', title: 'Windkraftanlage 3D', meta: '3D Explainer', path: 'games/wind-turbine/index.html' },
-    { id: 'combustion_engine', icon: '🔥', title: 'Verbrennungsmotor 3D', meta: '3D Explainer', path: 'games/combustion-engine/index.html' },
-    { id: 'big_boy', icon: '🚂', title: 'Big Boy 4014 · 3D', meta: '3D Explainer', path: 'games/big-boy/index.html' },
-    { id: 'pistenbully_800w', icon: '❄️', title: 'PistenBully 800 W · 3D', meta: '3D Explainer', path: 'games/pistenbully-800w/index.html' },
-    { id: 'gondola_station', icon: '🚡', title: '2-Etagen-Funitel · 3D', meta: '3D Explainer', path: 'games/gondola-station/index.html' }
+    { id: 'f14_tomcat', icon: 'plane', title: 'F-14D Super Tomcat · 3D', meta: '3D Explainer', path: 'games/f14-tomcat/index.html' },
+    { id: 'wind_turbine', icon: 'wind', title: 'Windkraftanlage 3D', meta: '3D Explainer', path: 'games/wind-turbine/index.html' },
+    { id: 'combustion_engine', icon: 'flame', title: 'Verbrennungsmotor 3D', meta: '3D Explainer', path: 'games/combustion-engine/index.html' },
+    { id: 'big_boy', icon: 'train-front', title: 'Big Boy 4014 · 3D', meta: '3D Explainer', path: 'games/big-boy/index.html' },
+    { id: 'pistenbully_800w', icon: 'snowflake', title: 'PistenBully 800 W · 3D', meta: '3D Explainer', path: 'games/pistenbully-800w/index.html' },
+    { id: 'gondola_station', icon: 'cable-car', title: '2-Etagen-Funitel · 3D', meta: '3D Explainer', path: 'games/gondola-station/index.html' }
   ];
 
   const GAMES_NAV = [
-    { id: 'podracer', icon: '🏎️', title: 'Canyon Podracer 3D', meta: 'Three.js', path: 'games/podracer/index.html' },
-    { id: 'eroadtrip', icon: '⚡', title: 'e-Roadtrip: Pixel Europe', meta: 'Phaser 3', path: 'games/e-roadtrip/index.html' },
-    { id: 'minesweeper', icon: '💣', title: '3D Minesweeper', meta: 'Tech Demo', path: 'games/minesweeper/index.html' },
-    { id: 'minesweeper_3d_prompt_test', icon: '🧊', title: 'Minesweeper 3D Prompt', meta: '3×3–5×5', path: 'games/minesweeper-3d-prompt-test/index.html' },
-    { id: 'roadster', icon: '🚀', title: 'Hyper-Roadster Lander', meta: 'Arcade', path: 'games/roadster/index.html' },
-    { id: 'zombie', icon: '🧟', title: 'Zombie Horde: Gate Runner', meta: 'Action', path: 'games/zombie/index.html' },
-    { id: 'tower', icon: '🛸', title: 'Bastion Tower Defense', meta: 'Taktik', path: 'games/tower/index.html' },
-    { id: 'solitaire3d', icon: '🕷️', title: '3D Spider Solitär', meta: '4 Farben', path: 'games/solitaire3d/index.html' }
+    { id: 'podracer', icon: 'rocket', title: 'Canyon Podracer 3D', meta: 'Three.js', path: 'games/podracer/index.html' },
+    { id: 'eroadtrip', icon: 'zap', title: 'e-Roadtrip: Pixel Europe', meta: 'Phaser 3', path: 'games/e-roadtrip/index.html' },
+    { id: 'tower', icon: 'shield', title: 'Bastion Tower Defense', meta: 'Taktik', path: 'games/tower/index.html' },
+    { id: 'solitaire3d', icon: 'spade', title: '3D Spider Solitär', meta: '4 Farben', path: 'games/solitaire3d/index.html' },
+    { id: 'minesweeper', icon: 'box', title: '3D Minesweeper', meta: 'Tech Demo', path: 'games/minesweeper/index.html' },
+    { id: 'minesweeper_3d_prompt_test', icon: 'box', title: 'Minesweeper 3D Prompt', meta: '3×3–5×5', path: 'games/minesweeper-3d-prompt-test/index.html' },
+    { id: 'roadster', icon: 'car', title: 'Hyper-Roadster Lander', meta: 'Arcade', path: 'games/roadster/index.html' },
+    { id: 'zombie', icon: 'crosshair', title: 'Zombie Horde: Gate Runner', meta: 'Action', path: 'games/zombie/index.html' }
   ];
 
   const QUIZZES_1000_NAV = [
-    { id: 'quiz_waldgarten', icon: '🌿', title: 'Waldgarten (Heideblick)', meta: '75 Fr.', path: 'games/quiz-waldgarten/index.html', unlisted: true },
-    { id: 'quiz_mil_air', icon: '🛩️', title: 'Militärflugzeuge', meta: '75 Fr.', path: 'games/quiz-military-aircraft/index.html' },
-    { id: 'quiz_airliners', icon: '✈️', title: 'Passagierflugzeuge', meta: '75 Fr.', path: 'games/quiz-airliners/index.html' },
-    { id: 'quiz_etfs', icon: '📈', title: 'Passives Investieren & ETFs', meta: '75 Fr.', path: 'games/quiz-etfs/index.html' },
-    { id: 'quiz_bitcoin', icon: '₿', title: 'Bitcoin Mega-Quiz', meta: '75 Fr.', path: 'games/quiz-bitcoin/index.html' },
-    { id: 'quiz', icon: '❓', title: 'Quiz Arena: Klassik & Mega', meta: '675 Mega', path: 'games/quiz/index.html' }
+    { id: 'quiz_waldgarten', icon: 'leaf', title: 'Waldgarten (Heideblick)', meta: '75 Fr.', path: 'games/quiz-waldgarten/index.html', unlisted: true },
+    { id: 'quiz_mil_air', icon: 'plane', title: 'Militärflugzeuge', meta: '75 Fr.', path: 'games/quiz-military-aircraft/index.html' },
+    { id: 'quiz_airliners', icon: 'plane', title: 'Passagierflugzeuge', meta: '75 Fr.', path: 'games/quiz-airliners/index.html' },
+    { id: 'quiz_etfs', icon: 'trending-up', title: 'Passives Investieren & ETFs', meta: '75 Fr.', path: 'games/quiz-etfs/index.html' },
+    { id: 'quiz_bitcoin', icon: 'coins', title: 'Bitcoin Mega-Quiz', meta: '75 Fr.', path: 'games/quiz-bitcoin/index.html' },
+    { id: 'quiz', icon: 'circle-help', title: 'Quiz Arena: Klassik & Mega', meta: '675 Mega', path: 'games/quiz/index.html' }
   ];
 
   const QUIZZES_THEMEN_NAV = [
-    { id: 'quiz_napoli72h', icon: '🍕', title: 'Napoli72H Pizza-Quiz (Aachen)', meta: '75 Fr.', path: 'games/quiz-napoli72h/index.html', unlisted: true },
-    { id: 'quiz_herr_tutto', icon: '🎩', title: 'Herr Tutto Quiz (Eilendorf)', meta: '7 Fr.', path: 'games/quiz-herr-tutto/index.html', unlisted: true },
-    { id: 'quiz_porsche', icon: '🏎️', title: 'Porsche & Taycan Quiz', meta: '75 Fr.', path: 'games/quiz-porsche/index.html' },
-    { id: 'quiz_f1', icon: '🏎️', title: 'Formel 1 Quiz', meta: '75 Fr.', path: 'games/quiz-f1/index.html' },
-    { id: 'quiz_apple', icon: '🍎', title: 'Apple Quiz', meta: '75 Fr.', path: 'games/quiz-apple/index.html' },
-    { id: 'quiz_md11', icon: '🛫', title: 'McDonnell Douglas MD-11', meta: '75 Fr.', path: 'games/quiz-md11/index.html' },
-    { id: 'quiz_naildesign', icon: '💅', title: 'Nageldesign (Finger & Fuß)', meta: '75 Fr.', path: 'games/quiz-naildesign/index.html' },
-    { id: 'quiz_torten', icon: '🎂', title: 'Torten & Patisserie', meta: '75 Fr.', path: 'games/quiz-torten/index.html' },
-    { id: 'quiz_geburt', icon: '🌸', title: 'Schwangerschaft & Geburt', meta: '75 Fr.', path: 'games/quiz-geburt/index.html' },
-    { id: 'quiz_fussball', icon: '⚽', title: 'Fußball – Das große Quiz', meta: '375 Fr.', path: 'games/quiz-fussball/index.html' },
-    { id: 'quiz_american_football', icon: '🏈', title: 'American Football (NFL)', meta: '375 Fr.', path: 'games/quiz-american-football/index.html' },
-    { id: 'quiz_golf', icon: '⛳', title: 'Golf – Das große Quiz', meta: '300 Fr.', path: 'games/quiz-golf/index.html' },
-    { id: 'quiz_ai', icon: '🤖', title: 'KI: Entstehung & Technik', meta: '75 Fr.', path: 'games/quiz-ai/index.html' },
-    { id: 'quiz_movies', icon: '🎬', title: 'Kino & Filme (o. RomComs)', meta: '75 Fr.', path: 'games/quiz-movies/index.html' },
-    { id: 'quiz_egypt', icon: '🏺', title: 'Ägyptische Geschichte', meta: '75 Fr.', path: 'games/quiz-egypt/index.html' },
-    { id: 'quiz_diving', icon: '🤿', title: 'Tauchen & Scuba Diving', meta: '75 Fr.', path: 'games/quiz-diving/index.html' },
-    { id: 'quiz_emob', icon: '⚡', title: 'E-Mobilität & Tesla', meta: '75 Fr.', path: 'games/quiz-emobility/index.html' },
-    { id: 'quiz_hist', icon: '🏛️', title: 'Geschichte & Weltereignisse', meta: '75 Fr.', path: 'games/quiz-history/index.html' },
-    { id: 'quiz_china', icon: '🏯', title: 'Neuere Chinesische Gesch.', meta: '75 Fr.', path: 'games/quiz-china/index.html' },
-    { id: 'quiz_pol', icon: '⚖️', title: 'Politik & Ökonomie', meta: '75 Fr.', path: 'games/quiz-politics/index.html' }
+    { id: 'quiz_napoli72h', icon: 'utensils', title: 'Napoli72H Pizza-Quiz (Aachen)', meta: '75 Fr.', path: 'games/quiz-napoli72h/index.html', unlisted: true },
+    { id: 'quiz_herr_tutto', icon: 'utensils', title: 'Herr Tutto Quiz (Eilendorf)', meta: '7 Fr.', path: 'games/quiz-herr-tutto/index.html', unlisted: true },
+    { id: 'quiz_porsche', icon: 'car', title: 'Porsche & Taycan Quiz', meta: '75 Fr.', path: 'games/quiz-porsche/index.html' },
+    { id: 'quiz_f1', icon: 'flag', title: 'Formel 1 Quiz', meta: '75 Fr.', path: 'games/quiz-f1/index.html' },
+    { id: 'quiz_apple', icon: 'smartphone', title: 'Apple Quiz', meta: '75 Fr.', path: 'games/quiz-apple/index.html' },
+    { id: 'quiz_md11', icon: 'plane', title: 'McDonnell Douglas MD-11', meta: '75 Fr.', path: 'games/quiz-md11/index.html' },
+    { id: 'quiz_naildesign', icon: 'sparkles', title: 'Nageldesign (Finger & Fuß)', meta: '75 Fr.', path: 'games/quiz-naildesign/index.html' },
+    { id: 'quiz_torten', icon: 'sparkles', title: 'Torten & Patisserie', meta: '75 Fr.', path: 'games/quiz-torten/index.html' },
+    { id: 'quiz_geburt', icon: 'heart', title: 'Schwangerschaft & Geburt', meta: '75 Fr.', path: 'games/quiz-geburt/index.html' },
+    { id: 'quiz_fussball', icon: 'trophy', title: 'Fußball – Das große Quiz', meta: '375 Fr.', path: 'games/quiz-fussball/index.html' },
+    { id: 'quiz_american_football', icon: 'trophy', title: 'American Football (NFL)', meta: '375 Fr.', path: 'games/quiz-american-football/index.html' },
+    { id: 'quiz_golf', icon: 'flag', title: 'Golf – Das große Quiz', meta: '300 Fr.', path: 'games/quiz-golf/index.html' },
+    { id: 'quiz_ai', icon: 'brain', title: 'KI: Entstehung & Technik', meta: '75 Fr.', path: 'games/quiz-ai/index.html' },
+    { id: 'quiz_movies', icon: 'film', title: 'Kino & Filme (o. RomComs)', meta: '75 Fr.', path: 'games/quiz-movies/index.html' },
+    { id: 'quiz_egypt', icon: 'landmark', title: 'Ägyptische Geschichte', meta: '75 Fr.', path: 'games/quiz-egypt/index.html' },
+    { id: 'quiz_diving', icon: 'waves', title: 'Tauchen & Scuba Diving', meta: '75 Fr.', path: 'games/quiz-diving/index.html' },
+    { id: 'quiz_emob', icon: 'zap', title: 'E-Mobilität & Tesla', meta: '75 Fr.', path: 'games/quiz-emobility/index.html' },
+    { id: 'quiz_hist', icon: 'landmark', title: 'Geschichte & Weltereignisse', meta: '75 Fr.', path: 'games/quiz-history/index.html' },
+    { id: 'quiz_china', icon: 'landmark', title: 'Neuere Chinesische Gesch.', meta: '75 Fr.', path: 'games/quiz-china/index.html' },
+    { id: 'quiz_pol', icon: 'scale', title: 'Politik & Ökonomie', meta: '75 Fr.', path: 'games/quiz-politics/index.html' }
   ];
 
   const QUIZZES_FOTO_NAV = [
-    { id: 'quiz_cpus', icon: '💻', title: 'Prozessoren (2000–Heute)', meta: '16 Fotos', path: 'games/quiz-cpus/index.html' },
-    { id: 'quiz_gpus', icon: '🎮', title: 'Grafikkarten (2000–Heute)', meta: '16 Fotos', path: 'games/quiz-gpus/index.html' },
-    { id: 'quiz_phones', icon: '📱', title: 'Handys & Smartphones', meta: '16 Fotos', path: 'games/quiz-phones/index.html' },
-    { id: 'quiz_pilze_aachen', icon: '🍄', title: 'Pilz-Quiz Region Aachen', meta: '24 Arten', path: 'games/quiz-pilze-aachen/index.html' },
-    { id: 'quiz_swiss_trains', icon: '🚆', title: 'Schweizer Eisenbahnloks', meta: '24 Fotos', path: 'games/quiz-swiss-trains/index.html' }
+    { id: 'quiz_cpus', icon: 'cpu', title: 'Prozessoren (2000–Heute)', meta: '16 Fotos', path: 'games/quiz-cpus/index.html' },
+    { id: 'quiz_gpus', icon: 'camera', title: 'Grafikkarten (2000–Heute)', meta: '16 Fotos', path: 'games/quiz-gpus/index.html' },
+    { id: 'quiz_phones', icon: 'smartphone', title: 'Handys & Smartphones', meta: '16 Fotos', path: 'games/quiz-phones/index.html' },
+    { id: 'quiz_pilze_aachen', icon: 'leaf', title: 'Pilz-Quiz Region Aachen', meta: '24 Arten', path: 'games/quiz-pilze-aachen/index.html' },
+    { id: 'quiz_swiss_trains', icon: 'train-front', title: 'Schweizer Eisenbahnloks', meta: '24 Fotos', path: 'games/quiz-swiss-trains/index.html' }
   ];
 
   function esc(str) {
@@ -229,7 +280,7 @@
     if (authUser && authUser.username) {
       return {
         name: authUser.username,
-        sub: authUser.role === 'admin' ? '👑 Betreiber-Account' : '✅ Angemeldetes Konto'
+        sub: authUser.role === 'admin' ? 'Betreiber-Account' : 'Angemeldetes Konto'
       };
     }
     const localName = window.ArcadeScores && window.ArcadeScores.getPlayerName ? window.ArcadeScores.getPlayerName() : '';
@@ -252,22 +303,22 @@
 
     const overviewGroups = [
       {
-        label: `🔬 3D-Technik-Explainer (${EXPLAINERS_NAV.length})`,
-        overview: { id: 'explainers', icon: '🔬', title: 'Alle 3D-Explainer', meta: `${EXPLAINERS_NAV.length} Modelle`, path: 'explainers.html' },
+        label: `3D-Technik-Explainer (${EXPLAINERS_NAV.length})`,
+        overview: { id: 'explainers', icon: 'box', title: 'Alle 3D-Explainer', meta: `${EXPLAINERS_NAV.length} Modelle`, path: 'explainers.html' },
         subLabel: 'Einzelne 3D-Explainer',
         items: EXPLAINERS_NAV,
         openDefault: isOnExplainer
       },
       {
-        label: `🎮 Games (${GAMES_NAV.length})`,
-        overview: { id: 'games', icon: '🎮', title: 'Alle Games', meta: `${GAMES_NAV.length} Spiele`, path: 'games.html' },
+        label: `Games (${GAMES_NAV.length})`,
+        overview: { id: 'games', icon: 'gamepad-2', title: 'Alle Games', meta: `${GAMES_NAV.length} Spiele`, path: 'games.html' },
         subLabel: 'Einzelne Games',
         items: GAMES_NAV,
         openDefault: isOnGame
       },
       {
-        label: `🧠 Quiz-Welten (${publicQuizzes.length})`,
-        overview: { id: 'quizzes', icon: '🧠', title: 'Alle Quiz-Welten', meta: `${publicQuizzes.length} Quizze`, path: 'quizzes.html' },
+        label: `Quiz-Welten (${publicQuizzes.length})`,
+        overview: { id: 'quizzes', icon: 'brain', title: 'Alle Quiz-Welten', meta: `${publicQuizzes.length} Quizze`, path: 'quizzes.html' },
         subLabel: 'Einzelne Quizze',
         items: publicQuizzes,
         openDefault: isOnQuiz
@@ -289,7 +340,7 @@
       if (overviewMatches) {
         const ovActive = drawerState.currentId === grp.overview.id;
         html += `<a class="abm-link${ovActive ? ' active' : ''}" href="${esc(drawerState.rootHref + grp.overview.path)}">`
-          + `<span class="abm-link-icon">${grp.overview.icon}</span>`
+          + `<span class="abm-link-icon">${ico(grp.overview.icon, 16)}</span>`
           + `<span class="abm-link-title">${esc(grp.overview.title)}</span>`
           + `<span class="abm-link-meta">${ovActive ? 'Aktiv' : esc(grp.overview.meta)}</span>`
           + `</a>`;
@@ -300,7 +351,7 @@
         for (const it of filtered) {
           const isActive = drawerState.currentId === it.id;
           html += `<a class="abm-link${isActive ? ' active' : ''}" href="${esc(drawerState.rootHref + it.path)}">`
-            + `<span class="abm-link-icon">${it.icon}</span>`
+            + `<span class="abm-link-icon">${ico(it.icon, 15)}</span>`
             + `<span class="abm-link-title">${esc(it.title)}</span>`
             + `<span class="abm-link-meta">${isActive ? 'Aktiv' : esc(it.meta)}</span>`
             + `</a>`;
@@ -320,11 +371,11 @@
         : hiddenItems;
       if (filteredHidden.length > 0) {
         matches += filteredHidden.length;
-        html += `<div><div class="abm-sec-title">🔒 Versteckte Quizze (${filteredHidden.length})</div><div class="abm-list">`;
+        html += `<div><div class="abm-sec-title">${ico('lock', 12)} Versteckte Quizze (${filteredHidden.length})</div><div class="abm-list">`;
         for (const it of filteredHidden) {
           const isActive = drawerState.currentId === it.id;
           html += `<a class="abm-link${isActive ? ' active' : ''}" href="${esc(drawerState.rootHref + it.path)}">`
-            + `<span class="abm-link-icon">${it.icon}</span>`
+            + `<span class="abm-link-icon">${ico(it.icon, 15)}</span>`
             + `<span class="abm-link-title">${esc(it.title)}</span>`
             + `<span class="abm-link-meta">${isActive ? 'Aktiv' : esc(it.meta)}</span>`
             + `</a>`;
@@ -350,11 +401,11 @@
     const btnTheme = drawerState.elDrawer.querySelector('#abm-quick-theme');
     if (btnTheme) {
       const isLight = (window.ArcadeTheme && window.ArcadeTheme.get && window.ArcadeTheme.get() === 'light');
-      btnTheme.textContent = isLight ? '🌙 Dunkel' : '☀️ Hell';
+      btnTheme.innerHTML = isLight ? `${ico('moon', 15)}<span>Dunkel</span>` : `${ico('sun', 15)}<span>Hell</span>`;
     }
     const btnMute = drawerState.elDrawer.querySelector('#abm-quick-mute');
     if (btnMute && window.ArcadeAudio && window.ArcadeAudio.isMuted) {
-      btnMute.textContent = window.ArcadeAudio.isMuted() ? '🔇 Stumm' : '🔊 Ton';
+      btnMute.innerHTML = window.ArcadeAudio.isMuted() ? `${ico('volume-x', 15)}<span>Stumm</span>` : `${ico('volume-2', 15)}<span>Ton</span>`;
     }
     const navBox = drawerState.elDrawer.querySelector('#abm-nav-groups');
     if (navBox) navBox.innerHTML = renderSections();
@@ -405,7 +456,7 @@
     drawer.innerHTML = `
       <div class="abm-head">
         <div class="abm-brand">
-          <strong>🕹️ HunterJoe Arcade</strong>
+          <strong>HunterJoe Arcade</strong>
           <span>${EXPLAINERS_NAV.length} 3D-Explainer · ${standaloneGamesCount} Games · ${publicQuizCount} Quizze</span>
         </div>
         <button type="button" class="abm-close" id="abm-btn-close" aria-label="Menü schließen">✕</button>
@@ -416,24 +467,24 @@
             <div class="abm-user-name" id="abm-user-name">Gast-Spieler</div>
             <div class="abm-user-sub" id="abm-user-sub">Highscores &amp; Community</div>
           </div>
-          <button type="button" class="abm-mini-btn" id="abm-btn-account">👤 Profil</button>
+          <button type="button" class="abm-mini-btn" id="abm-btn-account">${ico('user', 14)} Profil</button>
         </div>
         <div class="abm-quick-grid">
-          <a class="abm-quick-btn" href="${esc(root + 'index.html')}">🏠 Startseite</a>
-          <button type="button" class="abm-quick-btn" id="abm-quick-board">🏆 Bestenliste</button>
-          <button type="button" class="abm-quick-btn" id="abm-quick-feedback">💬 Wünsche</button>
-          <button type="button" class="abm-quick-btn" id="abm-quick-theme">☀️ Hell</button>
+          <a class="abm-quick-btn" href="${esc(root + 'index.html')}">${ico('home', 15)}<span>Startseite</span></a>
+          <button type="button" class="abm-quick-btn" id="abm-quick-board">${ico('trophy', 15)}<span>Bestenliste</span></button>
+          <button type="button" class="abm-quick-btn" id="abm-quick-feedback">${ico('message-square', 15)}<span>Wünsche</span></button>
+          <button type="button" class="abm-quick-btn" id="abm-quick-theme">${ico('sun', 15)}<span>Hell</span></button>
         </div>
         <div style="display:flex;gap:7px;align-items:center;">
-          <input type="search" class="abm-search" id="abm-search-input" placeholder="🔍 Spiel oder Quiz suchen..." aria-label="Module filtern" />
-          <button type="button" class="abm-quick-btn" id="abm-quick-mute" style="flex-shrink:0;padding:8px 10px;">🔊</button>
+          <input type="search" class="abm-search" id="abm-search-input" placeholder="Spiel oder Quiz suchen..." aria-label="Module filtern" />
+          <button type="button" class="abm-quick-btn" id="abm-quick-mute" style="flex-shrink:0;padding:8px 10px;">${ico('volume-2', 15)}</button>
         </div>
         <div id="abm-nav-groups"></div>
       </div>
       <div class="abm-foot">
-        <a href="${esc(root + 'impressum.html')}">⚖️ Impressum</a>
-        <a href="${esc(root + 'datenschutz.html')}">🔒 Datenschutz</a>
-        <a href="${esc(root + 'changelogs.html')}">📝 Changelogs</a>
+        <a href="${esc(root + 'impressum.html')}">${ico('scale', 13)} Impressum</a>
+        <a href="${esc(root + 'datenschutz.html')}">${ico('shield', 13)} Datenschutz</a>
+        <a href="${esc(root + 'changelogs.html')}">${ico('file-text', 13)} Changelogs</a>
       </div>
     `;
 

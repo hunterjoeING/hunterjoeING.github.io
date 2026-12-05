@@ -47,12 +47,13 @@ const arcadeReleases = {
   },
   releases: [
     {
-      app: "arcade", version: "0.10.0", date: "2026-12-04", type: "feature", title: "Aufgeräumte Startseite mit eigenen Untermenüs für Games & Quiz-Welten",
+      app: "arcade", version: "0.10.0", date: "2026-12-04", type: "feature", title: "Neue Startseite mit Bild-Vorschauen, Games- & Quiz-Untermenüs",
       author: "Joe", model: "Neon",
       highlights: [
-        "Games und Quiz-Welten haben jetzt eigene Übersichtsseiten mit Themenfiltern und Suche – genau wie die 3D-Technik-Explainer.",
-        "Die Startseite bündelt alle drei Bereiche übersichtlich in drei großen Sammelkarten, und der Zurück-Knopf oben links benennt überall einheitlich die direkte Elternebene („Startseite“, „3D-Explainer“, „Games“ bzw. „Quizze“).",
-        "Klondike Solitaire und 2048 Prism wurden aus der Spielesammlung entfernt; im Verbrennungsmotor 3D ist jetzt zusätzlich der 6-Zylinder-Boxer (B6) verfügbar.",
+        "Startseite, Games (8) und Quiz-Welten (28) erstrahlen im einheitlichen Design mit vollflächigen 3×2-Vorschaubildern, echten Spiel-Screenshots und eigenen Themen- & Foto-Covern.",
+        "Games und Quiz-Welten haben eigene Übersichtsseiten mit Bereichsfiltern und Live-Suche – dazu ersetzen durchgehend klare Linien-Icons alle alten System-Emojis.",
+        "Der Zurück-Knopf oben links benennt überall einheitlich die direkte Elternebene („Startseite“, „3D-Explainer“, „Games“ bzw. „Quizze“).",
+        "Klondike Solitaire und 2048 Prism wurden entfernt; im Verbrennungsmotor 3D ist jetzt zusätzlich der 6-Zylinder-Boxer (B6) verfügbar.",
       ],
     },
     {

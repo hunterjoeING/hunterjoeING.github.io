@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#60a5fa" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.06"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  
+    <g stroke="#60a5fa" stroke-opacity="0.14" stroke-width="1.5" fill="none">
+      <line x1="80" y1="24" x2="80" y2="376"/><line x1="140" y1="24" x2="140" y2="376"/><line x1="200" y1="24" x2="200" y2="376"/><line x1="260" y1="24" x2="260" y2="376"/><line x1="320" y1="24" x2="320" y2="376"/><line x1="380" y1="24" x2="380" y2="376"/><line x1="440" y1="24" x2="440" y2="376"/><line x1="500" y1="24" x2="500" y2="376"/><line x1="560" y1="24" x2="560" y2="376"/>
+      <line x1="24" y1="120" x2="616" y2="120" stroke-dasharray="6 14"/>
+      <line x1="24" y1="280" x2="616" y2="280" stroke-dasharray="6 14"/>
+    </g>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <circle cx="320" cy="186" r="88" fill="#60a5fa" fill-opacity="0.10" stroke="#60a5fa" stroke-opacity="0.32" stroke-width="1.6"/>
+  <circle cx="320" cy="186" r="68" fill="#090d16" fill-opacity="0.46" stroke="#60a5fa" stroke-opacity="0.48" stroke-width="1.4"/>
+  <g transform="translate(260, 126) scale(5)" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19.07 4.93a10 10 0 0 0-14.14 14.14 10 10 0 0 0 14.14-14.14Z"/><path d="m9.17 14.83 5.66-5.66"/><path d="m10.59 10.59 2.82 2.82"/><path d="m12.71 8.47 2.82 2.82"/><path d="m8.47 12.71 2.82 2.82"/>
+  </g>
+  <rect width="640" height="400" fill="url(#scrim)"/>
+</svg>
