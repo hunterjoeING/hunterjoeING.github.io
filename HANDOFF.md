@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(Derzeit keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: `games/nimitz-carrier/` (neu) + Katalog-Einbindung (`explainers.html`, `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/arcade.js`, `shared/releases.js`, `shared/icons.js`, `index.html`, `sitemap.xml`, `cloudflare-worker/worker.js`) · Joe / Antigravity · `feat/nimitz-carrier-3d` · 2026-12-05
 
 ---
 
