@@ -82,6 +82,8 @@ export function getSharedModelAssets() {
     napalmCore: emissiveMat(0xfca5a5, 0xef4444, 1.95),
     railBody: stdMat(0x701a75, 0.68, 0.30),
     railCore: emissiveMat(0xf9a8d4, 0xec4899, 1.9),
+    genBody: stdMat(0x065f46, 0.58, 0.30),
+    genCore: emissiveMat(0x6ee7b7, 0x10b981, 1.95),
     overdriveGlow: emissiveMat(0xfef08a, 0xfacc15, 2.2),
 
     contactAo: new THREE.MeshBasicMaterial({
@@ -240,6 +242,8 @@ export function createTowerMesh(typeId, preview = false) {
     }
   } else if (typeId === 'rail') {
     baseMesh = makePart(g.rectBase, preview ? m.previewValid : m.darkSteel, 1, 1, 1, 0, 0.065, 0);
+  } else if (typeId === 'generator') {
+    baseMesh = makePart(g.octBase, preview ? m.previewValid : m.genBody, 1, 1, 1, 0, 0.075, 0);
   } else {
     // Pulse: sleek triangular-chamfered cyber base + side stabilizer pods
     baseMesh = makePart(g.triBase, preview ? m.previewValid : m.gunmetal, 1, 1, 1, 0, 0.07, 0, 0, Math.PI / 6, 0);
@@ -351,6 +355,31 @@ export function createTowerMesh(typeId, preview = false) {
       makePart(g.box1, m.goldTrim, 0.56, 0.05, 0.08, 0.14, 0.20, 0),
       makePart(g.cyl1, m.breakerGlow, 0.055, 0.18, 0.055, 0.38, 0.24, 0, 0, 0, Math.PI * 0.5, false),
       makePart(g.torusThin, m.goldTrim, 0.13, 0.13, 0.13, 0.56, 0.10, 0, 0, Math.PI * 0.5, 0, false)
+    );
+  } else if (typeId === 'generator') {
+    // Energy Generator: glowing plasma core + spinning emerald turbine rings
+    const housing = makePart(g.cyl1, m.genBody, 0.24, 0.14, 0.24, 0, 0.04, 0);
+    const core = makePart(g.sphere1, m.genCore, 0.17, 0.17, 0.17, 0, 0.27, 0, 0, 0, 0, false);
+    const pylon1 = makePart(g.cyl1, m.darkSteel, 0.038, 0.34, 0.038, 0.20, 0.18, 0);
+    const pylon2 = makePart(g.cyl1, m.darkSteel, 0.038, 0.34, 0.038, -0.20, 0.18, 0);
+    spinGroup = new THREE.Group();
+    spinGroup.position.set(0, 0.27, 0);
+    const ringA = makePart(g.torusThin, m.genCore, 0.26, 0.26, 0.26, 0, 0, 0, Math.PI * 0.32, 0, 0, false);
+    const ringB = makePart(g.torusThin, m.chrome, 0.21, 0.21, 0.21, 0, 0, 0, -Math.PI * 0.32, Math.PI * 0.5, 0, false);
+    spinGroup.add(ringA, ringB);
+    recoilGroup.add(housing, core, pylon1, pylon2, spinGroup);
+
+    // Lvl 2: 4 radial capacitor fins + upper collector collar
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      lvl2Group.add(makePart(g.box1, m.genBody, 0.06, 0.28, 0.11, Math.cos(a) * 0.25, 0.16, Math.sin(a) * 0.25, 0, -a, -0.18));
+    }
+    lvl2Group.add(makePart(g.torusThin, m.genCore, 0.32, 0.32, 0.32, 0, 0.12, 0, Math.PI * 0.5, 0, 0, false));
+
+    // Lvl 3 (Fusion Reactor): Golden-emerald halo crown + elevated plasma spire
+    branchAGroup.add(
+      makePart(g.torusThin, m.goldTrim, 0.38, 0.38, 0.38, 0, 0.32, 0, Math.PI * 0.5, 0, 0, false),
+      makePart(g.cone1, m.genCore, 0.09, 0.26, 0.09, 0, 0.54, 0, 0, 0, 0, false)
     );
   } else {
     // Pulse tower

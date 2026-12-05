@@ -207,7 +207,7 @@ export class TDScene {
     this.scene.add(this.tileHighlight);
 
     this.previewMeshes = {};
-    for (const id of ['pulse', 'frost', 'mortar', 'rail']) {
+    for (const id of ['pulse', 'frost', 'mortar', 'rail', 'generator']) {
       const vis = createTowerMesh(id, true);
       vis.root.visible = false;
       this.scene.add(vis.root);
@@ -606,6 +606,10 @@ export class TDScene {
         const spd = tw.branch === 'aura' ? 3.2 : 2.0;
         vis.spinGroup.rotation.y = nowSec * spd;
         vis.spinGroup.rotation.x = Math.sin(nowSec * 1.4) * 0.2;
+      } else if (tw.def.isGenerator && vis.spinGroup) {
+        const spd = 1.6 + (tw.lvl - 1) * 0.9;
+        vis.spinGroup.rotation.y = nowSec * spd;
+        vis.spinGroup.rotation.z = Math.sin(nowSec * 1.8) * 0.16;
       } else {
         vis.headGroup.rotation.y = -tw.angle;
         vis.recoilGroup.position.x = -(tw.recoil || 0) * 0.14;
@@ -643,26 +647,34 @@ export class TDScene {
       this.tileHighlight.visible = true;
     } else if (selectedTower) {
       const isMax = selectedTower.lvl >= 3;
-      const colHex = isMax ? 0x22c55e : 0x0284c7;
-      this.rangeRing.position.set(bx(selectedTower.x), 0.105, bz(selectedTower.y));
-      this.rangeRing.scale.setScalar(selectedTower.range);
-      this.rangeMat.color.setHex(colHex);
-      this.rangeRing.visible = true;
+      const colHex = selectedTower.def.isGenerator ? 0x10b981 : (isMax ? 0x22c55e : 0x0284c7);
+      const hasRange = !selectedTower.def.isGenerator && selectedTower.range > 0;
+      if (hasRange) {
+        this.rangeRing.position.set(bx(selectedTower.x), 0.105, bz(selectedTower.y));
+        this.rangeRing.scale.setScalar(selectedTower.range);
+        this.rangeMat.color.setHex(colHex);
+        this.rangeRing.visible = true;
 
-      this.rangeFill.position.set(bx(selectedTower.x), 0.102, bz(selectedTower.y));
-      this.rangeFill.scale.setScalar(selectedTower.range);
-      this.rangeFillMat.color.setHex(colHex);
-      this.rangeFill.visible = true;
+        this.rangeFill.position.set(bx(selectedTower.x), 0.102, bz(selectedTower.y));
+        this.rangeFill.scale.setScalar(selectedTower.range);
+        this.rangeFillMat.color.setHex(colHex);
+        this.rangeFill.visible = true;
+      } else {
+        this.rangeRing.visible = false;
+        this.rangeFill.visible = false;
+      }
 
       this.tileHighlight.position.set(bx(selectedTower.x), 0.108, bz(selectedTower.y));
       this.tileHighlightMat.color.setHex(colHex);
       this.tileHighlight.visible = true;
     } else if (!mineMode && canPreview) {
       const def = towerDefs.find(t => t.id === selectedType);
-      const canAff = def && gold >= def.cost;
+      const eNeed = def && !def.isGenerator && Array.isArray(def.energyCost) ? (def.energyCost[0] || 0) : 0;
+      const energyOk = state.energyFree === undefined ? true : state.energyFree >= eNeed;
+      const canAff = def && gold >= def.cost && energyOk;
       const px = bx(previewTile.col + 0.5);
       const pz = bz(previewTile.row + 0.5);
-      const colHex = canAff ? 0x38bdf8 : 0xf43f5e;
+      const colHex = canAff ? (def?.isGenerator ? 0x10b981 : 0x38bdf8) : 0xf43f5e;
       const ghost = this.previewMeshes[selectedType];
       if (ghost) {
         const { m } = getSharedModelAssets();
@@ -671,15 +683,21 @@ export class TDScene {
         ghost.position.set(px, 0.09, pz);
         ghost.visible = true;
       }
-      this.rangeRing.position.set(px, 0.105, pz);
-      this.rangeRing.scale.setScalar(def ? def.range : 2);
-      this.rangeMat.color.setHex(colHex);
-      this.rangeRing.visible = true;
+      const hasRange = def && !def.isGenerator && def.range > 0;
+      if (hasRange) {
+        this.rangeRing.position.set(px, 0.105, pz);
+        this.rangeRing.scale.setScalar(def.range);
+        this.rangeMat.color.setHex(colHex);
+        this.rangeRing.visible = true;
 
-      this.rangeFill.position.set(px, 0.102, pz);
-      this.rangeFill.scale.setScalar(def ? def.range : 2);
-      this.rangeFillMat.color.setHex(colHex);
-      this.rangeFill.visible = true;
+        this.rangeFill.position.set(px, 0.102, pz);
+        this.rangeFill.scale.setScalar(def.range);
+        this.rangeFillMat.color.setHex(colHex);
+        this.rangeFill.visible = true;
+      } else {
+        this.rangeRing.visible = false;
+        this.rangeFill.visible = false;
+      }
 
       this.tileHighlight.position.set(px, 0.108, pz);
       this.tileHighlightMat.color.setHex(colHex);

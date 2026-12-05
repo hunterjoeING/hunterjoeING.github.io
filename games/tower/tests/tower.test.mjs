@@ -2,14 +2,14 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  COLS, ROWS, CAMPAIGN_WAVES, STARTING_GOLD, MAX_LIVES, GATE_CLOSE_COST, GATE_CLOSE_WAVES,
+  COLS, ROWS, CAMPAIGN_WAVES, STARTING_GOLD, STARTING_ENERGY, MAX_LIVES, GATE_CLOSE_COST, GATE_CLOSE_WAVES,
   EMP_CD, MINE_CD, MAX_ACTIVE_MINES, BEAM_CD, CARD_OFFER_WAVES,
   INTEREST_BASE_RATE, INTEREST_BASE_CAP, INTEREST_UPGRADED_RATE, INTEREST_UPGRADED_CAP,
   MAPS, TOWER_TYPES, TOWER_BRANCHES, SYNERGIES, BONUS_CARDS,
   buildMapPaths, buildWaveQueue, getWavePreview, getUpgradeCost, getSellValue,
   getEarlyWaveBonus, computeWaveInterest, getBonusCardChoices
 } from '../td-data.js';
-import { TowerSim } from '../td-sim.js';
+import { TowerSim, normalizeAngleDiff } from '../td-sim.js';
 import {
   SETTINGS_STORAGE_KEY, loadTDSettings, saveTDSettings, resolveGraphicsProfile
 } from '../td-settings.js';
@@ -224,6 +224,7 @@ describe('Bastion TD v0.2.0 – Branching Tower Upgrades (8 Paths) & Economy', (
   it('Railgun Durchschlag pierces collinear targets while Präzision crits & bypasses shields', () => {
     const simP = new TowerSim({ rng: () => 0.5 });
     simP.gold = 2000;
+    simP.buildTower(0, 0, 'generator');
     const { tower: twP } = simP.buildTower(2, 2, 'rail');
     simP.upgradeTower(twP);
     simP.upgradeTower(twP, 'pierce');
@@ -235,6 +236,7 @@ describe('Bastion TD v0.2.0 – Branching Tower Upgrades (8 Paths) & Economy', (
 
     const simPr = new TowerSim({ rng: () => 0.99 }); // force non-random crit to test guaranteed heavy crit
     simPr.gold = 2000;
+    simPr.buildTower(0, 0, 'generator');
     const { tower: twPr } = simPr.buildTower(2, 2, 'rail');
     simPr.upgradeTower(twPr);
     simPr.upgradeTower(twPr, 'precision');
@@ -317,8 +319,8 @@ describe('Bastion TD v0.2.0 – Boss Phases, Campaign Victory & Endless Postgame
     assert.equal(sim.overdriveWaves.length, 1);
     assert.equal(sim.triggerOverdrive(), false, 'Cannot double-trigger while active');
 
-    // Verify all 4 tower types have 2 distinct branches
-    for (const def of TOWER_TYPES) {
+    // Verify all 4 weapon tower types have 2 distinct branches
+    for (const def of TOWER_TYPES.filter(t => !t.isGenerator)) {
       assert.equal(TOWER_BRANCHES[def.id].length, 2);
     }
   });
@@ -400,6 +402,7 @@ describe('Bastion TD v0.3.0 – Flying, Stealth & Heavy Armored Enemies', () => 
   it('prevents Mortar from hitting flying enemies while Pulse (+25% AA) and Railgun engage them', () => {
     const sim = new TowerSim({ rng: () => 0.5 });
     sim.gold = 999;
+    sim.buildTower(0, 0, 'generator');
     const mortar = sim.buildTower(1, 0, 'mortar').tower;
     const pulse = sim.buildTower(2, 0, 'pulse').tower;
     const rail = sim.buildTower(3, 0, 'rail').tower;
@@ -419,6 +422,7 @@ describe('Bastion TD v0.3.0 – Flying, Stealth & Heavy Armored Enemies', () => 
   it('cloaks stealth enemies from L1 Pulse/Mortar/Rail until revealed by Frost, L2 Pulse, or EMP', () => {
     const sim = new TowerSim({ rng: () => 0.5 });
     sim.gold = 999;
+    sim.buildTower(0, 0, 'generator');
     const pulseL1 = sim.buildTower(1, 0, 'pulse').tower;
     const rail = sim.buildTower(2, 0, 'rail').tower;
     const mortar = sim.buildTower(3, 0, 'mortar').tower;
@@ -769,5 +773,133 @@ describe('Bastion TD v0.3.1 – Ability cooldowns only while a wave is running',
     assert.ok(Math.abs(sim.empCooldown - 10.5) < 1e-9, `emp ${sim.empCooldown}`);
     assert.ok(Math.abs(sim.mineCooldown - 11.5) < 1e-9, `mine ${sim.mineCooldown}`);
     assert.ok(Math.abs(sim.beamCooldown - 12.5) < 1e-9, `beam ${sim.beamCooldown}`);
+  });
+});
+
+describe('Bastion TD v0.4.0 – Physical Turret Rotation, Fire Gate & Target-Sticky', () => {
+  it('computes shortest angular path across the ±180° wrap boundary', () => {
+    const diffCCW = normalizeAngleDiff(-Math.PI * 0.9, Math.PI * 0.9);
+    assert.ok(diffCCW > 0 && diffCCW < 0.7, `Expected short positive wrap across ±π, got ${diffCCW}`);
+    const diffCW = normalizeAngleDiff(Math.PI * 0.9, -Math.PI * 0.9);
+    assert.ok(diffCW < 0 && diffCW > -0.7, `Expected short negative wrap across ±π, got ${diffCW}`);
+  });
+
+  it('enforces angular turn speed & fire-gate on Railgun while exempting omnidirectional Frost', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    sim.buildTower(0, 0, 'generator');
+    const { tower: rail } = sim.buildTower(4, 3, 'rail');
+    const { tower: frost } = sim.buildTower(5, 3, 'frost');
+
+    // Point Railgun completely away (west = π) from target to the east (0 rad)
+    rail.angle = Math.PI;
+    const target = sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 500, shield: 0, speed: 0, reward: 10 },
+      { x: 6.5, y: 3.5, wp: 1, progress: 1 }
+    );
+
+    // After 0.25s, Railgun (75°/s = 18.75° in 0.25s) must still be turning and NOT fire
+    sim.step(0.25);
+    assert.equal(sim.beams.length, 0, 'Railgun must NOT fire while still turning toward target');
+    assert.ok(Math.abs(rail.angle) < Math.PI, 'Railgun angle must have rotated toward target');
+    // Frost-Prisma is omnidirectional and fires immediately on its first step
+    assert.ok(frost.cd > 0, 'Omnidirectional Frost-Prisma must fire immediately without barrel rotation');
+
+    // After enough time to complete the ~180° turn (180 / 75 = 2.4s), Railgun aligns and fires
+    for (let i = 0; i < 12; i++) sim.step(0.25);
+    assert.ok(target.hp < 500 - 50, 'Railgun must fire once aligned within tolerance');
+  });
+
+  it('keeps locked target via target-sticky hysteresis so slow turrets do not oscillate', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    const { tower: rail } = sim.buildTower(4, 3, 'rail');
+    const enA = sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 500, shield: 0, speed: 0, reward: 10 },
+      { x: 5.5, y: 3.5, wp: 1, progress: 2.0 }
+    );
+    const enB = sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 500, shield: 0, speed: 0, reward: 10 },
+      { x: 3.5, y: 3.5, wp: 1, progress: 2.4 }
+    );
+    // Lock onto enA first
+    rail.lockedTarget = enA;
+    rail.angle = Math.atan2(enA.y - rail.y, enA.x - rail.x);
+    rail.cd = 1.0;
+
+    // enB is only 0.4 tiles ahead (< 1.2 sticky margin for slow turret) -> must stay locked on enA
+    sim.step(0.1);
+    assert.equal(rail.lockedTarget, enA, 'Slow turret must stay sticky on current target within hysteresis margin');
+  });
+});
+
+describe('Bastion TD v0.4.0 – Energy Generator, Capacity Cap & Sell Protection', () => {
+  it('starts with base energy capacity, enforces build & upgrade caps, and emits energyShortage', () => {
+    let shortageEvents = 0;
+    const sim = new TowerSim({
+      rng: () => 0.5,
+      hooks: { energyShortage: () => { shortageEvents++; } }
+    });
+    sim.gold = 999;
+    assert.equal(sim.getEnergyStats().capacity, STARTING_ENERGY);
+    assert.equal(sim.getEnergyStats().used, 0);
+
+    // Railgun (7 ⚡) + Pulse (3 ⚡) = 10/10 ⚡ -> fits exact starting capacity
+    assert.equal(sim.buildTower(1, 0, 'rail').ok, true);
+    assert.equal(sim.buildTower(2, 0, 'pulse').ok, true);
+    assert.equal(sim.getEnergyStats().free, 0);
+
+    // Building another weapon tower must fail with no_energy
+    const blockedBuild = sim.buildTower(3, 0, 'pulse');
+    assert.equal(blockedBuild.ok, false);
+    assert.equal(blockedBuild.reason, 'no_energy');
+    assert.equal(shortageEvents, 1);
+
+    // Upgrading Pulse L1->L2 (+1 ⚡) must also fail with no_energy
+    const pulse = sim.towers.find(t => t.def.id === 'pulse');
+    const blockedUpg = sim.upgradeTower(pulse);
+    assert.equal(blockedUpg.ok, false);
+    assert.equal(blockedUpg.reason, 'no_energy');
+    assert.equal(shortageEvents, 2);
+
+    // Build Generator on a standard build tile -> +10 ⚡ capacity (total 20 ⚡)
+    const genRes = sim.buildTower(4, 0, 'generator');
+    assert.equal(genRes.ok, true);
+    assert.equal(sim.getEnergyStats().capacity, STARTING_ENERGY + 10);
+
+    // Upgrade Generator L1->L2 (+20 ⚡ total) and L2->L3 (+34 ⚡ total)
+    assert.equal(sim.upgradeTower(genRes.tower).ok, true);
+    assert.equal(genRes.tower.energyOutput, 20);
+    assert.equal(sim.upgradeTower(genRes.tower).ok, true);
+    assert.equal(genRes.tower.energyOutput, 34);
+    assert.equal(sim.getEnergyStats().capacity, STARTING_ENERGY + 34);
+
+    // Now Pulse upgrade succeeds!
+    assert.equal(sim.upgradeTower(pulse).ok, true);
+    assert.equal(pulse.energyCost, 4);
+  });
+
+  it('blocks selling a Generator when active towers require its energy and allows selling once freed', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    const { tower: gen } = sim.buildTower(0, 0, 'generator'); // cap = 20
+    const { tower: r1 } = sim.buildTower(1, 0, 'rail'); // 7
+    const { tower: r2 } = sim.buildTower(2, 0, 'rail'); // 14 (needs generator!)
+    assert.equal(sim.getEnergyStats().used, 14);
+
+    // Attempting to sell generator would drop capacity to 10 (< 14) -> blocked!
+    const blockedSell = sim.sellTower(gen);
+    assert.equal(blockedSell.ok, false);
+    assert.equal(blockedSell.reason, 'energy_in_use');
+    assert.equal(blockedSell.deficit, 4);
+    assert.ok(sim.towers.includes(gen), 'Generator must remain on board when sell is blocked');
+
+    // Sell one Railgun (used drops to 7 <= 10) -> Generator can now be sold cleanly!
+    assert.equal(sim.sellTower(r2).ok, true);
+    const okSell = sim.sellTower(gen);
+    assert.equal(okSell.ok, true);
+    assert.equal(sim.towers.includes(gen), false);
+    assert.equal(sim.getEnergyStats().capacity, STARTING_ENERGY);
+    assert.ok(sim.towers.includes(r1));
   });
 });

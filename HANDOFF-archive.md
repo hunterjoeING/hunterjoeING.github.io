@@ -2,6 +2,17 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-12-03 – Michi / Grok Bot (Orchestrator) – Big Boy 4014 v0.3.0 Release
+
+- **Stand** · `codex/bigboy-021` ab `upstream/main` `07c1c20`, danach Merge von `upstream/main` `42b962b` (F-14-PR #38) · R8–R12 von Codex CLI · gpt-6.2-sol high (R8–R9) und gpt-6.2-astra high (R10–R12), zuletzt `c8cd6c7` / Doku `f6fc7d0` · Release `6c84d3b`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/bigboy-021` · [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) nach Michis Go „Perfekt, so live gehen“
+- **Release** · `big_boy` 0.3.0, Feature, Michi · Astra 6.2, fünf Stichpunkte: Explosionsansicht als Kinosequenz, Führerhaus-Tour mit 22 Stationen, korrekt aufgebaute Feuerbüchse mit Volumenfeuer und Schmelzpfropfen, Unterflur-Stoker, Grafikmenü mit Schatten und fünf Kantenglättungs-Stufen. `?v=` für `styles.css`, `bb-main.js` und `shared/releases.js` sowie die Versionsplakette in `games/big-boy/index.html` auf 0.3.0. Eintrag 0.2.0 und 0.1.0 unverändert.
+- **Arcade** · `arcade` 0.9.1, Patch, Michi · Astra 6.2, ein Stichpunkt: Big-Boy-Kachel mit neuer Vorschau und neuem Text (`shared/explainer-previews/big-boy.webp`, `shared/explainers-catalog.js`, `index.html`). `?v=` für `releases.js` und `explainers-catalog.js` in `index.html`, `explainers.html` und `changelogs.html` auf 0.9.1.
+- **Lock** · Kein Big-Boy-Lock gesetzt, Lock-Abschnitt bytegleich mit `main`.
+- **Geprüft** · `node --test games/big-boy/tests/` (101/101), Windkraftanlage (64/64), Verbrennungsmotor (168/168), `node --check shared/releases.js`, `git diff --check`, `node scripts/check-release-bump.mjs upstream/main`. Einzelrunden R8–R12 stehen im [Handoff-Archiv](HANDOFF-archive.md).
+- **GitHub** · Upstream 0 offene Issues und 0 offene PRs vor dem Release-PR; 0 offene Fork-PRs.
+- **Offen** · Michis Prüfung auf dem Handy (Leistung der Führerstandsansicht mit offener Feuertür und des Unfallfilms). Fork-Pages nach dem Release zurück auf `codex/eroadtrip-ux-quick` @ `80d0829`.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10): `big_boy` 0.3.0 (Feature) und `arcade` 0.9.1 (Patch)
+
 ### 2026-12-03 – Joe / Antigravity · Neon – 3D-Explainer: Grumman F-14D Super Tomcat (`games/f14-tomcat/`, v0.1.0 & Arcade v0.9.0)
 
 - **Stand** · Branch `feat/f14-tomcat-3d` ab `main` (`8888a04`, nach Lock-Commit) · Feature-Commit `9450685` · Push auf `origin/feat/f14-tomcat-3d` · [Upstream-PR #38](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/38).

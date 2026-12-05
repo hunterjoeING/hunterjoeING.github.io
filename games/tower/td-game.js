@@ -3,6 +3,7 @@
 
 import {
   CAMPAIGN_WAVES, MAX_TOWER_LVL, MAX_ACTIVE_MINES, TOWER_TYPES, TARGET_MODES, BONUS_CARDS,
+  getTowerEnergyCost, getGeneratorOutput, getTurnSpeedLabel,
   getUpgradeCost, getNextLevel2Stats, getBranchList, getSellValue, getEarlyWaveBonus
 } from './td-data.js';
 import { TowerSim } from './td-sim.js';
@@ -21,6 +22,8 @@ let hoverTile = null;
 let pendingBuildTile = null;
 let mineMode = false;
 let feedbackTimer = null;
+let energyHighlightTimer = null;
+let highlightGenerator = false;
 let lastShopKey = '';
 let lastInspectorKey = '';
 let lastHudCtrlKey = '';
@@ -173,10 +176,28 @@ function showEndOverlay(kind, data) {
   ov.classList.remove('hidden');
 }
 
+function triggerEnergyHighlight() {
+  highlightGenerator = true;
+  renderShop(true);
+  const pill = document.getElementById('hud-energy-pill');
+  if (pill) {
+    pill.classList.remove('energy-pulse');
+    void pill.offsetWidth;
+    pill.classList.add('energy-pulse');
+  }
+  clearTimeout(energyHighlightTimer);
+  energyHighlightTimer = setTimeout(() => {
+    highlightGenerator = false;
+    if (pill) pill.classList.remove('energy-pulse');
+    renderShop(true);
+  }, 2600);
+}
+
 const sim = new TowerSim({
   hooks: {
     sound: playSimSound,
     feedback: ({ text, color }) => showFeedback(text, color),
+    energyShortage: () => triggerEnergyHighlight(),
     waveStarted: () => {
       renderCardModal();
       updateWaveBannerDOM();
@@ -633,8 +654,14 @@ function sendNextWave() {
 }
 
 function renderShop(force = false) {
-  const affordSig = TOWER_TYPES.map(t => (sim.gold >= t.cost ? '1' : '0')).join('');
-  const shopKey = `${selectedTower ? 'inspect' : (mineMode ? 'mine' : selectedType)}|${affordSig}`;
+  const energy = sim.getEnergyStats();
+  const affordSig = TOWER_TYPES.map(t => {
+    const eCost = getTowerEnergyCost(t, 1);
+    const gOk = sim.gold >= t.cost ? '1' : '0';
+    const eOk = (t.isGenerator || energy.free >= eCost) ? '1' : '0';
+    return gOk + eOk;
+  }).join('');
+  const shopKey = `${selectedTower ? 'inspect' : (mineMode ? 'mine' : selectedType)}|${affordSig}|${highlightGenerator ? 'H' : ''}`;
   if (!force && shopKey === lastShopKey) return;
   lastShopKey = shopKey;
   const wrap = document.getElementById('tower-shop');
@@ -642,16 +669,36 @@ function renderShop(force = false) {
   if (head) {
     head.textContent = mineMode
       ? '💣 Plasma-Mine: Pfadfeld anklicken'
-      : (selectedTower ? '🛠️ Neuen Turm zum Bauen wählen' : '🛠️ Türme bauen (Feld anklicken)');
+      : (selectedTower ? '🛠️ Neuen Turm / Generator wählen' : '🛠️ Bauen (Feld anklicken)');
   }
-  wrap.innerHTML = TOWER_TYPES.map(t => `
-    <button type="button" class="tower-btn ${!selectedTower && !mineMode && selectedType === t.id ? 'selected' : ''} ${sim.gold < t.cost ? 'cant-afford' : ''}"
-      onclick="selectShopTower('${t.id}')">
-      <span class="tower-name">${t.icon} ${t.name}</span>
-      <span class="tower-cost">💰 ${t.cost}</span>
-      <span class="tower-desc">${t.desc}</span>
-    </button>
-  `).join('');
+  wrap.innerHTML = TOWER_TYPES.map(t => {
+    const eCost = getTowerEnergyCost(t, 1);
+    const eOut = t.isGenerator ? getGeneratorOutput(1) : 0;
+    const lackGold = sim.gold < t.cost;
+    const lackEnergy = !t.isGenerator && energy.free < eCost;
+    const isSel = !selectedTower && !mineMode && selectedType === t.id;
+    const turnBadge = t.isGenerator
+      ? 'Stufen: +10 / +20 / +34 ⚡'
+      : `⟳ ${getTurnSpeedLabel(t.turnSpeed, t.omnidirectional)}`;
+    const energyHtml = t.isGenerator
+      ? `<span class="tower-energy">+${eOut} ⚡</span>`
+      : `<span class="tower-energy is-cost ${lackEnergy ? 'is-short' : ''}">-${eCost} ⚡</span>`;
+    const tooltip = t.isGenerator
+      ? `${t.name}: +${eOut} ⚡ (Stufe 2: +20 ⚡, Stufe 3: +34 ⚡) · Belegt denselben Bauplatz wie Geschütztürme`
+      : `${t.name}: Schaden ${t.dmg} · Reichweite ${t.range.toFixed(1)} · Drehung ${getTurnSpeedLabel(t.turnSpeed, t.omnidirectional)} · Energie ${eCost} ⚡`;
+    return `
+      <button type="button" class="tower-btn ${t.isGenerator ? 'is-generator' : ''} ${isSel ? 'selected' : ''} ${lackGold ? 'cant-afford' : ''} ${!lackGold && lackEnergy ? 'no-energy' : ''} ${t.isGenerator && highlightGenerator ? 'energy-highlight' : ''}"
+        onclick="selectShopTower('${t.id}')" title="${tooltip}">
+        <span class="tower-name">${t.icon} ${t.name}</span>
+        <span class="tower-meta">
+          <span class="tower-cost">💰 ${t.cost}</span>
+          ${energyHtml}
+        </span>
+        <span class="tower-turn">${turnBadge}</span>
+        <span class="tower-desc">${t.desc}</span>
+      </button>
+    `;
+  }).join('');
 }
 
 function selectShopTower(id) {
@@ -699,37 +746,88 @@ function renderInspector(force = false) {
       </div>`;
     return;
   }
+  const energy = sim.getEnergyStats();
   if (!selectedTower) {
     box.classList.remove('is-maxed');
     const def = TOWER_TYPES.find(t => t.id === selectedType);
     const pend = pendingBuildTile ? `${pendingBuildTile.col},${pendingBuildTile.row}` : '';
-    const key = `build|${selectedType}|${sim.gold >= def.cost}|${pend}`;
+    const eCost = getTowerEnergyCost(def, 1);
+    const energyOk = def.isGenerator || energy.free >= eCost;
+    const key = `build|${selectedType}|${sim.gold >= def.cost}|${energyOk}|${energy.used}/${energy.capacity}|${pend}`;
     if (!force && key === lastInspectorKey) return;
     lastInspectorKey = key;
 
     if (pendingBuildTile) {
-      const canAff = sim.gold >= def.cost;
+      const canAff = sim.gold >= def.cost && energyOk;
+      const statsLine = def.isGenerator
+        ? `Produktion: <b>+${getGeneratorOutput(1)} ⚡</b> · Upgrades: <b>+20 ⚡</b> (75💰) / <b>+34 ⚡</b> (120💰)`
+        : `Schaden: <b>${def.dmg}</b> · Reichw.: <b>${def.range.toFixed(1)}</b> · Drehung: <b>${getTurnSpeedLabel(def.turnSpeed, def.omnidirectional)}</b> · Energie: <b>-${eCost} ⚡</b>`;
+      const btnLabel = !energyOk
+        ? `⚡ Zu wenig Energie (+${eCost} ⚡ nötig)`
+        : `✅ Hier bauen (${def.cost}💰)`;
       box.innerHTML = `
         <div class="insp-title">📍 Bauplatz (${pendingBuildTile.col + 1}, ${pendingBuildTile.row + 1}): ${def.icon} ${def.name}</div>
-        <div class="insp-stats">Schaden: <b>${def.dmg}</b> · Reichweite: <b>${def.range.toFixed(1)}</b> · Tempo: <b>${def.rate.toFixed(1)}/s</b></div>
+        <div class="insp-stats">${statsLine}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-          <button type="button" class="primary-btn" style="padding:6px 11px;font-size:12px;" onclick="confirmPendingBuild()" ${canAff ? '' : 'disabled'}>✅ Hier bauen (${def.cost}💰)</button>
+          <button type="button" class="primary-btn" style="padding:6px 11px;font-size:12px;" onclick="confirmPendingBuild()" ${canAff ? '' : 'disabled'}>${btnLabel}</button>
           <button type="button" class="secondary-btn" style="padding:6px 10px;font-size:12px;" onclick="deselectTower()">✕ Abbrechen</button>
         </div>`;
       return;
     }
+    const buildInfo = def.isGenerator
+      ? `Liefert <b>+${getGeneratorOutput(1)} ⚡</b> (bis +34 ⚡ auf Stufe 3) für ${def.cost} Gold. Belegt einen Bauplatz – ideal für Rand- oder Nischenfelder!`
+      : `Drehung: <b>${getTurnSpeedLabel(def.turnSpeed, def.omnidirectional)}</b> · Energie: <b>-${eCost} ⚡</b> · Klicke auf ein freies Gitterfeld zum Bauen (${def.cost}💰).`;
     box.innerHTML = `<div class="insp-title">Bau-Modus: ${def.icon} ${def.name}</div>
-      <div class="insp-stats">Klicke oder tippe auf ein freies Gitterfeld neben dem Pfad, um diesen Turm für ${def.cost} Gold zu bauen.</div>`;
+      <div class="insp-stats">${buildInfo}</div>`;
     return;
   }
 
   const tw = selectedTower;
   const isMaxed = tw.lvl >= MAX_TOWER_LVL;
   const uCost = getUpgradeCost(tw);
-  const canAfford = uCost !== null && sim.gold >= uCost;
   const sellVal = getSellValue(tw);
+  const sellCheck = sim.canSellTower(tw);
+
+  // Generator Inspector
+  if (tw.def.isGenerator) {
+    const canAfford = uCost !== null && sim.gold >= uCost;
+    const nextOut = tw.lvl < MAX_TOWER_LVL ? getGeneratorOutput(tw.lvl + 1) : tw.energyOutput;
+    const key = `gen|${tw.id}|${tw.lvl}|${canAfford}|${sellCheck.ok}|${energy.used}/${energy.capacity}`;
+    if (!force && key === lastInspectorKey) return;
+    lastInspectorKey = key;
+
+    box.classList.toggle('is-maxed', isMaxed);
+    const upgBtn = isMaxed
+      ? `<button type="button" class="primary-btn max-lvl-btn" style="padding:6px 10px;font-size:12px;" disabled aria-disabled="true">★ Fusions-Reaktor (Max)</button>`
+      : `<button type="button" class="primary-btn" style="padding:6px 10px;font-size:12px;" onclick="upgradeSelected(${tw.id})" ${canAfford ? '' : 'disabled'}>⬆ Stufe ${tw.lvl + 1} (+${nextOut - tw.energyOutput} ⚡ · ${uCost}💰)</button>`;
+    const sellTitle = sellCheck.ok
+      ? `Generator für +${sellVal} Gold verkaufen`
+      : `Verkauf blockiert: ${sellCheck.deficit} ⚡ werden noch von aktiven Türmen benötigt`;
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong>${tw.def.icon} ${tw.def.name} (Stufe ${tw.lvl}/${MAX_TOWER_LVL})</strong>
+        <button type="button" class="secondary-btn" style="padding:2px 7px;font-size:11px;" onclick="deselectTower()" title="Zurück in den Bau-Modus">✕</button>
+      </div>
+      <div class="insp-stats">
+        Produktion: <b>+${tw.energyOutput} ⚡</b>${!isMaxed ? ` → +${nextOut} ⚡` : ''} · Netz: <b>${energy.used}/${energy.capacity} ⚡</b>
+      </div>
+      ${!sellCheck.ok ? `<div class="insp-stats" style="color:#fbbf24;margin-top:3px;">🔒 Verkauf gesperrt (${sellCheck.deficit} ⚡ in Nutzung)</div>` : ''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+        ${upgBtn}
+        <button type="button" class="secondary-btn" style="padding:6px 10px;font-size:12px;${sellCheck.ok ? '' : 'opacity:0.6;'}" onclick="sellSelected()" title="${sellTitle}">💸 Verkaufen (+${sellVal})</button>
+      </div>
+    `;
+    return;
+  }
+
+  // Weapon Tower Inspector
+  const nextEnergyCost = tw.lvl < MAX_TOWER_LVL ? getTowerEnergyCost(tw.def, tw.lvl + 1) : tw.energyCost;
+  const extraEnergy = Math.max(0, nextEnergyCost - (tw.energyCost || 0));
+  const hasEnergyUpg = extraEnergy <= energy.free;
+  const canAfford = uCost !== null && sim.gold >= uCost && hasEnergyUpg;
   const tMode = tw.targetMode || 'first';
-  const key = `tw|${tw.id}|${tw.lvl}|${tw.branch || ''}|${tw.spent}|${tw.kills || 0}|${tMode}|${canAfford}`;
+  const key = `tw|${tw.id}|${tw.lvl}|${tw.branch || ''}|${tw.spent}|${tw.kills || 0}|${tMode}|${canAfford}|${hasEnergyUpg}|${energy.free}`;
   if (!force && key === lastInspectorKey) return;
   lastInspectorKey = key;
 
@@ -738,24 +836,30 @@ function renderInspector(force = false) {
   const slowTxt = tw.def.id === 'frost'
     ? ` · Slow: <b>${Math.round((tw.slow || 0.36) * 100)}%</b>${nxtL2 ? ` → ${Math.round(nxtL2.slow * 100)}%` : ''}`
     : '';
+  const turnTxt = tw.def.omnidirectional
+    ? '360° Rundum'
+    : `${getTurnSpeedLabel(tw.turnSpeed, false)}${nxtL2 ? ` → ${Math.round(nxtL2.turnSpeed)}°/s` : ''}`;
 
   let upgradeBlock = '';
   if (tw.lvl === 1) {
+    const upgLabel = !hasEnergyUpg
+      ? `⚡ +${extraEnergy} ⚡ nötig (${uCost}💰)`
+      : `⬆ Stufe 2 (${uCost}💰 · +${extraEnergy} ⚡)`;
     upgradeBlock = `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-        <button type="button" class="primary-btn" style="padding:6px 10px;font-size:12px;" onclick="upgradeSelected(${tw.id})" ${canAfford ? '' : 'disabled'}>⬆ Stufe 2 (${uCost}💰)</button>
+        <button type="button" class="primary-btn" style="padding:6px 10px;font-size:12px;" onclick="upgradeSelected(${tw.id})" ${canAfford ? '' : 'disabled'}>${upgLabel}</button>
         <button type="button" class="secondary-btn" style="padding:6px 10px;font-size:12px;" onclick="sellSelected()">💸 Verkaufen (+${sellVal})</button>
       </div>`;
   } else if (tw.lvl === 2) {
     const branches = getBranchList(tw.def.id);
     upgradeBlock = `
-      <div class="branch-head">🔀 Spezialisierung wählen (Stufe 3 · ${uCost}💰):</div>
+      <div class="branch-head">🔀 Spezialisierung wählen (Stufe 3 · ${uCost}💰 · +${extraEnergy} ⚡${!hasEnergyUpg ? ' · ⚠️ Energiemangel' : ''}):</div>
       <div class="branch-grid">
         ${branches.map(br => `
           <button type="button" class="branch-btn ${canAfford ? '' : 'cant-afford'}" onclick="upgradeSelected(${tw.id}, '${br.id}')" ${canAfford ? '' : 'disabled'} title="${br.desc}">
             <span class="br-name">${br.icon} ${br.name}</span>
             <span class="br-short">${br.short}</span>
-            <span class="br-cost">💰 ${uCost}</span>
+            <span class="br-cost">💰 ${uCost} · +${extraEnergy} ⚡</span>
           </button>
         `).join('')}
       </div>
@@ -781,6 +885,9 @@ function renderInspector(force = false) {
     </div>
     <div class="insp-stats">
       Schaden: <b>${Math.round(tw.dmg)}</b>${nxtL2 ? ` → ${Math.round(nxtL2.dmg)}` : ''} · Reichw.: <b>${tw.range.toFixed(2)}</b>${nxtL2 ? ` → ${nxtL2.range.toFixed(2)}` : ''}${slowTxt} · Kills: <b>${tw.kills || 0}</b>
+    </div>
+    <div class="insp-stats" style="margin-top:2px;">
+      ⟳ Drehung: <b>${turnTxt}</b> · ⚡ Energie: <b>${tw.energyCost} ⚡</b>${!isMaxed ? ` → ${nextEnergyCost} ⚡` : ''}
     </div>
     <div class="tgt-pills" role="group" aria-label="Zielpriorität">
       ${TARGET_MODES.map(m => `<button type="button" class="tgt-btn ${tMode === m.id ? 'active' : ''}" onclick="setTowerTargetMode('${m.id}')">${m.label}</button>`).join('')}
@@ -912,6 +1019,16 @@ function updateHUD(force = false) {
   document.getElementById('hud-wave').textContent = waveText;
   document.getElementById('hud-score').textContent = sim.score;
 
+  const energy = sim.getEnergyStats();
+  const energyEl = document.getElementById('hud-energy');
+  const energyPill = document.getElementById('hud-energy-pill');
+  if (energyEl) energyEl.textContent = `${energy.used}/${energy.capacity}`;
+  if (energyPill) {
+    energyPill.classList.toggle('is-full', energy.free <= 0);
+    energyPill.classList.toggle('is-warn', energy.free > 0 && energy.ratio >= 0.8);
+    energyPill.title = `Energie: ${energy.used} von ${energy.capacity} ⚡ belegt (${energy.free} ⚡ frei) – Generatoren liefern +10/+20/+34 ⚡`;
+  }
+
   const interest = sim.getProjectedInterest();
   const intEl = document.getElementById('hud-interest');
   const intPill = document.getElementById('hud-interest-pill');
@@ -921,9 +1038,11 @@ function updateHUD(force = false) {
   }
 
   const bGold = document.getElementById('board-gold');
+  const bEnergy = document.getElementById('board-energy');
   const bLives = document.getElementById('board-lives');
   const bWave = document.getElementById('board-wave');
   if (bGold) bGold.textContent = sim.gold;
+  if (bEnergy) bEnergy.textContent = `${energy.used}/${energy.capacity}`;
   if (bLives) bLives.textContent = sim.lives;
   if (bWave) bWave.textContent = waveText;
 
@@ -1082,6 +1201,7 @@ function loop(now) {
     towerDefs: TOWER_TYPES,
     pathCells: sim.pathCells,
     gold: sim.gold,
+    energyFree: sim.getEnergyStats().free,
     overdriveTimer: sim.overdriveTimer,
     shakeTime: sim.shakeTime,
     shakeMag: sim.shakeMag,

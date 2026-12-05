@@ -36,3 +36,4 @@
 ## 4. Changelog
 
 - **2026-12-05** (`feat/2048-prism-trilogy`): Initial release (`v0.1.0`) with `expert-engine.js`, Obsidian & Shatter modes, Frost-Anchor shatter mechanic, Next-Tile preview, Combo multiplier, Dark/Light theme, mobile swipe + D-Pad and dedicated `p2048_expert` leaderboard.
+- **2026-12-05** (`feat/prism-live-lb-and-tower-upgrades`): Integrated shared responsive Live-Leaderboard (`../../shared/live-leaderboard.js` & `.css`, `gameId: 'p2048_expert'`, crimson accent) with desktop side panel, expandable mobile bar, FLIP overtake animation, and unit tests in `tests/live-leaderboard.test.mjs`.

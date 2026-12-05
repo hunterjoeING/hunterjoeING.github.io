@@ -5,16 +5,28 @@
 // Zero DOM or Three.js dependencies.
 
 import {
-  COLS, ROWS, MAX_TOWER_LVL, CAMPAIGN_WAVES, STARTING_GOLD, STARTING_LIVES, MAX_LIVES,
+  COLS, ROWS, MAX_TOWER_LVL, CAMPAIGN_WAVES, STARTING_GOLD, STARTING_ENERGY, STARTING_LIVES, MAX_LIVES,
   OVERDRIVE_DUR, OVERDRIVE_CD,
   EMP_CD, EMP_STUN_DUR, EMP_BOSS_SLOW_DUR, EMP_SHIELD_SHRED, EMP_REVEAL_DUR,
   MINE_CD, MAX_ACTIVE_MINES, BEAM_CD, CARD_OFFER_WAVES,
   TOWER_TYPES, SYNERGIES, BONUS_CARDS,
   getMapConfig, buildMapPaths,
+  getTowerEnergyCost, getGeneratorOutput, getTowerTurnSpeed,
   getUpgradeCost, getNextLevel2Stats, getBranchById, getBranchStatsPreview,
   getSellValue, getEarlyWaveBonus, buildWaveQueue, getWavePreview,
   computeWaveInterest, getBonusCardChoices
 } from './td-data.js';
+
+export function normalizeAngle(rad) {
+  let a = rad % (Math.PI * 2);
+  if (a > Math.PI) a -= Math.PI * 2;
+  if (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+export function normalizeAngleDiff(targetRad, currentRad) {
+  return normalizeAngle(targetRad - currentRad);
+}
 
 export class TowerSim {
   constructor(options = {}) {
@@ -378,6 +390,51 @@ export class TowerSim {
     return true;
   }
 
+  getEnergyStats() {
+    let used = 0;
+    let produced = 0;
+    for (const tw of this.towers) {
+      if (tw.def.isGenerator) produced += (tw.energyOutput || 0);
+      else used += (tw.energyCost || 0);
+    }
+    const capacity = STARTING_ENERGY + produced;
+    const free = capacity - used;
+    const ratio = capacity > 0 ? used / capacity : 1;
+    return { used, capacity, free, ratio };
+  }
+
+  hasEnergyFor(additionalCost) {
+    if (!additionalCost || additionalCost <= 0) return true;
+    return this.getEnergyStats().free >= additionalCost;
+  }
+
+  canSellTower(tw) {
+    if (!tw || !this.towers.includes(tw)) return { ok: false, deficit: 0 };
+    if (!tw.def.isGenerator) return { ok: true, deficit: 0 };
+    const e = this.getEnergyStats();
+    const remainingCap = e.capacity - (tw.energyOutput || 0);
+    if (remainingCap < e.used) {
+      return { ok: false, deficit: e.used - remainingCap };
+    }
+    return { ok: true, deficit: 0 };
+  }
+
+  _initialFacingAngle(x, y) {
+    let bestDist = Infinity;
+    let bestAngle = 0;
+    for (const cellKey of this.pathCells) {
+      const [cStr, rStr] = cellKey.split(',');
+      const px = parseInt(cStr, 10) + 0.5;
+      const py = parseInt(rStr, 10) + 0.5;
+      const d = Math.hypot(px - x, py - y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestAngle = Math.atan2(py - y, px - x);
+      }
+    }
+    return bestAngle;
+  }
+
   buildTower(col, row, typeId) {
     if (!this.canBuildAt(col, row)) return { ok: false, reason: 'blocked' };
     const def = TOWER_TYPES.find(t => t.id === typeId);
@@ -387,31 +444,54 @@ export class TowerSim {
       this.emit('sound', { type: 'bad' });
       return { ok: false, reason: 'no_gold' };
     }
+    const energyCost = getTowerEnergyCost(def, 1);
+    if (!def.isGenerator && !this.hasEnergyFor(energyCost)) {
+      const e = this.getEnergyStats();
+      this.emit('feedback', {
+        text: `⚡ Energiemangel (${e.used}/${e.capacity} ⚡, benötigt +${energyCost} ⚡) – baue oder verbessere einen Generator!`,
+        color: '#fbbf24'
+      });
+      this.emit('sound', { type: 'bad' });
+      this.emit('energyShortage', { needed: energyCost, used: e.used, capacity: e.capacity });
+      return { ok: false, reason: 'no_energy', needed: energyCost, free: e.free };
+    }
+
     this.gold -= def.cost;
     const rangeMult = this.hasPerk('optics') ? 1.10 : 1.0;
+    const tx = col + 0.5;
+    const ty = row + 0.5;
     const tw = {
       id: this.nextTowerId++,
       col, row,
-      x: col + 0.5, y: row + 0.5,
+      x: tx, y: ty,
       def,
       lvl: 1,
       branch: null,
       branchDef: null,
       spent: def.cost,
       dmg: def.dmg,
-      range: def.range * rangeMult,
+      range: def.isGenerator ? 0 : def.range * rangeMult,
       rate: def.rate,
       slow: def.slow || 0,
+      turnSpeed: getTowerTurnSpeed(def, 1),
+      aimTolerance: ((def.aimToleranceDeg ?? 14) * Math.PI) / 180,
+      energyCost,
+      energyOutput: def.isGenerator ? getGeneratorOutput(1) : 0,
       targetMode: 'first',
+      lockedTarget: null,
       kills: 0,
       recoil: 0,
       cd: 0,
-      angle: 0,
+      angle: def.omnidirectional ? 0 : this._initialFacingAngle(tx, ty),
       pulseCount: 0,
       heavyShotCount: 0
     };
     this.towers.push(tw);
     this.particles.push({ x: tw.x, y: tw.y, maxR: 0.65, life: 0.22, color: def.color, ring: true });
+    if (def.isGenerator) {
+      this.addFloatText(tw.x, tw.y - 0.3, `+${tw.energyOutput} ⚡`, '#34d399', 0.9);
+      this.emit('feedback', { text: `🔋 Generator gebaut (+${tw.energyOutput} ⚡ Kapazität)!`, color: '#4ade80' });
+    }
     this.emit('sound', { type: 'build' });
     return { ok: true, tower: tw };
   }
@@ -427,6 +507,44 @@ export class TowerSim {
       return { ok: false, reason: 'no_gold' };
     }
 
+    // Generator upgrades (no branch split, increases energy capacity per build slot)
+    if (tw.def.isGenerator) {
+      const nextLvl = tw.lvl + 1;
+      const prevOut = tw.energyOutput || 0;
+      const nextOut = getGeneratorOutput(nextLvl);
+      const gain = nextOut - prevOut;
+      this.gold -= cost;
+      tw.spent += cost;
+      tw.lvl = nextLvl;
+      tw.energyOutput = nextOut;
+
+      this.particles.push({ x: tw.x, y: tw.y, maxR: nextLvl === 3 ? 0.92 : 0.72, life: 0.28, color: '#34d399', ring: true });
+      this.addSparkBurst(tw.x, tw.y, '#34d399', nextLvl === 3 ? 12 : 8, 2.6);
+      this.addFloatText(tw.x, tw.y - 0.35, `+${gain} ⚡`, '#34d399', 1.0);
+      this.emit('sound', { type: 'upgrade' });
+      this.emit('feedback', {
+        text: nextLvl === 3
+          ? `★ Fusions-Generator Stufe 3/3: liefert jetzt +${nextOut} ⚡!`
+          : `⬆ Generator Stufe 2/3: liefert jetzt +${nextOut} ⚡!`,
+        color: '#4ade80'
+      });
+      return { ok: true, tower: tw, cost };
+    }
+
+    // Energy cap check for weapon tower upgrades
+    const nextEnergyCost = getTowerEnergyCost(tw.def, tw.lvl + 1);
+    const extraEnergy = Math.max(0, nextEnergyCost - (tw.energyCost || 0));
+    if (extraEnergy > 0 && !this.hasEnergyFor(extraEnergy)) {
+      const e = this.getEnergyStats();
+      this.emit('feedback', {
+        text: `⚡ Energiemangel für Upgrade (${e.used}/${e.capacity} ⚡, benötigt +${extraEnergy} ⚡) – Generator bauen/upgraden!`,
+        color: '#fbbf24'
+      });
+      this.emit('sound', { type: 'bad' });
+      this.emit('energyShortage', { needed: extraEnergy, used: e.used, capacity: e.capacity });
+      return { ok: false, reason: 'no_energy', needed: extraEnergy, free: e.free };
+    }
+
     if (tw.lvl === 1) {
       const nxt = getNextLevel2Stats(tw);
       this.gold -= cost;
@@ -435,6 +553,8 @@ export class TowerSim {
       tw.dmg = nxt.dmg;
       tw.range = nxt.range;
       tw.rate = nxt.rate;
+      tw.turnSpeed = nxt.turnSpeed;
+      tw.energyCost = nextEnergyCost;
       if (tw.def.id === 'frost') tw.slow = nxt.slow;
 
       this.particles.push({ x: tw.x, y: tw.y, maxR: 0.72, life: 0.24, color: '#4ade80', ring: true });
@@ -457,6 +577,8 @@ export class TowerSim {
     tw.dmg = nxt.dmg;
     tw.range = nxt.range;
     tw.rate = nxt.rate;
+    tw.turnSpeed = nxt.turnSpeed;
+    tw.energyCost = nextEnergyCost;
     if (tw.def.id === 'frost') tw.slow = nxt.slow;
 
     this.particles.push({ x: tw.x, y: tw.y, maxR: 0.92, life: 0.30, color: branch.color, ring: true });
@@ -468,11 +590,21 @@ export class TowerSim {
   }
 
   sellTower(tw) {
-    if (!tw || !this.towers.includes(tw)) return { ok: false };
+    if (!tw || !this.towers.includes(tw)) return { ok: false, reason: 'missing' };
+    const sellCheck = this.canSellTower(tw);
+    if (!sellCheck.ok) {
+      this.emit('feedback', {
+        text: `⚡ Verkauf blockiert: ${sellCheck.deficit} ⚡ werden noch von aktiven Türmen benötigt!`,
+        color: '#fb7185'
+      });
+      this.emit('sound', { type: 'bad' });
+      return { ok: false, reason: 'energy_in_use', deficit: sellCheck.deficit };
+    }
     const refund = getSellValue(tw);
     this.gold += refund;
     this.towers = this.towers.filter(t => t !== tw);
-    this.emit('feedback', { text: `💸 Turm verkauft (+${refund}💰)`, color: '#7dd3fc' });
+    const label = tw.def.isGenerator ? 'Generator' : 'Turm';
+    this.emit('feedback', { text: `💸 ${label} verkauft (+${refund}💰)`, color: '#7dd3fc' });
     this.emit('sound', { type: 'sell' });
     return { ok: true, refund };
   }
@@ -487,7 +619,9 @@ export class TowerSim {
     this.pendingCardOffer = null;
 
     if (card.id === 'optics') {
-      for (const tw of this.towers) tw.range *= 1.10;
+      for (const tw of this.towers) {
+        if (!tw.def.isGenerator) tw.range *= 1.10;
+      }
     } else if (card.id === 'vault') {
       this.gold += 35;
     } else if (card.id === 'ordnance') {
@@ -1561,12 +1695,13 @@ export class TowerSim {
       }
     }
 
-    // Towers fire
+    // Towers track, rotate & fire
     const rateMult = this.overdriveTimer > 0 ? 1.65 : 1.0;
+    const turnMult = this.overdriveTimer > 0 ? 1.25 : 1.0;
     for (const tw of this.towers) {
+      if (tw.def.isGenerator) continue;
       tw.recoil = Math.max(0, (tw.recoil || 0) - dt * 6.5);
       tw.cd = Math.max(0, tw.cd - dt);
-      if (tw.cd > 0) continue;
 
       let best = null;
       let bestProg = -Infinity;
@@ -1576,6 +1711,7 @@ export class TowerSim {
       const isFrost = tw.def.id === 'frost';
 
       for (const en of this.enemies) {
+        if (en.hp <= 0) continue;
         if (!this.canTowerTarget(tw, en)) continue;
         if (Math.hypot(en.x - tw.x, en.y - tw.y) > tw.range) continue;
         const prog = this.getEnemyPathProgress(en);
@@ -1611,25 +1747,71 @@ export class TowerSim {
       if (isFrost && mode === 'first' && bestUnslowed) {
         best = bestUnslowed;
       }
-      if (!best) continue;
 
-      tw.angle = Math.atan2(best.y - tw.y, best.x - tw.x);
+      // Target-Sticky hysteresis for rotatable turrets so slow barrels don't oscillate
+      let target = best;
+      const locked = tw.lockedTarget;
+      if (!tw.def.omnidirectional && locked && locked.hp > 0 && this.enemies.includes(locked) &&
+          this.canTowerTarget(tw, locked) && Math.hypot(locked.x - tw.x, locked.y - tw.y) <= tw.range) {
+        if (!best || best === locked) {
+          target = locked;
+        } else {
+          const isSlowTurret = (tw.turnSpeed || 0) <= 130;
+          let shouldSwitch = false;
+          if (mode === 'strong') {
+            const margin = isSlowTurret ? 1.25 : 1.15;
+            shouldSwitch = (best.hp + best.shield) > (locked.hp + locked.shield) * margin;
+          } else if (mode === 'fast') {
+            const margin = isSlowTurret ? 1.20 : 1.15;
+            shouldSwitch = best.speed > locked.speed * margin;
+          } else {
+            const margin = isSlowTurret ? 1.20 : 0.50;
+            const lockedProg = this.getEnemyPathProgress(locked);
+            shouldSwitch = bestProg > lockedProg + margin;
+          }
+          target = shouldSwitch ? best : locked;
+        }
+      }
+      tw.lockedTarget = target || null;
+
+      if (!target) continue;
+
+      // Physical angular rotation on shortest ±180° arc (exempt for omnidirectional towers like Frost)
+      let aligned = true;
+      if (!tw.def.omnidirectional && tw.turnSpeed > 0) {
+        const desiredAngle = Math.atan2(target.y - tw.y, target.x - tw.x);
+        const diff = normalizeAngleDiff(desiredAngle, tw.angle);
+        const maxStep = ((tw.turnSpeed * Math.PI) / 180) * turnMult * dt;
+        if (Math.abs(diff) <= maxStep) {
+          tw.angle = desiredAngle;
+          aligned = true;
+        } else {
+          tw.angle = normalizeAngle(tw.angle + Math.sign(diff) * maxStep);
+          const rem = Math.abs(normalizeAngleDiff(desiredAngle, tw.angle));
+          aligned = rem <= (tw.aimTolerance ?? 0.22);
+        }
+      }
+
+      // Fire gate: only fire when cooldown ready AND barrel is aligned within tolerance
+      if (tw.cd > 0 || !aligned) continue;
+
       tw.cd = 1 / (tw.rate * rateMult);
       tw.recoil = 1.0;
 
       if (tw.def.id === 'frost') {
         this._fireFrost(tw);
       } else if (tw.def.id === 'rail') {
-        this._fireRailgun(tw, best);
+        this._fireRailgun(tw, target);
       } else {
         const pCol = this.overdriveTimer > 0
           ? '#fde047'
           : (tw.branchDef?.color || tw.def.color);
         this.addMuzzleFlash(tw, pCol);
+        const muz = this.getTowerMuzzlePos(tw);
         this.projectiles.push({
-          x: tw.x, y: tw.y,
-          target: best,
-          tx: best.x, ty: best.y,
+          x: muz.x, y: muz.y,
+          target,
+          tx: target.x, ty: target.y,
           speed: tw.def.id === 'mortar' ? 8.2 : 11.4,
           dmg: tw.dmg,
           splash: tw.def.splash,

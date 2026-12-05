@@ -50,12 +50,29 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.11.1", date: "2026-12-05", type: "patch", title: "Wiederverwendbare Live-Bestenliste für Prism-Spiele",
+      author: "Joe",
+      highlights: [
+        "Gemeinsame Live-Bestenlisten-Komponente für Desktop-Seitenleiste und mobile Rang-Leiste ergänzt.",
+        "Lokale Echtzeit-Sortierung mit flüssiger Positions-Animation ohne zusätzliche Server-Anfragen pro Zug.",
+      ],
+    },
+    {
       app: "arcade", version: "0.11.0", date: "2026-12-05", type: "feature", title: "2048 Prism ist zurück – plus Expert-Edition & HexaPrism",
       author: "Joe",
       highlights: [
         "2048 Prism ist im Originalzustand inklusive bisheriger Bestenliste wieder spielbar.",
         "Neu: 2048 Prism Expert mit festen Obsidian-Kernen, Frost-Ankern, Vorschau, Combo-Kette und eigener Bestenliste.",
         "Neu: HexaPrism – eigenständiges Waben-Merge-3-Zahlenpuzzle mit Kettenreaktionen, Reserve-Slot und 7★-Supernova.",
+      ],
+    },
+    {
+      app: "p2048", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Live-Bestenliste während des Spielens",
+      author: "Joe",
+      highlights: [
+        "Sieh Zug für Zug deinen eigenen Live-Aufstieg in der Bestenliste direkt neben dem Spielfeld (Desktop) oder als aufklappbare Rang-Leiste (Mobil).",
+        "Beim Überholen wandert dein Eintrag flüssig animiert nach oben und zeigt den Punktabstand zum nächsten Platz.",
+        "Gleitendes Rang-Fenster (Top 3 plus dein direktes Umfeld) und rein lokale Sortierung ohne Server-Abfrage pro Zug.",
       ],
     },
     {
@@ -85,6 +102,15 @@ const arcadeReleases = {
       app: "p2048", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Zahlenpuzzle mit 4×4- und 5×5-Feldern, Wischgesten und Pfeiltasten"],
+    },
+    {
+      app: "p2048_expert", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Live-Bestenliste im Expert-Modus",
+      author: "Joe",
+      highlights: [
+        "Verfolge deinen laufenden Expert-Run live in der Bestenliste direkt neben dem Brett (Desktop) oder als kompakte aufklappbare Leiste (Mobil).",
+        "Flüssige Überhol-Animation mit Highlight-Puls und Punktabstand zum nächsthöheren Platz.",
+        "Eigene Expert-Bestenliste bleibt komplett getrennt von 2048 Prism und sortiert rein lokal ohne API-Aufruf pro Zug.",
+      ],
     },
     {
       app: "p2048_expert", version: "0.1.0", date: "2026-12-05", type: "feature", title: "Erste Version",
@@ -841,6 +867,15 @@ const arcadeReleases = {
       app: "zombie", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
+    },
+    {
+      app: "tower", version: "0.4.0", date: "2026-12-05", type: "feature", title: "Turmdrehgeschwindigkeit & Energie-Generatoren",
+      author: "Joe",
+      highlights: [
+        "Physikalische Turmdrehung mit Feuerfreigabe: Schneller Puls-Turm (240°/s) für Kurven, träger Mörser (95°/s) & Railgun (75°/s) für lange Geraden; Frost-Prisma bleibt 360° rundum.",
+        "Neuer Energie-Generator (+10 / +20 / +34 ⚡ in 3 Stufen) belegt dieselben Bauplätze wie Geschütztürme – starke Kurven für Waffen freihalten, Randplätze für Strom nutzen.",
+        "Live-Energieanzeige im HUD, Energiemangel-Hinweis mit Generator-Markierung und Verkaufsschutz bei laufendem Strombedarf.",
+      ],
     },
     {
       app: "tower", version: "0.3.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",

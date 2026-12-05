@@ -138,9 +138,22 @@
     .td-stat-gold strong { color: #b45309; }
     .td-stat-lives strong { color: #b91c1c; }
     .td-stat-interest strong { color: #047857; }
+    .td-stat-energy strong { color: #047857; }
+    .td-stat-energy.is-warn { border-color: rgba(217, 119, 6, 0.55); background: rgba(245, 158, 11, 0.12); }
+    .td-stat-energy.is-warn strong { color: #b45309; }
+    .td-stat-energy.is-full { border-color: rgba(225, 29, 72, 0.55); background: rgba(244, 63, 94, 0.14); }
+    .td-stat-energy.is-full strong { color: #be123c; }
+    .td-stat-energy.energy-pulse { animation: tdEnergyPulse 0.65s ease-in-out 3; }
     html[data-theme="dark"] .td-stat-gold strong { color: #fbbf24; }
     html[data-theme="dark"] .td-stat-lives strong { color: #fb7185; }
     html[data-theme="dark"] .td-stat-interest strong { color: #4ade80; }
+    html[data-theme="dark"] .td-stat-energy strong { color: #34d399; }
+    html[data-theme="dark"] .td-stat-energy.is-warn strong { color: #fbbf24; }
+    html[data-theme="dark"] .td-stat-energy.is-full strong { color: #fb7185; }
+    @keyframes tdEnergyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); transform: scale(1); }
+      50% { box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.45); transform: scale(1.04); }
+    }
 
     .td-actions {
       display: flex;
@@ -674,8 +687,39 @@
       box-shadow: 0 6px 16px -4px rgba(30, 58, 138, 0.18);
     }
     .tower-btn.cant-afford { opacity: 0.48; }
+    .tower-btn.no-energy { opacity: 0.68; border-color: rgba(245, 158, 11, 0.48); }
+    .tower-btn.is-generator {
+      grid-column: 1 / -1;
+      border-color: rgba(16, 185, 129, 0.42);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), var(--bg-surface));
+    }
+    .tower-btn.is-generator.selected {
+      border-color: #10b981;
+      box-shadow: 0 6px 18px -4px rgba(16, 185, 129, 0.28);
+    }
+    .tower-btn.energy-highlight {
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 0 18px rgba(16, 185, 129, 0.45) !important;
+      animation: tdEnergyPulse 0.65s ease-in-out 4;
+    }
     .tower-name { font-size: 12.5px; font-weight: 700; }
+    .tower-meta {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
     .tower-cost { font-family: var(--font-ui); font-size: 11.5px; color: var(--accent-gold); font-weight: 700; }
+    .tower-energy { color: #059669; }
+    .tower-energy.is-cost { color: #d97706; }
+    .tower-energy.is-short { color: #e11d48; }
+    html[data-theme="dark"] .tower-energy { color: #34d399; }
+    html[data-theme="dark"] .tower-energy.is-cost { color: #fbbf24; }
+    html[data-theme="dark"] .tower-energy.is-short { color: #fb7185; }
+    .tower-turn { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
     .tower-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.3; }
 
     .inspector-box {
@@ -1248,6 +1292,7 @@
     <div class="td-hud">
       <div class="td-stats">
         <span class="td-stat-pill td-stat-gold">💰 Gold: <strong id="hud-gold">165</strong></span>
+        <span class="td-stat-pill td-stat-energy" id="hud-energy-pill" title="Energieverbrauch / Kapazität – Generatoren liefern +10/+20/+34 ⚡">⚡ Energie: <strong id="hud-energy">0/10</strong></span>
         <span class="td-stat-pill td-stat-interest" id="hud-interest-pill" title="Wellen-Zins auf ungenutztes Gold (gedeckelt)">📈 Zins: <strong id="hud-interest">+9💰</strong></span>
         <span class="td-stat-pill td-stat-lives">❤️ Leben: <strong id="hud-lives">20</strong></span>
         <span class="td-stat-pill">🌊 Welle: <strong id="hud-wave">0/20</strong></span>
@@ -1279,6 +1324,8 @@
 
           <div id="tdBoardHud" class="td-board-hud" aria-label="Spielfeld-Status">
             <span>💰 <strong class="bh-gold" id="board-gold">165</strong></span>
+            <span class="bh-sep">·</span>
+            <span>⚡ <strong id="board-energy">0/10</strong></span>
             <span class="bh-sep">·</span>
             <span>❤️ <strong class="bh-lives" id="board-lives">20</strong></span>
             <span class="bh-sep">·</span>

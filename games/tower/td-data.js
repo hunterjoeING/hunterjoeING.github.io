@@ -7,6 +7,7 @@ export const ROWS = 9;
 export const MAX_TOWER_LVL = 3;
 export const CAMPAIGN_WAVES = 20;
 export const STARTING_GOLD = 165;
+export const STARTING_ENERGY = 10;
 export const STARTING_LIVES = 20;
 export const MAX_LIVES = 25;
 export const OVERDRIVE_DUR = 4.5;
@@ -81,10 +82,41 @@ export const MAPS = [
 ];
 
 export const TOWER_TYPES = [
-  { id: 'pulse', icon: '🔵', name: 'Puls-Turm', cost: 50, range: 2.55, rate: 2.8, dmg: 15, color: '#38bdf8', splash: 0, slow: 0, canTargetAir: true, desc: 'Anti-Air · markiert für Railgun' },
-  { id: 'frost', icon: '❄️', name: 'Frost-Prisma', cost: 75, range: 2.1, rate: 1.15, dmg: 7, color: '#a5f3fc', splash: 0, slow: 0.36, canTargetAir: true, desc: 'Slow · deckt Tarnung auf · Mörser-Kombo' },
-  { id: 'mortar', icon: '💥', name: 'Plasma-Mörser', cost: 110, range: 3.05, rate: 0.85, dmg: 40, color: '#fb923c', splash: 1.45, slow: 0, canTargetAir: false, desc: 'Nur Boden · +45% auf Gefrorene' },
-  { id: 'rail', icon: '⚡', name: 'Railgun', cost: 150, range: 4.0, rate: 0.48, dmg: 78, color: '#f472b6', splash: 0, slow: 0, canTargetAir: true, desc: 'Panzerbrecher & Air · +40% auf Markierte' }
+  {
+    id: 'pulse', icon: '🔵', name: 'Puls-Turm', cost: 50, range: 2.55, rate: 2.8, dmg: 15,
+    color: '#38bdf8', splash: 0, slow: 0, canTargetAir: true,
+    turnSpeed: 240, turnSpeedTier: 'Schnell', aimToleranceDeg: 14, omnidirectional: false,
+    energyCost: [3, 4, 5], energyOutput: [0, 0, 0], isGenerator: false,
+    desc: 'Anti-Air · schnell drehend · markiert für Railgun'
+  },
+  {
+    id: 'frost', icon: '❄️', name: 'Frost-Prisma', cost: 75, range: 2.1, rate: 1.15, dmg: 7,
+    color: '#a5f3fc', splash: 0, slow: 0.36, canTargetAir: true,
+    turnSpeed: 0, turnSpeedTier: '360° Rundum', aimToleranceDeg: 180, omnidirectional: true,
+    energyCost: [3, 4, 5], energyOutput: [0, 0, 0], isGenerator: false,
+    desc: '360° Slow · enttarnt · Mörser-Kombo'
+  },
+  {
+    id: 'mortar', icon: '💥', name: 'Plasma-Mörser', cost: 110, range: 3.05, rate: 0.85, dmg: 40,
+    color: '#fb923c', splash: 1.45, slow: 0, canTargetAir: false,
+    turnSpeed: 95, turnSpeedTier: 'Träge', aimToleranceDeg: 12, omnidirectional: false,
+    energyCost: [5, 7, 9], energyOutput: [0, 0, 0], isGenerator: false,
+    desc: 'Nur Boden · träges Geschütz · +45% auf Gefrorene'
+  },
+  {
+    id: 'rail', icon: '⚡', name: 'Railgun', cost: 150, range: 4.0, rate: 0.48, dmg: 78,
+    color: '#f472b6', splash: 0, slow: 0, canTargetAir: true,
+    turnSpeed: 75, turnSpeedTier: 'Sehr träge', aimToleranceDeg: 8, omnidirectional: false,
+    energyCost: [7, 10, 13], energyOutput: [0, 0, 0], isGenerator: false,
+    desc: 'Panzerbrecher & Air · sehr träge · +40% auf Markierte'
+  },
+  {
+    id: 'generator', icon: '🔋', name: 'Generator', cost: 60, range: 0, rate: 0, dmg: 0,
+    color: '#10b981', splash: 0, slow: 0, canTargetAir: false,
+    turnSpeed: 0, turnSpeedTier: '—', aimToleranceDeg: 180, omnidirectional: true,
+    energyCost: [0, 0, 0], energyOutput: [10, 20, 34], upgradeCosts: [null, 75, 120], isGenerator: true,
+    desc: 'Liefert +10 / +20 / +34 ⚡ · belegt Bauplatz'
+  }
 ];
 
 export const SYNERGIES = {
@@ -419,13 +451,70 @@ export function buildMapPaths(idx) {
   };
 }
 
+export function getTowerDef(defOrId) {
+  if (!defOrId) return null;
+  if (typeof defOrId === 'string') return TOWER_TYPES.find(t => t.id === defOrId) || null;
+  return defOrId;
+}
+
+export function getTowerEnergyCost(defOrId, lvl = 1) {
+  const def = getTowerDef(defOrId);
+  if (!def || def.isGenerator) return 0;
+  const idx = Math.max(0, Math.min(MAX_TOWER_LVL - 1, (lvl || 1) - 1));
+  return Array.isArray(def.energyCost) ? (def.energyCost[idx] || 0) : 0;
+}
+
+export function getGeneratorOutput(lvl = 1) {
+  const def = getTowerDef('generator');
+  if (!def || !Array.isArray(def.energyOutput)) return 0;
+  const idx = Math.max(0, Math.min(MAX_TOWER_LVL - 1, (lvl || 1) - 1));
+  return def.energyOutput[idx] || 0;
+}
+
+export function getTowerTurnSpeed(defOrId, lvl = 1, branchId = null) {
+  const def = getTowerDef(defOrId);
+  if (!def || def.omnidirectional || !def.turnSpeed) return 0;
+  const base = def.turnSpeed;
+  if (lvl <= 1) return base;
+  const l2Bonus = def.id === 'pulse' ? 25 : (def.id === 'mortar' ? 12 : 10);
+  if (lvl === 2) return base + l2Bonus;
+  // Level 3 modest branch-aware bonus (preserves role identity!)
+  let l3Bonus = 10;
+  if (def.id === 'pulse') l3Bonus = branchId === 'chain' ? 25 : 15;
+  else if (def.id === 'mortar') l3Bonus = branchId === 'cluster' ? 13 : 10;
+  else if (def.id === 'rail') l3Bonus = branchId === 'precision' ? 15 : 10;
+  return base + l2Bonus + l3Bonus;
+}
+
+export function getTurnSpeedLabel(turnSpeed, omnidirectional = false) {
+  if (omnidirectional || !turnSpeed) return '360° Rundum';
+  if (turnSpeed >= 200) return `Schnell (${Math.round(turnSpeed)}°/s)`;
+  if (turnSpeed >= 130) return `Mittel (${Math.round(turnSpeed)}°/s)`;
+  if (turnSpeed >= 90) return `Träge (${Math.round(turnSpeed)}°/s)`;
+  return `Sehr träge (${Math.round(turnSpeed)}°/s)`;
+}
+
 export function getUpgradeCost(tw) {
   if (!tw || tw.lvl >= MAX_TOWER_LVL) return null;
+  if (tw.def.isGenerator && Array.isArray(tw.def.upgradeCosts)) {
+    return tw.def.upgradeCosts[tw.lvl] ?? null;
+  }
   return Math.round(tw.def.cost * (0.75 * tw.lvl));
 }
 
 export function getNextLevel2Stats(tw) {
   const id = tw.def.id;
+  if (tw.def.isGenerator) {
+    return {
+      dmg: 0,
+      range: 0,
+      rate: 0,
+      slow: 0,
+      turnSpeed: 0,
+      energyCost: 0,
+      energyOutput: getGeneratorOutput(2)
+    };
+  }
   const dmgMult = id === 'mortar' ? 1.50 : (id === 'pulse' ? 1.48 : (id === 'rail' ? 1.44 : 1.42));
   const rangeAdd = id === 'mortar' ? 0.28 : (id === 'pulse' ? 0.25 : 0.22);
   const rateMult = id === 'pulse' ? 1.15 : (id === 'mortar' ? 1.13 : 1.10);
@@ -434,7 +523,10 @@ export function getNextLevel2Stats(tw) {
     dmg: tw.dmg * dmgMult,
     range: tw.range + rangeAdd,
     rate: tw.rate * rateMult,
-    slow: nextSlow
+    slow: nextSlow,
+    turnSpeed: getTowerTurnSpeed(tw.def, 2),
+    energyCost: getTowerEnergyCost(tw.def, 2),
+    energyOutput: 0
   };
 }
 
@@ -451,7 +543,10 @@ export function getBranchStatsPreview(tw, branch) {
     dmg: tw.dmg * branch.dmgMult,
     range: tw.range + branch.rangeAdd,
     rate: tw.rate * branch.rateMult,
-    slow: tw.def.id === 'frost' ? Math.min(0.56, (tw.slow || 0.42) + (branch.slowAdd || 0)) : 0
+    slow: tw.def.id === 'frost' ? Math.min(0.56, (tw.slow || 0.42) + (branch.slowAdd || 0)) : 0,
+    turnSpeed: getTowerTurnSpeed(tw.def, 3, branch.id),
+    energyCost: getTowerEnergyCost(tw.def, 3),
+    energyOutput: 0
   };
 }
 
