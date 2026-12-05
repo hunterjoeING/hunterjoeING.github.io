@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-🔒 in Arbeit: `games/nimitz-carrier/` (neu) + Katalog-Einbindung (`explainers.html`, `shared/explainers-catalog.js`, `shared/burger-menu.js`, `shared/arcade.js`, `shared/releases.js`, `shared/icons.js`, `index.html`, `sitemap.xml`, `cloudflare-worker/worker.js`) · Joe / Antigravity · `feat/nimitz-carrier-3d` · 2026-12-05
+_(aktuell keine aktiven Sperren)_
 
 ---
 
@@ -23,6 +23,7 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
+| 3D-Explainer: USS Nimitz (CVN-68) (`games/nimitz-carrier/`) v0.1.0 + Arcade v0.12.0 · 333-m-Flugzeugträger, C-13-Dampfkatapult & Mk-7-Fangseile, X-Ray-Nuklearantrieb & Katapultdampf, Mk-15-Phalanx-CIWS-Abwehr, beleuchtetes Hangardeck + Aufzug 2 + Rainbow Shirts + SH-60 Seahawk Plane Guard, spielbare Trägerlandung mit IFLOLS Meatball | Joe / Antigravity | `main` (übernommen aus `arcade-preview` `9451a64`..`e9a5d0c`) | ✅ Live auf `main` |
 | 2048 Prism v0.2.0 + 2048 Prism Expert v0.2.0 (gemeinsame responsive Live-Bestenliste `shared/live-leaderboard.js` & `.css`, Desktop-Seitenleiste, aufklappbare Mobil-Leiste, FLIP-Überholanimation) + Bastion Tower Defense 3D v0.4.0 (physikalische Turmdrehgeschwindigkeit mit Feuerfreigabe & Target-Sticky + 3-stufiger Energie-Generator auf regulären Bauplätzen mit Energie-Cap & Verkaufsschutz) + Arcade v0.11.1 | Joe / Antigravity | `feat/prism-live-lb-and-tower-upgrades` (`efa3c45`, `ae73fea`) · [Upstream-PR #46](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/46) | ✅ Gemerged und live |
 | 2048 Prism v0.1.3 (selektiv wiederhergestellt inkl. Original-ID `p2048` & D1-Highscores) + 2048 Prism Expert v0.1.0 (`p2048_expert`, Obsidian/Shatter-Kerne, Frost-Anker, Combo-Kette, kein Undo) + HexaPrism v0.1.0 (`hexaprism`, 19-Felder-Waben-Merge-3-Puzzle mit Kettenreaktionen & 7★-Supernova) + Arcade v0.11.0 | Joe / Antigravity | `feat/2048-prism-trilogy` (`6c71db9`) · [Upstream-PR #45](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/45) | ✅ Gemerged und live |
 | e-Roadtrip v0.9.0 & Arcade v0.10.2 · 3D-Automodelle nach Identitäts-Audit (6 vorbildgetreue, visuell verifizierte `.glb`-EVs im Three.js-Multi-Material-PBR-Showroom & Auto-&-Abo-Karte, 13 konsistente 4×-HiDPI-Top-Down-`.webp`-Sprites inkl. 7 CC0-KI-Fahrzeugen, 3 nicht ohne Login verfügbare EVs sauber im modellspezifischen Fallback ohne 404s, Vorschaubild `shared/game-previews/eroadtrip.webp`) | Joe / Antigravity | `feat/eroadtrip-3d-cars` (`e1cd6df`, `40337a9`) · [Upstream-PR #44](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/44) | ✅ Gemerged und live |

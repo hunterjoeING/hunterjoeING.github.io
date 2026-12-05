@@ -1,0 +1,32 @@
+# USS Nimitz (CVN-68) – 3D Engineering Explainer & Carrier Ops Architecture
+
+## Overview
+Interactive 1:1 scale 3D technical explainer and playable carrier landing/takeoff simulation for the **USS Nimitz (CVN-68)** nuclear-powered aircraft carrier (332.8 m) paired with the rigged **Grumman F-14D Super Tomcat** (`../f14-tomcat/assets/models/f14_tomcat.glb`).
+
+## Coordinate System (1 unit = 1 meter, right-handed)
+- `+X`: Forward / Bow (`+166.4 m`), `-X`: Aft / Stern (`-166.4 m`)
+- `+Y`: Up (Waterline `0 m`, Hangar `10.5 m`, Gallery/Machinery `15.6–18.2 m`, Flight Deck `20.0 m`)
+- `+Z`: Starboard / Right (Island superstructure), `-Z`: Port / Left (`9°` angled landing deck)
+- Matches `f14_tomcat.glb` (`+X` nose, `+Y` up, `+Z` starboard) directly without axis remapping.
+
+## Module Structure (`games/nimitz-carrier/`)
+| File | Responsibility |
+| :--- | :--- |
+| `nz-data.js` | Single Source of Truth for CVN-68 dimensions, 9° angled deck transform (`angledToWorld`, `worldToAngled`), catapult tracks, 4 arresting wires, IFLOLS, 3 Mk 15 Phalanx CIWS mounts, weather presets, 9 camera presets (incl. `7 Reaktor & Dampf`, `8 CIWS Abwehr`, `9 Hangar & Aufzug`), and 10 hotspots (incl. Hangar/Elevators, Rainbow Shirts, SH-60 Plane Guard). |
+| `nz-ocean.js` | Custom GLSL ocean (`ShaderMaterial`, 4-layer Gerstner swells + 4-octave FBM ripples + Schlick Fresnel + dual-lobe sun glitter + integrated bow wave, hull waterline foam collar & 1.15 km stern wake, translucent hull window in X-Ray mode) + seamless Rayleigh/Mie sky-dome & distance fog. |
+| `nz-carrier.js` | Procedural 332.8 m hull, crisp `2048×1024` flight deck CanvasTexture with full deck & hull-side X-Ray transparency (`0–100%`), island with rotating SPS-48E/49 radars, 3 static deck-edge elevators (1, 3, 4), glowing IFLOLS Meatball, foldable JBDs, dynamic 3-point V-deflection arresting wires, and under-deck C-13 steam cylinders & Mk 7 hydraulic arresting engines. |
+| `nz-decklife.js` | Illuminated 3-bay hangar deck (`y = 11.2 m`, pillars, blast doors, warm overhead lighting, 3 static F-14D clones & maintenance trolleys), animated Starboard Elevator 2 (with F-14D, articulating hydraulic lift braces & flashing amber warning beacons), 24 US Navy "Rainbow Shirts" deck crew (`InstancedMesh` + articulated crouching Cat 1 Shooter), and procedural SH-60 Seahawk "Plane Guard" helicopter (fast 4-blade rotor + blur disc, tail rotor, nav lights, ocean downwash spray ring) + parked deck Seahawk. |
+| `nz-propulsion.js` | X-Ray nuclear propulsion & catapult steam cutaway: 2× Westinghouse A4W PWR compartments (containment, RPV, glowing core), 4 steam generators, color-coded primary (orange-red) & secondary (cyan) loops with instanced animated flow pulses, 4 turbines/gearboxes, 4 rotating shafts & 5-blade bronze propellers, 2 rudders, and catapult steam accumulators coupled to C-13 launch pressure drop & recharge. |
+| `nz-ciws.js` | 3 animated Mk 15 Phalanx CIWS mounts (white Ku-Band "R2-D2" radome, FLIR pod, 1,550-round drum, 6-barrel M61A1 Vulcan with spin-up/down & barrel heat glow, 3D muzzle flash + dynamic PointLight), object-pooled `InstancedMesh` tracers/smoke/sparks/water-splashes/explosions, 3D Sea-Skimmer & High-Diver missile waves, swept-segment hit detection, autonomous ballistic lead solver, and shoulder/optic camera rig. |
+| `nz-aircraft.js` | Loads `../f14-tomcat/assets/models/f14_tomcat.glb` at 1:1 scale, clones 4 parked deck F-14Ds and exposes the loaded model for hangar/elevator reuse (zero extra downloads), adds retractable carrier landing gear, animates wing sweep / tailhook / stabilators, twin HDR afterburner plumes, and instanced catapult steam plume particles. |
+| `nz-physics.js` | Pure, Three.js-free deterministic engine for the 12s `catapult` and `arresting` explainer sequences and the playable flight/deck simulator (`createFlightSim`, `evaluateDeckContact` for Wire 1–4, LSO grading, Bolter & Catapult Launch). |
+| `nz-audio.js` | Procedural Web Audio synthesizer (muted by default) for F110 jet/afterburner roar, C-13 steam catapult hiss, Phalanx M61A1 ~75 Hz "BRRRRRRT" + barrel spin whine, radar lock beep, and intercept/hull explosions. |
+| `nz-main.js` | Main 60 FPS WebGL orchestrator (`ACESFilmic`, selective `UnrealBloomPass`), OrbitControls, chase camera, CIWS shoulder camera, 3D hotspot projections, Carrier HUD (IFLOLS Meatball + Centerline), CIWS military Radar/FLIR SVG HUD (reticle, lead circles, off-screen arrows), desktop keyboard/mouse & mobile multi-touch controls. |
+| `index.html` & `styles.css` | Responsive HunterJoe Arcade layout supporting Light & Dark Mode, 3 main mode tabs (`Technik-Explainer`, `Landen & Starten`, `CIWS Abwehr`), collapsible right panel, X-Ray color legend, Carrier HUD, CIWS Radar/FLIR HUD, and mobile touch overlays. |
+| `tests/nz-physics.test.mjs` | Node.js unit tests verifying coordinate transforms, catapult/arresting sequences, wire capture & LSO grading, and playable flight transitions. |
+
+## Changelog
+- **2026-12-05** (`feat/nimitz-carrier-3d`): Initial v0.1.0 implementation of USS Nimitz (CVN-68) 3D explainer with custom GLSL ocean/wake, X-Ray under-deck C-13 & Mk 7 machinery, rigged F-14D GLB integration, and playable carrier landing & catapult launch mode.
+- **2026-12-05** (`main` preview): Added `nz-propulsion.js` nuclear propulsion & catapult steam cutaway (2× A4W PWRs, primary/secondary loops, 4 turbines/shafts/5-blade bronze propellers, 2 rudders, steam accumulators coupled to C-13 launches), full hull-side X-Ray transparency, `7 Reaktor & Dampf` camera preset/hotspot, and X-Ray color legend.
+- **2026-12-05** (`main` preview): Added `nz-ciws.js` with 3 detailed animated Mk 15 Phalanx CIWS turrets, new `🎯 CIWS Abwehr` main mode (Autonomous Ku-Band Radar & Manual multi-wave defense), military Radar/FLIR SVG HUD with automatic lead circles & off-screen arrows, pooled VFX (tracers, muzzle flash, water splashes, multi-stage explosions), procedural Phalanx BRRRRRRT Web Audio, and Explainer Preset/Hotspot `8 CIWS Abwehr`.
+- **2026-12-05** (`main` preview): Added `nz-decklife.js` with illuminated 3-bay hangar deck (reusing loaded F-14D GLB), animated Starboard Elevator 2 (with F-14D, articulating struts & flashing amber beacons), 24 instanced "Rainbow Shirts" deck crew + crouching Cat 1 Shooter, procedural SH-60 Seahawk "Plane Guard" with ocean downwash ring (+ parked Seahawk), Preset `9 Hangar & Aufzug`, and Hotspots 9–10.
