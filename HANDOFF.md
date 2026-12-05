@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(Derzeit keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: `games/2048/`, `games/2048-expert/`, `games/tower/`, `shared/live-leaderboard.js`, `shared/releases.js` · Joe / Antigravity · `feat/prism-live-lb-and-tower-upgrades` · 2026-12-05
 
 ---
 
