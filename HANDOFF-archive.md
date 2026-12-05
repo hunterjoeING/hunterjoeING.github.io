@@ -2,6 +2,12 @@
 
 Ältere Session-Einträge in ihrer damaligen Fassung. Zurück zum [aktuellen Handoff](HANDOFF.md).
 
+### 2026-12-04 – Joe / Antigravity · Neon – Unterkategorien (`games.html`, `quizzes.html`), Elternebene-Navigation, Aufräumen & Boxer-6 (`arcade` v0.10.0, `combustion_engine` v0.7.0)
+
+- **Stand** · Branch `feat/nav-subcategories-and-boxer6` ab `main` (`6a551c2`, nach Lock-Commit) · Commits `3d4c221` (Boxer-6) und `96ce768` (Unterkategorien, Elternebene-Navigation, Entfernung Klondike Solitaire & 2048 Prism, Release-Manifest & CI-Check) · Push auf `origin/feat/nav-subcategories-and-boxer6` · [Upstream-PR #42](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/42).
+- **Erledigt** · Einheitliche Elternebene-Navigation, eigene Unterkategorien `games.html` & `quizzes.html`, Entfernung Klondike Solitaire & 2048 Prism, Verbrennungsmotor 3D v0.7.0 (`boxer6`), Lucide-Icon-Set & echte WebP-Vorschaubilder.
+- **Geprüft** · Alle Tests & `check-release-bump.mjs` bestanden.
+
 ### 2026-12-03 – Michi / Grok Bot (Orchestrator) – Big Boy 4014 v0.3.0 Release
 
 - **Stand** · `codex/bigboy-021` ab `upstream/main` `07c1c20`, danach Merge von `upstream/main` `42b962b` (F-14-PR #38) · R8–R12 von Codex CLI · gpt-6.2-sol high (R8–R9) und gpt-6.2-astra high (R10–R12), zuletzt `c8cd6c7` / Doku `f6fc7d0` · Release `6c84d3b`, SHA-Nachtrag als eigener Commit direkt danach · Orchestrator hat committet · gepusht: Fork `origin/codex/bigboy-021` · [Upstream-PR #39](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/39) nach Michis Go „Perfekt, so live gehen“

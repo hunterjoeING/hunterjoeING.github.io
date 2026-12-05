@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>USS Nimitz (CVN-68) – 3D-Technik-Explainer &amp; Trägerlandung · HunterJoe Arcade</title>
+  <meta name="description" content="Interaktiver 3D-Technik-Explainer des Flugzeugträgers USS Nimitz (CVN-68): 9°-Winkeldeck, X-Ray-Unterdeck mit C-13-Dampfkatapult &amp; Mk-7-Fangseil-Hydraulik, F-14D Super Tomcat sowie spielbare Trägerlandung mit IFLOLS Meatball." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="canonical" href="https://hunterjoeing.github.io/games/nimitz-carrier/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="../../favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png" />
+  <script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('arcade_theme')==='dark'?'dark':'light');}catch(e){}})();</script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../../shared/vendor/three-0.170.0/build/three.module.min.js",
+      "three/addons/": "../../shared/vendor/three-0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="../../shared/arcade.css" />
+  <link rel="stylesheet" href="./styles.css?v=0.1.0" />
+</head>
+<body>
+  <header class="arcade-topbar nz-topbar">
+    <div class="topbar-left">
+      <a class="back-hub-btn" href="../../explainers.html" aria-label="Zurück zu den 3D-Technik-Explainer-Modellen">← 3D-Explainer</a>
+      <h1 class="topbar-title">⚓ USS Nimitz (CVN-68) · 3D</h1>
+      <button type="button" class="nz-version-pill" id="nz-version-btn" title="Änderungen dieser Version anzeigen">v0.1.0</button>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkel-Modus wechseln">☀️</button>
+      <button type="button" class="icon-btn" id="btn-mute" title="Träger- &amp; Jet-Audio an/aus">🔇</button>
+    </div>
+  </header>
+
+  <main class="nz-workspace">
+    <section class="nz-viewport" id="nz-viewport" aria-label="Interaktive 3D-Ansicht USS Nimitz CVN-68">
+      <canvas id="nz-canvas"></canvas>
+      <div class="nz-label-layer" id="nz-label-layer" aria-label="3D-Baugruppen-Hotspots"></div>
+
+      <!-- Top Mode & Quick-Action Dock -->
+      <div class="nz-mode-dock" role="toolbar" aria-label="Modus- und Ansichtswahl">
+        <div class="nz-dock-row">
+          <div class="nz-dock-group">
+            <button type="button" class="nz-mode-btn active" data-app-mode="explainer">🔬 Technik-Explainer</button>
+            <button type="button" class="nz-mode-btn" data-app-mode="play">🕹️ Selbst landen &amp; starten</button>
+          </div>
+          <div class="nz-dock-group">
+            <button type="button" class="nz-chip-btn" id="nz-btn-xray" title="Flugdeck transparent schalten (Unterdeck-Technik)">🩻 X-Ray Deck</button>
+            <button type="button" class="nz-chip-btn active" id="nz-btn-hotspots" title="Klickbare 3D-Hotspots ein-/ausblenden">🏷️ Hotspots</button>
+            <button type="button" class="nz-chip-btn active" id="nz-btn-info" title="Technik-Infokarte ein-/ausblenden">📖 Infokarte</button>
+            <button type="button" class="nz-chip-btn" id="nz-btn-reset" title="Zurücksetzen (R)">↺ Reset</button>
+            <button type="button" class="nz-chip-btn nz-collapse-btn" id="nz-btn-collapse" title="Steuerungspult ein-/ausklappen">◨ Vollbild</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Engineering Info Card (Explainer Mode) -->
+      <article class="nz-info-card" id="nz-info-card" aria-live="polite">
+        <div class="nz-info-head">
+          <div>
+            <span class="nz-info-badge" id="nz-info-badge">CVN-68 · 332,8 m</span>
+            <h2 class="nz-info-title" id="nz-info-title">USS Nimitz (CVN-68)</h2>
+          </div>
+          <button type="button" class="nz-info-close" id="nz-info-close" aria-label="Infokarte ausblenden">✕</button>
+        </div>
+        <p class="nz-info-text" id="nz-info-text"></p>
+        <ul class="nz-info-bullets" id="nz-info-bullets"></ul>
+      </article>
+
+      <!-- Playable Carrier Landing & Takeoff HUD -->
+      <div class="nz-hud" id="nz-hud" aria-label="Träger-Cockpit-HUD">
+        <div class="nz-hud-strip">
+          <div class="nz-hud-box"><span>SPEED</span><b id="nz-hud-spd">138</b><small>kt</small></div>
+          <div class="nz-hud-box"><span>HÖHE</span><b id="nz-hud-alt">280</b><small>ft</small></div>
+          <div class="nz-hud-box"><span>SINKRATE</span><b id="nz-hud-vs">-640</b><small>fpm</small></div>
+          <div class="nz-hud-box"><span>SCHUB</span><b id="nz-hud-thr">72%</b><small>F110</small></div>
+          <div class="nz-hud-box"><span>WIRE 3</span><b id="nz-hud-dist">1.35 km</b><small>Distanz</small></div>
+        </div>
+
+        <!-- Crisp IFLOLS Meatball & Centerline Guidance -->
+        <div class="nz-iflols-widget" aria-label="IFLOLS Meatball und Centerline">
+          <div class="nz-iflols-title">IFLOLS MEATBALL · 3,5°</div>
+          <div class="nz-meatball-box">
+            <div class="nz-datum-line"></div>
+            <div class="nz-meatball-dot" id="nz-meatball-dot"></div>
+          </div>
+          <div class="nz-centerline-bar">
+            <div class="nz-centerline-mark"></div>
+            <div class="nz-centerline-dot" id="nz-centerline-dot"></div>
+          </div>
+          <div class="nz-iflols-sub">L ← Centerline → R</div>
+        </div>
+
+        <!-- LSO Grade & Quick Actions -->
+        <div class="nz-lso-banner" id="nz-lso-banner" aria-live="assertive">
+          <div class="nz-lso-grade" id="nz-lso-grade">OK 3-WIRE</div>
+          <div class="nz-lso-detail" id="nz-lso-detail">Perfekter 3-Wire!</div>
+        </div>
+
+        <div class="nz-hud-actions">
+          <button type="button" class="nz-hud-btn" id="nz-hud-retry">↺ Neuer Endanflug (R)</button>
+          <button type="button" class="nz-hud-btn nz-hud-btn-primary" id="nz-hud-catapult">🚀 Zum Katapult 1</button>
+        </div>
+
+        <div class="nz-hud-keys">
+          Steuerung: <b>W/S</b> oder <b>↑/↓</b> Nick · <b>A/D</b> oder <b>←/→</b> Rollen · <b>E/Q</b> (Shift/Ctrl) Schub · <b>Leertaste</b> Katapult-Start
+        </div>
+      </div>
+
+      <!-- Mobile & Pointer Touch Controls (Play Mode) -->
+      <div class="nz-touch-controls" id="nz-touch-controls" aria-label="Mobile Flugsteuerung">
+        <div class="nz-stick-pad" id="nz-stick-pad" title="Ziehen zum Steuern (Nick &amp; Rollen)">
+          <div class="nz-stick-ring"></div>
+          <div class="nz-stick-knob" id="nz-stick-knob"></div>
+          <span class="nz-stick-label">STICK</span>
+        </div>
+        <div class="nz-touch-right">
+          <label class="nz-touch-thr-wrap">
+            <span>SCHUB</span>
+            <input type="range" id="nz-touch-throttle" min="0" max="100" value="72" />
+          </label>
+          <button type="button" class="nz-hud-btn nz-hud-btn-primary" id="nz-touch-launch">🚀 Katapult</button>
+        </div>
+      </div>
+
+      <!-- Bottom Camera Focus Presets + Mobile Drawer Trigger (Explainer Mode) -->
+      <div class="nz-bottom-bar" id="nz-explainer-bottom">
+        <div class="nz-cam-strip" role="toolbar" aria-label="Kamera-Presets">
+          <button type="button" class="nz-cam-btn active" data-camera-preset="overview"><b>1</b> Gesamt</button>
+          <button type="button" class="nz-cam-btn" data-camera-preset="catapult"><b>2</b> Katapult C-13</button>
+          <button type="button" class="nz-cam-btn" data-camera-preset="arresting"><b>3</b> Fangseil Mk 7</button>
+          <button type="button" class="nz-cam-btn" data-camera-preset="xray"><b>4</b> X-Ray Unterdeck</button>
+          <button type="button" class="nz-cam-btn" data-camera-preset="island"><b>5</b> Insel &amp; Aufzüge</button>
+          <button type="button" class="nz-cam-btn" data-camera-preset="meatball"><b>6</b> Meatball</button>
+        </div>
+        <button type="button" class="nz-mobile-toggle" id="nz-mobile-panel-toggle">🎛️ Steuerung &amp; X-Ray</button>
+        <div class="nz-orbit-hint">Ziehen: Drehen · Scroll/Pinch: Zoom · Tasten 1–6: Kameras · Leertaste: Pause</div>
+      </div>
+    </section>
+
+    <div class="nz-drawer-backdrop" id="nz-drawer-backdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible Right Engineering Control Panel -->
+    <aside class="nz-side-panel" id="nz-side-panel" aria-label="USS Nimitz Steuerung und Telemetrie">
+      <div class="nz-drawer-header">
+        <span class="nz-drawer-title">⚓ CVN-68 Flugdeck-Kontrolle</span>
+        <button type="button" class="nz-drawer-close" id="nz-drawer-close">✕ Zurück zu 3D</button>
+      </div>
+
+      <!-- 01 Explainer Sequences -->
+      <div class="nz-panel-section">
+        <div class="nz-section-head">
+          <span class="nz-section-label">01 · Flugdeck-Sequenzen</span>
+          <span class="nz-spec-tag">F-14D · 1:1</span>
+        </div>
+        <div class="nz-btn-grid">
+          <button type="button" class="nz-ctrl-btn active" data-sequence="catapult">🚀 Katapultstart (C-13)</button>
+          <button type="button" class="nz-ctrl-btn" data-sequence="arresting">🪝 Fangseil-Landung (Wire 3)</button>
+        </div>
+        <div class="nz-seq-bar-wrap">
+          <div class="nz-seq-bar" id="nz-seq-progress"></div>
+        </div>
+        <div class="nz-status-pill" id="nz-phase-pill">Startvorbereitung · JBD fährt hoch</div>
+        <div class="nz-time-row">
+          <button type="button" class="nz-ctrl-btn" id="nz-btn-playpause">⏸ Pause</button>
+          <div class="nz-speed-pills">
+            <button type="button" class="nz-pill-btn" data-timescale="0.25">0,25×</button>
+            <button type="button" class="nz-pill-btn" data-timescale="0.5">0,5×</button>
+            <button type="button" class="nz-pill-btn active" data-timescale="1">1×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 02 X-Ray Flight Deck Slider -->
+      <div class="nz-panel-section">
+        <div class="nz-section-head">
+          <label class="nz-section-label" for="nz-xray-slider">02 · X-Ray Flugdeck-Schnitt</label>
+          <span class="nz-val-readout" id="nz-xray-val">0 %</span>
+        </div>
+        <input type="range" class="nz-slider" id="nz-xray-slider" min="0" max="100" value="0" />
+        <p class="nz-hint-text">Macht das 25-mm-Stahlflugdeck transparent für freien Blick auf die C-13-Dampfzylinder &amp; Mk-7-Hydraulikzylinder.</p>
+      </div>
+
+      <!-- 03 Weather & Sea State -->
+      <div class="nz-panel-section">
+        <div class="nz-section-head">
+          <span class="nz-section-label">03 · Lichtstimmung &amp; Seegang</span>
+          <span class="nz-spec-tag">28 kt Fahrt</span>
+        </div>
+        <div class="nz-weather-grid">
+          <button type="button" class="nz-ctrl-btn active" data-weather="day">☀️ Klarer Tag</button>
+          <button type="button" class="nz-ctrl-btn" data-weather="sunset">🌅 Sunset</button>
+          <button type="button" class="nz-ctrl-btn" data-weather="swell">🌊 Seegang</button>
+        </div>
+      </div>
+
+      <!-- 04 Live Engineering Telemetry -->
+      <div class="nz-panel-section">
+        <div class="nz-section-head">
+          <span class="nz-section-label">04 · Live-Kennwerte</span>
+          <span class="nz-spec-tag">Echtzeit</span>
+        </div>
+        <div class="nz-tel-grid">
+          <div class="nz-tel-card"><span>Jet-Tempo</span><b id="nz-tel-speed">0 kt</b></div>
+          <div class="nz-tel-card"><span>Belastung</span><b id="nz-tel-gload">1.0 G</b></div>
+          <div class="nz-tel-card"><span>C-13 Dampf</span><b id="nz-tel-steam">41 bar</b></div>
+          <div class="nz-tel-card"><span>Mk 7 Hydraulik</span><b id="nz-tel-hyd">45 bar</b></div>
+        </div>
+      </div>
+
+      <!-- 05 Technical Specs & Attribution -->
+      <div class="nz-panel-section nz-specs-footer">
+        <div class="nz-section-label">Technische Eckdaten CVN-68</div>
+        <ul>
+          <li><b>Länge / Breite:</b> 332,8 m × 76,8 m (100.020 t)</li>
+          <li><b>Antrieb:</b> 2× A4W Kernreaktoren · 194 MW · &gt;30 kt</li>
+          <li><b>Winkeldeck:</b> 9° Backbord · 237 m · 4× Mk 7 Fangseile</li>
+          <li><b>F-14B Modell:</b> FlightGear FGAddon (GNU GPLv2+)</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script src="../../shared/releases.js?v=0.1.0"></script>
+  <script src="../../shared/update-banner.js?v=0.1.0"></script>
+  <script src="../../shared/arcade.js"></script>
+  <script src="../../shared/burger-menu.js"></script>
+  <script type="module" src="./nz-main.js?v=0.1.0"></script>
+</body>
+</html>

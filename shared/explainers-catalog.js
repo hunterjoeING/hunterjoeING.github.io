@@ -12,6 +12,24 @@
 
   const EXPLAINERS = [
     {
+      id: 'nimitz_carrier',
+      href: './games/nimitz-carrier/index.html',
+      category: 'aviation',
+      categoryLabel: 'Luftfahrt',
+      icon: '⚓',
+      title: 'USS Nimitz (CVN-68)',
+      fullTitle: 'USS Nimitz (CVN-68) – 3D-Technik-Explainer & Trägerlandung',
+      subtitle: '333 m Flugzeugträger · C-13 Dampfkatapult & Mk-7 Fangseile',
+      desc: 'Erlebe die Technik des Atom-Flugzeugträgers im 1:1-Maßstab mit F-14D Super Tomcat: 9°-Winkeldeck, X-Ray-Unterdeck mit C-13-Dampfzylindern & Mk-7-Hydraulik, Custom-Ozean mit Kielwasser sowie spielbarer Endanflug mit IFLOLS Meatball.',
+      preview: './shared/explainer-previews/nimitz-carrier.webp?v=0.1.0',
+      previewAlt: '3D-Ansicht der USS Nimitz (CVN-68) auf hoher See mit 9°-Winkeldeck, F-14D Super Tomcat, Kielwasser und X-Ray-Unterdeck',
+      accent: '#0284c7',
+      glow: 'rgba(2, 132, 199, 0.34)',
+      specs: ['332,8 m · 100.020 t', 'X-Ray C-13 & Mk 7', 'Selbst landen & starten'],
+      chips: ['9°-Winkeldeck', 'Dampfkatapult C-13', 'IFLOLS Meatball', 'Spiel-Modus'],
+      cta: '3D-Träger starten →'
+    },
+    {
       id: 'f14_tomcat',
       href: './games/f14-tomcat/index.html',
       category: 'aviation',

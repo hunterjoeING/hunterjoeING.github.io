@@ -8,6 +8,7 @@ const arcadeReleases = {
     pistenbully_800w: { title: "PistenBully 800 W – 3D-Steilhang-Simulation", href: "./games/pistenbully-800w/index.html", kind: "game" },
     gondola_station: { title: "2-Etagen-Funitel – 4 Riesenräder & Doppelseil 3D", href: "./games/gondola-station/index.html", kind: "game" },
     f14_tomcat: { title: "Grumman F-14D Super Tomcat – 3D-Technik-Explainer", href: "./games/f14-tomcat/index.html", kind: "game" },
+    nimitz_carrier: { title: "USS Nimitz (CVN-68) – 3D-Technik-Explainer & Trägerlandung", href: "./games/nimitz-carrier/index.html", kind: "game" },
     podracer: { title: "Canyon Podracer 3D", href: "./games/podracer/index.html", kind: "game" },
     eroadtrip: { title: "e-Roadtrip: Pixel Europe", href: "./games/e-roadtrip/index.html", kind: "game" },
     solitaire3d: { title: "3D Spider Solitär (4 Farben)", href: "./games/solitaire3d/index.html", kind: "game" },
@@ -49,6 +50,15 @@ const arcadeReleases = {
     quiz: { title: "Quiz Arena: Klassik", href: "./games/quiz/index.html", kind: "quiz" },
   },
   releases: [
+    {
+      app: "arcade", version: "0.12.0", date: "2026-12-05", type: "feature", title: "Neuer 3D-Explainer: USS Nimitz (CVN-68)",
+      author: "Joe",
+      highlights: [
+        "Neuer 3D-Technik-Explainer USS Nimitz (CVN-68) im 3D-Explainer-Katalog und im Seitenmenü integriert.",
+        "Neues Anker-Icon für Marine- & Träger-Module ergänzt.",
+        "Sitemap, Feedback-Ziele und Versionsverlauf um den Flugzeugträger erweitert.",
+      ],
+    },
     {
       app: "arcade", version: "0.11.1", date: "2026-12-05", type: "patch", title: "Wiederverwendbare Live-Bestenliste für Prism-Spiele",
       author: "Joe",
@@ -531,6 +541,15 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.1.0", date: "2026-12-05", type: "feature", title: "Erste Version",
+      author: "Joe",
+      highlights: [
+        "Maßstabsgetreuer 333-m-Flugzeugträger USS Nimitz (CVN-68) auf animiertem Custom-Ozean mit Bugwelle, Wasserlinien-Gischt, Kielwasser und wählbarer Lichtstimmung (Tag, Sunset, Nordatlantik-Seegang).",
+        "X-Ray-Flugdeck-Transparenz legt C-13-Dampfkatapult-Doppelzylinder samt Dampfströmung sowie Mk-7-Fangseil-Hydraulikzylinder unter Deck synchron zu Katapultstart- und Fangseil-Sequenzen der F-14D frei.",
+        "Optionaler Spiel-Modus „Selbst landen & starten“ ab 1,35 km Endanflug mit IFLOLS-Meatball-HUD, Fangseil-1–4- & LSO-Bewertung (OK 3-WIRE, FAIR, BOLTER), anschließendem Katapultstart sowie Desktop- und Touch-Steuerung.",
       ],
     },
     {
