@@ -5,6 +5,7 @@ import {
   CAR_FOOTPRINT, CAR_SIZE, CHARGER_FOOTPRINT, CHARGER_SIZE,
   TRUCK_FOOTPRINT, TRUCK_SIZE, WHEEL_STOP_SIZE, spriteFootprint
 } from './CityCollision';
+import { applyVehicleScale } from './VehicleSprites';
 import { leisureWalks, planDriverVisits } from './AutohofPeople';
 import { autohofTraffic } from './AutohofRoads';
 import { courtAsphalt, paintAmenities } from './AutohofAmenities';
@@ -203,7 +204,10 @@ export function paintAutohof(scene: Phaser.Scene, station: ChargerStation, mobil
       buildings.push(spriteFootprint(pillar.x, pillar.y, CHARGER_SIZE, CHARGER_FOOTPRINT, 1.12));
       if (parkedCar) {
         const x = cx + 5 * dx, y = cy + 5 * dy;
-        scene.add.image(x, y, carTextures[index % carTextures.length]).setScale(0.78).setRotation(Math.atan2(dx, -dy)).setDepth(5);
+        applyVehicleScale(
+          scene.add.image(x, y, carTextures[index % carTextures.length]).setRotation(Math.atan2(dx, -dy)).setDepth(5),
+          0.78
+        );
         const w = (dx ? CAR_FOOTPRINT.h : CAR_FOOTPRINT.w) * 0.78;
         const h = (dx ? CAR_FOOTPRINT.w : CAR_FOOTPRINT.h) * 0.78;
         parkedVehicles.push({ x: x - w / 2, y: y - h / 2, w, h });
@@ -219,7 +223,7 @@ export function paintAutohof(scene: Phaser.Scene, station: ChargerStation, mobil
       const y = lot.y + 27;
       paintRect(ground, x, lot.y + 3, 2, 50, 0xbdc7bf);
       if (((look.seed >>> i) % 4) === 0) continue;
-      scene.add.image(x + 21, y, carTextures[(i + look.seed) % carTextures.length]).setScale(0.82).setDepth(5);
+      applyVehicleScale(scene.add.image(x + 21, y, carTextures[(i + look.seed) % carTextures.length]).setDepth(5), 0.82);
       parkedVehicles.push(spriteFootprint(x + 21, y, CAR_SIZE, CAR_FOOTPRINT, 0.82));
     }
   }
@@ -239,8 +243,11 @@ export function paintAutohof(scene: Phaser.Scene, station: ChargerStation, mobil
         pixelLabel(scene, tx, ty + (upper ? -24 : 24), 'LKW', 10, 2);
         continue;
       }
-      scene.add.image(tx, ty, 'npc_truck').setScale(0.92).setRotation(upper ? Math.PI : 0).setDepth(5)
-        .setTint([0xe6dfc8, 0xf1c3a7, 0xd1e8e9, 0xb3c7dc][(look.seed + i) % 4]);
+      applyVehicleScale(
+        scene.add.image(tx, ty, 'npc_truck').setRotation(upper ? Math.PI : 0).setDepth(5)
+          .setTint([0xe6dfc8, 0xf1c3a7, 0xd1e8e9, 0xb3c7dc][(look.seed + i) % 4]),
+        0.92
+      );
       parkedVehicles.push(spriteFootprint(tx, ty, TRUCK_SIZE, TRUCK_FOOTPRINT, 0.92));
     }
     if (look.canopy === 'truck' && large) {

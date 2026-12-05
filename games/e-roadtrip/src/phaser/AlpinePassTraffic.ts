@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import { passFollowingCap, passOvertake, passVehiclePose, type PassLayout } from '../sim/AlpineHazards';
 import { passOffset, passRoadPosition, passSample } from '../sim/AlpineRoad';
 import { capsulesOverlap, orientedCapsule, vehicleCapsule, type Capsule, type Point } from './CityCollision';
+import { applyVehicleScale } from './VehicleSprites';
 
 type Pose = NonNullable<ReturnType<typeof passVehiclePose>>;
 
@@ -15,8 +16,8 @@ export class AlpinePassTraffic {
   private readonly lamps: Phaser.GameObjects.Graphics;
 
   constructor(private readonly road: PassLayout, scene: Phaser.Scene) {
-    const makeCar = (texture: string) => scene.add.image(0, 0, texture).setDepth(14);
-    this.truck = makeCar('npc_truck').setScale(0.78);
+    const makeCar = (texture: string, scale = 1) => applyVehicleScale(scene.add.image(0, 0, texture).setDepth(14), scale);
+    this.truck = makeCar('npc_truck', 0.78);
     const colors = ['npc_sedan_blue', 'npc_van_white', 'npc_compact_green'];
     this.cars = road.oncoming.map((_, index) => makeCar(colors[index % colors.length]));
     const broken = passVehiclePose(road, road.breakdown, 0)!;

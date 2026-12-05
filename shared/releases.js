@@ -49,6 +49,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.9.2", date: "2026-12-05", type: "patch", title: "Neues Vorschaubild für e-Roadtrip",
+      author: "Joe",
+      highlights: [
+        "Das Vorschaubild von e-Roadtrip zeigt jetzt die neuen 3D-Fahrzeuge im Autobahnverkehr.",
+      ],
+    },
+    {
       app: "arcade", version: "0.9.1", date: "2026-12-03", type: "patch", title: "Neue Big-Boy-Kachel mit Lok auf der Brücke",
       author: "Michi", model: "Astra 6.2",
       highlights: [
@@ -405,6 +412,16 @@ const arcadeReleases = {
       banner: false,
       highlights: [
         "Der Start des Web-Projekts HunterJoe Arcade",
+      ],
+    },
+    {
+      app: "eroadtrip", version: "0.9.0", date: "2026-12-05", type: "feature", title: "Neue 3D-Automodelle im Autohaus und im Verkehr",
+      author: "Joe",
+      highlights: [
+        "Alle neun E-Autos im Autohaus und in „Auto & Abo“ erscheinen jetzt als hochauflösende 3D-Modelle mit glänzendem Autolack, dunklem Glas, Alufelgen, Lichtreflexen und leuchtenden Scheinwerfern sowie Rücklichtern.",
+        "Jedes Modell steht maßstabsgetreu auf dem drehbaren Podest mit weichem Bodenschatten, passend zu Hell- und Dunkelmodus sowie Wisch-Drehen und Zoom.",
+        "Auf der Autobahn, in den Städten, an Autohöfen, auf der Europakarte und am Alpenpass fahren jetzt hochauflösende Top-Down-Fahrzeuge aus denselben 3D-Modellen – inklusive neuem Sattelzug, Lieferwagen und europäischem Polizeiwagen.",
+        "Dynamische Bremslichter beim Verzögern auf der Autobahn und präzise abgestimmte Fahrzeuggrößen für saubere Fahrspuren und Ladebuchten.",
       ],
     },
     {

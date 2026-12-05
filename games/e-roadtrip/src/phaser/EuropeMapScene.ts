@@ -14,6 +14,7 @@ import {
   getMapThemePalette
 } from './EuropePixelMap';
 import { ChargerStation } from '../types';
+import { applyVehicleScale } from './VehicleSprites';
 import { getBestPriceForStation, networkHasSubscription } from '../sim/EnergyModel';
 import {
   evaluateTripPlan,
@@ -727,8 +728,7 @@ export class EuropeMapScene extends Phaser.Scene {
 
   private createLiveCarMarker(): void {
     const start = getCityById(this.bridge.level.startCityId);
-    this.carMarker = this.add.image(start.mapX, start.mapY, `car_${this.bridge.plan.vehicleId}`);
-    this.carMarker.setScale(0.45);
+    this.carMarker = applyVehicleScale(this.add.image(start.mapX, start.mapY, `car_${this.bridge.plan.vehicleId}`), 0.45);
     this.carMarker.setDepth(22);
     this.worldLayer.add(this.carMarker);
   }
@@ -975,6 +975,7 @@ export class EuropeMapScene extends Phaser.Scene {
     // 4. Live car position
     if (this.carMarker) {
       this.carMarker.setTexture(`car_${this.bridge.plan.vehicleId}`);
+      applyVehicleScale(this.carMarker, 0.45);
       if (this.bridge.runState) {
         const legIdx = Math.min(activeLegs.length - 1, this.bridge.runState.currentLegIndex);
         const leg = activeLegs[legIdx];

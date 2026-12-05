@@ -16,6 +16,7 @@ import {
 import { pointInCityRect } from '../sim/WinterCity';
 import { COASTAL_BACKGROUND, createSeaGlitter, followCoastalShadow } from './CoastalEffects';
 import { ERoadtripBridge } from './GameBridge';
+import { applyVehicleScale } from './VehicleSprites';
 import {
   CityLightingProfile,
   PedestrianAgent,
@@ -496,6 +497,7 @@ export class CityDriveScene extends Phaser.Scene {
       const next = route.path[route.startIndex + 1];
       const rotation = Math.atan2(next.y - start.y, next.x - start.x) + Math.PI / 2;
       const sprite = this.add.image(start.x, start.y, route.tex).setDepth(7).setRotation(rotation);
+      if (!route.isCyclist) applyVehicleScale(sprite);
       const agent = {
         sprite, route, wpIndex: route.startIndex + 1, currentSpeed: 0, holdLeft: start.park ? route.holdSec ?? 0 : 0,
         blockedSec: 0, ghostSec: 0, vx: 0, vy: 0
@@ -531,7 +533,7 @@ export class CityDriveScene extends Phaser.Scene {
 
   private spawnPlayer(): void {
     const spot = this.previewFx && this.place.previewPoint ? this.place.previewPoint : this.place.spawn;
-    this.player = this.add.image(spot.x, spot.y, `car_${this.bridge.plan.vehicleId}`).setDepth(10).setRotation(spot.rot);
+    this.player = applyVehicleScale(this.add.image(spot.x, spot.y, `car_${this.bridge.plan.vehicleId}`).setDepth(10).setRotation(spot.rot));
     const lamps = (side: -1 | 1) => {
       const x = side < 0 ? -12 : 7;
       return this.add.graphics().setDepth(10.1).setVisible(false)
@@ -957,12 +959,15 @@ export class CityDriveScene extends Phaser.Scene {
     });
 
     // Player car mirrored wet-road reflection + additive headlight cone + taillight glow
-    this.playerReflection = this.add
-      .image(this.player.x, this.player.y + 8, `car_${this.bridge.plan.vehicleId}`)
-      .setTint(0x93c5fd)
-      .setScale(0.96, -0.78)
-      .setAlpha(0.2)
-      .setDepth(2.4);
+    this.playerReflection = applyVehicleScale(
+      this.add
+        .image(this.player.x, this.player.y + 8, `car_${this.bridge.plan.vehicleId}`)
+        .setTint(0x93c5fd)
+        .setAlpha(0.2)
+        .setDepth(2.4),
+      0.96,
+      -0.78
+    );
     this.playerHeadlight = this.add
       .image(this.player.x, this.player.y, 'headlight_cone')
       .setOrigin(0.5, 0.95)
@@ -983,9 +988,10 @@ export class CityDriveScene extends Phaser.Scene {
       const reflection = this.add
         .image(agent.sprite.x, agent.sprite.y + 7, agent.sprite.texture.key)
         .setTint(0x93c5fd)
-        .setScale(0.94, -0.74)
         .setAlpha(0.18)
         .setDepth(2.4);
+      if (agent.route.isCyclist) reflection.setScale(0.94, -0.74);
+      else applyVehicleScale(reflection, 0.94, -0.74);
       let headlight: Phaser.GameObjects.Image | undefined;
       let taillight: Phaser.GameObjects.Image | undefined;
       if (!agent.route.isCyclist) {

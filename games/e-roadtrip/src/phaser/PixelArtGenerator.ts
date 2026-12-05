@@ -982,14 +982,6 @@ export function generateAllPixelTextures(scene: Phaser.Scene): void {
 
   // Preserve crisp nearest-neighbor filtering on pixel-art sprites even when global antialias is on
   const nearestKeys = [
-    ...VEHICLES.map(v => `car_${v.id}`),
-    'npc_sedan_blue',
-    'npc_compact_green',
-    'npc_van_white',
-    'npc_police',
-    'npc_fast_red',
-    'npc_fast_black',
-    'npc_truck',
     'grass_clod',
     'turbine_blades',
     'baustelle_bake',
