@@ -6,6 +6,7 @@ import { buildWingBoxAssembly } from './f14-wingbox.js';
 import { buildIntakesAssembly } from './f14-intakes.js';
 import { buildEnginesAssembly } from './f14-engine.js';
 import { buildAirframeAssembly } from './f14-airframe.js';
+import { createGlbAirframeController } from './f14-glb-airframe.js';
 import { buildFlowAssembly } from './f14-flow.js';
 import { createF14Studio } from './f14-studio.js';
 import { createF14Audio } from './f14-audio.js';
@@ -41,7 +42,24 @@ function initTomcatApp() {
   const isCompact = window.innerWidth <= 768;
   const flow = buildFlowAssembly(isCompact ? 1800 : 3200);
 
+  const glbAirframe = createGlbAirframeController(mats, {
+    onLoaded: () => {
+      airframe.setExternalHullActive(true);
+      wingBox.setExternalHullActive(true);
+      intakes.setExternalHullActive(true);
+      glbAirframe.syncTheme(document.documentElement.dataset.theme === 'dark');
+      applyViewMode();
+      const posedTel = computeTomcatTelemetry({
+        ...state,
+        autoSweep: false,
+        manualSweepDeg: state.currentSweepDeg
+      });
+      glbAirframe.update(posedTel, 0, 0);
+    }
+  });
+
   aircraftRoot.add(
+    glbAirframe.group,
     airframe.group,
     wingBox.group,
     intakes.group,
@@ -75,22 +93,11 @@ function initTomcatApp() {
 
   // Apply view mode across all assemblies cleanly
   function applyViewMode() {
+    glbAirframe.setViewMode(state.viewMode, state.dualCutaway);
     airframe.setViewMode(state.viewMode, state.dualCutaway);
+    wingBox.setViewMode(state.viewMode);
     intakes.setViewMode(state.viewMode, state.dualCutaway);
     engines.setViewMode(state.viewMode, state.dualCutaway);
-
-    // Wing skin switches to translucent X-Ray or hidden Skeleton so titanium wing spars shine!
-    for (const mesh of wingBox.wingSkinMeshes) {
-      if (state.viewMode === 'skeleton') {
-        mesh.visible = false;
-      } else if (state.viewMode === 'xray') {
-        mesh.visible = true;
-        mesh.material = mats.xrayShell;
-      } else {
-        mesh.visible = true;
-        mesh.material = mats.navyGreyUpper;
-      }
-    }
 
     document.querySelectorAll('[data-view-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.viewMode === state.viewMode);
@@ -435,7 +442,12 @@ function initTomcatApp() {
   }
 
   // Theme sync with ArcadeTheme
-  const themeObserver = new MutationObserver(() => studio.syncTheme());
+  const syncAllThemes = () => {
+    studio.syncTheme();
+    glbAirframe.syncTheme(document.documentElement.dataset.theme === 'dark');
+  };
+  syncAllThemes();
+  const themeObserver = new MutationObserver(syncAllThemes);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   // Version changelog modal hook
@@ -483,12 +495,20 @@ function initTomcatApp() {
   window.__F14_DEBUG__ = {
     state,
     studio,
+    glbAirframe,
+    isGlbLoaded: () => glbAirframe.isLoaded(),
     applyFlightPreset,
     selectCameraPreset,
     setViewMode: (m, dual = false) => {
       state.viewMode = m;
       state.dualCutaway = dual;
       applyViewMode();
+    },
+    setSweepImmediate: (deg) => {
+      state.autoSweep = false;
+      state.manualSweepDeg = deg;
+      state.currentSweepDeg = deg;
+      syncControlsFromState();
     },
     getTelemetry: () => computeTomcatTelemetry({
       ...state,
@@ -522,6 +542,7 @@ function initTomcatApp() {
     });
 
     // Update all 3D sub-assemblies from the single unified telemetry frame
+    glbAirframe.update(telemetry, rawDt, simTime);
     wingBox.update(telemetry);
     intakes.update(telemetry, simTime);
     engines.update(telemetry, simDt, simTime);
@@ -542,6 +563,7 @@ function initTomcatApp() {
 
   // Initial synchronous frame so geometry is posed cleanly before first paint
   const initTel = computeTomcatTelemetry(state);
+  glbAirframe.update(initTel, 0, 0);
   wingBox.update(initTel);
   intakes.update(initTel, 0);
   engines.update(initTel, 0, 0);

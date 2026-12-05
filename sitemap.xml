@@ -8,11 +8,23 @@
   </url>
   <url>
     <loc>https://hunterjoeing.github.io/explainers.html</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
-  <!-- Browser-Spiele & 3D-Explainer (16) -->
+  <url>
+    <loc>https://hunterjoeing.github.io/games.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://hunterjoeing.github.io/quizzes.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <!-- Browser-Spiele & 3D-Explainer (14) -->
   <url>
     <loc>https://hunterjoeing.github.io/games/f14-tomcat/</loc>
     <lastmod>2026-12-03</lastmod>
@@ -27,7 +39,7 @@
   </url>
   <url>
     <loc>https://hunterjoeing.github.io/games/combustion-engine/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -93,18 +105,6 @@
   </url>
   <url>
     <loc>https://hunterjoeing.github.io/games/zombie/</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://hunterjoeing.github.io/games/solitaire/</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://hunterjoeing.github.io/games/2048/</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>

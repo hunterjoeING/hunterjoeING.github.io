@@ -87,23 +87,23 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'overview',
     num: '1',
     label: 'Gesamtansicht',
-    position: [12.8, 7.6, 17.8],
-    target: [-0.8, -0.15, 0.2],
+    position: [13.2, 6.8, 16.8],
+    target: [-0.4, 0.05, 0.15],
     infoTitle: 'Grumman F-14D Super Tomcat – Gesamtkonzept',
     infoBadge: 'Mach 2,34 · 2× F110-GE-400',
     infoText: 'Die F-14D vereint einen breiten „Pancake“-Rumpf als Auftriebskörper zwischen zwei weit auseinanderliegenden Triebwerksgondeln, computergesteuerte Schwenkflügel (20°–68° / 75° Parkstellung) und zwei schubkräftige General Electric F110-GE-400 Mantelstrom-Nachbrenner.',
     infoBullets: [
       'Spannweite variabel von 19,55 m (20°) bis 10,15 m (75° Deck-Parkstellung)',
       'Gesamtschub bis 241 kN (54.200 lbf) mit Nachbrenner Stufe 5',
-      'Linke Seite außen geschlossen, rechte Seite im Technik-Längsschnitt'
+      'Linke Seite außen geschlossen (VF-103), rechte Seite im Technik-Längsschnitt'
     ]
   },
   {
     id: 'wingbox',
     num: '2',
     label: 'Schwenkflügel & Titan-Box',
-    position: [2.8, 5.1, 4.9],
-    target: [0.65, 0.62, 0.95],
+    position: [1.4, 5.4, 5.8],
+    target: [-1.15, 0.49, 1.10],
     infoTitle: 'Ti-6Al-4V Titan-Zentralkasten & Spindelantriebe',
     infoBadge: '20°–75° · Gekoppelte Hydraulik',
     infoText: 'Das Rückgrat der Tomcat ist ein elektronenstrahlgeschweißter Zentralkasten aus Titan (Ti-6Al-4V). Zwei überdimensionierte Haupt-Drehbolzen (Ø 34 cm) tragen die gesamten Flügelbiegekräfte, während zwei über eine Zentralwelle synchronisierte Hydraulik-Spindelantriebe beide Flügel exakt parallel schwenken.',
@@ -117,8 +117,8 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'intake',
     num: '3',
     label: 'Überschall-Lufteinlauf',
-    position: [5.6, 0.72, 5.4],
-    target: [2.30, -0.22, 1.38],
+    position: [5.4, 0.85, 5.6],
+    target: [1.55, -0.20, 1.42],
     infoTitle: 'Variabler Überschall-Lufteinlauf (AIC)',
     infoBadge: '3 Rampen · Schräge Verdichtungsstöße',
     infoText: 'Strahltriebwerke benötigen am Fan stets Unterschallströmung (~Mach 0,45). Ab Mach 1,0 senkt das Air-Inlet-Control-System drei gelenkig gekoppelte Rampen ab: Es entstehen schräge Verdichtungsstöße, die die Überschallluft verlustarm abbremsen und vorkomprimieren.',
@@ -132,8 +132,8 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'engine',
     num: '4',
     label: 'Triebwerk F110 & Nachbrenner',
-    position: [-5.2, 0.60, 7.2],
-    target: [-5.7, -0.22, 1.42],
+    position: [-4.8, 0.75, 7.0],
+    target: [-5.5, -0.24, 1.44],
     infoTitle: 'General Electric F110-GE-400 (Längsschnitt)',
     infoBadge: '2-Wellen · 30,7:1 · Nachbrenner',
     infoText: 'Das F110-GE-400 ist ein Zweiwellen-Mantelstromtriebwerk (Bypass 0,76:1): Die innere Welle (N1) verbindet den 3-stufigen Fan mit der 2-stufigen Niederdruckturbine; koaxial darüber treibt die hohle Hochdruckwelle (N2) den mehrstufigen Hochdruckverdichter an.',
@@ -147,8 +147,8 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'nozzle',
     num: '5',
     label: 'Heck, Düsen & Leitwerk',
-    position: [-13.6, 1.9, 7.4],
-    target: [-7.6, 0.0, 0.45],
+    position: [-13.4, 2.2, 7.6],
+    target: [-7.4, 0.15, 0.45],
     infoTitle: 'Schubdüsen („Turkey Feathers“) & Leitwerk',
     infoBadge: '16 Lamellen · Tailerons · Beaver Tail',
     infoText: 'Die konvergent-divergenten Schubdüsen passen ihren Austrittsquerschnitt über 16 synchron angesteuerte Inconel-Lamellen kontinuierlich an: eng im Unterschall-Marschflug für hohe Strahlgeschwindigkeit, weit geöffnet im Nachbrennerbetrieb für maximalen Massenstrom.',
@@ -161,16 +161,16 @@ export const CAMERA_PRESETS = Object.freeze([
 ]);
 
 export const HOTSPOT_SPECS = Object.freeze([
-  { id: 'radar', num: '1', label: 'APG-71 Radar', pos: [8.15, -0.05, 0.0], camera: 'overview' },
-  { id: 'cockpit', num: '2', label: 'Tandem-Cockpit & HUD', pos: [4.85, 1.10, 0.0], camera: 'overview' },
-  { id: 'intake', num: '3', label: 'AIC Überschall-Rampen', pos: [2.40, 0.15, 1.65], camera: 'intake' },
-  { id: 'wingbox', num: '4', label: 'Titan-Zentralkasten & Spindeln', pos: [0.85, 0.96, 0.85], camera: 'wingbox' },
-  { id: 'pivot', num: '5', label: 'Flügel-Drehlager (20°–75°)', pos: [0.55, 0.88, 2.08], camera: 'wingbox' },
-  { id: 'fan', num: '6', label: 'F110 3-Stufen-Fan & Bypass', pos: [-2.65, 0.18, 1.98], camera: 'engine' },
-  { id: 'combustor', num: '7', label: 'Ringbrennkammer & Coaxial-Wellen', pos: [-5.05, 0.12, 1.92], camera: 'engine' },
-  { id: 'afterburner', num: '8', label: 'Nachbrenner & Flammenhalter', pos: [-6.90, 0.10, 1.95], camera: 'engine' },
-  { id: 'nozzle', num: '9', label: 'Schubdüsen-Lamellen', pos: [-8.45, -0.05, 1.92], camera: 'nozzle' },
-  { id: 'tail', num: '10', label: 'Doppel-Leitwerk & Beaver Tail', pos: [-7.40, 1.85, 1.58], camera: 'nozzle' }
+  { id: 'radar', num: '1', label: 'APG-71 Radar', pos: [8.18, 0.18, 0.0], camera: 'overview' },
+  { id: 'cockpit', num: '2', label: 'Tandem-Cockpit & HUD', pos: [4.30, 1.48, 0.0], camera: 'overview' },
+  { id: 'intake', num: '3', label: 'AIC Überschall-Rampen', pos: [1.75, 0.15, 1.62], camera: 'intake' },
+  { id: 'wingbox', num: '4', label: 'Titan-Zentralkasten & Spindeln', pos: [-1.05, 0.80, 1.05], camera: 'wingbox' },
+  { id: 'pivot', num: '5', label: 'Flügel-Drehlager (20°–75°)', pos: [-1.25, 0.72, 2.62], camera: 'wingbox' },
+  { id: 'fan', num: '6', label: 'F110 3-Stufen-Fan & Bypass', pos: [-2.75, 0.16, 1.88], camera: 'engine' },
+  { id: 'combustor', num: '7', label: 'Ringbrennkammer & Coaxial-Wellen', pos: [-4.82, 0.12, 1.88], camera: 'engine' },
+  { id: 'afterburner', num: '8', label: 'Nachbrenner & Flammenhalter', pos: [-6.65, 0.08, 1.90], camera: 'engine' },
+  { id: 'nozzle', num: '9', label: 'Schubdüsen-Lamellen', pos: [-8.25, -0.10, 1.85], camera: 'nozzle' },
+  { id: 'tail', num: '10', label: 'Doppel-Leitwerk & Beaver Tail', pos: [-7.40, 2.05, 1.60], camera: 'nozzle' }
 ]);
 
 /**

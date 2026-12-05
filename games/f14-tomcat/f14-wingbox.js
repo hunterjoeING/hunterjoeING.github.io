@@ -438,6 +438,9 @@ export function buildWingBoxAssembly(mats) {
     sides[key] = {
       side,
       wingPivot,
+      wingMesh,
+      sparMesh,
+      navLight,
       barrelGroup,
       rodGroup,
       sealBagMesh,
@@ -448,6 +451,50 @@ export function buildWingBoxAssembly(mats) {
       flapBasePos: flapGroup.position.clone(),
       hornLocal: new THREE.Vector3(hornX, 0, hornZ)
     };
+  }
+
+  let externalHullActive = false;
+  let lastViewMode = 'cutaway';
+
+  function setViewMode(mode) {
+    lastViewMode = mode;
+    if (externalHullActive) {
+      // In exterior mode the titanium wing box & spars are completely enclosed inside the GLB airframe
+      root.visible = mode !== 'exterior';
+      for (const s of [sides.right, sides.left]) {
+        s.wingMesh.visible = false;
+        s.slatGroup.visible = false;
+        s.flapGroup.visible = false;
+        s.navLight.visible = false;
+        s.sealBagGroup.visible = mode !== 'exterior';
+        // Show internal titanium wing spar in X-Ray and Skeleton modes (keep hidden in Cutaway so it doesn't poke solid GLB wing!)
+        s.sparMesh.visible = mode === 'xray' || mode === 'skeleton';
+      }
+      return;
+    }
+
+    root.visible = true;
+    for (const s of [sides.right, sides.left]) {
+      s.slatGroup.visible = mode !== 'skeleton';
+      s.flapGroup.visible = mode !== 'skeleton';
+      s.navLight.visible = mode !== 'skeleton';
+      s.sealBagGroup.visible = true;
+      s.sparMesh.visible = true;
+      if (mode === 'skeleton') {
+        s.wingMesh.visible = false;
+      } else if (mode === 'xray') {
+        s.wingMesh.visible = true;
+        s.wingMesh.material = mats.xrayShell;
+      } else {
+        s.wingMesh.visible = true;
+        s.wingMesh.material = mats.navyGreyUpper;
+      }
+    }
+  }
+
+  function setExternalHullActive(active) {
+    externalHullActive = Boolean(active);
+    setViewMode(lastViewMode);
   }
 
   const tmpDir = new THREE.Vector3();
@@ -499,6 +546,8 @@ export function buildWingBoxAssembly(mats) {
     group: root,
     sides,
     wingSkinMeshes,
-    update
+    update,
+    setViewMode,
+    setExternalHullActive
   };
 }

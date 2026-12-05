@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CRANKPIN_RADIUS, MAIN_JOURNAL_RADIUS, ROD_GEOMETRY, ROD_LENGTH,
-  crankshaftSections } from './ce-mechanics.js?v=0.6.0';
+  crankshaftSections } from './ce-mechanics.js?v=0.7.0';
 
 // Profiles are drawn face-on and extruded along the engine's X axis.
 function axialGeometry(profile, width) {
@@ -67,7 +67,7 @@ export function installCrankshaft(layout, spin, block, axisY, material) {
     spin.add(journal);
   }
 
-  const boxer = layout.id === 'boxer4';
+  const boxer = layout.id === 'boxer4' || layout.id === 'boxer6';
   const halfHeight = boxer ? 0.675 : 0.575, halfDepth = boxer ? 0.875 : 0.74;
   const saddle = new THREE.Shape();
   saddle.moveTo(-halfDepth, -halfHeight);

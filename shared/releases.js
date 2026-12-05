@@ -16,8 +16,6 @@ const arcadeReleases = {
     roadster: { title: "Hyper-Roadster", href: "./games/roadster/index.html", kind: "game" },
     zombie: { title: "Zombie Horde: Gate Runner", href: "./games/zombie/index.html", kind: "game" },
     tower: { title: "Bastion Tower Defense", href: "./games/tower/index.html", kind: "game" },
-    solitaire: { title: "Klondike Solitaire", href: "./games/solitaire/index.html", kind: "game" },
-    p2048: { title: "2048 Prism", href: "./games/2048/index.html", kind: "game" },
     quiz_fussball: { title: "Fußball – Das große Quiz", href: "./games/quiz-fussball/index.html", kind: "quiz" },
     quiz_american_football: { title: "American Football – Das große NFL-Quiz", href: "./games/quiz-american-football/index.html", kind: "quiz" },
     quiz_golf: { title: "Golf – Das große Quiz", href: "./games/quiz-golf/index.html", kind: "quiz" },
@@ -49,10 +47,28 @@ const arcadeReleases = {
   },
   releases: [
     {
-      app: "arcade", version: "0.9.2", date: "2026-12-05", type: "patch", title: "Neues Vorschaubild für e-Roadtrip",
+      app: "arcade", version: "0.10.2", date: "2026-12-05", type: "patch", title: "Neues Vorschaubild für e-Roadtrip",
       author: "Joe",
       highlights: [
         "Das Vorschaubild von e-Roadtrip zeigt jetzt die neuen 3D-Fahrzeuge im Autobahnverkehr.",
+      ],
+    },
+    {
+      app: "arcade", version: "0.10.1", date: "2026-12-05", type: "patch", title: "Neues F-14-Vorschaubild & lokaler 3D-Modell-Loader",
+      author: "Joe",
+      highlights: [
+        "Die Kachel der Grumman F-14D Super Tomcat in der 3D-Explainer-Galerie zeigt jetzt das neue, realistische 3D-Modell im Technik-Schnitt.",
+        "Lokaler Three.js-GLTFLoader ohne externe CDN-Abhängigkeiten für detailgetreue 3D-Modelle ergänzt.",
+      ],
+    },
+    {
+      app: "arcade", version: "0.10.0", date: "2026-12-05", type: "feature", title: "Neue Startseite mit Bild-Vorschauen, Games- & Quiz-Untermenüs",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Startseite, Games (8) und Quiz-Welten (28) erstrahlen im einheitlichen Design mit vollflächigen 3×2-Vorschaubildern, echten Spiel-Screenshots und eigenen Themen- & Foto-Covern.",
+        "Games und Quiz-Welten haben eigene Übersichtsseiten mit Bereichsfiltern und Live-Suche – dazu ersetzen durchgehend klare Linien-Icons alle alten System-Emojis.",
+        "Der Zurück-Knopf oben links benennt überall einheitlich die direkte Elternebene („Startseite“, „3D-Explainer“, „Games“ bzw. „Quizze“).",
+        "Klondike Solitaire und 2048 Prism wurden entfernt; im Verbrennungsmotor 3D ist jetzt zusätzlich der 6-Zylinder-Boxer (B6) verfügbar.",
       ],
     },
     {
@@ -172,6 +188,13 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "wind_turbine", version: "0.2.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Übersicht der 3D-Explainer.",
+      ],
+    },
+    {
       app: "wind_turbine", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Wind am Rotor sichtbar machen",
       author: "Michi", model: "Astra 6.2",
       highlights: [
@@ -214,6 +237,15 @@ const arcadeReleases = {
         "Interaktive 3,6-MW-Windkraftanlage in 3D mit Cutaway-Aufschnitt, X-Ray-Röntgenblick und Explosionsansicht mit 12 beschrifteten Baugruppen",
         "Windgeschwindigkeits-Regler (0–28 m/s) mit aktiver Pitch-Blattverstellung, verzahntem Getriebe und Sturmabschaltung",
         "Interaktive Live-Leistungskurve P(v) sowie geführte 6-Schritte-Tour von Wind bis Stromnetz",
+      ],
+    },
+    {
+      app: "combustion_engine", version: "0.7.0", date: "2026-12-05", type: "feature", title: "Neuer 6-Zylinder-Boxermotor (180° Boxer-6)",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Zusätzliche Bauform Boxer-6 (3,0 l, 24V DOHC) mit sechs gegenläufigen Zylindern, sieben Hauptlagern, 60°-Hubzapfen-Teilung und 120°-Zündfolge (1–6–3–2–5–4).",
+        "Verfügbar als Otto-Sauger, Otto-Turbo (Wastegate & VTG) sowie als Common-Rail-Turbodiesel inklusive angepasster Kamera und Tour-Ansichten.",
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Übersicht der 3D-Explainer.",
       ],
     },
     {
@@ -319,6 +351,13 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "big_boy", version: "0.3.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Übersicht der 3D-Explainer.",
+      ],
+    },
+    {
       app: "big_boy", version: "0.3.0", date: "2026-12-03", type: "feature", title: "Explosionsansicht, Führerhaus-Tour und neue Grafikstufen",
       author: "Michi", model: "Astra 6.2",
       highlights: [
@@ -350,12 +389,26 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "pistenbully_800w", version: "0.1.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Übersicht der 3D-Explainer.",
+      ],
+    },
+    {
       app: "pistenbully_800w", version: "0.1.0", date: "2026-11-27", type: "feature", title: "Erste Version",
       author: "Joe", model: "Neon",
       highlights: [
         "Interaktive 3D-Steilhang-Simulation des Kässbohrer PistenBully 800 W (0–45° / 100 % Steigung) mit exakter X-Track-Aluketten- & 13-Zahn-Sternrad-Kinematik, 12-Wege-Räumschild (8 Hydraulikzylinder), AlpinFlexFräse, elastischem gelben Finisher (Cord-Rillen) und aktiver 4,7-t-Seilwinde.",
         "Schaltbarer 450-bar-Hydraulik-X-Ray (MAN D3876, Axialkolbenpumpen, pulsierende Hoch-/Niederdruck-Kreise), Fräsen-/Sinter-Längsschnitt („Schnee-Mikroskop“), 3D-Kraftvektoren, SNOWsat-Schneehöhen-Heatmap und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Sonnentag).",
         "Live-Diagnostik für Hangphysik, 400-kW-Leistungsverteilung und Bodendruck-Vergleich, Echtzeit-Telemetrie, optionales 6-Zylinder-Diesel-/Hydraulik-Audio sowie geführte 8-Stationen-Technik-Tour.",
+      ],
+    },
+    {
+      app: "gondola_station", version: "0.2.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Übersicht der 3D-Explainer.",
       ],
     },
     {
@@ -375,6 +428,16 @@ const arcadeReleases = {
         "Interaktive 3D-Simulation einer modernen 2-Etagen-Gondelstation nach dem Galzigbahn-Riesenrad-Prinzip & D-Line-Technik: barrierefreier Level-Walk-In-Einstieg im EG (0,30 m/s), zwei 8,5-m-Vertikal-Riesenräder mit exakter Parallelführung, 40 gestufte Reifenförderer, 10 Panoramakabinen und Stütze 1 mit 12er-Rollenbatterien.",
         "Schaltbare Schnittansichten für Dach/Glasfassade, Makro-Federklemmen-Schnitt (Tellerfederpaket, Kuppelrampe & 28-kN-Kraftpfeile), DirectDrive- & Hydraulik-X-Ray (900 kW / 400.000 Nm / 420 kN Seilspannung), Zonen-Overlay v(s) und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Tag).",
         "Interaktive Klemmfehler-Sicherheitsdemo mit Prüfstrecke & automatischer Bullwheel-Sicherheitsbremse, Gondel-Folgekamera, Super-Zeitlupe (0,02×) mit Einzelschritt, 3-Tab-Live-Diagnostik, optionalem Web-Audio sowie geführter 8-Stationen-Technik-Tour.",
+      ],
+    },
+    {
+      app: "f14_tomcat", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Realistisches 3D-Außenmodell (VF-103) mit echtem Cutaway & Röntgen-Shader",
+      author: "Joe",
+      highlights: [
+        "Hochwertiges, realistisch proportioniertes 3D-Außenmodell der Grumman F-14 Tomcat in US-Navy-VF-103-Lackierung (Jolly Rogers) komplett lokal eingebunden.",
+        "Vollständig gekoppelte Schwenkflügel (20°–75°), Pendel-Höhenruder (Tailerons), geneigte Seitenruder, Beaver-Tail-Luftbremsen und Fanghaken.",
+        "Echter 3D-Technik-Schnitt schneidet gezielt nur die Außenhaut auf, sodass Titan-Zentralkasten, Überschall-Einlauframpen, APG-71-Radar und F110-Triebwerke ungeschnitten sichtbar bleiben.",
+        "Neuer Fresnel-Röntgen-Modus für Hell- und Dunkelmodus, kalibrierte Kamera-Fokusse und exakt platzierte 3D-Hotspots.",
       ],
     },
     {
@@ -422,6 +485,13 @@ const arcadeReleases = {
         "Jedes 3D-Modell steht maßstabsgetreu auf dem drehbaren Podest mit weichem Bodenschatten, passend zu Hell- und Dunkelmodus sowie Wisch-Drehen und Zoom.",
         "Auf der Autobahn, in den Städten, an Autohöfen, auf der Europakarte und am Alpenpass fahren jetzt hochauflösende Top-Down-Fahrzeuge aus denselben 3D-Modellen – inklusive neuem Sattelzug, Lieferwagen und europäischem Polizeiwagen.",
         "Dynamische Bremslichter beim Verzögern auf der Autobahn und präzise abgestimmte Fahrzeuggrößen für saubere Fahrspuren und Ladebuchten.",
+      ],
+    },
+    {
+      app: "eroadtrip", version: "0.8.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
       ],
     },
     {
@@ -532,6 +602,13 @@ const arcadeReleases = {
     },
 
     {
+      app: "podracer", version: "0.2.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
+    },
+    {
       app: "podracer", version: "0.2.0", date: "2026-11-28", type: "feature", title: "Drei Runden unter zwei Sonnen",
       author: "Michi", model: "Sol 6.2",
       highlights: [
@@ -566,6 +643,13 @@ const arcadeReleases = {
       banner: false, highlights: ["3D-Rennen durch einen Wüsten-Canyon mit Boost-Pads und Hindernissen"],
     },
     {
+      app: "solitaire3d", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
+    },
+    {
       app: "solitaire3d", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -586,6 +670,13 @@ const arcadeReleases = {
       app: "solitaire3d", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Spider Solitär mit vier Farben auf einem 3D-Kartentisch"],
+    },
+    {
+      app: "minesweeper_3d_prompt_test", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
     },
     {
       app: "minesweeper_3d_prompt_test", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
@@ -609,6 +700,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Minesweeper auf einem frei drehbaren und auffächerbaren 3D-Würfel"],
     },
     {
+      app: "minesweeper", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
+    },
+    {
       app: "minesweeper", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -628,6 +726,13 @@ const arcadeReleases = {
       app: "minesweeper", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Räumliches Minensuchrätsel mit 13 Geometrien und optionaler Assistenz"],
+    },
+    {
+      app: "roadster", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
     },
     {
       app: "roadster", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sicherheits-Header ergänzt",
@@ -651,6 +756,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Landespiel mit Rampe, Stickstoffdüsen und Gyro-Hilfe"],
     },
     {
+      app: "zombie", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
+    },
+    {
       app: "zombie", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Lokales 3D-Hosting & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -671,6 +783,13 @@ const arcadeReleases = {
       app: "zombie", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
+    },
+    {
+      app: "tower", version: "0.3.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Games-Übersicht.",
+      ],
     },
     {
       app: "tower", version: "0.3.1", date: "2026-11-29", type: "patch", title: "Spezialaktionen nur während der Welle",
@@ -725,44 +844,11 @@ const arcadeReleases = {
       banner: false, highlights: ["Turmverteidigung mit drei Routen, ausbaubaren Türmen und Boss-Wellen"],
     },
     {
-      app: "solitaire", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sicherheits-Header ergänzt",
+      app: "quiz_fussball", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
-        "Content-Security-Policy und Referrer-Schutz für die Spielseite ergänzt.",
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
       ],
-    },
-    {
-      app: "solitaire", version: "0.1.1", date: "2026-11-27", type: "patch", title: "Touch-Abbruch, Spaltenhöhe & genaue Spielzeit",
-      author: "Joe", model: "Neon",
-      highlights: [
-        "Abgebrochene Touch-Gesten oder Fensterwechsel führen keine versehentlichen Spielzüge mehr aus.",
-        "Spaltenhöhen im Tableau und die finale Spielzeit beim Sieg werden jetzt exakt berechnet.",
-      ],
-    },
-    {
-      app: "solitaire", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
-      author: "Joe", model: "Hydrogen",
-      banner: false, highlights: ["Klondike mit Ein- oder Drei-Karten-Zug, Tipps und Rückgängig-Funktion"],
-    },
-    {
-      app: "p2048", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sicherheits-Header ergänzt",
-      author: "Joe", model: "Neon",
-      highlights: [
-        "Content-Security-Policy und Referrer-Schutz für die Spielseite ergänzt.",
-      ],
-    },
-    {
-      app: "p2048", version: "0.1.1", date: "2026-11-27", type: "patch", title: "2048-Abschluss, Rückgängig & große Zahlen",
-      author: "Joe", model: "Neon",
-      highlights: [
-        "Wird 2048 mit dem allerletzten möglichen Zug erreicht, erkennt das Spiel den Endstand sauber ohne Hänger.",
-        "Rückgängig ist nach dem Spielende gesperrt und 5-stellige Kacheln skalieren ihre Schriftgröße automatisch.",
-      ],
-    },
-    {
-      app: "p2048", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
-      author: "Joe", model: "Hydrogen",
-      banner: false, highlights: ["Zahlenpuzzle mit 4×4- und 5×5-Feldern, Wischgesten und Pfeiltasten"],
     },
     {
       app: "quiz_fussball", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -786,6 +872,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Fußballquiz mit Vereins-Special und Bestenlisten je Themenbereich"],
     },
     {
+      app: "quiz_american_football", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_american_football", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -804,6 +897,13 @@ const arcadeReleases = {
       app: "quiz_american_football", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Footballquiz zu Spielregeln, Ligageschichte und Fankultur"],
+    },
+    {
+      app: "quiz_golf", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_golf", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -826,6 +926,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Golfquiz zu Spielregeln, Ausrüstung, Turnieren und Plätzen"],
     },
     {
+      app: "quiz_mil_air", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_mil_air", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -846,6 +953,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zur Geschichte und Technik der militärischen Luftfahrt"],
     },
     {
+      app: "quiz_airliners", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_airliners", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -864,6 +978,13 @@ const arcadeReleases = {
       app: "quiz_airliners", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Verkehrsflugzeugen und der Technik an Bord"],
+    },
+    {
+      app: "quiz_etfs", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_etfs", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -887,6 +1008,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Indexfonds, langfristigem Sparen und Besteuerung"],
     },
     {
+      app: "quiz_bitcoin", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_bitcoin", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -905,6 +1033,13 @@ const arcadeReleases = {
       app: "quiz_bitcoin", version: "0.1.0", date: "2026-11-16", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur Geschichte und Funktionsweise digitaler Währungen"],
+    },
+    {
+      app: "quiz_porsche", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_porsche", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -927,6 +1062,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zur Modellgeschichte und Technik von Sportwagen"],
     },
     {
+      app: "quiz_f1", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_f1", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -945,6 +1087,13 @@ const arcadeReleases = {
       app: "quiz_f1", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Fahrern, Rennstrecken und Technik der Formel 1"],
+    },
+    {
+      app: "quiz_apple", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_apple", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -969,6 +1118,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zur Geschichte eines Technikunternehmens und seiner Produkte"],
     },
     {
+      app: "quiz_md11", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_md11", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -987,6 +1143,13 @@ const arcadeReleases = {
       app: "quiz_md11", version: "0.1.0", date: "2026-11-16", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Konstruktion und Einsatzgeschichte eines dreistrahligen Verkehrsflugzeugs"],
+    },
+    {
+      app: "quiz_naildesign", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_naildesign", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -1009,6 +1172,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Nagelpflege, Gestaltung und Materialkunde"],
     },
     {
+      app: "quiz_torten", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_torten", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1027,6 +1197,13 @@ const arcadeReleases = {
       app: "quiz_torten", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Backtechniken, Tortendekoration und internationalen Klassikern"],
+    },
+    {
+      app: "quiz_geburt", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_geburt", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -1051,6 +1228,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Geburtsvorbereitung und der ersten Zeit nach der Entbindung"],
     },
     {
+      app: "quiz_ai", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_ai", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1069,6 +1253,13 @@ const arcadeReleases = {
       app: "quiz_ai", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur Geschichte und Funktionsweise künstlicher Intelligenz"],
+    },
+    {
+      app: "quiz_movies", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_movies", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -1091,6 +1282,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Filmquiz zu unterschiedlichen Genres und Kinotechnik"],
     },
     {
+      app: "quiz_egypt", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_egypt", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1109,6 +1307,13 @@ const arcadeReleases = {
       app: "quiz_egypt", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur Geschichte Ägyptens von der Frühzeit bis zur Moderne"],
+    },
+    {
+      app: "quiz_diving", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_diving", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -1131,6 +1336,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Tauchpraxis, Ausrüstung und Physik unter Wasser"],
     },
     {
+      app: "quiz_cpus", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_cpus", version: "0.1.1", date: "2026-11-27", type: "patch", title: "Sicherheits-Header & sichere Lizenzlinks",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1142,6 +1354,13 @@ const arcadeReleases = {
       app: "quiz_cpus", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Bilderquiz zur Geschichte von Computerprozessoren"],
+    },
+    {
+      app: "quiz_gpus", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_gpus", version: "0.1.1", date: "2026-11-27", type: "patch", title: "Sicherheits-Header & sichere Lizenzlinks",
@@ -1157,6 +1376,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Bilderquiz zu PC-Grafikkarten aus verschiedenen Jahren"],
     },
     {
+      app: "quiz_phones", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_phones", version: "0.1.1", date: "2026-11-27", type: "patch", title: "Sicherheits-Header & sichere Lizenzlinks",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1168,6 +1394,13 @@ const arcadeReleases = {
       app: "quiz_phones", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Bilderquiz zu Mobiltelefonen aus mehreren Generationen"],
+    },
+    {
+      app: "quiz_pilze_aachen", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_pilze_aachen", version: "0.1.1", date: "2026-11-27", type: "patch", title: "Sicherheits-Header & sichere Lizenzlinks",
@@ -1183,6 +1416,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Bilderquiz zur Bestimmung regionaler Pilzarten und ihrer Giftigkeit"],
     },
     {
+      app: "quiz_swiss_trains", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_swiss_trains", version: "0.1.1", date: "2026-11-27", type: "patch", title: "Sicherheits-Header & sichere Lizenzlinks",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1194,6 +1434,13 @@ const arcadeReleases = {
       app: "quiz_swiss_trains", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Bilderquiz zu Fahrzeugen der Schweizer Eisenbahn"],
+    },
+    {
+      app: "quiz_emob", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_emob", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -1216,6 +1463,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Elektroautos, Batterietechnik und Schnellladen"],
     },
     {
+      app: "quiz_pol", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_pol", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1234,6 +1488,13 @@ const arcadeReleases = {
       app: "quiz_pol", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu wirtschaftspolitischen Ideen und Denkschulen"],
+    },
+    {
+      app: "quiz_hist", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz_hist", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
@@ -1256,6 +1517,13 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu historischen Meilensteinen verschiedener Epochen"],
     },
     {
+      app: "quiz_china", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
+    },
+    {
       app: "quiz_china", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1274,6 +1542,13 @@ const arcadeReleases = {
       app: "quiz_china", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur neueren Geschichte Chinas"],
+    },
+    {
+      app: "quiz", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Der Zurück-Knopf oben links führt jetzt direkt in die Quiz-Übersicht.",
+      ],
     },
     {
       app: "quiz", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sichere Textausgabe & Sicherheits-Header",

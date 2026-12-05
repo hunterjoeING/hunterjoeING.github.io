@@ -185,8 +185,7 @@ export default function register(test) {
   });
 
   test('the hub game card shows all three global level bests', () => {
-    const hub = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
-    const source = hub.slice(hub.indexOf('function readItemBest('), hub.indexOf('function updateHeaderStats('));
+    const cardsSrc = readFileSync(new URL('../../../shared/catalog-cards.js', import.meta.url), 'utf8');
     const ArcadeScores = {
       getBest: id => id === 'eroadtrip_l1' ? { isGlobal: true, best: 812, playerName: 'Ada' } : undefined,
       getSummaryCache: () => ({ games: {
@@ -194,7 +193,8 @@ export default function register(test) {
         eroadtrip_l3: { best: { playerName: 'Chris', score: 836 } }
       } })
     };
-    const readItemBest = runInNewContext(source + '\nreadItemBest', { ArcadeScores });
-    assert.equal(readItemBest('eroadtrip'), 'L1: Ada 812 · L2: Bea 789 · L3: Chris 836');
+    const window = { ArcadeScores };
+    runInNewContext(cardsSrc, { window, ArcadeScores });
+    assert.equal(window.ArcadeCatalogUI.readItemBest('eroadtrip'), 'L1: Ada 812 · L2: Bea 789 · L3: Chris 836');
   });
 }

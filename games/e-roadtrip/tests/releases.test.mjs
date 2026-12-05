@@ -80,10 +80,17 @@ export default function register(test) {
   });
 
   test('release apps match the public hub cards and exclude hidden quizzes', () => {
-    const hub = read('index.html');
-    const games = hubCards(hub, 'GAMES');
-    const quizzes = hubCards(hub, 'QUIZZES');
-    const hidden = new Set(hubCards(hub, 'HIDDEN_QUIZZES').map(card => card.id));
+    const loadWindow = path => {
+      const window = {};
+      runInNewContext(read(path), { window }, { filename: path });
+      return window;
+    };
+    const explainers = loadWindow('shared/explainers-catalog.js').ARCADE_EXPLAINERS.items;
+    const standaloneGames = loadWindow('shared/games-catalog.js').ARCADE_GAMES.items;
+    const quizzesCatalog = loadWindow('shared/quizzes-catalog.js').ARCADE_QUIZZES;
+    const games = [...explainers, ...standaloneGames];
+    const quizzes = quizzesCatalog.items;
+    const hidden = new Set((quizzesCatalog.hiddenItems || []).map(card => card.id));
     for (const card of quizzes) {
       if (card.hidden || card.unlisted || card.adminOnly) hidden.add(card.id);
     }
@@ -246,9 +253,9 @@ export default function register(test) {
     for (const [id, app] of Object.entries(apps)) {
       assert.ok(!/\bgta(?:[- ]?2)?\b/i.test(app.title), `„GTA“ im App-Titel: ${id}`);
     }
-    const hub = read('index.html');
-    const card = hub.match(/id: 'eroadtrip',[\s\S]*?desc: '[^']*'/)?.[0] || '';
-    assert.ok(card, 'e-Roadtrip-Karte im Hub fehlt');
+    const catalog = read('shared/games-catalog.js');
+    const card = catalog.match(/id: 'eroadtrip',[\s\S]*?desc: '[^']*'/)?.[0] || '';
+    assert.ok(card, 'e-Roadtrip-Karte im Games-Katalog fehlt');
     assert.ok(card.includes("title: 'e-Roadtrip: Pixel Europe'"), 'Kartentitel muss „e-Roadtrip: Pixel Europe“ sein');
     assert.ok(!/\bgta(?:[- ]?2)?\b/i.test(card), '„GTA“ auf der e-Roadtrip-Karte');
   });

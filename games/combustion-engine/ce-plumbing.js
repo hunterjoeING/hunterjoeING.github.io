@@ -1,5 +1,5 @@
-import { CAM_Z, SEAT_Y, intakeSign } from './ce-mechanics.js?v=0.6.0';
-import { INTAKE_RADIUS, setThrottleOpening } from './ce-throttle.js?v=0.6.0';
+import { CAM_Z, SEAT_Y, intakeSign } from './ce-mechanics.js?v=0.7.0';
+import { INTAKE_RADIUS, setThrottleOpening } from './ce-throttle.js?v=0.7.0';
 
 export const DIESEL_NOZZLE_Y = SEAT_Y - 0.018;
 
@@ -15,7 +15,8 @@ export function buildPlumbing(profile) {
   const isVtg = Boolean(profile.isVtg ?? concept.isVtg);
   const isQuadTurbo = hasTurbo && (profile.turboCount || concept.turboCount || 1) === 4;
   const isW16 = layout.id === 'w16';
-  const y0 = layout.id === 'boxer4' ? -0.35 : -1.45;
+  const isBoxer = layout.id === 'boxer4' || layout.id === 'boxer6';
+  const y0 = isBoxer ? -0.35 : -1.45;
   const fx = layout.flywheelX;
   const nodes = {}, edges = [], devices = [], cylinders = [];
   let throttle = null;
@@ -37,7 +38,7 @@ export function buildPlumbing(profile) {
   const cx = fx + (isQuadTurbo ? 1.95 : 1.40);
   const hx = cx + (isQuadTurbo ? 0.90 : 0.80);
   const ty = 1.35, tz = 2.0;
-  const headerY = layout.id === 'boxer4' ? 2.15 : 3.10;
+  const headerY = isBoxer ? 2.15 : 3.10;
 
   let bankSupplyNodes = null;
   let bankReturnNodes = null;
