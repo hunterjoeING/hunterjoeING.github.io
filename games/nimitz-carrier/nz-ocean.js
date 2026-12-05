@@ -179,31 +179,31 @@ const OCEAN_FRAG = /* glsl */ `
     vec3 rippleN = normalize(vec3((n0 - nx) * 1.45 * uWaveChop, 1.0, (n0 - nz) * 1.45 * uWaveChop));
     vec3 N = normalize(mix(vWaveNormal, normalize(vWaveNormal + (rippleN - vec3(0.0, 1.0, 0.0)) * 0.85), detailFade));
 
-    // Schlick Fresnel reflection
+    // Schlick Fresnel reflection (richer deep-blue troughs, crisp sky reflection at grazing angles)
     float NdotV = max(dot(N, V), 0.001);
-    float fresnel = 0.025 + 0.975 * pow(1.0 - NdotV, 4.6);
+    float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 
     vec3 R = reflect(-V, N);
     float reflElev = clamp(R.y, 0.0, 1.0);
-    vec3 skyRefl = mix(uHorizonColor, uSkyTop, pow(reflElev, 0.55));
+    vec3 skyRefl = mix(uHorizonColor, uSkyTop, pow(reflElev, 0.58));
 
-    // Subsurface ocean scatter
+    // Subsurface ocean scatter (deep navy-teal troughs + vivid emerald-cyan sunlit crests)
     vec3 L = normalize(uSunDir);
     float sunWrap = max(dot(N, L) * 0.5 + 0.5, 0.0);
-    float scatter = pow(clamp(vCrest * 0.65 + 0.25, 0.0, 1.0), 1.4) * sunWrap;
-    vec3 waterBody = mix(uWaterDeep, uWaterShallow, scatter * 0.72 + (1.0 - NdotV) * 0.22);
+    float crestLight = pow(clamp(vCrest * 0.85 + 0.18, 0.0, 1.0), 1.35) * sunWrap;
+    vec3 waterBody = mix(uWaterDeep, uWaterShallow, crestLight * 0.78 + (1.0 - NdotV) * 0.16);
 
-    vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.92, 0.0, 0.95));
+    vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.88, 0.0, 0.92));
 
-    // Sun specular glitter (crisp sparkle + broad sheen)
+    // Crisp dual-lobe sun specular glitter on wave facets
     vec3 H = normalize(L + V);
     float NdotH = max(dot(N, H), 0.0);
-    float specSharp = pow(NdotH, 320.0) * 2.4;
-    float specBroad = pow(NdotH, 32.0) * 0.24;
-    col += uSunColor * (specSharp + specBroad) * (0.45 + 0.55 * detailFade);
+    float specSharp = pow(NdotH, 420.0) * 3.1;
+    float specBroad = pow(NdotH, 42.0) * 0.28;
+    col += uSunColor * (specSharp + specBroad) * (0.42 + 0.58 * detailFade);
 
     // =========================================================================
-    // SHIP HYDRODYNAMICS: Bow Wave, Hull Waterline Collar & 1.1 km Stern Wake
+    // ORGANIC SHIP HYDRODYNAMICS: Frothy Bow Wave, Hull Wash & Churning Prop-Wash
     // =========================================================================
     float x = vWorldPos.x;
     float z = vWorldPos.z;
@@ -211,58 +211,71 @@ const OCEAN_FRAG = /* glsl */ `
     float foamMask = 0.0;
     float turquoiseTint = 0.0;
 
-    // 1. Hull Waterline Foam Collar (hugs CVN-68 waterline beam ~20.4 m, tapering at bow)
-    float bowTaper = 1.0 - smoothstep(75.0, 166.5, x);
+    // Multi-scale turbulent foam noises scrolling aft with ship speed
+    float foamFbm1 = fbm(vec2(flowXZ.x * 0.08, z * 0.14));
+    float foamFbm2 = fbm(vec2(flowXZ.x * 0.22, z * 0.28) + vec2(foamFbm1 * 1.4, -foamFbm1 * 0.9));
+
+    // 1. Tight organic waterline hull wash (hugs tapered bow -> midship -> stern)
+    float bowTaper = 1.0 - smoothstep(78.0, 166.5, x);
     float sternTaper = smoothstep(-166.5, -135.0, x);
-    float hullHalfW = 20.4 * mix(0.12, 1.0, bowTaper) * mix(0.76, 1.0, sternTaper);
+    float hullHalfW = 20.4 * mix(0.06, 1.0, pow(bowTaper, 0.85)) * mix(0.76, 1.0, sternTaper);
     if (x > -168.0 && x < 170.0) {
-      float edgeDist = abs(absZ - hullHalfW);
-      float collar = exp(-edgeDist * 0.36) * smoothstep(-168.0, -152.0, x) * (1.0 - smoothstep(162.0, 170.0, x));
-      foamMask = max(foamMask, collar * (0.65 + 0.55 * nDetail));
+      float distFromHull = absZ - hullHalfW;
+      float band = exp(-pow(max(0.0, distFromHull) / (3.8 + foamFbm1 * 4.5), 1.6)) * step(-2.5, distFromHull);
+      float xMask = smoothstep(-168.0, -152.0, x) * (1.0 - smoothstep(163.0, 170.0, x));
+      float lacyWash = smoothstep(0.32, 0.72, foamFbm2 + band * 0.55) * band * xMask;
+      foamMask = max(foamMask, lacyWash * 0.85);
+      turquoiseTint = max(turquoiseTint, band * xMask * 0.45);
     }
 
-    // 2. Kelvin Bow Wave (V-crest breaking outward from bow tip x = +166 m)
-    if (x < 170.0 && x > -550.0) {
-      float dxBow = 166.0 - x;
-      float vLineZ = 3.5 + dxBow * 0.34; // ~19° Kelvin V-angle
-      float dV = abs(absZ - vLineZ);
-      float vWidth = 3.2 + dxBow * 0.025;
-      float vFade = exp(-dxBow * 0.0042) * smoothstep(0.0, 18.0, dxBow);
-      float bowFoam = exp(-(dV * dV) / (vWidth * vWidth)) * vFade * (0.55 + 0.7 * nDetail);
-      foamMask = max(foamMask, bowFoam * 0.85);
+    // 2. Breaking Bow Wave (starts right at bow tip x = +166 m, breaks outward & dissolves organically)
+    if (x < 170.0 && x > 55.0) {
+      float dxBow = 166.5 - x;
+      float bowSpread = 1.8 + dxBow * 0.26 + (foamFbm1 - 0.5) * 6.0;
+      float dCrest = abs(absZ - bowSpread);
+      float crestW = 2.6 + dxBow * 0.06;
+      float bowFade = exp(-dxBow * 0.018) * smoothstep(0.0, 10.0, dxBow);
+      float bowBreak = exp(-(dCrest * dCrest) / (crestW * crestW)) * bowFade;
+      float frothyBow = smoothstep(0.28, 0.72, foamFbm2 + bowBreak * 0.65) * bowBreak;
+      foamMask = max(foamMask, frothyBow * 0.92);
     }
 
-    // 3. Long Animated Stern Wake (28 kt prop wash stretching 1.15 km behind stern!)
-    if (x < -150.0 && x > -1350.0) {
-      float dxStern = -155.0 - x;
-      float wakeHalfW = 17.5 + dxStern * 0.042;
-      float insideWake = 1.0 - smoothstep(wakeHalfW * 0.65, wakeHalfW * 1.15, absZ);
-      float wakeFade = exp(-dxStern * 0.00165) * smoothstep(-150.0, -166.0, x);
+    // 3. Churning Stern Prop-Wash Wake (originates cleanly behind transom x = -163 m, widens & fades softly)
+    if (x < -158.0 && x > -1250.0) {
+      float dxStern = -162.0 - x;
+      float wakeHalfW = 15.5 + dxStern * 0.044 + (foamFbm1 - 0.5) * (6.0 + dxStern * 0.018);
+      float edgeMask = 1.0 - smoothstep(wakeHalfW * 0.42, wakeHalfW * 1.08, absZ);
+      float sternFade = exp(-dxStern * 0.0021) * smoothstep(-158.0, -168.0, x);
 
-      // Twin churning prop-wash ribbons + center turbulent foam
-      float propRib = exp(-pow((absZ - (9.5 + dxStern * 0.012)) / (4.5 + dxStern * 0.015), 2.0));
-      float streakNoise = fbm(vec2(flowXZ.x * 0.045, z * 0.16) + vec2(0.0, sin(x * 0.02) * 0.4));
-      float wakeCore = insideWake * wakeFade * (0.38 + 0.62 * streakNoise);
-      float wakeRibbons = propRib * wakeFade * (0.55 + 0.65 * nDetail);
+      // Churning twin-screw turbulent plumes & aerated turquoise trail
+      float streakA = fbm(vec2(flowXZ.x * 0.032, z * 0.11 + sin(x * 0.015) * 0.35));
+      float streakB = fbm(vec2(flowXZ.x * 0.095, z * 0.24) + vec2(streakA * 1.6, 0.0));
+      float centerChurn = smoothstep(0.34, 0.76, streakA * 0.6 + streakB * 0.55) * edgeMask * sternFade;
 
-      foamMask = max(foamMask, clamp(wakeCore * 0.72 + wakeRibbons * 0.68, 0.0, 1.0));
-      turquoiseTint = max(turquoiseTint, insideWake * wakeFade * 0.65);
+      // Soft feathered turbulent outer wake borders (organic, never sharp straight lines)
+      float borderDist = abs(absZ - wakeHalfW * 0.78);
+      float borderBand = exp(-pow(borderDist / (4.5 + dxStern * 0.02), 2.0)) * sternFade;
+      float borderFoam = smoothstep(0.42, 0.78, streakB + borderBand * 0.45) * borderBand * 0.55;
+
+      foamMask = max(foamMask, clamp(centerChurn * 0.88 + borderFoam, 0.0, 0.94));
+      turquoiseTint = max(turquoiseTint, edgeMask * sternFade * (0.55 + 0.35 * streakA));
     }
 
-    // 4. Natural Wind Whitecaps on steep swell crests
-    float whitecap = smoothstep(0.55, 1.25, vCrest * uWaveChop + nDetail * 0.48 - 0.32) * 0.42 * detailFade;
+    // 4. Natural wind whitecaps on steep swell crests
+    float whitecap = smoothstep(0.58, 1.25, vCrest * uWaveChop + nDetail * 0.5 - 0.34) * 0.44 * detailFade;
     foamMask = clamp(max(foamMask, whitecap), 0.0, 1.0);
 
-    // Blend aerated turquoise wake water & bright sea foam
-    vec3 aeratedWater = vec3(0.18, 0.56, 0.66) * (0.45 + 0.55 * sunWrap);
-    col = mix(col, aeratedWater, turquoiseTint * 0.52);
+    // Aerated turquoise prop-wash tint & realistic sunlit sea foam
+    vec3 aeratedWater = vec3(0.11, 0.46, 0.58) * (0.48 + 0.52 * sunWrap);
+    col = mix(col, aeratedWater, turquoiseTint * 0.58);
 
-    vec3 foamColor = mix(vec3(0.76, 0.85, 0.92), vec3(0.98, 0.99, 1.0), sunWrap);
-    foamColor *= mix(vec3(1.0), uSunColor, 0.32);
-    col = mix(col, foamColor, clamp(foamMask * 0.92, 0.0, 0.95));
+    vec3 foamColor = mix(vec3(0.74, 0.83, 0.90), vec3(0.98, 0.99, 1.0), sunWrap);
+    foamColor *= mix(vec3(1.0), uSunColor, 0.28);
+    col = mix(col, foamColor, clamp(foamMask * 0.9, 0.0, 0.94));
 
-    // Seamless atmospheric horizon fog (zero hard water edge!)
-    float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.48));
+    // Distance-delayed seamless horizon fog (crisp foreground, zero milky haze near carrier!)
+    float fogDist = max(0.0, dist - 280.0);
+    float fogFactor = 1.0 - exp(-pow(fogDist * uFogDensity, 1.45));
     col = mix(col, uHorizonColor, clamp(fogFactor, 0.0, 1.0));
 
     gl_FragColor = vec4(col, 1.0);
@@ -346,7 +359,7 @@ export function createNimitzOcean(scene) {
     oceanMat.uniforms.uWaveChop.value = p.waveChop;
     oceanMat.uniforms.uFogDensity.value = p.fogDensity;
 
-    scene.fog = new THREE.FogExp2(p.fogColor, p.fogDensity * 0.82);
+    scene.fog = new THREE.FogExp2(p.fogColor, p.fogDensity * 0.52);
 
     if (lights.sunLight) {
       lights.sunLight.position.copy(sunDir).multiplyScalar(420);
@@ -357,6 +370,11 @@ export function createNimitzOcean(scene) {
       lights.hemiLight.color.setHex(p.hemiSky);
       lights.hemiLight.groundColor.setHex(p.hemiGround);
       lights.hemiLight.intensity = p.hemiIntensity;
+    }
+    if (lights.fillLight) {
+      lights.fillLight.position.set(-sunDir.x * 260, 120, -sunDir.z * 260);
+      lights.fillLight.color.setHex(p.fillColor || 0x7dd3fc);
+      lights.fillLight.intensity = p.fillIntensity ?? 0.55;
     }
     if (lights.renderer) {
       lights.renderer.toneMappingExposure = p.exposure;

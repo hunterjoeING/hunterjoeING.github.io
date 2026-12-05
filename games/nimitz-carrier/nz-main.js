@@ -50,21 +50,27 @@ function initNimitzApp() {
   controls.maxDistance = 850;
   controls.maxPolarAngle = Math.PI * 0.485; // Keep orbit camera cleanly above ocean waves
 
-  const hemiLight = new THREE.HemisphereLight(0x9bd0ff, 0x16324f, 1.05);
+  const hemiLight = new THREE.HemisphereLight(0xb8dcff, 0x2a4968, 1.32);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.65);
-  sunLight.position.set(220, 260, 180);
+  const sunLight = new THREE.DirectionalLight(0xfff4de, 3.15);
+  sunLight.position.set(220, 220, 260);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 40;
-  sunLight.shadow.camera.far = 900;
-  sunLight.shadow.camera.left = -220;
-  sunLight.shadow.camera.right = 220;
-  sunLight.shadow.camera.top = 140;
-  sunLight.shadow.camera.bottom = -140;
-  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.near = 60;
+  sunLight.shadow.camera.far = 920;
+  sunLight.shadow.camera.left = -210;
+  sunLight.shadow.camera.right = 210;
+  sunLight.shadow.camera.top = 135;
+  sunLight.shadow.camera.bottom = -135;
+  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.normalBias = 0.08;
   scene.add(sunLight);
+
+  // Cool sky/ocean bounce fill light so shaded hull & island remain crisp and detailed
+  const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.58);
+  fillLight.position.set(-220, 110, -240);
+  scene.add(fillLight);
 
   // Post-processing: Selective Bloom (threshold 1.25 -> ONLY HDR afterburners, meatball & steam glow)
   const renderTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
@@ -174,7 +180,7 @@ function initNimitzApp() {
   function applyWeather(weatherId) {
     if (!WEATHER_PRESETS[weatherId]) return;
     state.weatherId = weatherId;
-    ocean.applyWeather(weatherId, { sunLight, hemiLight, renderer });
+    ocean.applyWeather(weatherId, { sunLight, hemiLight, fillLight, renderer });
     document.querySelectorAll('[data-weather]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.weather === weatherId);
     });

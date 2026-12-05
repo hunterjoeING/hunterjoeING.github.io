@@ -1,5 +1,5 @@
-// USS Nimitz (CVN-68) – F-14D Super Tomcat GLB Loader, Landing Gear Rig, HDR Afterburners & Catapult Steam Plume
-// Reuses ../f14-tomcat/assets/models/f14_tomcat.glb (1 unit = 1 meter, +X nose, +Y up, +Z starboard)
+// USS Nimitz (CVN-68) – F-14D Super Tomcat GLB Loader, Parked Deck Air Wing Clones,
+// Landing Gear Rig, HDR Afterburners & Soft Procedural Catapult Steam Plume Sprites
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,6 +7,77 @@ import { DEG2RAD, NIMITZ_SPECS } from './nz-data.js';
 
 const F14_GLB_URL = '../f14-tomcat/assets/models/f14_tomcat.glb?v=0.2.0';
 const BASE_SWEEP_DEG = 20;
+
+// 4 static parked F-14D spots along starboard deck edge (strictly clear of Cat 1–2 & 9° angled deck!)
+const PARKED_SPOTS = [
+  { x: 34.0, z: 25.2, rotY: -2.35 },
+  { x: 8.5, z: 26.0, rotY: -2.55 },
+  { x: -84.0, z: 26.5, rotY: -2.15 },
+  { x: -107.0, z: 25.4, rotY: -2.32 }
+];
+
+/**
+ * Generates a soft, organic multi-lobe cloud/steam sprite texture (zero hard sphere edges).
+ */
+function createSteamSpriteTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const puffs = [
+    [64, 64, 54, 0.55],
+    [48, 56, 38, 0.42],
+    [80, 62, 36, 0.40],
+    [60, 78, 34, 0.36],
+    [68, 46, 32, 0.34]
+  ];
+  for (const [px, py, r, alpha] of puffs) {
+    const g = ctx.createRadialGradient(px, py, r * 0.08, px, py, r);
+    g.addColorStop(0, `rgba(248, 252, 255, ${alpha})`);
+    g.addColorStop(0.45, `rgba(226, 238, 248, ${(alpha * 0.55).toFixed(2)})`);
+    g.addColorStop(1, 'rgba(215, 230, 245, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Helper: builds reusable carrier landing gear struts & wheels for an F-14D.
+ */
+function buildF14LandingGear(matStrut, matTire) {
+  const g = new THREE.Group();
+  const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.65, 8), matStrut);
+  noseStrut.position.set(5.3, -1.2, 0);
+  g.add(noseStrut);
+
+  for (const side of [-0.22, 0.22]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 10), matTire);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(5.3, -1.86, side);
+    g.add(wheel);
+  }
+
+  for (const side of [-1, 1]) {
+    const mainStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.55, 8), matStrut);
+    mainStrut.position.set(-1.6, -1.15, side * 2.45);
+    g.add(mainStrut);
+
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.28, 10), matTire);
+    tire.rotation.x = Math.PI / 2;
+    tire.position.set(-1.6, -1.72, side * 2.45);
+    g.add(tire);
+  }
+  return g;
+}
 
 export function createNimitzAircraft(scene, { onLoaded } = {}) {
   const root = new THREE.Group();
@@ -34,36 +105,11 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
   root.add(fallbackGroup);
 
   // =========================================================================
-  // 2. RETRACTABLE CARRIER LANDING GEAR + LAUNCH BAR (attached under GLB)
+  // 2. RETRACTABLE CARRIER LANDING GEAR
   // =========================================================================
-  const gearGroup = new THREE.Group();
   const matStrut = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.7 });
   const matTire = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9, metalness: 0.05 });
-
-  // Nose landing gear (x = +5.3, drops to y = -2.18)
-  const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.65, 8), matStrut);
-  noseStrut.position.set(5.3, -1.2, 0);
-  gearGroup.add(noseStrut);
-
-  for (const side of [-0.22, 0.22]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 12), matTire);
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(5.3, -1.86, side);
-    gearGroup.add(wheel);
-  }
-
-  // Twin Main Landing Gear (x = -1.6, z = ±2.45)
-  for (const side of [-1, 1]) {
-    const mainStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.55, 8), matStrut);
-    mainStrut.position.set(-1.6, -1.15, side * 2.45);
-    gearGroup.add(mainStrut);
-
-    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.28, 12), matTire);
-    tire.rotation.x = Math.PI / 2;
-    tire.position.set(-1.6, -1.72, side * 2.45);
-    gearGroup.add(tire);
-  }
-
+  const gearGroup = buildF14LandingGear(matStrut, matTire);
   root.add(gearGroup);
 
   // =========================================================================
@@ -105,8 +151,13 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
   }
   root.add(abGroup);
 
+  // Container for static parked F-14Ds on deck (zero extra network downloads!)
+  const parkedAirWing = new THREE.Group();
+  parkedAirWing.name = 'parkedF14AirWing';
+  scene.add(parkedAirWing);
+
   // =========================================================================
-  // 4. LOAD RIGGED F-14D GLB MODEL (1:1 Meter Scale)
+  // 4. LOAD RIGGED F-14D GLB MODEL + CLONE 4 PARKED DECK F-14Ds (75° Oversweep)
   // =========================================================================
   if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
     const loader = new GLTFLoader();
@@ -114,12 +165,6 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
       F14_GLB_URL,
       (gltf) => {
         const model = gltf.scene;
-        rig.wingLeft = model.getObjectByName('WingPivot_Left') || null;
-        rig.wingRight = model.getObjectByName('WingPivot_Right') || null;
-        rig.stabLeft = model.getObjectByName('StabilatorPivot_Left') || null;
-        rig.stabRight = model.getObjectByName('StabilatorPivot_Right') || null;
-        rig.hook = model.getObjectByName('HookPivot') || null;
-
         model.traverse((child) => {
           if (!child.isMesh) return;
           child.castShadow = true;
@@ -130,6 +175,30 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
             mat.map.colorSpace = THREE.SRGBColorSpace;
           }
         });
+
+        // Clone 4 static parked F-14Ds BEFORE attaching main rig (75° carrier oversweep!)
+        const oversweepRad = (75 - BASE_SWEEP_DEG) * DEG2RAD;
+        const deckY = NIMITZ_SPECS.hull.deckY + NIMITZ_SPECS.f14.gearHeightM;
+        for (const spot of PARKED_SPOTS) {
+          const holder = new THREE.Group();
+          const clone = model.clone(true);
+          const wR = clone.getObjectByName('WingPivot_Right');
+          const wL = clone.getObjectByName('WingPivot_Left');
+          if (wR) wR.rotation.y = -oversweepRad;
+          if (wL) wL.rotation.y = +oversweepRad;
+          holder.add(clone);
+          holder.add(buildF14LandingGear(matStrut, matTire));
+          holder.position.set(spot.x, deckY, spot.z);
+          holder.rotation.y = spot.rotY;
+          parkedAirWing.add(holder);
+        }
+
+        // Bind active hero F-14D rig
+        rig.wingLeft = model.getObjectByName('WingPivot_Left') || null;
+        rig.wingRight = model.getObjectByName('WingPivot_Right') || null;
+        rig.stabLeft = model.getObjectByName('StabilatorPivot_Left') || null;
+        rig.stabRight = model.getObjectByName('StabilatorPivot_Right') || null;
+        rig.hook = model.getObjectByName('HookPivot') || null;
 
         root.add(model);
         fallbackGroup.visible = false;
@@ -146,32 +215,39 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
   scene.add(root);
 
   // =========================================================================
-  // 5. CATAPULT STEAM PLUME SYSTEM (Soft Billowing Steam along Cat 1)
+  // 5. SOFT PROCEDURAL CATAPULT STEAM SPRITES (Billowing Wisps, zero spheres!)
   // =========================================================================
-  const STEAM_COUNT = 64;
-  const steamGeo = new THREE.SphereGeometry(1.0, 8, 6);
-  const steamMat = new THREE.MeshBasicMaterial({
-    color: 0xeff6ff,
-    transparent: true,
-    opacity: 0.48,
-    depthWrite: false
-  });
-  const steamInst = new THREE.InstancedMesh(steamGeo, steamMat, STEAM_COUNT);
-  steamInst.frustumCulled = false;
-  scene.add(steamInst);
+  const STEAM_COUNT = 46;
+  const steamTex = createSteamSpriteTexture();
+  const steamGroup = new THREE.Group();
+  steamGroup.name = 'catapultSteamPlume';
+  scene.add(steamGroup);
 
-  const steamData = Array.from({ length: STEAM_COUNT }, (_, i) => ({
-    age: (i / STEAM_COUNT) * 2.4,
-    life: 1.4 + Math.random() * 1.2,
-    x: NIMITZ_SPECS.catapults[0].startX,
-    y: NIMITZ_SPECS.hull.deckY + 0.5,
-    z: NIMITZ_SPECS.catapults[0].z,
-    vx: -8 - Math.random() * 10,
-    vy: 2.2 + Math.random() * 2.8,
-    vz: (Math.random() - 0.5) * 3.5,
-    scale: 0.1
-  }));
-  const dummy = new THREE.Object3D();
+  const steamPuffs = Array.from({ length: STEAM_COUNT }, (_, i) => {
+    const mat = new THREE.SpriteMaterial({
+      map: steamTex,
+      color: 0xf4f9ff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const sprite = new THREE.Sprite(mat);
+    steamGroup.add(sprite);
+    return {
+      sprite,
+      mat,
+      age: (i / STEAM_COUNT) * 2.6,
+      life: 1.6 + Math.random() * 1.4,
+      x: NIMITZ_SPECS.catapults[0].startX,
+      y: NIMITZ_SPECS.hull.deckY + 0.4,
+      z: NIMITZ_SPECS.catapults[0].z,
+      vx: -10 - Math.random() * 12,
+      vy: 1.4 + Math.random() * 2.2,
+      vz: (Math.random() - 0.5) * 4.2,
+      rotSpeed: (Math.random() - 0.5) * 1.1,
+      baseScale: 2.2 + Math.random() * 2.4
+    };
+  });
 
   function updateSteam(dt, machinery) {
     const intensity = machinery?.steamIntensity || 0;
@@ -179,37 +255,38 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
     const shuttleX = machinery?.catShuttleX ?? cat1.startX;
     const deckY = NIMITZ_SPECS.hull.deckY;
 
-    steamMat.opacity = Math.min(0.46, intensity * 0.46);
-    steamInst.visible = intensity > 0.03;
-    if (!steamInst.visible) return;
+    steamGroup.visible = intensity > 0.03;
+    if (!steamGroup.visible) return;
 
     for (let i = 0; i < STEAM_COUNT; i++) {
-      const p = steamData[i];
+      const p = steamPuffs[i];
       p.age += dt;
       if (p.age >= p.life) {
         p.age = 0;
-        // Spawn along the active steam slot between startX and shuttleX
-        const spawnX = cat1.startX + Math.random() * Math.max(4, shuttleX - cat1.startX + 4);
-        p.x = spawnX;
-        p.y = deckY + 0.35;
-        p.z = cat1.z + (Math.random() - 0.5) * 2.0;
-        p.vx = -12 - Math.random() * 10; // Blows aft with 28 kt wind over deck!
-        p.vy = 1.6 + Math.random() * 2.4;
-        p.vz = (Math.random() - 0.5) * 3.6;
+        const span = Math.max(8, shuttleX - cat1.startX + 10);
+        p.x = cat1.startX + Math.random() * span;
+        p.y = deckY + 0.35 + Math.random() * 0.45;
+        p.z = cat1.z + (Math.random() - 0.5) * 2.2;
+        p.vx = -11 - Math.random() * 12; // Swept aft by 28 kt wind over deck!
+        p.vy = 1.2 + Math.random() * 2.4;
+        p.vz = (Math.random() - 0.5) * 4.2;
+        p.mat.rotation = Math.random() * Math.PI * 2;
       }
 
       const u = p.age / p.life;
       p.x += p.vx * dt;
-      p.y += p.vy * dt * (1 - u * 0.4);
+      p.y += p.vy * dt * (1 - u * 0.45);
       p.z += p.vz * dt;
+      p.mat.rotation += p.rotSpeed * dt;
 
-      const s = (0.8 + u * 4.2) * (1 - u * 0.65) * Math.min(1, intensity * 1.4);
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.scale.set(s * 1.4, s * 0.72, s * 1.1);
-      dummy.updateMatrix();
-      steamInst.setMatrixAt(i, dummy.matrix);
+      // Smooth fade-in then gentle billow fade-out
+      const alphaEnv = Math.sin(Math.min(1, u * 3.5) * (Math.PI / 2)) * Math.pow(1 - u, 1.35);
+      p.mat.opacity = Math.min(0.42, alphaEnv * intensity * 0.52);
+
+      const s = p.baseScale * (0.55 + u * 2.4);
+      p.sprite.position.set(p.x, p.y, p.z);
+      p.sprite.scale.set(s * 1.45, s * 0.95, 1);
     }
-    steamInst.instanceMatrix.needsUpdate = true;
   }
 
   // =========================================================================
@@ -219,7 +296,6 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
     if (!aircraftState) return;
 
     root.position.set(aircraftState.x, aircraftState.y, aircraftState.z);
-    // Euler order YZX: heading (Y) -> pitch (Z) -> roll (X) for +X-forward aircraft!
     root.rotation.order = 'YZX';
     root.rotation.set(
       aircraftState.rollRad || 0,
@@ -227,12 +303,10 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
       aircraftState.pitchRad || 0
     );
 
-    // Landing gear visibility/retraction
     const gear = aircraftState.gearDeployed ?? 1;
     gearGroup.visible = gear > 0.05;
     gearGroup.scale.y = Math.max(0.05, gear);
 
-    // GLB movable control surfaces
     if (glbLoaded) {
       const sweepDelta = ((aircraftState.sweepDeg ?? 20) - BASE_SWEEP_DEG) * DEG2RAD;
       if (rig.wingRight) rig.wingRight.rotation.y = -sweepDelta;
@@ -243,7 +317,6 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
       if (rig.stabLeft) rig.stabLeft.rotation.z = stabPitch;
     }
 
-    // Twin HDR Afterburner flames with subtle high-frequency flicker
     const ab = aircraftState.afterburner || 0;
     abGroup.visible = ab > 0.04;
     if (abGroup.visible) {
