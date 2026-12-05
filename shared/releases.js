@@ -16,6 +16,9 @@ const arcadeReleases = {
     roadster: { title: "Hyper-Roadster", href: "./games/roadster/index.html", kind: "game" },
     zombie: { title: "Zombie Horde: Gate Runner", href: "./games/zombie/index.html", kind: "game" },
     tower: { title: "Bastion Tower Defense", href: "./games/tower/index.html", kind: "game" },
+    p2048: { title: "2048 Prism", href: "./games/2048/index.html", kind: "game" },
+    p2048_expert: { title: "2048 Prism Expert", href: "./games/2048-expert/index.html", kind: "game" },
+    hexaprism: { title: "HexaPrism", href: "./games/hexaprism/index.html", kind: "game" },
     quiz_fussball: { title: "Fußball – Das große Quiz", href: "./games/quiz-fussball/index.html", kind: "quiz" },
     quiz_american_football: { title: "American Football – Das große NFL-Quiz", href: "./games/quiz-american-football/index.html", kind: "quiz" },
     quiz_golf: { title: "Golf – Das große Quiz", href: "./games/quiz-golf/index.html", kind: "quiz" },
@@ -46,6 +49,61 @@ const arcadeReleases = {
     quiz: { title: "Quiz Arena: Klassik", href: "./games/quiz/index.html", kind: "quiz" },
   },
   releases: [
+    {
+      app: "arcade", version: "0.11.0", date: "2026-12-05", type: "feature", title: "2048 Prism ist zurück – plus Expert-Edition & HexaPrism",
+      author: "Joe",
+      highlights: [
+        "2048 Prism ist im Originalzustand inklusive bisheriger Bestenliste wieder spielbar.",
+        "Neu: 2048 Prism Expert mit festen Obsidian-Kernen, Frost-Ankern, Vorschau, Combo-Kette und eigener Bestenliste.",
+        "Neu: HexaPrism – eigenständiges Waben-Merge-3-Zahlenpuzzle mit Kettenreaktionen, Reserve-Slot und 7★-Supernova.",
+      ],
+    },
+    {
+      app: "p2048", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Wiederhergestellt mit Games-Navigation & Bestenliste",
+      author: "Joe",
+      highlights: [
+        "2048 Prism ist unverändert wieder in der Games-Übersicht verfügbar – bisherige Highscores bleiben erhalten.",
+        "Der Zurück-Knopf oben links führt direkt in die Games-Übersicht.",
+      ],
+    },
+    {
+      app: "p2048", version: "0.1.2", date: "2026-11-27", type: "patch", title: "Sicherheits-Header ergänzt",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Content-Security-Policy und Referrer-Schutz für die Spielseite ergänzt.",
+      ],
+    },
+    {
+      app: "p2048", version: "0.1.1", date: "2026-11-27", type: "patch", title: "2048-Abschluss, Rückgängig & große Zahlen",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Wird 2048 mit dem allerletzten möglichen Zug erreicht, erkennt das Spiel den Endstand sauber ohne Hänger.",
+        "Rückgängig ist nach dem Spielende gesperrt und 5-stellige Kacheln skalieren ihre Schriftgröße automatisch.",
+      ],
+    },
+    {
+      app: "p2048", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
+      author: "Joe", model: "Hydrogen",
+      banner: false, highlights: ["Zahlenpuzzle mit 4×4- und 5×5-Feldern, Wischgesten und Pfeiltasten"],
+    },
+    {
+      app: "p2048_expert", version: "0.1.0", date: "2026-12-05", type: "feature", title: "Erste Version",
+      author: "Joe",
+      highlights: [
+        "Kompromisslose 4×4-Taktik-Edition ohne Undo in den Modi Obsidian (1 Kern) und Shatter (2 Kerne, ×1.3).",
+        "Zyklische Frost-Anker frieren Kacheln für 2 Züge ein – Zerschlagen mit gleicher Kachel gibt +25 % Eisbrecher-Bonus.",
+        "Nächste-Kachel-Vorschau, Combo-Multiplikator bis ×2.0 und eigene Bestenliste.",
+      ],
+    },
+    {
+      app: "hexaprism", version: "0.1.0", date: "2026-12-05", type: "feature", title: "Erste Version",
+      author: "Joe",
+      highlights: [
+        "Eigenständiges 19-Felder-Wabenpuzzle: Drehe und platziere Prismen-Steine per Klick oder Drag-and-Drop.",
+        "Ab 3 gleichen Nachbarn verschmelzen Kacheln zu +1 und lösen Kettenreaktionen mit Multiplikator aus.",
+        "Reserve-Slot zum taktischen Tauschen, 7★-Supernova-Explosion und eigene Bestenliste.",
+      ],
+    },
     {
       app: "arcade", version: "0.10.2", date: "2026-12-05", type: "patch", title: "Neues Vorschaubild für e-Roadtrip",
       author: "Joe",

@@ -181,6 +181,9 @@
     { id: 'zombie', title: 'Zombie Swarm', icon: '🧟', lowerIsBetter: false },
     { id: 'tower', title: 'Orbital Tower Defense', icon: '🛸', lowerIsBetter: false },
     { id: 'solitaire3d', title: '3D Spider Solitär (4 Farben)', icon: '🕷️', lowerIsBetter: false },
+    { id: 'p2048', title: '2048 Prism', icon: '🔷', lowerIsBetter: false },
+    { id: 'p2048_expert', title: '2048 Prism Expert', icon: '🔥', lowerIsBetter: false },
+    { id: 'hexaprism', title: 'HexaPrism', icon: '⬡', lowerIsBetter: false },
     { id: 'quiz_emob', title: 'E-Mobilität & Tesla Quiz', icon: '⚡', lowerIsBetter: false },
     { id: 'quiz_pol', title: 'Politik & Ökonomie Quiz', icon: '⚖️', lowerIsBetter: false },
     { id: 'quiz_hist', title: 'Geschichte & Weltereignisse', icon: '🏛️', lowerIsBetter: false },
@@ -269,6 +272,9 @@
       if (p.includes('/games/zombie')) return 'zombie';
       if (p.includes('/games/tower')) return 'tower';
       if (p.includes('/games/solitaire3d')) return 'solitaire3d';
+      if (p.includes('/games/2048-expert')) return 'p2048_expert';
+      if (p.includes('/games/2048')) return 'p2048';
+      if (p.includes('/games/hexaprism')) return 'hexaprism';
       if (p.includes('/games/quiz-emobility')) return 'quiz_emob';
       if (p.includes('/games/quiz-politics')) return 'quiz_pol';
       if (p.includes('/games/quiz-history')) return 'quiz_hist';
@@ -1003,6 +1009,9 @@
     { id: 'zombie', title: 'Zombie Horde: Gate Runner', icon: '🧟' },
     { id: 'tower', title: 'Bastion Tower Defense', icon: '🛸' },
     { id: 'solitaire3d', title: '3D Spider Solitär (4 Farben)', icon: '🕷️' },
+    { id: 'p2048', title: '2048 Prism', icon: '🔷' },
+    { id: 'p2048_expert', title: '2048 Prism Expert', icon: '🔥' },
+    { id: 'hexaprism', title: 'HexaPrism', icon: '⬡' },
     { id: 'quiz_ai', title: 'KI: Entstehung & Funktionsweise Quiz', icon: '🤖' },
     { id: 'quiz_waldgarten', title: 'Waldgarten Quiz · Schwarzenburg (Heideblick)', icon: '🌿', unlisted: true },
     { id: 'quiz_napoli72h', title: 'Napoli72H Pizza-Quiz · Aachen (Test-Demo)', icon: '🍕', unlisted: true },

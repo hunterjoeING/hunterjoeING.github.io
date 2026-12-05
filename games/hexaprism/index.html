@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HexaPrism · HunterJoe Arcade</title>
+  <meta name="description" content="Taktisches Hex-Merge-3-Zahlenpuzzle: Drehe und platziere Prismen-Steine auf dem 19-Felder-Wabenbrett, löse Kettenreaktionen aus und zünde die 7★-Supernova." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#F6F8FC" />
+  <link rel="canonical" href="https://hunterjoeing.github.io/games/hexaprism/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="../../favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png" />
+  <script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('arcade_theme')==='dark'?'dark':'light');}catch(e){}})();</script>
+  <link rel="stylesheet" href="../../shared/arcade.css" />
+  <style>
+    :root {
+      --hx-panel-bg: rgba(11, 20, 42, 0.86);
+      --hx-panel-border: rgba(56, 189, 248, 0.28);
+      --hx-board-bg: radial-gradient(circle at 50% 42%, rgba(22, 38, 72, 0.94), rgba(9, 15, 32, 0.97));
+      --hx-cell-fill: rgba(255, 255, 255, 0.045);
+      --hx-cell-stroke: rgba(148, 163, 184, 0.24);
+      --hx-accent: #14b8a6;
+    }
+    html[data-theme="light"] {
+      --hx-panel-bg: rgba(255, 255, 255, 0.92);
+      --hx-panel-border: rgba(15, 23, 42, 0.12);
+      --hx-board-bg: radial-gradient(circle at 50% 42%, #eef5f9, #dfe9f2);
+      --hx-cell-fill: rgba(255, 255, 255, 0.82);
+      --hx-cell-stroke: rgba(15, 23, 42, 0.16);
+      --hx-accent: #0f766e;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .wrap-hex {
+      flex: 1;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 10px 14px 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar-hex {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--hx-panel-bg);
+      border: 1px solid var(--hx-panel-border);
+      font-size: 12.5px;
+    }
+
+    .stat-cluster {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .stat-cluster b { color: var(--text-primary); font-family: 'Outfit', sans-serif; }
+
+    .hx-btn {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(15, 23, 42, 0.86);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .hx-btn:hover { border-color: #2dd4bf; color: #fff; }
+    .hx-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    html[data-theme="light"] .hx-btn {
+      background: #f8fafc;
+      color: #1e293b;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+    html[data-theme="light"] .hx-btn:hover {
+      border-color: #0f766e;
+      background: #f0fdfa;
+    }
+
+    .board-stage {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 0.94;
+      border-radius: 22px;
+      background: var(--hx-board-bg);
+      border: 1px solid var(--hx-panel-border);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      touch-action: none;
+    }
+    html[data-theme="light"] .board-stage {
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+    }
+
+    #hex-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hex-cell {
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .hex-cell.pop {
+      animation: hexPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes hexPop {
+      0% { transform: scale(0.55); }
+      55% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .hex-poly {
+      stroke-width: 2.2;
+      transition: fill 0.14s ease, stroke 0.14s ease;
+    }
+    .hex-text {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .hex-ghost {
+      pointer-events: none;
+      opacity: 0.82;
+      transition: opacity 0.1s ease;
+    }
+
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Piece Dock: Hold | Active Piece + Rotate | Next */
+    .dock {
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: 92px 1fr 92px;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .dock-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 6px 9px;
+      border-radius: 16px;
+      background: var(--hx-panel-bg);
+      border: 1px solid var(--hx-panel-border);
+      text-align: center;
+      position: relative;
+    }
+    .dock-slot.clickable { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .dock-slot.clickable:hover { border-color: #2dd4bf; }
+    .dock-slot.disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .dock-slot.active-slot {
+      border-color: rgba(45, 212, 191, 0.55);
+      box-shadow: 0 0 22px rgba(20, 184, 166, 0.18);
+      touch-action: none;
+    }
+
+    .dock-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .piece-preview-svg {
+      width: 100%;
+      height: 76px;
+      display: block;
+    }
+    .dock-slot.active-slot .piece-preview-svg {
+      height: 86px;
+      cursor: grab;
+    }
+    .dock-slot.active-slot .piece-preview-svg:active { cursor: grabbing; }
+
+    .rotate-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .event-toast {
+      min-height: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #2dd4bf;
+      text-align: center;
+    }
+    html[data-theme="light"] .event-toast { color: #0f766e; }
+
+    /* Floating drag ghost */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      width: 112px;
+      height: 112px;
+      transform: translate(-50%, -62%);
+      display: none;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      background: rgba(8, 14, 30, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 12px;
+      z-index: 10;
+    }
+    .board-overlay.open { display: flex; }
+    .board-overlay h2 { margin: 0; font-family: 'Outfit', sans-serif; font-size: 27px; color: #fb7185; }
+    .board-overlay p { margin: 0; font-size: 14px; color: #cbd5e1; max-width: 300px; line-height: 1.5; }
+    html[data-theme="light"] .board-overlay { background: rgba(248, 250, 252, 0.92); }
+    html[data-theme="light"] .board-overlay p { color: #334155; }
+    html[data-theme="light"] .board-overlay h2 { color: #be123c; }
+
+    .rules-bar {
+      width: 100%;
+      max-width: 440px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header class="arcade-topbar">
+    <div class="topbar-left">
+      <a class="back-hub-btn" href="../../games.html">← Games</a>
+      <div class="topbar-title">⬡ HexaPrism</div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill-stat" id="pill-score">⭐ 0</span>
+      <span class="pill-stat" id="pill-best">🏆 0</span>
+      <button class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
+    </div>
+  </header>
+
+  <main class="wrap-hex">
+    <div class="toolbar-hex">
+      <div class="stat-cluster">
+        <span>Max Kette: <b id="stat-chain">×1</b></span>
+        <span>Supernovas: <b id="stat-nova">0</b></span>
+      </div>
+      <button class="hx-btn" id="btn-new">🔄 Neu</button>
+    </div>
+
+    <div class="board-stage" id="board-stage">
+      <svg id="hex-svg" viewBox="-210 -198 420 396" role="img" aria-label="HexaPrism 19-Felder-Wabenbrett"></svg>
+      <canvas id="fx-canvas"></canvas>
+
+      <div class="board-overlay" id="overlay">
+        <h2 id="ov-title">💥 Kein Platz mehr</h2>
+        <p id="ov-desc">Endstand: 0 Punkte</p>
+        <button class="primary-btn" id="ov-restart">🔄 Neues Spiel</button>
+      </div>
+    </div>
+
+    <div class="event-toast" id="event-toast">Platziere 3 gleiche Zahlen nebeneinander für einen Upgrade-Merge!</div>
+
+    <div class="dock">
+      <div class="dock-slot clickable" id="slot-hold" title="Reserve tauschen (Taste H)">
+        <span class="dock-label">Reserve (H)</span>
+        <svg class="piece-preview-svg" id="svg-hold" viewBox="-65 -45 130 90"></svg>
+        <span class="dock-label" id="hold-sub">Tippen</span>
+      </div>
+
+      <div class="dock-slot active-slot" id="slot-active">
+        <span class="dock-label">Aktueller Stein · Ziehen oder Tippen</span>
+        <svg class="piece-preview-svg" id="svg-current" viewBox="-75 -52 150 104"></svg>
+        <div class="rotate-row">
+          <button class="hx-btn" id="btn-rotate" type="button">↻ Drehen (R)</button>
+        </div>
+      </div>
+
+      <div class="dock-slot" id="slot-next">
+        <span class="dock-label">Nächster</span>
+        <svg class="piece-preview-svg" id="svg-next" viewBox="-65 -45 130 90"></svg>
+        <span class="dock-label">Vorschau</span>
+      </div>
+    </div>
+
+    <div class="rules-bar">
+      <b>10-Sekunden-Regel:</b> Stein drehen (<b>R / Leertaste / Tippen</b>) &amp; aufs Wabenbrett legen (<b>Klick / Drag</b>). Ab <b>3 gleichen Nachbarn</b> verschmelzen sie zu <b>+1</b> – Kettenreaktionen multiplizieren deine Punkte, <b>3× 7★</b> zündet die Supernova!
+    </div>
+  </main>
+
+  <svg id="drag-ghost" viewBox="-75 -52 150 104"></svg>
+
+  <script src="../../shared/arcade.js"></script>
+  <script src="./hex-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const GAME_ID = 'hexaprism';
+      const Engine = window.HexaPrismEngine;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const HEX_R = 37;
+      const SQRT3 = Math.sqrt(3);
+
+      const TIER_STYLES = {
+        1: { fill: '#0284c7', stroke: '#38bdf8', text: '#ffffff', glow: '#38bdf8' },
+        2: { fill: '#059669', stroke: '#34d399', text: '#ffffff', glow: '#34d399' },
+        3: { fill: '#d97706', stroke: '#fbbf24', text: '#ffffff', glow: '#fbbf24' },
+        4: { fill: '#ea580c', stroke: '#fb923c', text: '#ffffff', glow: '#fb923c' },
+        5: { fill: '#db2777', stroke: '#f472b6', text: '#ffffff', glow: '#f472b6' },
+        6: { fill: '#7c3aed', stroke: '#a78bfa', text: '#ffffff', glow: '#a78bfa' },
+        7: { fill: '#eab308', stroke: '#fef08a', text: '#1e1b4b', glow: '#fde047' }
+      };
+
+      let state = null;
+      let bestScore = (ArcadeScores.getBest(GAME_ID) && ArcadeScores.getBest(GAME_ID).best) || 0;
+      let currentRunId = ArcadeScores.newRunId(GAME_ID);
+      let hoverCell = null; // { q, r }
+      let poppedKeys = new Set();
+      let dragging = false;
+
+      const elScore = document.getElementById('pill-score');
+      const elBest = document.getElementById('pill-best');
+      const elMute = document.getElementById('btn-mute');
+      const elChain = document.getElementById('stat-chain');
+      const elNova = document.getElementById('stat-nova');
+      const elStage = document.getElementById('board-stage');
+      const elSvg = document.getElementById('hex-svg');
+      const elToast = document.getElementById('event-toast');
+      const elOverlay = document.getElementById('overlay');
+      const elOvDesc = document.getElementById('ov-desc');
+      const elHoldSlot = document.getElementById('slot-hold');
+      const elHoldSub = document.getElementById('hold-sub');
+      const elSvgHold = document.getElementById('svg-hold');
+      const elSvgCurrent = document.getElementById('svg-current');
+      const elSvgNext = document.getElementById('svg-next');
+      const elBtnRotate = document.getElementById('btn-rotate');
+      const elDragGhost = document.getElementById('drag-ghost');
+
+      ArcadeAudio.syncButton(elMute);
+      elMute.addEventListener('click', () => ArcadeAudio.toggleMute(elMute));
+
+      function axialToPixel(q, r, radius) {
+        const rad = radius || HEX_R;
+        const x = rad * SQRT3 * (q + r / 2);
+        const y = rad * 1.5 * r;
+        return { x, y };
+      }
+
+      function hexPoints(cx, cy, r) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 180) * (60 * i - 30);
+          pts.push((cx + r * Math.cos(ang)).toFixed(2) + ',' + (cy + r * Math.sin(ang)).toFixed(2));
+        }
+        return pts.join(' ');
+      }
+
+      function svgEl(tag, attrs) {
+        const el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function tierLabel(v) {
+        return v >= 7 ? '7★' : String(v);
+      }
+
+      // Particle FX Canvas
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let fxParticles = [];
+      let fxRaf = 0;
+
+      function syncFxCanvas() {
+        const r = elStage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.max(1, Math.round(r.width * dpr));
+        fxCanvas.height = Math.max(1, Math.round(r.height * dpr));
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function svgToCanvasCoords(sx, sy) {
+        const r = elStage.getBoundingClientRect();
+        const x = ((sx + 210) / 420) * r.width;
+        const y = ((sy + 198) / 396) * r.height;
+        return { x, y };
+      }
+
+      function spawnHexBurst(q, r, color, count) {
+        const p = axialToPixel(q, r);
+        const c = svgToCanvasCoords(p.x, p.y);
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 65 + Math.random() * 140;
+          fxParticles.push({
+            x: c.x, y: c.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            rad: 2.5 + Math.random() * 3.8,
+            life: 1,
+            color
+          });
+        }
+        if (!fxRaf) fxRaf = requestAnimationFrame(tickFx);
+      }
+
+      function tickFx() {
+        fxRaf = 0;
+        const r = elStage.getBoundingClientRect();
+        fxCtx.clearRect(0, 0, r.width, r.height);
+        for (let i = fxParticles.length - 1; i >= 0; i--) {
+          const p = fxParticles[i];
+          p.x += p.vx * 0.016;
+          p.y += p.vy * 0.016;
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+          p.life -= 0.036;
+          if (p.life <= 0) {
+            fxParticles.splice(i, 1);
+            continue;
+          }
+          fxCtx.globalAlpha = p.life;
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.rad * p.life, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.globalAlpha = 1;
+        if (fxParticles.length) fxRaf = requestAnimationFrame(tickFx);
+      }
+
+      function renderPiecePreview(svgTarget, piece, hexR) {
+        svgTarget.innerHTML = '';
+        if (!piece) {
+          const txt = svgEl('text', {
+            x: 0, y: 0, fill: '#94a3b8', 'font-size': 12, 'font-weight': 600,
+            'text-anchor': 'middle', 'dominant-baseline': 'central'
+          });
+          txt.textContent = 'Leer';
+          svgTarget.appendChild(txt);
+          return;
+        }
+        const cells = Engine.getPieceCells(piece, 0, 0);
+        const pts = cells.map(c => ({ ...c, ...axialToPixel(c.q, c.r, hexR) }));
+        const avgX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+        const avgY = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const cx = p.x - avgX;
+          const cy = p.y - avgY;
+          const st = TIER_STYLES[p.val] || TIER_STYLES[1];
+          const g = svgEl('g');
+          g.appendChild(svgEl('polygon', {
+            points: hexPoints(cx, cy, hexR - 2),
+            fill: st.fill,
+            stroke: i === 0 ? '#ffffff' : st.stroke,
+            'stroke-width': i === 0 ? 2.4 : 1.8
+          }));
+          const t = svgEl('text', {
+            x: cx, y: cy, fill: st.text, 'font-size': Math.round(hexR * 0.78),
+            class: 'hex-text'
+          });
+          t.textContent = tierLabel(p.val);
+          g.appendChild(t);
+          svgTarget.appendChild(g);
+        }
+      }
+
+      function renderBoard() {
+        elSvg.innerHTML = '';
+        const isLight = window.ArcadeTheme && ArcadeTheme.isLight();
+        const emptyFill = isLight ? 'rgba(255,255,255,0.84)' : 'rgba(255,255,255,0.045)';
+        const emptyStroke = isLight ? 'rgba(15,23,42,0.16)' : 'rgba(148,163,184,0.26)';
+
+        // 1. Render all 19 hex cells
+        for (let i = 0; i < Engine.CELLS.length; i++) {
+          const cell = Engine.CELLS[i];
+          const val = state.board[cell.key];
+          const { x, y } = axialToPixel(cell.q, cell.r);
+          const g = svgEl('g', {
+            class: 'hex-cell' + (poppedKeys.has(cell.key) ? ' pop' : ''),
+            'data-q': cell.q,
+            'data-r': cell.r
+          });
+
+          if (val > 0) {
+            const st = TIER_STYLES[val] || TIER_STYLES[7];
+            g.appendChild(svgEl('polygon', {
+              points: hexPoints(x, y, HEX_R - 2.4),
+              fill: st.fill,
+              stroke: st.stroke,
+              class: 'hex-poly'
+            }));
+            const txt = svgEl('text', {
+              x, y, fill: st.text, 'font-size': val >= 7 ? 21 : 23,
+              class: 'hex-text'
+            });
+            txt.textContent = tierLabel(val);
+            g.appendChild(txt);
+          } else {
+            g.appendChild(svgEl('polygon', {
+              points: hexPoints(x, y, HEX_R - 2.4),
+              fill: emptyFill,
+              stroke: emptyStroke,
+              class: 'hex-poly'
+            }));
+          }
+
+          elSvg.appendChild(g);
+        }
+
+        // 2. Render hover/drag ghost preview
+        if (hoverCell && !state.gameOver) {
+          const valid = Engine.canPlacePiece(state.board, state.current, hoverCell.q, hoverCell.r);
+          const ghostCells = Engine.getPieceCells(state.current, hoverCell.q, hoverCell.r);
+          const ghostG = svgEl('g', { class: 'hex-ghost' });
+          for (let i = 0; i < ghostCells.length; i++) {
+            const gc = ghostCells[i];
+            if (!Engine.isValidCell(gc.q, gc.r)) continue;
+            const { x, y } = axialToPixel(gc.q, gc.r);
+            const st = TIER_STYLES[gc.val] || TIER_STYLES[1];
+            ghostG.appendChild(svgEl('polygon', {
+              points: hexPoints(x, y, HEX_R - 2.4),
+              fill: valid ? st.fill : 'rgba(244, 63, 94, 0.38)',
+              stroke: valid ? '#ffffff' : '#fb7185',
+              'stroke-width': 2.6,
+              'stroke-dasharray': valid ? 'none' : '5 3'
+            }));
+            const txt = svgEl('text', {
+              x, y, fill: '#ffffff', 'font-size': 21, class: 'hex-text'
+            });
+            txt.textContent = tierLabel(gc.val);
+            ghostG.appendChild(txt);
+          }
+          elSvg.appendChild(ghostG);
+        }
+
+        poppedKeys.clear();
+      }
+
+      function updateHUD() {
+        if (state.score > bestScore) {
+          bestScore = state.score;
+          const maxT = Engine.maxBoardTier(state.board);
+          ArcadeScores.record(GAME_ID, bestScore, bestScore + ' Pkt (Stufe ' + maxT + ')', false, { sync: false });
+        }
+        elScore.textContent = '⭐ ' + state.score;
+        elBest.textContent = '🏆 ' + bestScore;
+        elChain.textContent = '×' + Math.max(1, state.bestChain);
+        elNova.textContent = String(state.supernovas);
+
+        renderPiecePreview(elSvgCurrent, state.current, 24);
+        renderPiecePreview(elSvgNext, state.next, 18);
+        renderPiecePreview(elSvgHold, state.hold, 18);
+
+        elBtnRotate.disabled = state.current.kind === 'single' || state.gameOver;
+        elHoldSlot.classList.toggle('disabled', state.holdUsedThisTurn || state.gameOver);
+        elHoldSub.textContent = state.holdUsedThisTurn ? 'Genutzt' : (state.hold ? 'Tauschen' : 'Merken');
+      }
+
+      window.addEventListener('arcade:scores-updated', () => {
+        const b = ArcadeScores.getBest(GAME_ID);
+        if (b && b.best > bestScore) {
+          bestScore = b.best;
+          elBest.textContent = '🏆 ' + bestScore;
+        }
+      });
+
+      function clientToNearestHex(clientX, clientY) {
+        const rect = elSvg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        const sx = ((clientX - rect.left) / rect.width) * 420 - 210;
+        const sy = ((clientY - rect.top) / rect.height) * 396 - 198;
+
+        let best = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < Engine.CELLS.length; i++) {
+          const c = Engine.CELLS[i];
+          const p = axialToPixel(c.q, c.r);
+          const d = Math.hypot(sx - p.x, sy - p.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
+        }
+        return bestDist <= HEX_R * 1.15 ? best : null;
+      }
+
+      function attemptPlace(q, r) {
+        if (!state || state.gameOver) return false;
+        const res = Engine.placeAt(state, q, r);
+        if (!res.placed) {
+          ArcadeAudio.fail();
+          return false;
+        }
+
+        hoverCell = null;
+        for (const pc of res.placedCells) poppedKeys.add(pc.key);
+
+        if (res.steps.length === 0) {
+          ArcadeAudio.cardFlip();
+          elToast.textContent = `+${res.totalPoints} Pkt · Bereit für den nächsten Stein.`;
+        } else {
+          let hadNova = false;
+          for (const st of res.steps) {
+            poppedKeys.add(st.anchorKey);
+            const cell = Engine.CELL_MAP[st.anchorKey];
+            if (st.kind === 'supernova') {
+              hadNova = true;
+              spawnHexBurst(cell.q, cell.r, '#fde047', 28);
+            } else {
+              const col = (TIER_STYLES[st.toVal] || TIER_STYLES[1]).glow;
+              spawnHexBurst(cell.q, cell.r, col, 14 + st.chain * 4);
+            }
+          }
+          if (hadNova) {
+            ArcadeAudio.win();
+            elToast.textContent = `✦ SUPERNOVA! +${res.totalPoints} Pkt (Kette ×${res.chain})`;
+          } else if (res.chain >= 2) {
+            ArcadeAudio.win();
+            elToast.textContent = `🔥 KETTENREAKTION ×${res.chain}! +${res.totalPoints} Pkt`;
+          } else {
+            ArcadeAudio.pop();
+            elToast.textContent = `✨ Merge zu ${tierLabel(res.steps[res.steps.length - 1].toVal)} · +${res.totalPoints} Pkt`;
+          }
+        }
+
+        if (!res.canFitCurrent && !res.gameOver) {
+          elToast.textContent = '⚠ Aktueller Stein passt nicht – nutze Reserve (H) zum Tauschen!';
+        }
+
+        updateHUD();
+        renderBoard();
+
+        if (res.gameOver) {
+          ArcadeAudio.fail();
+          const maxT = Engine.maxBoardTier(state.board);
+          ArcadeScores.record(GAME_ID, state.score, state.score + ' Pkt (Stufe ' + maxT + ')', false, { runId: currentRunId });
+          elOvDesc.textContent = `Endstand: ${state.score} Punkte · Höchste Stufe: ${tierLabel(maxT)} · Max Kette: ×${Math.max(1, state.bestChain)}`;
+          elOverlay.classList.add('open');
+        }
+        return true;
+      }
+
+      function doRotate() {
+        if (!state || state.gameOver || state.current.kind === 'single') return;
+        state.current = Engine.rotatePiece(state.current);
+        ArcadeAudio.cardFlip();
+        updateHUD();
+        renderBoard();
+      }
+
+      function doHold() {
+        if (!state || state.gameOver || state.holdUsedThisTurn) return;
+        if (Engine.swapHold(state)) {
+          ArcadeAudio.cardFlip();
+          elToast.textContent = 'Reserve getauscht!';
+          updateHUD();
+          renderBoard();
+          if (state.gameOver) {
+            const maxT = Engine.maxBoardTier(state.board);
+            ArcadeScores.record(GAME_ID, state.score, state.score + ' Pkt (Stufe ' + maxT + ')', false, { runId: currentRunId });
+            elOvDesc.textContent = `Endstand: ${state.score} Punkte · Höchste Stufe: ${tierLabel(maxT)}`;
+            elOverlay.classList.add('open');
+          }
+        }
+      }
+
+      function initGame() {
+        currentRunId = ArcadeScores.newRunId(GAME_ID);
+        const b = ArcadeScores.getBest(GAME_ID);
+        if (b && b.best > bestScore) bestScore = b.best;
+
+        state = Engine.createState();
+        hoverCell = null;
+        poppedKeys.clear();
+        elOverlay.classList.remove('open');
+        elToast.textContent = 'Platziere 3 gleiche Zahlen nebeneinander für einen Upgrade-Merge!';
+        syncFxCanvas();
+        updateHUD();
+        renderBoard();
+      }
+
+      // Board hover & click/tap placement
+      elSvg.addEventListener('pointermove', (e) => {
+        if (dragging || state.gameOver) return;
+        const cell = clientToNearestHex(e.clientX, e.clientY);
+        const changed = (cell?.key || '') !== (hoverCell?.key || '');
+        if (changed) {
+          hoverCell = cell;
+          renderBoard();
+        }
+      });
+      elSvg.addEventListener('pointerleave', () => {
+        if (dragging) return;
+        if (hoverCell) {
+          hoverCell = null;
+          renderBoard();
+        }
+      });
+      elSvg.addEventListener('click', (e) => {
+        if (dragging || state.gameOver) return;
+        const cell = clientToNearestHex(e.clientX, e.clientY);
+        if (cell) attemptPlace(cell.q, cell.r);
+      });
+
+      // Drag-and-Drop from active piece slot (works smoothly on mobile touch & desktop!)
+      let dragStartX = 0, dragStartY = 0, movedFar = false;
+      elSvgCurrent.addEventListener('pointerdown', (e) => {
+        if (state.gameOver) return;
+        e.preventDefault();
+        dragging = true;
+        movedFar = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        renderPiecePreview(elDragGhost, state.current, 26);
+        elSvgCurrent.setPointerCapture(e.pointerId);
+      });
+
+      elSvgCurrent.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dist = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY);
+        if (dist > 10) movedFar = true;
+        if (movedFar) {
+          elDragGhost.style.display = 'block';
+          elDragGhost.style.left = e.clientX + 'px';
+          elDragGhost.style.top = e.clientY + 'px';
+          // Offset slightly upward on touch so finger doesn't cover the hex
+          const offsetY = e.pointerType === 'touch' ? -44 : 0;
+          const cell = clientToNearestHex(e.clientX, e.clientY + offsetY);
+          if ((cell?.key || '') !== (hoverCell?.key || '')) {
+            hoverCell = cell;
+            renderBoard();
+          }
+        }
+      });
+
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        elDragGhost.style.display = 'none';
+        if (!movedFar) {
+          // Short tap on active piece rotates it!
+          doRotate();
+        } else if (hoverCell) {
+          attemptPlace(hoverCell.q, hoverCell.r);
+        }
+        hoverCell = null;
+        renderBoard();
+      }
+      elSvgCurrent.addEventListener('pointerup', endDrag);
+      elSvgCurrent.addEventListener('pointercancel', () => {
+        dragging = false;
+        elDragGhost.style.display = 'none';
+        hoverCell = null;
+        renderBoard();
+      });
+
+      // Buttons & Keyboard
+      elBtnRotate.addEventListener('click', doRotate);
+      elHoldSlot.addEventListener('click', doHold);
+      document.getElementById('btn-new').addEventListener('click', initGame);
+      document.getElementById('ov-restart').addEventListener('click', initGame);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'r' || e.key === 'R' || e.key === ' ') {
+          e.preventDefault();
+          doRotate();
+        } else if (e.key === 'h' || e.key === 'H') {
+          e.preventDefault();
+          doHold();
+        }
+      });
+
+      window.addEventListener('resize', syncFxCanvas);
+      window.addEventListener('arcade:theme-changed', renderBoard);
+
+      // Expose read-only hook for preview capture / automated tests
+      window.__HEXAPRISM = {
+        getState: () => state,
+        render: () => { updateHUD(); renderBoard(); },
+        placeAt: attemptPlace,
+        rotate: doRotate
+      };
+
+      initGame();
+    })();
+  </script>
+  <script src="../../shared/burger-menu.js"></script>
+</body>
+</html>

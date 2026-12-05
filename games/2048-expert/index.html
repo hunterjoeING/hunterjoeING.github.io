@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2048 Prism Expert · HunterJoe Arcade</title>
+  <meta name="description" content="Die kompromisslose Taktik-Edition von 2048 Prism: feste Obsidian-Kerne, zyklische Frost-Anker mit Eisbrecher-Bonus, Combo-Ketten, Vorschau &amp; null Undo." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#F6F8FC" />
+  <link rel="canonical" href="https://hunterjoeing.github.io/games/2048-expert/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="../../favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png" />
+  <script>(function(){try{document.documentElement.setAttribute('data-theme',localStorage.getItem('arcade_theme')==='dark'?'dark':'light');}catch(e){}})();</script>
+  <link rel="stylesheet" href="../../shared/arcade.css" />
+  <style>
+    :root {
+      --exp-accent: #f43f5e;
+      --exp-amber: #f59e0b;
+      --exp-frost: #38bdf8;
+      --exp-board-bg: linear-gradient(155deg, rgba(19, 13, 30, 0.96), rgba(30, 15, 36, 0.96));
+      --exp-board-border: rgba(244, 63, 94, 0.34);
+      --exp-cell-bg: rgba(255, 255, 255, 0.045);
+      --exp-cell-border: rgba(244, 63, 94, 0.14);
+      --exp-panel-bg: rgba(18, 13, 30, 0.88);
+      --exp-panel-border: rgba(244, 63, 94, 0.28);
+    }
+    html[data-theme="light"] {
+      --exp-accent: #be123c;
+      --exp-amber: #b45309;
+      --exp-frost: #0284c7;
+      --exp-board-bg: linear-gradient(155deg, #f3e8ec, #e8dfe8);
+      --exp-board-border: rgba(190, 18, 60, 0.25);
+      --exp-cell-bg: rgba(255, 255, 255, 0.72);
+      --exp-cell-border: rgba(190, 18, 60, 0.12);
+      --exp-panel-bg: rgba(255, 255, 255, 0.92);
+      --exp-panel-border: rgba(190, 18, 60, 0.2);
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .wrap-exp {
+      flex: 1;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px 14px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar-exp {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: var(--exp-panel-bg);
+      border: 1px solid var(--exp-panel-border);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .mode-btn {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .mode-btn.active {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: #fb7185;
+      color: #ffe4e6;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.22);
+    }
+    .mode-btn:hover { border-color: #fb7185; color: #fff; }
+
+    html[data-theme="light"] .mode-btn {
+      background: #f8fafc;
+      color: #334155;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    html[data-theme="light"] .mode-btn.active {
+      background: #be123c;
+      border-color: #be123c;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(190, 18, 60, 0.24);
+    }
+
+    .no-undo-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+    html[data-theme="light"] .no-undo-badge {
+      background: rgba(190, 18, 60, 0.1);
+      color: #9f1239;
+    }
+
+    /* Tactical HUD strip: Next Tile + Frost Countdown + Combo */
+    .tactical-hud {
+      width: 100%;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 13px;
+      background: var(--exp-panel-bg);
+      border: 1px solid var(--exp-panel-border);
+      font-size: 12px;
+    }
+
+    .next-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .next-chip {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .frost-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .frost-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--exp-frost);
+    }
+    .frost-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      overflow: hidden;
+    }
+    .frost-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.22s ease;
+    }
+
+    .combo-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      color: #fbbf24;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .combo-pill.hot {
+      background: linear-gradient(135deg, #f43f5e, #f59e0b);
+      color: #fff;
+      border-color: transparent;
+      transform: scale(1.06);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.45);
+    }
+    html[data-theme="light"] .combo-pill:not(.hot) {
+      color: #b45309;
+    }
+
+    .board-stage {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      padding: 10px;
+      border-radius: 20px;
+      background: var(--exp-board-bg);
+      border: 1px solid var(--exp-board-border);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      touch-action: none;
+    }
+    html[data-theme="light"] .board-stage {
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+    }
+
+    .grid-bg {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .grid-cell {
+      border-radius: 12px;
+      background: var(--exp-cell-bg);
+      border: 1px solid var(--exp-cell-border);
+    }
+
+    .tile-layer {
+      position: absolute;
+      inset: 10px;
+      pointer-events: none;
+    }
+
+    .tile {
+      position: absolute;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      transition: left 0.12s cubic-bezier(0.22, 1, 0.36, 1), top 0.12s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .tile.new { animation: popNew 0.18s ease-out; }
+    .tile.merged { animation: popMerge 0.22s ease-out; }
+    .tile.shattered { animation: popShatter 0.3s ease-out; }
+
+    @keyframes popNew {
+      0% { transform: scale(0.35); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes popMerge {
+      0% { transform: scale(0.86); }
+      50% { transform: scale(1.13); }
+      100% { transform: scale(1); }
+    }
+    @keyframes popShatter {
+      0% { transform: scale(0.8); filter: brightness(1.8); }
+      50% { transform: scale(1.18); box-shadow: 0 0 26px rgba(56, 189, 248, 0.85); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    /* Obsidian Blocker */
+    .tile-blocker {
+      background:
+        repeating-linear-gradient(135deg, rgba(244, 63, 94, 0.14) 0 6px, rgba(15, 23, 42, 0.2) 6px 12px),
+        linear-gradient(145deg, #1e1b2e, #0c0a14);
+      border: 1.5px solid rgba(244, 63, 94, 0.48);
+      color: rgba(253, 164, 175, 0.72);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    html[data-theme="light"] .tile-blocker {
+      background:
+        repeating-linear-gradient(135deg, rgba(190, 18, 60, 0.14) 0 6px, rgba(30, 41, 59, 0.08) 6px 12px),
+        linear-gradient(145deg, #334155, #1e293b);
+      border-color: rgba(190, 18, 60, 0.5);
+      color: #fda4af;
+    }
+
+    /* Frozen Tile Overlay */
+    .tile.frozen {
+      outline: 2.5px solid #38bdf8;
+      outline-offset: -2px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.5), inset 0 0 14px rgba(186, 230, 253, 0.4);
+    }
+    .frost-tag {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.92);
+      color: #e0f2fe;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    /* Crimson/Amber Prism Palette */
+    .v-2    { background: linear-gradient(145deg, #334155, #1e293b); color: #f1f5f9; }
+    .v-4    { background: linear-gradient(145deg, #4c1d3d, #31102a); color: #fce7f3; }
+    .v-8    { background: linear-gradient(145deg, #be123c, #881337); color: #fff1f2; }
+    .v-16   { background: linear-gradient(145deg, #e11d48, #9f1239); color: #ffffff; }
+    .v-32   { background: linear-gradient(145deg, #ea580c, #9a3412); color: #fff7ed; }
+    .v-64   { background: linear-gradient(145deg, #f97316, #c2410c); color: #ffffff; }
+    .v-128  { background: linear-gradient(145deg, #f59e0b, #b45309); color: #fffbeb; box-shadow: 0 0 18px rgba(245, 158, 11, 0.4); }
+    .v-256  { background: linear-gradient(145deg, #eab308, #a16207); color: #ffffff; box-shadow: 0 0 20px rgba(234, 179, 8, 0.45); }
+    .v-512  { background: linear-gradient(145deg, #a855f7, #6b21a8); color: #ffffff; box-shadow: 0 0 22px rgba(168, 85, 247, 0.5); }
+    .v-1024 { background: linear-gradient(145deg, #ec4899, #9d174d); color: #ffffff; box-shadow: 0 0 26px rgba(236, 72, 153, 0.55); }
+    .v-2048 { background: linear-gradient(145deg, #fde047, #f43f5e); color: #1e1b4b; box-shadow: 0 0 32px rgba(253, 224, 71, 0.72); }
+    .v-super{ background: linear-gradient(145deg, #38bdf8, #a855f7); color: #ffffff; box-shadow: 0 0 34px rgba(168, 85, 247, 0.75); }
+
+    html[data-theme="light"] .v-2 { background: linear-gradient(145deg, #ffffff, #e2e8f0); color: #0f172a; }
+    html[data-theme="light"] .v-4 { background: linear-gradient(145deg, #ffe4e6, #fecdd3); color: #881337; }
+
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: rgba(12, 8, 22, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 12px;
+      z-index: 8;
+    }
+    .board-overlay.open { display: flex; }
+    .board-overlay h2 { margin: 0; font-family: 'Outfit', sans-serif; font-size: 28px; color: #fde047; }
+    .board-overlay p { margin: 0; font-size: 14px; color: #cbd5e1; max-width: 310px; line-height: 1.5; }
+    html[data-theme="light"] .board-overlay { background: rgba(248, 250, 252, 0.92); }
+    html[data-theme="light"] .board-overlay p { color: #334155; }
+
+    .event-toast {
+      min-height: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--exp-frost);
+      text-align: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .rules-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .rule-chip {
+      padding: 7px 8px;
+      border-radius: 10px;
+      background: var(--exp-panel-bg);
+      border: 1px solid var(--exp-panel-border);
+      text-align: center;
+      line-height: 1.35;
+    }
+    .rule-chip b {
+      display: block;
+      color: var(--text-primary);
+      font-size: 11.5px;
+      margin-bottom: 1px;
+    }
+
+    .dpad-mobile {
+      display: none;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 8px;
+      margin-top: 2px;
+    }
+    @media (pointer: coarse), (max-width: 640px) {
+      .dpad-mobile { display: grid; }
+    }
+    .dpad-btn {
+      border-radius: 12px;
+      border: 1px solid var(--exp-panel-border);
+      background: var(--exp-panel-bg);
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dpad-btn:active {
+      background: rgba(244, 63, 94, 0.25);
+      border-color: #fb7185;
+    }
+  </style>
+</head>
+<body>
+  <header class="arcade-topbar">
+    <div class="topbar-left">
+      <a class="back-hub-btn" href="../../games.html">← Games</a>
+      <div class="topbar-title">🔥 2048 Prism Expert</div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill-stat" id="pill-score">⭐ 0</span>
+      <span class="pill-stat" id="pill-best">🏆 0</span>
+      <button class="icon-btn" id="btn-mute" title="Ton an/aus">🔊</button>
+    </div>
+  </header>
+
+  <main class="wrap-exp">
+    <div class="toolbar-exp">
+      <div class="btn-group">
+        <button class="mode-btn active" id="btn-mode-obsidian">Obsidian (1 Kern)</button>
+        <button class="mode-btn" id="btn-mode-shatter">Shatter (2 Kerne · ×1.3)</button>
+      </div>
+      <div class="btn-group">
+        <span class="no-undo-badge">Kein Undo</span>
+        <button class="mode-btn" id="btn-new">🔄 Neu</button>
+      </div>
+    </div>
+
+    <div class="tactical-hud">
+      <div class="next-box">
+        <span>Nächste:</span>
+        <div class="next-chip v-2" id="next-chip">2</div>
+      </div>
+      <div class="frost-meter">
+        <div class="frost-label">
+          <span>❄ Frost-Impuls</span>
+          <span id="frost-text">in 8 Zügen</span>
+        </div>
+        <div class="frost-track"><div class="frost-fill" id="frost-fill" style="width:0%"></div></div>
+      </div>
+      <div class="combo-pill" id="combo-pill">×1.0</div>
+    </div>
+
+    <div class="board-stage" id="board-stage">
+      <div class="grid-bg" id="grid-bg"></div>
+      <div class="tile-layer" id="tile-layer"></div>
+      <canvas id="fx-canvas" style="position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none;z-index:6;border-radius:12px;"></canvas>
+
+      <div class="board-overlay" id="overlay">
+        <h2 id="ov-title">🏆 2048 Expert bezwungen!</h2>
+        <p id="ov-desc">Meisterhafte Taktik! Du kannst im Endlos-Modus weiterspielen oder neu starten.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+          <button class="primary-btn" id="ov-continue" style="display:none;">Weiterspielen</button>
+          <button class="secondary-btn" id="ov-restart">🔄 Neues Spiel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="event-toast" id="event-toast">Taktik-Tipp: Schiebe gleiche Kacheln in eingefrorene Prismen für +25 % Eisbrecher-Bonus!</div>
+
+    <div class="rules-strip">
+      <div class="rule-chip"><b>Obsidian-Kern</b>Fester Blocker bricht Corner-Taktik</div>
+      <div class="rule-chip"><b>Frost-Anker</b>Friert 2 Züge · Zerschlagen = +25 %</div>
+      <div class="rule-chip"><b>Combo-Kette</b>Merges in Folge bis ×2.0 Punkte</div>
+    </div>
+
+    <div class="dpad-mobile" aria-label="Richtungstasten">
+      <div></div>
+      <button class="dpad-btn" data-dir="up" aria-label="Hoch">▲</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="left" aria-label="Links">◀</button>
+      <button class="dpad-btn" data-dir="down" aria-label="Runter">▼</button>
+      <button class="dpad-btn" data-dir="right" aria-label="Rechts">▶</button>
+    </div>
+  </main>
+
+  <script src="../../shared/arcade.js"></script>
+  <script src="./expert-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const GAME_ID = 'p2048_expert';
+      const Engine = window.PrismExpertEngine;
+
+      let activeMode = 'obsidian';
+      let state = null;
+      let bestScore = (ArcadeScores.getBest(GAME_ID) && ArcadeScores.getBest(GAME_ID).best) || 0;
+      let currentRunId = ArcadeScores.newRunId(GAME_ID);
+      let toastTimer = null;
+
+      const elScore = document.getElementById('pill-score');
+      const elBest = document.getElementById('pill-best');
+      const elMute = document.getElementById('btn-mute');
+      const elStage = document.getElementById('board-stage');
+      const elGridBg = document.getElementById('grid-bg');
+      const elTileLayer = document.getElementById('tile-layer');
+      const elNextChip = document.getElementById('next-chip');
+      const elFrostText = document.getElementById('frost-text');
+      const elFrostFill = document.getElementById('frost-fill');
+      const elComboPill = document.getElementById('combo-pill');
+      const elToast = document.getElementById('event-toast');
+      const elOverlay = document.getElementById('overlay');
+      const elOvTitle = document.getElementById('ov-title');
+      const elOvDesc = document.getElementById('ov-desc');
+      const elOvContinue = document.getElementById('ov-continue');
+
+      ArcadeAudio.syncButton(elMute);
+      elMute.addEventListener('click', () => ArcadeAudio.toggleMute(elMute));
+
+      // Build static 4x4 grid cells once
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell';
+        elGridBg.appendChild(cell);
+      }
+
+      // Particle FX Canvas
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let fxParticles = [];
+      let fxRaf = 0;
+
+      function syncFxCanvas() {
+        const r = elTileLayer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.max(1, Math.round(r.width * dpr));
+        fxCanvas.height = Math.max(1, Math.round(r.height * dpr));
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnBurst(cx, cy, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 70 + Math.random() * 140;
+          fxParticles.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 2.5 + Math.random() * 3.5,
+            life: 1,
+            color
+          });
+        }
+        if (!fxRaf) fxRaf = requestAnimationFrame(tickFx);
+      }
+
+      function tickFx() {
+        fxRaf = 0;
+        const r = elTileLayer.getBoundingClientRect();
+        fxCtx.clearRect(0, 0, r.width, r.height);
+        for (let i = fxParticles.length - 1; i >= 0; i--) {
+          const p = fxParticles[i];
+          p.x += p.vx * 0.016;
+          p.y += p.vy * 0.016;
+          p.vx *= 0.93;
+          p.vy *= 0.93;
+          p.life -= 0.04;
+          if (p.life <= 0) {
+            fxParticles.splice(i, 1);
+            continue;
+          }
+          fxCtx.globalAlpha = p.life;
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.globalAlpha = 1;
+        if (fxParticles.length) fxRaf = requestAnimationFrame(tickFx);
+      }
+
+      function showToast(msg, color) {
+        elToast.textContent = msg;
+        if (color) elToast.style.color = color;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          elToast.style.color = '';
+        }, 2400);
+      }
+
+      function updateHUD() {
+        if (state.score > bestScore) {
+          bestScore = state.score;
+          const maxV = Engine.maxTileVal(state.grid);
+          ArcadeScores.record(GAME_ID, bestScore, bestScore + ' Pkt (' + maxV + ' · ' + (activeMode === 'shatter' ? '2K' : '1K') + ')', false, { sync: false });
+        }
+        elScore.textContent = '⭐ ' + state.score;
+        elBest.textContent = '🏆 ' + bestScore;
+
+        // Next tile preview
+        elNextChip.textContent = String(state.nextSpawnVal);
+        elNextChip.className = 'next-chip v-' + state.nextSpawnVal;
+
+        // Frost countdown bar
+        const mode = Engine.MODES[state.modeId];
+        const elapsed = mode.frostInterval - state.frostCooldown;
+        const pct = Math.max(0, Math.min(100, (elapsed / mode.frostInterval) * 100));
+        elFrostText.textContent = state.frostCooldown === 1 ? 'NÄCHSTER ZUG!' : `in ${state.frostCooldown} Zügen`;
+        elFrostFill.style.width = pct + '%';
+
+        // Combo pill
+        const mult = state.combo > 1 ? 1 + (state.combo - 1) * 0.25 : 1.0;
+        elComboPill.textContent = '×' + mult.toFixed(mult % 1 === 0 ? 1 : 2);
+        elComboPill.classList.toggle('hot', state.combo >= 2);
+      }
+
+      window.addEventListener('arcade:scores-updated', () => {
+        const b = ArcadeScores.getBest(GAME_ID);
+        if (b && b.best > bestScore) {
+          bestScore = b.best;
+          elBest.textContent = '🏆 ' + bestScore;
+        }
+      });
+
+      function renderBoard() {
+        const rect = elTileLayer.getBoundingClientRect();
+        const w = rect.width;
+        if (!w) return;
+        const gap = 9;
+        const cellSize = (w - gap * 3) / 4;
+
+        elTileLayer.innerHTML = '';
+
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const cell = state.grid[r][c];
+            if (!cell) continue;
+
+            const left = c * (cellSize + gap);
+            const top = r * (cellSize + gap);
+            const el = document.createElement('div');
+            el.style.width = cellSize + 'px';
+            el.style.height = cellSize + 'px';
+            el.style.left = left + 'px';
+            el.style.top = top + 'px';
+
+            if (cell.kind === 'blocker') {
+              el.className = 'tile tile-blocker';
+              el.style.fontSize = Math.round(cellSize * 0.34) + 'px';
+              el.textContent = '◆';
+              el.setAttribute('aria-label', 'Obsidian-Blocker');
+            } else {
+              const cls = cell.val <= 2048 ? 'v-' + cell.val : 'v-super';
+              el.className = 'tile ' + cls
+                + (cell.isNew ? ' new' : '')
+                + (cell.shattered ? ' shattered' : (cell.isMerged ? ' merged' : ''))
+                + (cell.frozen > 0 ? ' frozen' : '');
+
+              const digits = String(cell.val).length;
+              const fontScale = digits <= 2 ? 0.42 : digits === 3 ? 0.35 : digits === 4 ? 0.29 : 0.24;
+              el.style.fontSize = Math.max(15, Math.round(cellSize * fontScale)) + 'px';
+              el.textContent = String(cell.val);
+
+              if (cell.frozen > 0) {
+                const tag = document.createElement('span');
+                tag.className = 'frost-tag';
+                tag.textContent = '❄' + cell.frozen;
+                el.appendChild(tag);
+              }
+
+              if (cell.shattered) {
+                spawnBurst(left + cellSize / 2, top + cellSize / 2, '#38bdf8', 18);
+              } else if (cell.isMerged) {
+                spawnBurst(left + cellSize / 2, top + cellSize / 2, '#fb7185', 10);
+              }
+
+              delete cell.isNew;
+              delete cell.isMerged;
+              delete cell.shattered;
+              delete cell.justFroze;
+            }
+
+            elTileLayer.appendChild(el);
+          }
+        }
+      }
+
+      function initGame(modeId) {
+        if (modeId) activeMode = modeId;
+        currentRunId = ArcadeScores.newRunId(GAME_ID);
+        const b = ArcadeScores.getBest(GAME_ID);
+        if (b && b.best > bestScore) bestScore = b.best;
+
+        state = Engine.createState(activeMode);
+        elOverlay.classList.remove('open');
+        showToast(
+          activeMode === 'shatter'
+            ? 'Shatter-Modus: 2 Obsidian-Kerne · Frost alle 6 Züge · ×1.3 Punkte!'
+            : 'Obsidian-Modus: 1 fester Kern · Frost alle 8 Züge · kein Undo!'
+        );
+        syncFxCanvas();
+        updateHUD();
+        renderBoard();
+      }
+
+      function handleMove(dir) {
+        if (!state || state.gameOver || elOverlay.classList.contains('open')) return;
+        const ev = Engine.stepMove(state, dir);
+        if (!ev.moved) return;
+
+        updateHUD();
+        renderBoard();
+
+        if (ev.shatterCount > 0) {
+          ArcadeAudio.win();
+          showToast(`❄ Eisbrecher! +${ev.gained} Pkt (inkl. +25 % Bonus)`, '#38bdf8');
+        } else if (ev.mergeCount > 0) {
+          ArcadeAudio.pop();
+          if (ev.comboMult > 1) {
+            showToast(`🔥 Combo ×${ev.comboMult.toFixed(ev.comboMult % 1 === 0 ? 1 : 2)} · +${ev.gained} Pkt`, '#fbbf24');
+          }
+        } else {
+          ArcadeAudio.cardFlip();
+        }
+
+        if (ev.frostedTile) {
+          showToast(`❄ Frost-Impuls! Kachel ${ev.frostedTile} für 2 Züge eingefroren.`, '#38bdf8');
+        }
+
+        const isLight = () => window.ArcadeTheme && ArcadeTheme.isLight();
+
+        if (ev.newlyReached2048 && !ev.gameOver) {
+          ArcadeAudio.win();
+          ArcadeScores.record(GAME_ID, state.score, state.score + ' Pkt (2048 Expert)', false, { runId: currentRunId });
+          elOvTitle.textContent = '🏆 2048 Expert bezwungen!';
+          elOvTitle.style.color = isLight() ? '#b45309' : '#fde047';
+          elOvDesc.textContent = `Stark! ${state.score} Punkte im ${Engine.MODES[activeMode].label}. Weiterspielen für den Highscore?`;
+          elOvContinue.style.display = 'inline-flex';
+          elOverlay.classList.add('open');
+          return;
+        }
+
+        if (ev.gameOver) {
+          ArcadeAudio.fail();
+          const maxV = Engine.maxTileVal(state.grid);
+          ArcadeScores.record(GAME_ID, state.score, state.score + ' Pkt (' + maxV + ' · ' + (activeMode === 'shatter' ? '2K' : '1K') + ')', false, { runId: currentRunId });
+          elOvTitle.textContent = '💥 Keine Züge mehr';
+          elOvTitle.style.color = isLight() ? '#be123c' : '#fb7185';
+          elOvDesc.textContent = `Endstand: ${state.score} Punkte · Höchstes Prisma: ${maxV} · Züge: ${state.moves}`;
+          elOvContinue.style.display = 'none';
+          elOverlay.classList.add('open');
+        }
+      }
+
+      // Controls: Keyboard
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+        }
+        const map = {
+          ArrowUp: 'up', w: 'up', W: 'up',
+          ArrowDown: 'down', s: 'down', S: 'down',
+          ArrowLeft: 'left', a: 'left', A: 'left',
+          ArrowRight: 'right', d: 'right', D: 'right'
+        };
+        if (map[e.key]) handleMove(map[e.key]);
+      });
+
+      // Controls: Touch / Pointer Swipe on Board
+      let startX = 0, startY = 0, tracking = false;
+      elStage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        tracking = true;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      elStage.addEventListener('pointerup', (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const absX = Math.abs(dx), absY = Math.abs(dy);
+        if (Math.max(absX, absY) < 24) return;
+        if (absX > absY) handleMove(dx > 0 ? 'right' : 'left');
+        else handleMove(dy > 0 ? 'down' : 'up');
+      });
+      elStage.addEventListener('pointercancel', () => { tracking = false; });
+
+      // Mobile D-Pad
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleMove(btn.dataset.dir));
+      });
+
+      // Toolbar buttons
+      const btnObsidian = document.getElementById('btn-mode-obsidian');
+      const btnShatter = document.getElementById('btn-mode-shatter');
+      btnObsidian.addEventListener('click', () => {
+        btnObsidian.classList.add('active');
+        btnShatter.classList.remove('active');
+        initGame('obsidian');
+      });
+      btnShatter.addEventListener('click', () => {
+        btnShatter.classList.add('active');
+        btnObsidian.classList.remove('active');
+        initGame('shatter');
+      });
+      document.getElementById('btn-new').addEventListener('click', () => initGame(activeMode));
+      document.getElementById('ov-restart').addEventListener('click', () => initGame(activeMode));
+      elOvContinue.addEventListener('click', () => elOverlay.classList.remove('open'));
+
+      window.addEventListener('resize', () => {
+        syncFxCanvas();
+        renderBoard();
+      });
+
+      // Expose read-only hook for preview capture / automated tests
+      window.__PRISM_EXPERT = {
+        getState: () => state,
+        render: () => { updateHUD(); renderBoard(); },
+        move: handleMove
+      };
+
+      initGame('obsidian');
+    })();
+  </script>
+  <script src="../../shared/burger-menu.js"></script>
+</body>
+</html>
