@@ -23,6 +23,7 @@ export function createF14Studio(canvas, viewport) {
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
 
   const scene = new THREE.Scene();
 
@@ -109,10 +110,10 @@ export function createF14Studio(canvas, viewport) {
     scene.environmentIntensity = dark ? 0.88 : 0.94;
     shadowFloorMat.opacity = dark ? 0.32 : 0.16;
     gridHelper.material.opacity = dark ? 0.20 : 0.13;
-    // Keep bloom subtle and crisp in both dark and light mode (zero neon washout!)
-    bloomPass.strength = dark ? 0.36 : 0.22;
-    bloomPass.threshold = dark ? 1.06 : 1.16;
-    renderer.toneMappingExposure = dark ? 1.08 : 1.05;
+    // Keep bloom subtle and crisp in both dark and light mode (zero paint washout — ONLY HDR > 1.25 flames bloom!)
+    bloomPass.strength = dark ? 0.34 : 0.20;
+    bloomPass.threshold = dark ? 1.22 : 1.32;
+    renderer.toneMappingExposure = dark ? 1.02 : 1.00;
   }
 
   function resize() {

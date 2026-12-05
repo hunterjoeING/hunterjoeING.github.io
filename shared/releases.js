@@ -47,6 +47,14 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.10.1", date: "2026-12-05", type: "patch", title: "Neues F-14-Vorschaubild & lokaler 3D-Modell-Loader",
+      author: "Joe",
+      highlights: [
+        "Die Kachel der Grumman F-14D Super Tomcat in der 3D-Explainer-Galerie zeigt jetzt das neue, realistische 3D-Modell im Technik-Schnitt.",
+        "Lokaler Three.js-GLTFLoader ohne externe CDN-Abhängigkeiten für detailgetreue 3D-Modelle ergänzt.",
+      ],
+    },
+    {
       app: "arcade", version: "0.10.0", date: "2026-12-05", type: "feature", title: "Neue Startseite mit Bild-Vorschauen, Games- & Quiz-Untermenüs",
       author: "Joe", model: "Neon",
       highlights: [
@@ -413,6 +421,16 @@ const arcadeReleases = {
         "Interaktive 3D-Simulation einer modernen 2-Etagen-Gondelstation nach dem Galzigbahn-Riesenrad-Prinzip & D-Line-Technik: barrierefreier Level-Walk-In-Einstieg im EG (0,30 m/s), zwei 8,5-m-Vertikal-Riesenräder mit exakter Parallelführung, 40 gestufte Reifenförderer, 10 Panoramakabinen und Stütze 1 mit 12er-Rollenbatterien.",
         "Schaltbare Schnittansichten für Dach/Glasfassade, Makro-Federklemmen-Schnitt (Tellerfederpaket, Kuppelrampe & 28-kN-Kraftpfeile), DirectDrive- & Hydraulik-X-Ray (900 kW / 400.000 Nm / 420 kN Seilspannung), Zonen-Overlay v(s) und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Tag).",
         "Interaktive Klemmfehler-Sicherheitsdemo mit Prüfstrecke & automatischer Bullwheel-Sicherheitsbremse, Gondel-Folgekamera, Super-Zeitlupe (0,02×) mit Einzelschritt, 3-Tab-Live-Diagnostik, optionalem Web-Audio sowie geführter 8-Stationen-Technik-Tour.",
+      ],
+    },
+    {
+      app: "f14_tomcat", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Realistisches 3D-Außenmodell (VF-103) mit echtem Cutaway & Röntgen-Shader",
+      author: "Joe",
+      highlights: [
+        "Hochwertiges, realistisch proportioniertes 3D-Außenmodell der Grumman F-14 Tomcat in US-Navy-VF-103-Lackierung (Jolly Rogers) komplett lokal eingebunden.",
+        "Vollständig gekoppelte Schwenkflügel (20°–75°), Pendel-Höhenruder (Tailerons), geneigte Seitenruder, Beaver-Tail-Luftbremsen und Fanghaken.",
+        "Echter 3D-Technik-Schnitt schneidet gezielt nur die Außenhaut auf, sodass Titan-Zentralkasten, Überschall-Einlauframpen, APG-71-Radar und F110-Triebwerke ungeschnitten sichtbar bleiben.",
+        "Neuer Fresnel-Röntgen-Modus für Hell- und Dunkelmodus, kalibrierte Kamera-Fokusse und exakt platzierte 3D-Hotspots.",
       ],
     },
     {

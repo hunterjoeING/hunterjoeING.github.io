@@ -882,3 +882,24 @@ html[data-theme="dark"] .f14-metric-val.accent {
     cursor: pointer;
   }
 }
+
+.f14-model-credits {
+  margin-top: 2px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-sand);
+  color: var(--text-muted);
+  font-size: 10.8px;
+  line-height: 1.45;
+}
+
+.f14-model-credits a {
+  color: var(--text-main);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.f14-model-credits a:hover {
+  color: #3b82f6;
+}

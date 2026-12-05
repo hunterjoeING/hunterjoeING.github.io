@@ -313,6 +313,7 @@ export function buildIntakesAssembly(mats) {
     ducts[key] = {
       side,
       ductGroup,
+      ductFrame: [ceiling, floor, lowerLip, innerWall],
       outerWall,
       cutRim,
       diffuserClosed,
@@ -407,16 +408,35 @@ export function buildIntakesAssembly(mats) {
     }
   }
 
+  let externalHullActive = false;
+  let lastViewMode = 'cutaway';
+  let lastDualCutaway = false;
+
   function setViewMode(mode, dualCutaway) {
+    lastViewMode = mode;
+    lastDualCutaway = Boolean(dualCutaway);
+
     for (const d of [ducts.right, ducts.left]) {
       const isCut = (mode === 'cutaway') && (d.side > 0 || dualCutaway);
       const isSkeleton = mode === 'skeleton';
       const isXray = mode === 'xray';
+      const isExteriorGlb = externalHullActive && mode === 'exterior';
 
-      d.outerWall.visible = !isCut && !isSkeleton;
+      if (isExteriorGlb) {
+        // GLB intake cowling already forms the exterior scoop; keep ramps & shockwaves clean inside!
+        for (const w of d.ductFrame) w.visible = false;
+        d.outerWall.visible = false;
+        d.cutRim.visible = false;
+        d.diffuserClosed.visible = false;
+        d.diffuserOpen.visible = false;
+        continue;
+      }
+
+      for (const w of d.ductFrame) w.visible = true;
+      d.outerWall.visible = !isCut && !isSkeleton && !(externalHullActive && isXray);
       d.cutRim.visible = isCut;
-      d.diffuserClosed.visible = !isCut && !isSkeleton;
-      d.diffuserOpen.visible = isCut || isSkeleton;
+      d.diffuserClosed.visible = !isCut && !isSkeleton && !(externalHullActive && isXray);
+      d.diffuserOpen.visible = isCut || isSkeleton || (externalHullActive && isXray);
 
       if (isXray) {
         d.outerWall.material = mats.xrayShell;
@@ -426,11 +446,17 @@ export function buildIntakesAssembly(mats) {
     }
   }
 
+  function setExternalHullActive(active) {
+    externalHullActive = Boolean(active);
+    setViewMode(lastViewMode, lastDualCutaway);
+  }
+
   return {
     group: root,
     ducts,
     exteriorWallMeshes,
     update,
-    setViewMode
+    setViewMode,
+    setExternalHullActive
   };
 }
