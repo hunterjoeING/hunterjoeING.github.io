@@ -36,7 +36,7 @@ export function createF14Studio(canvas, viewport) {
   scene.environment = envTex;
   scene.environmentIntensity = 0.86;
 
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 240);
+  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.25, 16000);
   camera.position.set(...defaultPreset.position);
 
   const controls = new OrbitControls(camera, canvas);
@@ -44,37 +44,38 @@ export function createF14Studio(canvas, viewport) {
   controls.dampingFactor = 0.07;
   controls.target.set(...defaultPreset.target);
   controls.minDistance = 2.4;
-  controls.maxDistance = 38.0;
-  controls.maxPolarAngle = Math.PI * 0.88;
+  controls.maxDistance = 42.0;
+  controls.maxPolarAngle = Math.PI * 0.92;
 
-  // 3-Point Aerospace Hangar / Studio Lighting Rig
-  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x263242, 0.85);
+  // 3-Point Atmospheric Flight Lighting Rig (driven dynamically by Biome Preset)
+  const hemiLight = new THREE.HemisphereLight(0x8ec5fc, 0x3b3026, 1.05);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff5e6, 2.35);
-  keyLight.position.set(12, 18, 16);
+  const keyLight = new THREE.DirectionalLight(0xffcc85, 3.1);
+  keyLight.position.set(22, 9, -16);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
   keyLight.shadow.camera.near = 2;
-  keyLight.shadow.camera.far = 54;
-  keyLight.shadow.camera.left = -15;
-  keyLight.shadow.camera.right = 15;
-  keyLight.shadow.camera.top = 15;
-  keyLight.shadow.camera.bottom = -15;
+  keyLight.shadow.camera.far = 68;
+  keyLight.shadow.camera.left = -16;
+  keyLight.shadow.camera.right = 16;
+  keyLight.shadow.camera.top = 16;
+  keyLight.shadow.camera.bottom = -16;
   keyLight.shadow.bias = -0.0005;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.45);
-  rimLight.position.set(-14, 10, -14);
+  const rimLight = new THREE.DirectionalLight(0xffb366, 1.85);
+  rimLight.position.set(-16, 8, 16);
   scene.add(rimLight);
 
-  // Subtle under-belly fill light so ventral intakes, ramps & arrestor hook stay crisp
-  const bellyLight = new THREE.DirectionalLight(0xbae6fd, 0.72);
-  bellyLight.position.set(4, -10, 8);
+  // Subtle under-belly bounce light from water/fjord below so ventral intakes stay crisp
+  const bellyLight = new THREE.DirectionalLight(0x9ec5e8, 0.62);
+  bellyLight.position.set(4, -12, 8);
   scene.add(bellyLight);
 
-  // Clean subtle engineering reference deck grid far enough below (-2.65 m) for carrier-hangar depth
+  // Legacy hangar deck grid kept hidden while endless 3D terrain world is active
   const floorGroup = new THREE.Group();
+  floorGroup.visible = false;
   const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.22 });
   const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), shadowFloorMat);
   shadowFloor.rotation.x = -Math.PI / 2;
@@ -89,38 +90,81 @@ export function createF14Studio(canvas, viewport) {
   floorGroup.add(gridHelper);
   scene.add(floorGroup);
 
-  // Post-processing: Selective UnrealBloomPass (high threshold > 1.05 -> ONLY HDR flames & Mach diamonds bloom!)
+  // Post-processing: Selective UnrealBloomPass (high threshold > 1.2 -> ONLY HDR flames, Mach diamonds & sun glint bloom!)
   const renderTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   const composer = new EffectComposer(renderer, renderTarget);
   const renderPass = new RenderPass(scene, camera);
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.36, 0.45, 1.08);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.34, 0.45, 1.24);
   const outputPass = new OutputPass();
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
   composer.addPass(outputPass);
 
+  let activeBiome = null;
+  let baseFov = 40;
+  let currentFovOffset = 0;
+  let targetFovOffset = 0;
+
+  function applyBiomeLighting(biome, sunDirVec) {
+    if (!biome) return;
+    activeBiome = biome;
+    scene.fog = null; // Height-dependent atmospheric fog is computed per-fragment in world shaders
+    scene.background = new THREE.Color(biome.skyHorizon[0], biome.skyHorizon[1], biome.skyHorizon[2]);
+
+    hemiLight.color.setHex(biome.hemiSkyColor);
+    hemiLight.groundColor.setHex(biome.hemiGroundColor);
+    hemiLight.intensity = biome.hemiIntensity;
+
+    keyLight.color.setRGB(biome.sunColor[0], biome.sunColor[1], biome.sunColor[2]);
+    keyLight.intensity = biome.sunIntensity;
+
+    rimLight.color.setHex(biome.rimColor);
+    rimLight.intensity = biome.rimIntensity;
+
+    bellyLight.color.setHex(biome.bellyColor);
+    bellyLight.intensity = biome.bellyIntensity;
+
+    if (sunDirVec) {
+      updateSunDirection(sunDirVec);
+    }
+
+    renderer.toneMappingExposure = biome.exposure || 1.05;
+  }
+
+  function updateSunDirection(sunDirVec) {
+    if (!sunDirVec) return;
+    keyLight.position.set(sunDirVec.x * 28, Math.max(7.5, sunDirVec.y * 28), sunDirVec.z * 28);
+    // Warm grazing rim light opposite/back-side of sun to outline the Tomcat silhouette
+    rimLight.position.set(-sunDirVec.x * 18, Math.max(6.0, sunDirVec.y * 14 + 5.0), -sunDirVec.z * 18);
+  }
+
   function syncTheme() {
     const dark = document.documentElement.dataset.theme === 'dark';
-    const bgHex = dark ? 0x0b1220 : 0xe8eff8;
-    scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, dark ? 0.012 : 0.010);
-    hemiLight.intensity = dark ? 0.82 : 1.05;
-    keyLight.intensity = dark ? 2.45 : 2.35;
-    rimLight.intensity = dark ? 1.55 : 1.15;
     scene.environmentIntensity = dark ? 0.88 : 0.94;
     shadowFloorMat.opacity = dark ? 0.32 : 0.16;
     gridHelper.material.opacity = dark ? 0.20 : 0.13;
-    // Keep bloom subtle and crisp in both dark and light mode (zero paint washout — ONLY HDR > 1.25 flames bloom!)
-    bloomPass.strength = dark ? 0.34 : 0.20;
-    bloomPass.threshold = dark ? 1.22 : 1.32;
-    renderer.toneMappingExposure = dark ? 1.02 : 1.00;
+    // Keep bloom subtle and crisp in both dark and light mode (ONLY HDR > 1.24 flames bloom!)
+    bloomPass.strength = dark ? 0.34 : 0.24;
+    bloomPass.threshold = dark ? 1.24 : 1.32;
+    if (!activeBiome) {
+      const bgHex = dark ? 0x0b1220 : 0xe8eff8;
+      scene.background = new THREE.Color(bgHex);
+      renderer.toneMappingExposure = dark ? 1.02 : 1.00;
+    } else {
+      renderer.toneMappingExposure = activeBiome.exposure || 1.05;
+    }
+  }
+
+  function setDynamicFovOffset(deg) {
+    targetFovOffset = Math.max(0, Math.min(11, deg));
   }
 
   function resize() {
     const w = Math.max(1, viewport.clientWidth);
     const h = Math.max(1, viewport.clientHeight);
     camera.aspect = w / h;
-    camera.fov = camera.aspect < 0.85 ? 54 : 40;
+    baseFov = camera.aspect < 0.85 ? 54 : 40;
+    camera.fov = baseFov + currentFovOffset;
     camera.updateProjectionMatrix();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
@@ -155,6 +199,17 @@ export function createF14Studio(canvas, viewport) {
       if (u >= 1) flight = null;
     }
     controls.update();
+
+    // Attenuate speed-FOV during tight close-up inspection (< 11 m) so internal cutaway stays crisp
+    const dist = camera.position.distanceTo(controls.target);
+    const distScale = Math.max(0, Math.min(1, (dist - 8.5) / 6.5));
+    const desiredOffset = targetFovOffset * distScale;
+    const nextOffset = currentFovOffset + (desiredOffset - currentFovOffset) * Math.min(1, dt * 4.5);
+    if (Math.abs(nextOffset - currentFovOffset) > 0.015) {
+      currentFovOffset = nextOffset;
+      camera.fov = baseFov + currentFovOffset;
+      camera.updateProjectionMatrix();
+    }
   }
 
   function render() {
@@ -170,6 +225,9 @@ export function createF14Studio(canvas, viewport) {
     camera,
     controls,
     syncTheme,
+    applyBiomeLighting,
+    updateSunDirection,
+    setDynamicFovOffset,
     resize,
     flyTo,
     updateCamera,

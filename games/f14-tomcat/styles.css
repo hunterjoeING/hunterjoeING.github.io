@@ -903,3 +903,89 @@ html[data-theme="dark"] .f14-metric-val.accent {
 .f14-model-credits a:hover {
   color: #3b82f6;
 }
+
+/* Endless 3D World & Low-Level Flight Controls */
+.f14-world-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.f14-ap-pill {
+  padding: 3px 9px !important;
+  font-size: 10.5px !important;
+  flex: 0 0 auto !important;
+}
+
+.f14-biome-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.f14-biome-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 5px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-sand);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.f14-biome-btn small {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.f14-biome-btn:hover {
+  border-color: rgba(59, 130, 246, 0.55);
+}
+
+.f14-biome-btn.active {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--text-main);
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+}
+
+.f14-biome-btn.active small {
+  color: #d97706;
+}
+
+html[data-theme="dark"] .f14-biome-btn.active small {
+  color: #fbbf24;
+}
+
+.f14-world-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.f14-world-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.f14-world-slider-row .f14-sub-label {
+  margin: 0;
+  font-size: 11px;
+}
+
+.f14-world-slider-row .f14-val-readout {
+  font-size: 11px;
+}

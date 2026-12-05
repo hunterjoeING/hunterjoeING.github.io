@@ -10,6 +10,8 @@ import { createGlbAirframeController } from './f14-glb-airframe.js';
 import { buildFlowAssembly } from './f14-flow.js';
 import { createF14Studio } from './f14-studio.js';
 import { createF14Audio } from './f14-audio.js';
+import { createF14World } from './f14-world.js';
+import { corridorCenterZ, computeAutopilotStep } from './f14-terrain-math.js';
 import {
   FLIGHT_PRESETS,
   CAMERA_PRESETS,
@@ -66,6 +68,31 @@ function initTomcatApp() {
     engines.group,
     flow.group
   );
+
+  // Endless Floating-Origin 3D World (Clipmap Terrain, Fjord Water, Sky Dome, Clouds, Contrails)
+  const world = createF14World(studio.scene, aircraftRoot);
+
+  const flightState = {
+    biomeId: 'alpine',
+    autopilot: true,
+    worldX: 0,
+    worldZ: corridorCenterZ(0),
+    altitude: 115,
+    targetAltitude: 115,
+    heading: 0,
+    rollRad: 0,
+    pitchRad: 0,
+    groundHeight: 0
+  };
+
+  function applyBiome(biomeId) {
+    const biome = world.setBiome(biomeId);
+    flightState.biomeId = biome.id;
+    studio.applyBiomeLighting(biome, world.getSunDirScene());
+    document.querySelectorAll('[data-biome-preset]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.biomePreset === biome.id);
+    });
+  }
 
   // =========================================================================
   // 2. SIMULATION STATE (Starts in dramatic Mach 1.60 Supersonic Cutaway!)
@@ -182,8 +209,9 @@ function initTomcatApp() {
     if (!state.showLabels) return;
     const w = viewport.clientWidth;
     const h = viewport.clientHeight;
+    aircraftRoot.updateMatrixWorld();
     for (const item of labelNodes) {
-      projVec.copy(item.worldPos).project(studio.camera);
+      projVec.copy(item.worldPos).applyMatrix4(aircraftRoot.matrixWorld).project(studio.camera);
       const visible = projVec.z > -1 && projVec.z < 1 && Math.abs(projVec.x) <= 1.05 && Math.abs(projVec.y) <= 1.05;
       item.el.style.display = visible ? 'inline-flex' : 'none';
       if (visible) {
@@ -215,9 +243,13 @@ function initTomcatApp() {
 
   function syncControlsFromState() {
     const machSlider = $('f14-mach-slider');
+    const flightSpeedSlider = $('f14-flightspeed-slider');
+    const altitudeSlider = $('f14-altitude-slider');
     const throttleSlider = $('f14-throttle-slider');
     const sweepSlider = $('f14-sweep-slider');
     if (machSlider) machSlider.value = state.mach.toFixed(2);
+    if (flightSpeedSlider) flightSpeedSlider.value = state.mach.toFixed(2);
+    if (altitudeSlider) altitudeSlider.value = String(Math.round(flightState.targetAltitude));
     if (throttleSlider) throttleSlider.value = String(Math.round(state.throttle));
     if (sweepSlider) sweepSlider.value = String(Math.round(state.autoSweep ? state.currentSweepDeg : state.manualSweepDeg));
 
@@ -227,6 +259,12 @@ function initTomcatApp() {
     $('f14-btn-autosweep')?.classList.toggle('active', state.autoSweep);
     $('f14-btn-airbrake')?.classList.toggle('active', state.airbrake > 0.1);
     $('f14-btn-hook')?.classList.toggle('active', state.hookDown);
+
+    const apBtn = $('f14-btn-autopilot');
+    if (apBtn) {
+      apBtn.classList.toggle('active', flightState.autopilot);
+      apBtn.textContent = flightState.autopilot ? '🧭 Autopilot: Ein' : '🧭 Autopilot: Aus';
+    }
   }
 
   function updateHUD(tel) {
@@ -237,6 +275,8 @@ function initTomcatApp() {
 
     setText('f14-mach-val', `Mach ${tel.mach.toFixed(2).replace('.', ',')}`);
     setText('f14-speed-sub', `${tel.speedKmh.toLocaleString('de-DE')} km/h · ${tel.speedKt} kt`);
+    setText('f14-flightspeed-val', `${tel.speedKmh.toLocaleString('de-DE')} km/h`);
+    setText('f14-altitude-val', `${Math.round(flightState.altitude)} m`);
 
     const thrLabel = tel.engineOff
       ? 'Aus (0 %)'
@@ -363,6 +403,32 @@ function initTomcatApp() {
   $('f14-drawer-close')?.addEventListener('click', () => setMobileDrawer(false));
   backdrop?.addEventListener('click', () => setMobileDrawer(false));
 
+  // Biome Presets, Autopilot, Flight Speed & Altitude Controls
+  document.querySelectorAll('[data-biome-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => applyBiome(btn.dataset.biomePreset));
+  });
+
+  $('f14-btn-autopilot')?.addEventListener('click', () => {
+    flightState.autopilot = !flightState.autopilot;
+    syncControlsFromState();
+  });
+
+  $('f14-flightspeed-slider')?.addEventListener('input', (e) => {
+    state.presetId = '';
+    state.mach = parseFloat(e.target.value);
+    if (state.mach > 0.05 && state.throttle < 15) {
+      state.throttle = Math.min(150, Math.round(35 + state.mach * 48));
+    }
+    state.flaps = state.mach <= 0.32 && state.currentSweepDeg <= 24 ? 1.0 : 0.0;
+    syncControlsFromState();
+  });
+
+  $('f14-altitude-slider')?.addEventListener('input', (e) => {
+    flightState.targetAltitude = parseFloat(e.target.value);
+    const el = $('f14-altitude-val');
+    if (el) el.textContent = `${Math.round(flightState.targetAltitude)} m`;
+  });
+
   // Flight Presets
   document.querySelectorAll('[data-flight-preset]').forEach((btn) => {
     btn.addEventListener('click', () => applyFlightPreset(btn.dataset.flightPreset));
@@ -481,8 +547,9 @@ function initTomcatApp() {
   }
 
   // =========================================================================
-  // 7. MAIN ANIMATION LOOP (60 FPS Damped Kinematics + Flow + Audio)
+  // 7. MAIN ANIMATION LOOP (60 FPS Damped Kinematics + Endless World + Audio)
   // =========================================================================
+  applyBiome('alpine');
   applyViewMode();
   selectCameraPreset('overview', false);
   syncControlsFromState();
@@ -494,11 +561,23 @@ function initTomcatApp() {
   // Expose diagnostic hook for automated browser inspection & screenshot verification
   window.__F14_DEBUG__ = {
     state,
+    flightState,
     studio,
+    world,
     glbAirframe,
     isGlbLoaded: () => glbAirframe.isLoaded(),
     applyFlightPreset,
+    applyBiome,
     selectCameraPreset,
+    setAutopilot: (enabled) => {
+      flightState.autopilot = Boolean(enabled);
+      syncControlsFromState();
+    },
+    setAltitude: (altM) => {
+      flightState.targetAltitude = altM;
+      flightState.altitude = altM;
+      syncControlsFromState();
+    },
     setViewMode: (m, dual = false) => {
       state.viewMode = m;
       state.dualCutaway = dual;
@@ -541,6 +620,18 @@ function initTomcatApp() {
       manualSweepDeg: state.currentSweepDeg
     });
 
+    // Step floating-origin flight & terrain-following autopilot
+    const stepInfo = computeAutopilotStep(flightState, telemetry.mach, simDt);
+    flightState.groundHeight = stepInfo.groundHeight;
+
+    // Smooth local banking, pitch & micro-buffet (attenuated during close-up mechanical inspection)
+    const inspectDamp = state.activeCameraId === 'overview' ? 1.0 : 0.25;
+    const flightFactor = Math.min(1, telemetry.mach / 0.35);
+    const buffetRoll = Math.sin(simTime * 2.1) * 0.012 * flightFactor * inspectDamp;
+    const buffetPitch = Math.cos(simTime * 1.65) * 0.007 * flightFactor * inspectDamp;
+    aircraftRoot.rotation.x = flightState.rollRad * inspectDamp + buffetRoll;
+    aircraftRoot.rotation.z = flightState.pitchRad * inspectDamp + buffetPitch;
+
     // Update all 3D sub-assemblies from the single unified telemetry frame
     glbAirframe.update(telemetry, rawDt, simTime);
     wingBox.update(telemetry);
@@ -549,6 +640,11 @@ function initTomcatApp() {
     airframe.update(telemetry, rawDt, simTime);
     flow.update(telemetry, simDt, simTime);
     audio.update(telemetry);
+
+    // Update endless GPU terrain, fjord water, clouds, contrails & dynamic sun/FOV
+    world.update(telemetry, flightState, simDt, simTime);
+    studio.updateSunDirection(world.getSunDirScene());
+    studio.setDynamicFovOffset(Math.max(0, Math.min(9.5, (telemetry.mach - 0.35) * 4.5)));
 
     studio.updateCamera(rawDt);
     updateLabels();
@@ -569,6 +665,8 @@ function initTomcatApp() {
   engines.update(initTel, 0, 0);
   airframe.update(initTel, 0, 0);
   flow.update(initTel, 0.016, 0);
+  world.update(initTel, flightState, 0.016, 0);
+  studio.updateSunDirection(world.getSunDirScene());
   updateHUD(initTel);
 
   requestAnimationFrame(tick);

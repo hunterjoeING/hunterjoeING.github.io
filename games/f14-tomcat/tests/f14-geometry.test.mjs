@@ -255,3 +255,54 @@ test('Local f14_tomcat.glb exists, stays mobile-friendly (< 5 MB), and contains 
   assert.ok(Math.abs(wl[0] - F14_SPECS.wingBox.pivotX) < 1e-3, `WingPivot_Left X mismatch: ${wl[0]}`);
   assert.ok(Math.abs(wl[2] + F14_SPECS.wingBox.halfSpan) < 1e-3, `WingPivot_Left Z mismatch: ${wl[2]}`);
 });
+
+test('Endless fjord topography carves water corridor below sea level and forms high alpine ridges across all 3 biomes', async () => {
+  const { BIOME_PRESETS, corridorCenterZ, sampleTerrainHeight } = await import('../f14-terrain-math.js');
+
+  for (const biomeId of ['alpine', 'canyon', 'nordic']) {
+    const preset = BIOME_PRESETS[biomeId];
+    assert.ok(preset && preset.label && preset.sunDir.length === 3, `Invalid biome preset: ${biomeId}`);
+
+    let maxPeak = -Infinity;
+    for (let x = 0; x <= 6000; x += 250) {
+      const cz = corridorCenterZ(x);
+      const centerH = sampleTerrainHeight(x, cz, biomeId);
+      assert.ok(centerH < 0, `${biomeId} corridor centerline at x=${x} should be below sea level, got ${centerH.toFixed(1)}`);
+
+      // Flanking mountains 650 m to either side of corridor center
+      const flankL = sampleTerrainHeight(x, cz - 650, biomeId);
+      const flankR = sampleTerrainHeight(x, cz + 650, biomeId);
+      maxPeak = Math.max(maxPeak, flankL, flankR);
+    }
+    assert.ok(maxPeak > 180, `${biomeId} mountain flanks too flat: maxPeak=${maxPeak.toFixed(1)}m`);
+  }
+});
+
+test('Terrain-following autopilot flies 60s at Mach 1.6 through winding fjord with banking and zero terrain collisions', async () => {
+  const { corridorCenterZ, computeAutopilotStep, sampleTerrainHeight } = await import('../f14-terrain-math.js');
+
+  const flight = {
+    biomeId: 'alpine',
+    autopilot: true,
+    worldX: 0,
+    worldZ: corridorCenterZ(0),
+    altitude: 95,
+    targetAltitude: 95,
+    heading: 0,
+    rollRad: 0,
+    pitchRad: 0
+  };
+
+  let maxAbsRoll = 0;
+  const dt = 1 / 60;
+  for (let i = 0; i < 3600; i++) {
+    computeAutopilotStep(flight, 1.6, dt);
+    const ground = sampleTerrainHeight(flight.worldX, flight.worldZ, 'alpine');
+    assert.ok(Number.isFinite(flight.worldX) && Number.isFinite(flight.altitude), 'Non-finite autopilot state');
+    assert.ok(flight.altitude >= Math.max(18, ground + 20), `Terrain clearance violated at step ${i}: alt=${flight.altitude.toFixed(1)}, ground=${ground.toFixed(1)}`);
+    maxAbsRoll = Math.max(maxAbsRoll, Math.abs(flight.rollRad));
+  }
+
+  assert.ok(flight.worldX > 20000, `Expected >20 km forward flight in 60s at Mach 1.6, got ${flight.worldX.toFixed(0)}m`);
+  assert.ok(maxAbsRoll > 0.05 && maxAbsRoll <= 0.6, `Expected realistic banking in fjord bends, got maxAbsRoll=${maxAbsRoll.toFixed(3)} rad`);
+});

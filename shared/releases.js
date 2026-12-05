@@ -525,6 +525,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "f14_tomcat", version: "0.3.0", date: "2026-12-05", type: "feature", title: "Endlose 3D-Fjord- & Alpen-Landschaft mit Tiefflug-Autopilot",
+      author: "Joe",
+      highlights: [
+        "Endlos generierte 3D-Landschaft mit Floating-Origin-Technik und 7-stufigem GPU-Clipmap-Terrain ohne Pop-in oder Jitter bei bis zu Mach 2,34.",
+        "Eigenes Terrain- & Wasser-Shading mit feuchtem Felsufer, Bergwäldern, geschichteten Felswänden, schneebedeckten Gipfeln, Fresnel-Himmelsreflexion und Ufer-Gischt.",
+        "Atmosphärischer Himmel mit höhenabhängigem Distanznebel, vorbeiziehenden Wolkenclustern, dynamischem Geschwindigkeits-FOV, Flügelspitzen-Kondensstreifen und abschaltbarem Terrain-Autopilot mit Kurven-Banking.",
+        "Drei umschaltbare Licht- und Biom-Stimmungen (Alpen-Fjord Golden Hour, Desert Canyon Sunset, Nordmeer Morgendunst) sowie Regler für Fluggeschwindigkeit und Flughöhe.",
+      ],
+    },
+    {
       app: "f14_tomcat", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Realistisches 3D-Außenmodell (VF-103) mit echtem Cutaway & Röntgen-Shader",
       author: "Joe",
       highlights: [
