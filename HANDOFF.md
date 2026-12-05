@@ -16,6 +16,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
 - 🔒 in Arbeit: Hub-Unterkategorien (`games.html`, `quizzes.html`), Back-Navigation (`Startseite` / Elternebene), Entfernung Solitaire & 2048 Prism, Verbrennungsmotor 3D Boxer-6 · Joe / Antigravity · `feat/nav-subcategories-and-boxer6` · 2026-12-04
+- 🔒 in Arbeit: F-14D Super Tomcat 3D-Modell (`.glb`-Integration, Schwenkflügel, Cutaway/X-Ray, Vorschau) (`games/f14-tomcat/`, `shared/explainer-previews/f14-tomcat.webp`, `shared/vendor/three-0.170.0/`) · Joe / Antigravity · `feat/f14-tomcat-glb` · 2026-12-05
 
 ---
 
