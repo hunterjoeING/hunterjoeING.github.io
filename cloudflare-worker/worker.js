@@ -35,6 +35,9 @@ const GAMES_META = {
   zombie: { title: 'Zombie Swarm', lowerIsBetter: false },
   tower: { title: 'Orbital Tower Defense', lowerIsBetter: false },
   solitaire3d: { title: '3D Spider Solitär (4 Farben)', lowerIsBetter: false },
+  p2048: { title: '2048 Prism', lowerIsBetter: false },
+  p2048_expert: { title: '2048 Prism Expert', lowerIsBetter: false },
+  hexaprism: { title: 'HexaPrism', lowerIsBetter: false },
   quiz_emob: { title: 'E-Mobilität & Tesla Quiz', lowerIsBetter: false },
   quiz_pol: { title: 'Politik & Ökonomie Quiz', lowerIsBetter: false },
   quiz_hist: { title: 'Geschichte & Weltereignisse', lowerIsBetter: false },
@@ -110,6 +113,9 @@ const GAME_SCORE_BOUNDS = {
   zombie: { min: 0, max: 5000000 },
   tower: { min: 0, max: 5000000 },
   solitaire3d: { min: 0, max: 500000 },
+  p2048: { min: 0, max: 5000000 },
+  p2048_expert: { min: 0, max: 5000000 },
+  hexaprism: { min: 0, max: 5000000 },
   podracer: { min: 0, max: 1000000 }
 };
 

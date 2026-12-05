@@ -86,7 +86,10 @@
     { id: 'minesweeper', icon: 'box', title: '3D Minesweeper', meta: 'Tech Demo', path: 'games/minesweeper/index.html' },
     { id: 'minesweeper_3d_prompt_test', icon: 'box', title: 'Minesweeper 3D Prompt', meta: '3×3–5×5', path: 'games/minesweeper-3d-prompt-test/index.html' },
     { id: 'roadster', icon: 'car', title: 'Hyper-Roadster Lander', meta: 'Arcade', path: 'games/roadster/index.html' },
-    { id: 'zombie', icon: 'crosshair', title: 'Zombie Horde: Gate Runner', meta: 'Action', path: 'games/zombie/index.html' }
+    { id: 'zombie', icon: 'crosshair', title: 'Zombie Horde: Gate Runner', meta: 'Action', path: 'games/zombie/index.html' },
+    { id: 'p2048', icon: 'box', title: '2048 Prism', meta: 'Logik', path: 'games/2048/index.html' },
+    { id: 'p2048_expert', icon: 'flame', title: '2048 Prism Expert', meta: 'Taktik', path: 'games/2048-expert/index.html' },
+    { id: 'hexaprism', icon: 'sparkles', title: 'HexaPrism', meta: 'Hex-Puzzle', path: 'games/hexaprism/index.html' }
   ];
 
   const QUIZZES_1000_NAV = [

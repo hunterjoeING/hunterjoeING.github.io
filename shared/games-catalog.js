@@ -125,6 +125,50 @@
       desc: 'Starte über die Mega-Rampe in den Himmel und steuere den Hyper-Roadster mit eiskalten Stickstoff-Düsen und Gyro-Hilfe präzise auf die Landeplattform.',
       accent: '#f43f5e',
       glow: 'rgba(244, 63, 94, 0.26)'
+    },
+    {
+      id: 'p2048',
+      href: './games/2048/index.html',
+      preview: './shared/game-previews/p2048.webp',
+      shortLabel: '2048 Prism',
+      hubPreview: false,
+      cat: 'logic',
+      catLabel: 'Logik &amp; Zahlen',
+      cta: 'Spielen',
+      title: '2048 Prism',
+      desc: 'Kombiniere leuchtende Zahlen-Prismen flüssig per Wischgeste oder Pfeiltasten bis 2048 und darüber hinaus – spielbar im klassischen 4×4- oder erweiterten 5×5-Modus mit Rückgängig.',
+      accent: '#38bdf8',
+      glow: 'rgba(56, 189, 248, 0.28)'
+    },
+    {
+      id: 'p2048_expert',
+      href: './games/2048-expert/index.html',
+      preview: './shared/game-previews/p2048-expert.webp',
+      shortLabel: '2048 Expert',
+      hubPreview: false,
+      cat: 'logic',
+      catLabel: 'Taktik &amp; Expert',
+      featured: true,
+      cta: 'Herausforderung starten',
+      title: '2048 Prism Expert',
+      desc: 'Die harte Taktik-Edition ohne Undo: Feste Obsidian-Kerne brechen die Corner-Strategie auf, Frost-Anker frieren Kacheln ein (+25 % Eisbrecher-Bonus), dazu Vorschau &amp; Combo-Multiplikator bis ×2.0.',
+      accent: '#f43f5e',
+      glow: 'rgba(244, 63, 94, 0.30)'
+    },
+    {
+      id: 'hexaprism',
+      href: './games/hexaprism/index.html',
+      preview: './shared/game-previews/hexaprism.webp',
+      shortLabel: 'HexaPrism',
+      hubPreview: false,
+      cat: 'logic',
+      catLabel: 'Hex-Merge-Puzzle',
+      featured: true,
+      cta: 'Spielen',
+      title: 'HexaPrism',
+      desc: 'Taktisches Waben-Merge-Puzzle auf 19 Hex-Feldern: Drehe und platziere Prismen-Steine, löse ab 3 gleichen Nachbarn Kettenreaktionen aus und zünde mit 3× 7★ die Supernova.',
+      accent: '#14b8a6',
+      glow: 'rgba(20, 184, 166, 0.28)'
     }
   ];
 
