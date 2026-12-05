@@ -424,6 +424,223 @@ export function createGalzigHullTexture() {
   return toTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true });
 }
 
+// 12. Tyrolean Alpine Larch Wood Planks (Bergstation soffits, louvers & terrace)
+function createLarchWoodTextures() {
+  const w = 512;
+  const h = 512;
+  const { canvas: cAlb, ctx: ctxA } = makeCanvas(w, h);
+  const { canvas: cBump, ctx: ctxB } = makeCanvas(w, h);
+  const rand = seededRand(5123);
+
+  ctxA.fillStyle = '#9c6b3b';
+  ctxA.fillRect(0, 0, w, h);
+  ctxB.fillStyle = '#7e7e7e';
+  ctxB.fillRect(0, 0, w, h);
+
+  const planks = 8;
+  const ph = h / planks;
+  for (let p = 0; p < planks; p++) {
+    const y0 = p * ph;
+    const tone = (rand() - 0.5) * 26;
+    const r = Math.min(255, Math.max(0, Math.round(158 + tone)));
+    const g = Math.min(255, Math.max(0, Math.round(108 + tone * 0.72)));
+    const b = Math.min(255, Math.max(0, Math.round(62 + tone * 0.45)));
+    ctxA.fillStyle = `rgb(${r},${g},${b})`;
+    ctxA.fillRect(0, y0, w, ph - 2);
+
+    // Fine wood grain fibers
+    for (let i = 0; i < 65; i++) {
+      const gy = y0 + rand() * (ph - 3);
+      const alpha = 0.08 + rand() * 0.14;
+      ctxA.fillStyle = rand() > 0.5 ? `rgba(68,38,14,${alpha})` : `rgba(218,170,112,${alpha * 0.8})`;
+      ctxA.fillRect(0, gy, w, 1 + rand() * 1.6);
+      const bv = Math.round(105 + rand() * 45);
+      ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+      ctxB.fillRect(0, gy, w, 1.4);
+    }
+    // Plank shadow groove
+    ctxA.fillStyle = 'rgba(34,20,8,0.65)';
+    ctxA.fillRect(0, y0 + ph - 2.5, w, 2.5);
+    ctxB.fillStyle = '#141414';
+    ctxB.fillRect(0, y0 + ph - 3, w, 3);
+  }
+
+  return {
+    map: toTexture(cAlb, { repeatX: 3, repeatY: 3, srgb: true }),
+    bumpMap: toTexture(cBump, { repeatX: 3, repeatY: 3, srgb: false })
+  };
+}
+
+// 13. Alpine Gneiss / Natural Stone Masonry (Bergstation mountain foundation)
+function createAlpineStoneTextures() {
+  const w = 512;
+  const h = 512;
+  const { canvas: cAlb, ctx: ctxA } = makeCanvas(w, h);
+  const { canvas: cBump, ctx: ctxB } = makeCanvas(w, h);
+  const rand = seededRand(7741);
+
+  ctxA.fillStyle = '#474f5b';
+  ctxA.fillRect(0, 0, w, h);
+  ctxB.fillStyle = '#202020';
+  ctxB.fillRect(0, 0, w, h);
+
+  const rows = 8;
+  const rh = h / rows;
+  for (let row = 0; row < rows; row++) {
+    let x = -(rand() * 40);
+    const y0 = row * rh;
+    while (x < w) {
+      const bw = 56 + rand() * 78;
+      const v = Math.round(74 + rand() * 44);
+      const warm = Math.round((rand() - 0.45) * 14);
+      ctxA.fillStyle = `rgb(${v + warm},${v + 2},${v + 6 - warm * 0.4})`;
+      ctxA.fillRect(x + 2, y0 + 2, bw - 4, rh - 4);
+      const bv = Math.round(135 + rand() * 85);
+      ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+      ctxB.fillRect(x + 2, y0 + 2, bw - 4, rh - 4);
+
+      // Mineral speckles
+      for (let s = 0; s < 18; s++) {
+        const sx = x + 4 + rand() * Math.max(4, bw - 8);
+        const sy = y0 + 4 + rand() * (rh - 8);
+        const sv = Math.round(50 + rand() * 90);
+        ctxA.fillStyle = `rgba(${sv},${sv + 2},${sv + 5},0.35)`;
+        ctxA.fillRect(sx, sy, 2 + rand() * 4, 2 + rand() * 3);
+      }
+      x += bw;
+    }
+  }
+
+  return {
+    map: toTexture(cAlb, { repeatX: 4, repeatY: 2.5, srgb: true }),
+    bumpMap: toTexture(cBump, { repeatX: 4, repeatY: 2.5, srgb: false })
+  };
+}
+
+// 14. Cleared Alpine Granite Forecourt Pavers (Talstation Zugangsvorplatz)
+function createForecourtPaverTextures() {
+  const w = 512;
+  const h = 512;
+  const { canvas: cAlb, ctx: ctxA } = makeCanvas(w, h);
+  const { canvas: cBump, ctx: ctxB } = makeCanvas(w, h);
+  const rand = seededRand(6119);
+
+  ctxA.fillStyle = '#4e5866';
+  ctxA.fillRect(0, 0, w, h);
+  ctxB.fillStyle = '#2a2a2a';
+  ctxB.fillRect(0, 0, w, h);
+
+  const cols = 8;
+  const rows = 12;
+  const cw = w / cols;
+  const ch = h / rows;
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (cw * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * cw + offset;
+      const y = r * ch;
+      const v = Math.round(86 + (rand() - 0.5) * 26);
+      ctxA.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
+      ctxA.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+      const bv = Math.round(145 + rand() * 55);
+      ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+      ctxB.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+    }
+  }
+
+  // Subtle frost dusting in paver joints
+  for (let i = 0; i < 600; i++) {
+    ctxA.fillStyle = 'rgba(226,238,252,0.12)';
+    ctxA.fillRect(rand() * w, rand() * h, 4 + rand() * 8, 2 + rand() * 5);
+  }
+
+  return {
+    map: toTexture(cAlb, { repeatX: 6, repeatY: 6, srgb: true }),
+    bumpMap: toTexture(cBump, { repeatX: 6, repeatY: 6, srgb: false })
+  };
+}
+
+// 15. Illuminated Bergstation Fascia Sign ("GALZIGBAHN · BERGSTATION · 2.185 m")
+export function createBergstationSignTexture() {
+  const { canvas, ctx } = makeCanvas(1024, 160);
+  const grad = ctx.createLinearGradient(0, 0, 1024, 0);
+  grad.addColorStop(0, '#0c1526');
+  grad.addColorStop(0.5, '#17253d');
+  grad.addColorStop(1, '#0c1526');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 160);
+
+  ctx.fillStyle = '#c8102e';
+  ctx.fillRect(0, 0, 1024, 10);
+  ctx.fillRect(0, 150, 1024, 10);
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(26, 30, 186, 100);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 30px "Outfit", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('2.185 m', 119, 82);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '700 35px "Outfit", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('GALZIGBAHN · BERGSTATION', 236, 66);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 19px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('FUNITEL AUSSTIEG · PANORAMATERRASSE · ST. ANTON AM ARLBERG', 236, 112);
+
+  return toTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true });
+}
+
+// 16. Alpine Piste Wayfinder Signpost Texture
+export function createPisteSignTexture() {
+  const { canvas, ctx } = makeCanvas(512, 256);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 500, 244);
+
+  // Header
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 28px "Outfit", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GALZIG · 2.185 m', 256, 44);
+
+  // Blue Piste 50
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(24, 72, 464, 68);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 30px "Outfit", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('50  TALABFAHRT ST. ANTON  →', 44, 116);
+
+  // Red Piste 55
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(24, 156, 464, 68);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('55  KANDAHAR · ST. CHRISTOPH  ↗', 44, 200);
+
+  return toTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true });
+}
+
+// 17. Funitel Tower Number Plate ("01", "02")
+export function createTowerNumberTexture(num) {
+  const { canvas, ctx } = makeCanvas(128, 128);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, 118, 118);
+  ctx.fillStyle = '#111827';
+  ctx.font = '800 66px "Outfit", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num).padStart(2, '0'), 64, 68);
+  return toTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true });
+}
+
 export function createStationMaterials() {
   const ropeTex = createSteelRopeTextures();
   const concreteTex = createConcreteTextures();
@@ -434,113 +651,155 @@ export function createStationMaterials() {
   const magnetTex = createMagnetPolesTexture();
   const brushedBump = createBrushedMetalBump();
   const snowTex = createAlpineSnowTextures();
+  const larchTex = createLarchWoodTextures();
+  const stoneTex = createAlpineStoneTextures();
+  const paverTex = createForecourtPaverTextures();
+  const stationSignTex = createStationSignTexture();
+  const bergSignTex = createBergstationSignTexture();
+  const pisteSignTex = createPisteSignTexture();
 
   return {
     textures: {
       ropeMap: ropeTex.map,
       ropeBump: ropeTex.bumpMap,
-      snowMap: snowTex.map
+      snowMap: snowTex.map,
+      snowBump: snowTex.bumpMap
     },
 
     // --- Architectural Materials ---
     concrete: new THREE.MeshStandardMaterial({
       map: concreteTex.map,
       bumpMap: concreteTex.bumpMap,
-      bumpScale: 0.03,
-      roughness: 0.84,
-      metalness: 0.06
+      bumpScale: 0.032,
+      roughness: 0.86,
+      metalness: 0.05
     }),
     egPlatformDeck: new THREE.MeshStandardMaterial({
       color: 0xd5dce6,
       map: concreteTex.map,
       bumpMap: concreteTex.bumpMap,
-      bumpScale: 0.02,
-      roughness: 0.72,
+      bumpScale: 0.022,
+      roughness: 0.74,
+      metalness: 0.07
+    }),
+    larchWood: new THREE.MeshStandardMaterial({
+      map: larchTex.map,
+      bumpMap: larchTex.bumpMap,
+      bumpScale: 0.026,
+      roughness: 0.78,
+      metalness: 0.04
+    }),
+    alpineStone: new THREE.MeshStandardMaterial({
+      map: stoneTex.map,
+      bumpMap: stoneTex.bumpMap,
+      bumpScale: 0.055,
+      roughness: 0.90,
+      metalness: 0.04
+    }),
+    forecourtPaver: new THREE.MeshStandardMaterial({
+      map: paverTex.map,
+      bumpMap: paverTex.bumpMap,
+      bumpScale: 0.028,
+      roughness: 0.76,
       metalness: 0.08
     }),
     hazardStripe: new THREE.MeshStandardMaterial({
       map: hazardTex,
-      roughness: 0.55,
-      metalness: 0.08
+      roughness: 0.58,
+      metalness: 0.06
     }),
     steelAnthracite: new THREE.MeshStandardMaterial({
-      color: 0x222c3a,
+      color: 0x242e3d,
       bumpMap: brushedBump,
-      bumpScale: 0.012,
-      roughness: 0.38,
-      metalness: 0.78
+      bumpScale: 0.015,
+      roughness: 0.42,
+      metalness: 0.82,
+      envMapIntensity: 1.25
     }),
     steelGalvanized: new THREE.MeshStandardMaterial({
-      color: 0xb8c5d6,
+      color: 0xbcc8d8,
       bumpMap: brushedBump,
-      bumpScale: 0.016,
-      roughness: 0.30,
-      metalness: 0.88
+      bumpScale: 0.018,
+      roughness: 0.34,
+      metalness: 0.88,
+      envMapIntensity: 1.32
     }),
     steelPolishedRail: new THREE.MeshStandardMaterial({
       color: 0xe6eef8,
-      roughness: 0.14,
-      metalness: 0.96
+      roughness: 0.16,
+      metalness: 0.96,
+      envMapIntensity: 1.4
     }),
     chromePiston: new THREE.MeshStandardMaterial({
       color: 0xf4f8ff,
       roughness: 0.08,
-      metalness: 0.98
+      metalness: 0.98,
+      envMapIntensity: 1.5
     }),
 
-    // Architectural curtain wall glass (crisp clearcoat Fresnel reflections, 60-FPS mobile-friendly)
+    // Architectural curtain wall glass (high-IOR Fresnel + PMREM sky/snow reflections, 60-FPS mobile-friendly)
     facadeGlass: new THREE.MeshPhysicalMaterial({
-      color: 0xaad4f5,
-      roughness: 0.06,
-      metalness: 0.12,
+      color: 0xb8dcf8,
+      roughness: 0.04,
+      metalness: 0.08,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.04,
+      specularIntensity: 1.0,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.34,
       ior: 1.52,
-      reflectivity: 0.9,
+      reflectivity: 0.96,
+      envMapIntensity: 1.85,
       depthWrite: false,
       side: THREE.DoubleSide
     }),
     roofGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x1e293b,
-      roughness: 0.28,
-      metalness: 0.45,
+      color: 0x1b2638,
+      roughness: 0.36,
+      metalness: 0.52,
+      clearcoat: 0.25,
       transparent: true,
-      opacity: 0.94
+      opacity: 0.96,
+      envMapIntensity: 1.1
     }),
     boardingGateGlass: new THREE.MeshPhysicalMaterial({
       color: 0x38bdf8,
-      roughness: 0.08,
+      roughness: 0.06,
       metalness: 0.05,
+      clearcoat: 0.9,
+      ior: 1.52,
+      reflectivity: 0.9,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.46,
       depthWrite: false
     }),
 
-    // --- Doppelmayr High-Tech Machinery Coatings ---
+    // --- Doppelmayr High-Tech Machinery Coatings (anti-plastic industrial enamel) ---
     doppelmayrRed: new THREE.MeshPhysicalMaterial({
-      color: 0xc8102e,
+      color: 0xc2122d,
       bumpMap: brushedBump,
-      bumpScale: 0.008,
-      roughness: 0.24,
-      metalness: 0.42,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18
+      bumpScale: 0.012,
+      roughness: 0.34,
+      metalness: 0.34,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 1.18
     }),
     machineBlue: new THREE.MeshPhysicalMaterial({
       color: 0x1d4ed8,
       bumpMap: brushedBump,
-      bumpScale: 0.008,
-      roughness: 0.26,
-      metalness: 0.48,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.2
+      bumpScale: 0.010,
+      roughness: 0.32,
+      metalness: 0.42,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 1.15
     }),
     safetyYellow: new THREE.MeshStandardMaterial({
       color: 0xeab308,
-      roughness: 0.36,
-      metalness: 0.32
+      roughness: 0.40,
+      metalness: 0.28,
+      envMapIntensity: 1.05
     }),
     catwalkGrating: new THREE.MeshStandardMaterial({
       map: gratingTex.map,
@@ -635,30 +894,34 @@ export function createStationMaterials() {
       metalness: 0.65
     }),
     cabinGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x0f253e,
-      roughness: 0.06,
-      metalness: 0.12,
+      color: 0x0b1f36,
+      roughness: 0.05,
+      metalness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      ior: 1.52,
+      reflectivity: 0.96,
+      envMapIntensity: 1.55,
       transparent: true,
-      opacity: 0.44,
-      reflectivity: 0.9,
+      opacity: 0.54,
       depthWrite: false
     }),
     cabinInteriorLight: new THREE.MeshStandardMaterial({
       color: 0xfff5d6,
-      emissive: 0xffd27d,
-      emissiveIntensity: 1.55,
+      emissive: 0xffcf73,
+      emissiveIntensity: 1.65,
       roughness: 0.3
     }),
     cabinSeatBench: new THREE.MeshStandardMaterial({
       color: 0x78350f,
-      roughness: 0.72,
-      metalness: 0.06
+      roughness: 0.74,
+      metalness: 0.05
     }),
 
     // --- Emissive LEDs, Sensors & Force Indicators ---
     ledWarmStrip: new THREE.MeshStandardMaterial({
       color: 0xfff8e7,
-      emissive: 0xffe0a3,
+      emissive: 0xffd78a,
       emissiveIntensity: 1.85,
       roughness: 0.2
     }),
@@ -667,6 +930,12 @@ export function createStationMaterials() {
       emissive: 0x7dd3fc,
       emissiveIntensity: 1.65,
       roughness: 0.2
+    }),
+    bollardGlow: new THREE.MeshStandardMaterial({
+      color: 0xffedd5,
+      emissive: 0xffb85c,
+      emissiveIntensity: 1.75,
+      roughness: 0.25
     }),
     sensorLamp: new THREE.MeshStandardMaterial({
       color: 0x22c55e,
@@ -701,27 +970,61 @@ export function createStationMaterials() {
       depthWrite: false
     }),
 
-    // --- Alpine Snow & Mountain Rock ---
+    // --- Alpine Snow, Mountain Rock & Piste Safety ---
     snowTerrain: new THREE.MeshStandardMaterial({
       color: 0xe8f1fc,
       map: snowTex.map,
       bumpMap: snowTex.bumpMap,
-      bumpScale: 0.035,
-      roughness: 0.62,
-      metalness: 0.06
+      bumpScale: 0.038,
+      roughness: 0.64,
+      metalness: 0.05
     }),
     mountainRock: new THREE.MeshStandardMaterial({
-      color: 0x3a485e,
-      roughness: 0.90,
+      color: 0x3a4658,
+      roughness: 0.92,
       metalness: 0.04
     }),
+    pistePoleBlue: new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8,
+      roughness: 0.42,
+      metalness: 0.15
+    }),
+    pistePoleRed: new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      roughness: 0.42,
+      metalness: 0.15
+    }),
+    orangeNet: new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      roughness: 0.72,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.74,
+      side: THREE.DoubleSide
+    }),
     stationSign: new THREE.MeshStandardMaterial({
-      map: createStationSignTexture(),
-      emissiveMap: createStationSignTexture(),
+      map: stationSignTex,
+      emissiveMap: stationSignTex,
       emissive: 0xffffff,
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.48,
       roughness: 0.32,
       metalness: 0.2
+    }),
+    bergstationSign: new THREE.MeshStandardMaterial({
+      map: bergSignTex,
+      emissiveMap: bergSignTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.56,
+      roughness: 0.30,
+      metalness: 0.2
+    }),
+    pisteSign: new THREE.MeshStandardMaterial({
+      map: pisteSignTex,
+      emissiveMap: pisteSignTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.28,
+      roughness: 0.42,
+      metalness: 0.15
     })
   };
 }

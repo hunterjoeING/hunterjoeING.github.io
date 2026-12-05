@@ -13,55 +13,57 @@ function smoothstep(u) {
   return t * t * (3 - 2 * t);
 }
 
-// Catenary-like vertical profile from Station Portal (X=15.0, Y=10.10, slope=0)
-// through Tower 1 (X=36.0, Y=15.65) up to Mountain Turnaround (X=xTop, Y=26.8, slope=0)
+// Helper: C1 Hermite span with catenary sag between (x0, y0, m0) and (x1, y1, m1)
+function evalHermiteCatenarySpan(x, x0, y0, m0, x1, y1, m1, sag) {
+  const L = x1 - x0;
+  const u = (x - x0) / L;
+  const h00 = 2 * u * u * u - 3 * u * u + 1;
+  const h10 = u * u * u - 2 * u * u + u;
+  const h01 = -2 * u * u * u + 3 * u * u;
+  const h11 = u * u * u - u * u;
+  const dh00 = (6 * u * u - 6 * u) / L;
+  const dh10 = (3 * u * u - 4 * u + 1) / L;
+  const dh01 = (-6 * u * u + 6 * u) / L;
+  const dh11 = (3 * u * u - 2 * u) / L;
+
+  const sagShape = 16 * u * u * (1 - u) * (1 - u);
+  const dsagShape = (32 * u * (1 - u) * (1 - 2 * u)) / L;
+
+  const y = h00 * y0 + h10 * (m0 * L) + h01 * y1 + h11 * (m1 * L) - sag * sagShape;
+  const dydx = dh00 * y0 + dh10 * (m0 * L) + dh01 * y1 + dh11 * (m1 * L) - sag * dsagShape;
+  return { y, dydx };
+}
+
+// 3-Span C1-Continuous Catenary Profile:
+// Station Portal (X=15.0, Y=10.10, slope=0) -> Tower 1 (X=36.0, Y=15.65) ->
+// Tower 2 (X=53.5, Y=22.15) -> Bergstation Turnaround (X=xTop, Y=26.8, slope=0)
 function evalMountainY(x, xTop, dynamicSagOffset = 0) {
   const { ogRailY } = GS_SPECS.floors;
-  const { portalDeflectorX, tower1X, tower1SheaveY, mountainTopY, catenarySagM } = GS_SPECS.track;
+  const {
+    portalDeflectorX,
+    tower1X,
+    tower1SheaveY,
+    tower2X,
+    tower2SheaveY,
+    mountainTopY,
+    catenarySagM
+  } = GS_SPECS.track;
 
-  const mTower = 0.295;
+  const mTower1 = 0.305;
+  const mTower2 = 0.365;
   const sag = catenarySagM + dynamicSagOffset;
 
   if (x <= portalDeflectorX) {
     return { y: ogRailY, dydx: 0 };
   }
   if (x <= tower1X) {
-    const L = tower1X - portalDeflectorX;
-    const u = (x - portalDeflectorX) / L;
-    const h00 = 2 * u * u * u - 3 * u * u + 1;
-    const h10 = u * u * u - 2 * u * u + u;
-    const h01 = -2 * u * u * u + 3 * u * u;
-    const h11 = u * u * u - u * u;
-    const dh00 = (6 * u * u - 6 * u) / L;
-    const dh10 = (3 * u * u - 4 * u + 1) / L;
-    const dh01 = (-6 * u * u + 6 * u) / L;
-    const dh11 = (3 * u * u - 2 * u) / L;
-
-    const sagShape = 16 * u * u * (1 - u) * (1 - u);
-    const dsagShape = (32 * u * (1 - u) * (1 - 2 * u)) / L;
-
-    const y = h00 * ogRailY + h10 * 0 + h01 * tower1SheaveY + h11 * (mTower * L) - sag * sagShape;
-    const dydx = dh00 * ogRailY + dh10 * 0 + dh01 * tower1SheaveY + dh11 * (mTower * L) - sag * dsagShape;
-    return { y, dydx };
+    return evalHermiteCatenarySpan(x, portalDeflectorX, ogRailY, 0, tower1X, tower1SheaveY, mTower1, sag * 0.92);
+  }
+  if (x <= tower2X) {
+    return evalHermiteCatenarySpan(x, tower1X, tower1SheaveY, mTower1, tower2X, tower2SheaveY, mTower2, sag * 0.78);
   }
   if (x <= xTop) {
-    const L = xTop - tower1X;
-    const u = (x - tower1X) / L;
-    const h00 = 2 * u * u * u - 3 * u * u + 1;
-    const h10 = u * u * u - 2 * u * u + u;
-    const h01 = -2 * u * u * u + 3 * u * u;
-    const h11 = u * u * u - u * u;
-    const dh00 = (6 * u * u - 6 * u) / L;
-    const dh10 = (3 * u * u - 4 * u + 1) / L;
-    const dh01 = (-6 * u * u + 6 * u) / L;
-    const dh11 = (3 * u * u - 2 * u) / L;
-
-    const sagShape = 16 * u * u * (1 - u) * (1 - u);
-    const dsagShape = (32 * u * (1 - u) * (1 - 2 * u)) / L;
-
-    const y = h00 * tower1SheaveY + h10 * (mTower * L) + h01 * mountainTopY + h11 * 0 - sag * 1.15 * sagShape;
-    const dydx = dh00 * tower1SheaveY + dh10 * (mTower * L) + dh01 * mountainTopY + dh11 * 0 - sag * 1.15 * dsagShape;
-    return { y, dydx };
+    return evalHermiteCatenarySpan(x, tower2X, tower2SheaveY, mTower2, xTop, mountainTopY, 0, sag * 0.65);
   }
   return { y: mountainTopY, dydx: 0 };
 }

@@ -499,6 +499,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "gondola_station", version: "0.3.0", date: "2026-12-05", type: "feature", title: "Alpen-Realismus-Upgrade: Moderne Bergstation, Stütze 2 & GLSL-Terrain",
+      author: "Joe",
+      highlights: [
+        "Neue moderne Tiroler Alpen-Bergstation (2.185 m) im Stahl-Glas-Lärchenholz-Mix mit massivem Naturstein-Fundament im Berggipfel, sichtbarer oberer Doppel-Umlenkscheibe, Panoramaterrasse, Pisten-Wegweisern und warmer Innenbeleuchtung.",
+        "Zweite detaillierte Funitel-Stütze (Stütze 2 mit 4×8 = 32 Rollen) entlang eines dreifeldrigen Kettenlinien-Seildurchhangs (Catenary) sowie aufgewertete Stütze 1 mit Schneesporn, Wartungspodesten und Rückenschutz-Leitern.",
+        "Nahtloses hochaufgelöstes Alpen-Terrain mit Height-&-Slope-Shader (Schnee mit Mikro-Glitzern, schroffer Alpenfels an Steilflanken, präparierte Skipiste in Corduroy-Optik mit Markierungsstangen und Fangnetzen), 360°-Gipfelpanorama und mehrstufige instanzierte Gebirgsfichten.",
+        "Aufgewerteter Talstations-Vorplatz mit Granitpflaster, RFID-Drehkreuzen, Außenpoller-Beleuchtung und Schneefang am Flachdach sowie dynamische Alpen-PMREM-Umgebungsreflexionen (Tag vs. Blaue Stunde) und abgerundete 24er-Funitel-Kabinen mit Dachlüftern.",
+      ],
+    },
+    {
       app: "gondola_station", version: "0.2.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [

@@ -756,44 +756,110 @@ function createSingleCabinMesh(num, mats) {
   roofBridge.position.set(0, roofY + 0.08, 0);
   swingGroup.add(roofBridge);
 
-  // Cobalt-Blue Galzigbahn Funitel Roof Cap
+  // Helper: rounded-rectangle horizontal extrusion for sleek aerodynamic Funitel cabin shells
+  const makeRoundedShellGeo = (l, w, h, r, bevel = 0.05) => {
+    const hl = l * 0.5 - bevel;
+    const hw = w * 0.5 - bevel;
+    const cr = Math.min(r, hl * 0.45, hw * 0.45);
+    const shape = new THREE.Shape();
+    shape.moveTo(-hl + cr, -hw);
+    shape.lineTo(hl - cr, -hw);
+    shape.quadraticCurveTo(hl, -hw, hl, -hw + cr);
+    shape.lineTo(hl, hw - cr);
+    shape.quadraticCurveTo(hl, hw, hl - cr, hw);
+    shape.lineTo(-hl + cr, hw);
+    shape.quadraticCurveTo(-hl, hw, -hl, hw - cr);
+    shape.lineTo(-hl, -hw + cr);
+    shape.quadraticCurveTo(-hl, -hw, -hl + cr, -hw);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: Math.max(0.04, h - bevel * 2),
+      bevelEnabled: true,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 3,
+      curveSegments: 8
+    });
+    geo.rotateX(Math.PI / 2);
+    geo.center();
+    return geo;
+  };
+
+  // Sculpted Cobalt-Blue Aerodynamic Roof Cap + Twin Roof Ventilation Pods (Dachlüfter)
   const roofCap = new THREE.Mesh(
-    new THREE.BoxGeometry(bodyL * 0.96, 0.18, bodyW * 0.95),
+    makeRoundedShellGeo(bodyL * 0.99, bodyW * 0.98, 0.22, 0.24, 0.055),
     mats.cabinAccentRed
   );
-  roofCap.position.set(0, roofY - 0.08, 0);
+  roofCap.position.set(0, roofY - 0.09, 0);
   roofCap.castShadow = true;
   swingGroup.add(roofCap);
 
-  // Iconic Cobalt-Blue Galzigbahn Lower Cabin Hull with "GALZIGBAHN · FUNITEL 24" Livery!
+  // Twin aerodynamic roof ventilation pods (Dachlüfter) + radio whip antenna
+  for (const vx of [-0.56, 0.56]) {
+    const ventBase = new THREE.Mesh(
+      makeRoundedShellGeo(0.42, 0.52, 0.09, 0.09, 0.02),
+      mats.cabinFrameDark
+    );
+    ventBase.position.set(vx, roofY + 0.045, 0);
+    const ventCap = new THREE.Mesh(
+      makeRoundedShellGeo(0.36, 0.46, 0.045, 0.07, 0.012),
+      mats.steelGalvanized
+    );
+    ventCap.position.set(vx, roofY + 0.095, 0);
+    swingGroup.add(ventBase, ventCap);
+  }
+
+  // Sculpted Rounded Lower Cabin Hull + Side Livery Panels ("GALZIGBAHN · FUNITEL 24")
   const lowerHull = new THREE.Mesh(
-    new THREE.BoxGeometry(bodyL, 0.58, bodyW),
-    mats.cabinBodySilver
+    makeRoundedShellGeo(bodyL, bodyW, 0.56, 0.24, 0.05),
+    mats.cabinAccentRed
   );
-  lowerHull.position.set(0, floorY + 0.29, 0);
+  lowerHull.position.set(0, floorY + 0.28, 0);
   lowerHull.castShadow = true;
   lowerHull.receiveShadow = true;
   swingGroup.add(lowerHull);
 
+  // Crisp livery graphics decals flush on both long flanks of the lower hull
+  for (const sgnZ of [-1, 1]) {
+    const liveryPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(bodyL - 0.42, 0.44),
+      mats.cabinBodySilver
+    );
+    liveryPlate.position.set(0, floorY + 0.30, sgnZ * (bodyW * 0.5 + 0.006));
+    liveryPlate.rotation.y = sgnZ > 0 ? 0 : Math.PI;
+    swingGroup.add(liveryPlate);
+  }
+
+  // Protective dark rubber bumper rub-rail encircling the lower cabin skirt
   const floorBase = new THREE.Mesh(
-    new THREE.BoxGeometry(bodyL * 0.94, 0.12, bodyW * 0.94),
+    makeRoundedShellGeo(bodyL * 1.01, bodyW * 1.01, 0.11, 0.25, 0.025),
     mats.cabinFrameDark
   );
   floorBase.position.set(0, floorY + 0.04, 0);
   swingGroup.add(floorBase);
 
-  // 4 Slim Corner Structural Pillars + Wide 360° Panoramic Windows
+  // 4 Slim Rounded Corner Structural Pillars + Wide 360° Tinted Panoramic Windows
   const glassH = bodyH - 0.74;
   const glassCenterY = floorY + 0.58 + glassH * 0.5;
-  for (const px of [-bodyL * 0.47, bodyL * 0.47]) {
-    for (const pz of [-bodyW * 0.47, bodyW * 0.47]) {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, glassH, 0.11), mats.cabinFrameDark);
+  const pillarGeo = new THREE.CylinderGeometry(0.058, 0.062, glassH + 0.06, 10);
+  for (const px of [-bodyL * 0.44, bodyL * 0.44]) {
+    for (const pz of [-bodyW * 0.44, bodyW * 0.44]) {
+      const pillar = new THREE.Mesh(pillarGeo, mats.cabinFrameDark);
       pillar.position.set(px, glassCenterY, pz);
       swingGroup.add(pillar);
     }
   }
 
-  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(bodyW - 0.16, glassH - 0.06), mats.cabinGlass);
+  // Dark window beltline & top header trim frames
+  for (const ty of [floorY + 0.57, roofY - 0.19]) {
+    const trimRing = new THREE.Mesh(
+      makeRoundedShellGeo(bodyL * 0.99, bodyW * 0.99, 0.045, 0.24, 0.01),
+      mats.cabinFrameDark
+    );
+    trimRing.position.set(0, ty, 0);
+    swingGroup.add(trimRing);
+  }
+
+  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(bodyW - 0.32, glassH - 0.04), mats.cabinGlass);
   frontGlass.position.set(bodyL * 0.49, glassCenterY, 0);
   frontGlass.rotation.y = Math.PI / 2;
   swingGroup.add(frontGlass);
@@ -803,7 +869,7 @@ function createSingleCabinMesh(num, mats) {
   backGlass.rotation.y = -Math.PI / 2;
   swingGroup.add(backGlass);
 
-  const inboardGlass = new THREE.Mesh(new THREE.PlaneGeometry(bodyL - 0.16, glassH - 0.06), mats.cabinGlass);
+  const inboardGlass = new THREE.Mesh(new THREE.PlaneGeometry(bodyL - 0.32, glassH - 0.04), mats.cabinGlass);
   inboardGlass.position.set(0, glassCenterY, -bodyW * 0.49);
   inboardGlass.rotation.y = Math.PI;
   swingGroup.add(inboardGlass);

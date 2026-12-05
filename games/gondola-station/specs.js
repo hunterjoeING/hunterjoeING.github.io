@@ -8,7 +8,7 @@
 //   -Z : Left  / Incoming Funitel track (centerline Z = -3.90 m, twin ropes at -2.95 m & -4.85 m)
 
 export const GS_SPECS = Object.freeze({
-  version: '0.2.0',
+  version: '0.3.0',
 
   // --- Elevation & Architectural Dimensions (meters) ---
   floors: Object.freeze({
@@ -83,11 +83,15 @@ export const GS_SPECS = Object.freeze({
     checkEndX: 14.10,
     portalDeflectorX: 15.00,
 
-    // First Funitel Line Tower (Stütze 1) with 4×12 = 48 Sheaves & Mountain Line
+    // Funitel Line Towers (Stütze 1: 4×12 = 48 Sheaves, Stütze 2: 4×8 = 32 Sheaves) & Mountain Line
     tower1X: 36.0,
     tower1GroundY: 5.4,
     tower1SheaveY: 15.65,
     tower1RollersPerRope: 12, // 12-roller rocking sheave battery under EACH of the 4 parallel ropes (48 total!)
+    tower2X: 53.5,
+    tower2GroundY: 13.8,
+    tower2SheaveY: 22.15,
+    tower2RollersPerRope: 8,  // 8-roller rocking sheave battery under EACH of the 4 parallel ropes (32 total!)
     mountainTopY: 26.8,
     catenarySagM: 0.62
   }),

@@ -1,9 +1,8 @@
 // Main Entry & 3D Orchestrator for 2-Etagen-Gondelstation (Galzigbahn-Prinzip & D-Line)
-// Three.js 0.170.0 (local vendored) + RoomEnvironment PMREM + ACESFilmic + Selective UnrealBloomPass
+// Three.js 0.170.0 (local vendored) + Dual Alpine PMREM + ACESFilmic + Selective UnrealBloomPass
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -57,20 +56,124 @@ function initGondolaStationApp() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.50;
 
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 340);
+  // Procedural Alpine PMREM Environment Maps (Day vs Blue Hour) for realistic glass, brushed steel & enamel reflections
+  function createAlpineEnvTexture(pmremGen, isNight) {
+    const envScene = new THREE.Scene();
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {
+        uZenith: { value: new THREE.Color(isNight ? 0x061024 : 0x1d68c4) },
+        uHorizon: { value: new THREE.Color(isNight ? 0x264474 : 0xd2e8ff) },
+        uAlpenglow: { value: new THREE.Color(isNight ? 0x9c4e5c : 0xfff3dc) },
+        uGround: { value: new THREE.Color(isNight ? 0x132035 : 0x9cb8d4) },
+        uSunDir: { value: new THREE.Vector3(isNight ? 0.45 : 0.56, isNight ? 0.14 : 0.68, 0.42).normalize() },
+        uSunIntensity: { value: isNight ? 1.15 : 3.2 }
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 uZenith;
+        uniform vec3 uHorizon;
+        uniform vec3 uAlpenglow;
+        uniform vec3 uGround;
+        uniform vec3 uSunDir;
+        uniform float uSunIntensity;
+        varying vec3 vDir;
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = d.y;
+          vec3 col = h >= 0.0
+            ? mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.55))
+            : mix(uHorizon * 0.85, uGround, pow(clamp(-h, 0.0, 1.0), 0.45));
+          float band = exp(-abs(h - 0.04) * 14.0);
+          col = mix(col, uAlpenglow, band * 0.42);
+          float sunDot = max(0.0, dot(d, uSunDir));
+          col += uAlpenglow * pow(sunDot, 28.0) * uSunIntensity;
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    });
+    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), skyMat));
+
+    // Warm architectural floodlight bounce panels in Blue Hour so dark glass & steel catch warm highlights
+    if (isNight) {
+      const warmPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffd28a, side: THREE.DoubleSide })
+      );
+      warmPanel.position.set(0, -4, 18);
+      warmPanel.lookAt(0, 0, 0);
+      envScene.add(warmPanel);
+    }
+
+    const rt = pmremGen.fromScene(envScene, 0.035);
+    skyMat.dispose();
+    return rt.texture;
+  }
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envBlueHour = createAlpineEnvTexture(pmrem, true);
+  const envAlpineDay = createAlpineEnvTexture(pmrem, false);
+  scene.environment = envBlueHour;
+  scene.environmentIntensity = 0.72;
+
+  // Visible Atmospheric Alpine Sky Dome (smooth twilight alpenglow vs crisp alpine blue gradient)
+  const skyDomeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color(0x061026) },
+      uMidSky: { value: new THREE.Color(0x132b54) },
+      uHorizon: { value: new THREE.Color(0x3a4d74) },
+      uGlow: { value: new THREE.Color(0x8c5264) },
+      uSunDir: { value: new THREE.Vector3(0.55, 0.12, 0.40).normalize() },
+      uGlowStrength: { value: 0.45 }
+    },
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldDir = normalize(position);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform vec3 uZenith;
+      uniform vec3 uMidSky;
+      uniform vec3 uHorizon;
+      uniform vec3 uGlow;
+      uniform vec3 uSunDir;
+      uniform float uGlowStrength;
+      varying vec3 vWorldDir;
+      void main() {
+        vec3 d = normalize(vWorldDir);
+        float h = clamp(d.y, 0.0, 1.0);
+        vec3 col = mix(uHorizon, uMidSky, smoothstep(0.0, 0.24, h));
+        col = mix(col, uZenith, smoothstep(0.18, 0.78, h));
+        float horizonBand = exp(-abs(d.y - 0.02) * 11.0);
+        float sunSide = pow(max(0.0, dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z)))), 2.0);
+        col = mix(col, uGlow, horizonBand * (0.28 + 0.72 * sunSide) * uGlowStrength);
+        float sunDisc = pow(max(0.0, dot(d, uSunDir)), 96.0);
+        col += uGlow * sunDisc * 0.85;
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(520, 32, 20), skyDomeMat);
+  scene.add(skyDome);
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 620);
   camera.position.copy(DEFAULT_CAM_POS);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.068;
   controls.minDistance = 1.35;
-  controls.maxDistance = 88.0;
-  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.maxDistance = 135.0;
+  controls.maxPolarAngle = Math.PI * 0.492;
   controls.target.copy(DEFAULT_CAM_TARGET);
   controls.update();
 
@@ -79,15 +182,15 @@ function initGondolaStationApp() {
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xc2dcff, 1.35);
-  sunLight.position.set(28, 38, 24);
+  sunLight.position.set(34, 42, 28);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 4;
-  sunLight.shadow.camera.far = 115;
-  sunLight.shadow.camera.left = -28;
-  sunLight.shadow.camera.right = 34;
-  sunLight.shadow.camera.top = 28;
-  sunLight.shadow.camera.bottom = -22;
+  sunLight.shadow.camera.far = 175;
+  sunLight.shadow.camera.left = -36;
+  sunLight.shadow.camera.right = 88;
+  sunLight.shadow.camera.top = 46;
+  sunLight.shadow.camera.bottom = -28;
   sunLight.shadow.bias = -0.00045;
   scene.add(sunLight);
 
@@ -107,6 +210,7 @@ function initGondolaStationApp() {
   addStationLight(-3.5, 7.6, 0.0, 0xfff0d4, 30, 26);     // Giant Vertical Ferris Wheels spotlight
   addStationLight(4.4, 11.4, 0.0, 0xe0f2fe, 32, 26);     // OG Bullwheel & DirectDrive hall
   addStationLight(11.8, 11.4, 2.8, 0xfff5e0, 22, 16);    // Attach Ramp & Check Zone inspection light
+  addStationLight(19.2, 2.6, 0.0, 0xffd28a, 14, 18);     // Forecourt exterior warm entrance glow
 
   // Selective Bloom Post-Processing (High threshold > 1.38 so snow & glass glare stay crisp while LEDs & arrows glow!)
   const composer = new EffectComposer(renderer);
@@ -126,9 +230,11 @@ function initGondolaStationApp() {
 
   const alpine = buildAlpineEnvironment(mats, kinematics);
   scene.add(alpine.group);
+  if (alpine.bergLights) interiorLights.push(...alpine.bergLights);
 
   const station = buildStationArchitecture(mats, kinematics);
   scene.add(station.root);
+  if (alpine.bergSheaves) station.towerSheaves.push(...alpine.bergSheaves);
 
   const ferris = buildFerrisWheels(mats);
   scene.add(ferris.group);
@@ -198,49 +304,88 @@ function initGondolaStationApp() {
   function applyLightingMode(mode) {
     state.lightingMode = mode;
     const isNight = mode === 'blue_hour';
+    const tUniforms = alpine.terrainMat?.userData?.terrainUniforms;
 
     if (isNight) {
-      scene.background = new THREE.Color(0x09162d);
-      scene.fog = new THREE.FogExp2(0x0b1a34, 0.0068);
-      hemiLight.color.setHex(0x4e7cc6);
-      hemiLight.groundColor.setHex(0x162238);
-      hemiLight.intensity = 0.68;
+      scene.environment = envBlueHour;
+      scene.environmentIntensity = 0.72;
+      scene.background = new THREE.Color(0x0a162c);
+      scene.fog = new THREE.FogExp2(0x0d1e3b, 0.0042);
+
+      skyDomeMat.uniforms.uZenith.value.setHex(0x050e22);
+      skyDomeMat.uniforms.uMidSky.value.setHex(0x11284e);
+      skyDomeMat.uniforms.uHorizon.value.setHex(0x28436e);
+      skyDomeMat.uniforms.uGlow.value.setHex(0x9b5465);
+      skyDomeMat.uniforms.uSunDir.value.set(0.55, 0.12, 0.40).normalize();
+      skyDomeMat.uniforms.uGlowStrength.value = 0.55;
+
+      hemiLight.color.setHex(0x5282cc);
+      hemiLight.groundColor.setHex(0x18263d);
+      hemiLight.intensity = 0.72;
       sunLight.color.setHex(0xbfd9ff);
-      sunLight.intensity = 1.25;
-      sunLight.position.set(26, 36, 22);
+      sunLight.intensity = 1.32;
+      sunLight.position.set(34, 42, 26);
       rimLight.color.setHex(0x60a5fa);
-      rimLight.intensity = 0.85;
-      scene.environmentIntensity = 0.44;
+      rimLight.intensity = 0.88;
       renderer.toneMappingExposure = 1.08;
-      bloomPass.strength = 0.36;
-      bloomPass.threshold = 1.28;
+      bloomPass.strength = 0.34;
+      bloomPass.threshold = 1.30;
+
       mats.ledWarmStrip.emissiveIntensity = 1.95;
       mats.ledCoolStrip.emissiveIntensity = 1.75;
-      mats.cabinInteriorLight.emissiveIntensity = 1.75;
-      mats.facadeGlass.opacity = 0.34;
+      mats.bollardGlow.emissiveIntensity = 1.85;
+      mats.cabinInteriorLight.emissiveIntensity = 1.85;
+      mats.stationSign.emissiveIntensity = 0.62;
+      mats.bergstationSign.emissiveIntensity = 0.68;
+      mats.facadeGlass.opacity = 0.36;
+
+      if (tUniforms) {
+        tUniforms.uSunDir.value.copy(sunLight.position).normalize();
+        tUniforms.uSparkleStrength.value = 0.42;
+        tUniforms.uNightFactor.value = 1.0;
+      }
     } else {
-      scene.background = new THREE.Color(0x8bc2f4);
-      scene.fog = new THREE.FogExp2(0xbad9f7, 0.0046);
-      hemiLight.color.setHex(0xdbeeff);
-      hemiLight.groundColor.setHex(0x6b829e);
-      hemiLight.intensity = 1.02;
+      scene.environment = envAlpineDay;
+      scene.environmentIntensity = 0.96;
+      scene.background = new THREE.Color(0x88c0f4);
+      scene.fog = new THREE.FogExp2(0xc4dff8, 0.0028);
+
+      skyDomeMat.uniforms.uZenith.value.setHex(0x1a5fb8);
+      skyDomeMat.uniforms.uMidSky.value.setHex(0x5da4e8);
+      skyDomeMat.uniforms.uHorizon.value.setHex(0xd4e8fc);
+      skyDomeMat.uniforms.uGlow.value.setHex(0xfff5e0);
+      skyDomeMat.uniforms.uSunDir.value.set(0.56, 0.64, 0.42).normalize();
+      skyDomeMat.uniforms.uGlowStrength.value = 0.35;
+
+      hemiLight.color.setHex(0xe2f1ff);
+      hemiLight.groundColor.setHex(0x7c93ae);
+      hemiLight.intensity = 1.06;
       sunLight.color.setHex(0xfff6e5);
-      sunLight.intensity = 2.45;
-      sunLight.position.set(34, 46, 26);
+      sunLight.intensity = 2.55;
+      sunLight.position.set(42, 54, 30);
       rimLight.color.setHex(0xbde0fe);
-      rimLight.intensity = 0.65;
-      scene.environmentIntensity = 0.78;
+      rimLight.intensity = 0.62;
       renderer.toneMappingExposure = 1.02;
-      bloomPass.strength = 0.16;
-      bloomPass.threshold = 1.48;
-      mats.ledWarmStrip.emissiveIntensity = 0.65;
-      mats.ledCoolStrip.emissiveIntensity = 0.72;
-      mats.cabinInteriorLight.emissiveIntensity = 0.55;
-      mats.facadeGlass.opacity = 0.28;
+      bloomPass.strength = 0.14;
+      bloomPass.threshold = 1.50;
+
+      mats.ledWarmStrip.emissiveIntensity = 0.55;
+      mats.ledCoolStrip.emissiveIntensity = 0.68;
+      mats.bollardGlow.emissiveIntensity = 0.35;
+      mats.cabinInteriorLight.emissiveIntensity = 0.45;
+      mats.stationSign.emissiveIntensity = 0.22;
+      mats.bergstationSign.emissiveIntensity = 0.24;
+      mats.facadeGlass.opacity = 0.30;
+
+      if (tUniforms) {
+        tUniforms.uSunDir.value.copy(sunLight.position).normalize();
+        tUniforms.uSparkleStrength.value = 0.92;
+        tUniforms.uNightFactor.value = 0.0;
+      }
     }
 
     for (const item of interiorLights) {
-      item.light.intensity = isNight ? item.baseIntensity : item.baseIntensity * 0.26;
+      item.light.intensity = isNight ? item.baseIntensity : item.baseIntensity * 0.22;
     }
     syncUiControls();
   }

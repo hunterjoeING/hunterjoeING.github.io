@@ -1,138 +1,32 @@
-// 3D Architecture, Alpine Snow Environment, Tower 1 (12-Roller Sheaves),
+// 3D Architecture, Alpine Snow Environment, Towers 1 & 2 (80 Sheaves total),
 // Braided Steel Haul Rope & Color-Coded Velocity Overlay Builder
 
 import * as THREE from 'three';
 import { GS_SPECS } from './specs.js';
+import { evalTerrainY, buildSeamlessAlpineWorld } from './gs-alpine-world.js';
+import { buildBergstation, buildFunitelTower } from './gs-model-bergstation.js';
 
-// Smooth mountain slope ground elevation Y(x, z)
-export function evalTerrainY(x, z) {
-  const { stationMaxX } = GS_SPECS.floors;
-  const { tower1X, tower1GroundY } = GS_SPECS.track;
-  if (x <= stationMaxX + 1.0) {
-    // Flat valley plaza around the station with gentle snow berms outside ±12 m
-    const bank = Math.max(0, Math.abs(z) - 11.5);
-    return -0.05 + Math.min(4.2, bank * bank * 0.018);
-  }
-  const dx = x - (stationMaxX + 1.0);
-  const span1 = tower1X - (stationMaxX + 1.0);
-  // Smooth alpine ski slope rising through Tower 1 (5.4 m at X=36) up towards mountain ridge (~19.5 m at X=68)
-  const t = dx / span1;
-  const baseSlope = t <= 1
-    ? tower1GroundY * (t * t * (1.85 - 0.85 * t))
-    : tower1GroundY + (dx - span1) * 0.43;
-  // Subtle natural terrain undulation & valley side walls
-  const sideRise = Math.max(0, Math.abs(z) - 8.5) * 0.22;
-  const wave = Math.sin(x * 0.09) * Math.cos(z * 0.07) * 0.38;
-  return baseSlope + sideRise + wave;
-}
+export { evalTerrainY };
 
 export function buildAlpineEnvironment(mats, kin) {
   const group = new THREE.Group();
   group.name = 'AlpineEnvironment';
 
-  // 1. Sculpted Alpine Snow Slope & Forecourt Mesh
-  const geo = new THREE.PlaneGeometry(165, 130, 110, 72);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) + 32; // Shift so mesh spans X ∈ [-50.5, +114.5]
-    const z = pos.getZ(i);
-    pos.setX(i, x);
-    pos.setY(i, evalTerrainY(x, z));
-  }
-  geo.computeVertexNormals();
-  const terrain = new THREE.Mesh(geo, mats.snowTerrain);
-  terrain.receiveShadow = true;
-  group.add(terrain);
+  // 1. Seamless High-Res Height/Slope Alpine Terrain, 360° Skyline, Instanced Spruces & Piste Details
+  const world = buildSeamlessAlpineWorld(mats);
+  group.add(world.group);
 
-  // 2. Alpine Mountain Panorama Ring (dramatic snowy Tyrolean peaks framing Tower 1 & horizon)
-  const peakGroup = new THREE.Group();
-  const peakDefs = [
-    { x: 108, z: -56, r: 40, h: 58 },
-    { x: 122, z: -8, r: 46, h: 68 },
-    { x: 106, z: 48, r: 40, h: 56 },
-    { x: 64, z: -84, r: 38, h: 48 },
-    { x: 60, z: 84, r: 38, h: 48 },
-    { x: -16, z: -92, r: 44, h: 46 },
-    { x: -24, z: 92, r: 42, h: 44 },
-    { x: -82, z: -38, r: 46, h: 50 },
-    { x: -86, z: 32, r: 44, h: 48 }
-  ];
-  for (const p of peakDefs) {
-    const rockCone = new THREE.Mesh(
-      new THREE.ConeGeometry(p.r, p.h, 7),
-      mats.mountainRock
-    );
-    rockCone.position.set(p.x, p.h * 0.42 - 4, p.z);
-    rockCone.rotation.y = (p.x * 0.13) % Math.PI;
-    peakGroup.add(rockCone);
+  // 2. Full Modern Tyrolean Steel-Glass-Timber Bergstation (2.185 m) enclosing the upper return bullwheel
+  const berg = buildBergstation(mats, kin);
+  group.add(berg.group);
 
-    // Broad alpine snow cap covering upper 70% of peak
-    const snowCap = new THREE.Mesh(
-      new THREE.ConeGeometry(p.r * 0.72, p.h * 0.68, 7),
-      mats.snowTerrain
-    );
-    snowCap.position.set(p.x, p.h * 0.59 - 3.6, p.z);
-    snowCap.rotation.y = rockCone.rotation.y;
-    peakGroup.add(snowCap);
-  }
-  group.add(peakGroup);
-
-  // 3. Subtle Alpine Pine Silhouettes flanking the piste (framing Tower 1)
-  const pineMat = new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.9 });
-  const pinePositions = [
-    [22, -16], [26, -19], [31, -17], [40, -18], [45, -15],
-    [28, 19], [34, 18], [42, 19], [48, 16],
-    [-14, -16], [-16, 16], [6, -18]
-  ];
-  for (const [px, pz] of pinePositions) {
-    const py = evalTerrainY(px, pz);
-    const tree = new THREE.Group();
-    tree.position.set(px, py, pz);
-    const hScale = 0.85 + ((Math.abs(px * 7 + pz * 13) % 10) / 16);
-    const tier1 = new THREE.Mesh(new THREE.ConeGeometry(1.45 * hScale, 3.6 * hScale, 6), pineMat);
-    tier1.position.y = 2.1 * hScale;
-    const tier2 = new THREE.Mesh(new THREE.ConeGeometry(1.05 * hScale, 2.8 * hScale, 6), pineMat);
-    tier2.position.y = 3.9 * hScale;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.62 * hScale, 1.4 * hScale, 6), mats.snowTerrain);
-    cap.position.y = 4.9 * hScale;
-    tree.add(tier1, tier2, cap);
-    group.add(tree);
-  }
-
-  // 4. Distant Mountain Ridge Funitel Twin-Rope Return Pylon (so cabins loop cleanly with ZERO teleports!)
-  const topGroup = new THREE.Group();
-  const topGround = evalTerrainY(kin.xTop, 0);
-  const topY = GS_SPECS.track.mountainTopY;
-  const mastH = Math.max(4, topY - topGround + 1.2);
-  const topMast = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.65, 0.95, mastH, 10),
-    mats.steelAnthracite
-  );
-  topMast.position.set(kin.xTop, topGround + mastH * 0.5 - 0.5, 0);
-  topGroup.add(topMast);
-
-  const returnWheel = new THREE.Group();
-  returnWheel.position.set(kin.xTop, topY, 0);
-  const rwInner = new THREE.Mesh(
-    new THREE.TorusGeometry(GS_SPECS.track.innerRopeZ, 0.16, 10, 32),
-    mats.doppelmayrRed
-  );
-  rwInner.rotation.x = Math.PI / 2;
-  const rwOuter = new THREE.Mesh(
-    new THREE.TorusGeometry(GS_SPECS.track.outerRopeZ, 0.14, 10, 36),
-    mats.doppelmayrRed
-  );
-  rwOuter.rotation.x = Math.PI / 2;
-  const returnHub = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.82, 0.82, 0.55, 16),
-    mats.steelAnthracite
-  );
-  returnWheel.add(rwInner, rwOuter, returnHub);
-  topGroup.add(returnWheel);
-  group.add(topGroup);
-
-  return { group, returnWheel };
+  return {
+    group,
+    returnWheel: berg.returnWheel,
+    terrainMat: world.terrainMat,
+    bergSheaves: berg.bergSheaves,
+    bergLights: berg.bergLights
+  };
 }
 
 export function buildStationArchitecture(mats, kin) {
@@ -161,14 +55,83 @@ export function buildStationArchitecture(mats, kin) {
   baseSlab.receiveShadow = true;
   egGroup.add(baseSlab);
 
-  // Outer snow-cleared alpine access ramp leading directly onto EG floor (zero steps!)
-  const accessApron = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 0.14, 7.6),
-    mats.concrete
+  // Paved / snow-cleared alpine granite access forecourt (Zugangsvorplatz) leading seamlessly onto EG floor
+  const forecourtPlaza = new THREE.Mesh(
+    new THREE.BoxGeometry(8.4, 0.14, 18.6),
+    mats.forecourtPaver
   );
-  accessApron.position.set(F.stationMaxX + 2.8, -0.05, 0);
-  accessApron.receiveShadow = true;
-  egGroup.add(accessApron);
+  forecourtPlaza.position.set(F.stationMaxX + 3.2, -0.05, 0);
+  forecourtPlaza.receiveShadow = true;
+  egGroup.add(forecourtPlaza);
+
+  // Side paved walkway aprons along both glass curtain walls
+  for (const sgn of [-1, 1]) {
+    const sideWalk = new THREE.Mesh(
+      new THREE.BoxGeometry(lenX + 3.0, 0.12, 3.2),
+      mats.forecourtPaver
+    );
+    sideWalk.position.set(midX + 0.5, -0.05, sgn * (F.stationHalfZ + 2.1));
+    sideWalk.receiveShadow = true;
+    egGroup.add(sideWalk);
+  }
+
+  // Ski-Pass RFID Turnstiles & Queue Lane Dividers (Drehkreuz-/Zugangsbereich) at Talstation Forecourt
+  for (let lane = 0; lane < 4; lane++) {
+    const gz = -2.7 + lane * 1.8;
+    const gatePedestal = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 1.02, 0.24),
+      mats.steelAnthracite
+    );
+    gatePedestal.position.set(F.stationMaxX + 2.4, 0.52, gz);
+    gatePedestal.castShadow = true;
+    egGroup.add(gatePedestal);
+
+    // Glowing RFID status cap on top of each turnstile
+    const rfidCap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.06, 0.20),
+      mats.ledCoolStrip
+    );
+    rfidCap.position.set(F.stationMaxX + 2.7, 1.05, gz);
+    egGroup.add(rfidCap);
+
+    // Stainless steel tripod turnstile arms in the lane gap
+    if (lane < 3) {
+      const armHub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8),
+        mats.steelPolishedRail
+      );
+      armHub.rotation.x = Math.PI / 2;
+      armHub.position.set(F.stationMaxX + 2.4, 0.78, gz + 0.22);
+      const armBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.58, 6),
+        mats.steelPolishedRail
+      );
+      armBar.rotation.x = Math.PI / 2;
+      armBar.position.set(F.stationMaxX + 2.4, 0.78, gz + 0.52);
+      egGroup.add(armHub, armBar);
+    }
+  }
+
+  // Exterior Architectural Bollard Lights (Außenpoller-Beleuchtung) framing the forecourt & side walks
+  const bollardCoords = [
+    [F.stationMaxX + 6.4, -7.8], [F.stationMaxX + 6.4, -3.6],
+    [F.stationMaxX + 6.4, 3.6],  [F.stationMaxX + 6.4, 7.8],
+    [10.5, 9.8], [2.5, 9.8], [-5.5, 9.8],
+    [10.5, -9.8], [2.5, -9.8], [-5.5, -9.8]
+  ];
+  for (const [bx, bz] of bollardCoords) {
+    const bGrp = new THREE.Group();
+    bGrp.position.set(bx, 0, bz);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.92, 10), mats.steelAnthracite);
+    body.position.y = 0.46;
+    body.castShadow = true;
+    const lampRing = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.16, 10), mats.bollardGlow);
+    lampRing.position.y = 0.80;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.06, 10), mats.steelAnthracite);
+    cap.position.y = 0.93;
+    bGrp.add(body, lampRing, cap);
+    egGroup.add(bGrp);
+  }
 
   // Yellow-black safety hazard boarding strips along EG cabin U-turn
   const hazardStraightLen = T.egTurnCenterX - W.centerX + 0.6;
@@ -431,12 +394,42 @@ export function buildStationArchitecture(mats, kin) {
   roofDeck.receiveShadow = true;
   shellGroup.add(roofDeck);
 
-  // Subtle snow layer resting on top of the flat alpine roof
+  // Metal Attica perimeter coping around the flat roof
+  const atticaH = 0.30;
+  for (const sgn of [-1, 1]) {
+    const sideAttica = new THREE.Mesh(
+      new THREE.BoxGeometry(lenX + 2.9, atticaH, 0.16),
+      mats.steelAnthracite
+    );
+    sideAttica.position.set(midX + 0.3, F.roofY + 0.42, sgn * (F.stationHalfZ + 1.06));
+    shellGroup.add(sideAttica);
+
+    // Dual-bar tubular snow guards (Schneefang) along roof eaves
+    for (const barY of [0.58, 0.72]) {
+      const snowBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.028, 0.028, lenX + 2.2, 6),
+        mats.steelGalvanized
+      );
+      snowBar.rotation.z = Math.PI / 2;
+      snowBar.position.set(midX + 0.3, F.roofY + barY, sgn * (F.stationHalfZ + 0.94));
+      shellGroup.add(snowBar);
+    }
+  }
+  for (const ax of [F.stationMinX - 1.06, F.stationMaxX + 1.66]) {
+    const endAttica = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, atticaH, widthZ + 2.25),
+      mats.steelAnthracite
+    );
+    endAttica.position.set(ax, F.roofY + 0.42, 0);
+    shellGroup.add(endAttica);
+  }
+
+  // Thick alpine snow layer resting inside the roof attica
   const roofSnow = new THREE.Mesh(
-    new THREE.BoxGeometry(lenX + 2.4, 0.14, widthZ + 1.8),
+    new THREE.BoxGeometry(lenX + 2.45, 0.22, widthZ + 1.85),
     mats.snowTerrain
   );
-  roofSnow.position.set(midX + 0.3, F.roofY + 0.42, 0);
+  roofSnow.position.set(midX + 0.3, F.roofY + 0.44, 0);
   roofSnow.receiveShadow = true;
   shellGroup.add(roofSnow);
 
@@ -503,85 +496,12 @@ export function buildStationArchitecture(mats, kin) {
   root.add(shellGroup);
 
   // =========================================================================
-  // 4. FIRST FUNITEL LINE TOWER (STÜTZE 1 AT X = +36.0 m) — 4×12 = 48 SHEAVES!
+  // 4. FUNITEL LINE TOWERS: STÜTZE 1 (4×12 = 48 ROLLEN) & STÜTZE 2 (4×8 = 32 ROLLEN)
   // =========================================================================
-  const towerGroup = new THREE.Group();
-  towerGroup.name = 'Tower1_FunitelStuetze1';
   const towerSheaves = [];
-
-  const t1X = T.tower1X;
-  const t1Ground = evalTerrainY(t1X, 0);
-  const t1TopY = T.tower1SheaveY;
-  const mastHeight = t1TopY - t1Ground + 0.5;
-
-  // Concrete Alpine Foundation
-  const t1Found = new THREE.Mesh(
-    new THREE.BoxGeometry(3.2, 1.9, 4.2),
-    mats.concrete
-  );
-  t1Found.position.set(t1X, t1Ground + 0.3, 0);
-  t1Found.castShadow = true;
-  t1Found.receiveShadow = true;
-  towerGroup.add(t1Found);
-
-  // Heavy Tapered Funitel Tubular Steel Mast
-  const t1Mast = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.56, 0.94, mastHeight, 8),
-    mats.steelGalvanized
-  );
-  t1Mast.position.set(t1X, t1Ground + mastHeight * 0.5 + 0.4, 0);
-  t1Mast.castShadow = true;
-  towerGroup.add(t1Mast);
-
-  // Maintenance ladder running up the mast
-  const ladderRail = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, mastHeight - 1.2, 0.38),
-    mats.steelAnthracite
-  );
-  ladderRail.position.set(t1X - 0.78, t1Ground + mastHeight * 0.5 + 0.3, 0);
-  towerGroup.add(ladderRail);
-
-  // Extra-Wide Funitel Crossarm (Querhaupt spanning ±5.6 m for all 4 parallel haul ropes!)
-  const crossarm = new THREE.Mesh(
-    new THREE.BoxGeometry(0.76, 0.64, 11.4),
-    mats.steelGalvanized
-  );
-  crossarm.position.set(t1X, t1TopY + 0.42, 0);
-  crossarm.castShadow = true;
-  towerGroup.add(crossarm);
-
-  // Diagonal under-bracing struts supporting the wide Funitel crossarm
-  for (const sgn of [-1, 1]) {
-    const brace = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.16, 4.8, 8),
-      mats.steelGalvanized
-    );
-    brace.position.set(t1X, t1TopY - 1.1, sgn * 2.1);
-    brace.rotation.x = sgn * 0.88;
-    towerGroup.add(brace);
-  }
-
-  // Yellow service platform & handrail atop Tower 1
-  const t1Walk = new THREE.Mesh(
-    new THREE.BoxGeometry(0.78, 0.08, 11.0),
-    mats.catwalkGrating
-  );
-  t1Walk.position.set(t1X - 0.60, t1TopY + 0.80, 0);
-  towerGroup.add(t1Walk);
-
-  const t1Rail = new THREE.Mesh(
-    new THREE.BoxGeometry(0.06, 0.06, 11.0),
-    mats.safetyYellow
-  );
-  t1Rail.position.set(t1X - 0.96, t1TopY + 1.62, 0);
-  towerGroup.add(t1Rail);
-
-  // FOUR 12-Roller Rocking Sheave Batteries (4 × 12 = 48 Tragrollen) at Z = -4.85, -2.95, +2.95, +4.85 m!
-  const slopeAngle = Math.atan(0.295);
   const sheaveGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.09, 14);
   sheaveGeo.rotateX(Math.PI / 2);
   const sheaveRimGeo = new THREE.TorusGeometry(0.22, 0.032, 8, 16);
-
   const ropeZPlanes = [
     { z: -T.outerRopeZ, sideSign: -1 },
     { z: -T.innerRopeZ, sideSign: -1 },
@@ -589,34 +509,27 @@ export function buildStationArchitecture(mats, kin) {
     { z: T.outerRopeZ, sideSign: +1 }
   ];
 
-  for (const rp of ropeZPlanes) {
-    const battery = new THREE.Group();
-    battery.position.set(t1X, t1TopY - 0.16, rp.z);
-    battery.rotation.z = slopeAngle;
+  const tower1 = buildFunitelTower(mats, {
+    name: 'Tower1_FunitelStuetze1',
+    towerNumber: 1,
+    x: T.tower1X,
+    sheaveY: T.tower1SheaveY,
+    slopeAngle: Math.atan(0.305),
+    rollersPerRope: T.tower1RollersPerRope
+  });
+  root.add(tower1.group);
+  towerSheaves.push(...tower1.towerSheaves);
 
-    const mainBeam = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 0.22, 0.16),
-      mats.doppelmayrRed
-    );
-    mainBeam.position.set(0, -0.30, -rp.sideSign * 0.14);
-    mainBeam.castShadow = true;
-    battery.add(mainBeam);
-
-    const count = T.tower1RollersPerRope;
-    for (let i = 0; i < count; i++) {
-      const sx = -2.1 + (4.2 * i) / (count - 1);
-      const wheel = new THREE.Group();
-      wheel.position.set(sx, -0.08, 0);
-      const disc = new THREE.Mesh(sheaveGeo, mats.steelGalvanized);
-      const rim = new THREE.Mesh(sheaveRimGeo, mats.rubberLiner);
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.11), mats.steelAnthracite);
-      wheel.add(disc, rim, spoke);
-      battery.add(wheel);
-      towerSheaves.push({ mesh: wheel, sideSign: rp.sideSign });
-    }
-    towerGroup.add(battery);
-  }
-  root.add(towerGroup);
+  const tower2 = buildFunitelTower(mats, {
+    name: 'Tower2_FunitelStuetze2',
+    towerNumber: 2,
+    x: T.tower2X,
+    sheaveY: T.tower2SheaveY,
+    slopeAngle: Math.atan(0.365),
+    rollersPerRope: T.tower2RollersPerRope
+  });
+  root.add(tower2.group);
+  towerSheaves.push(...tower2.towerSheaves);
 
   // =========================================================================
   // 5. FOUR PARALLEL BRAIDED 54 mm FUNITEL STEEL HAUL ROPES (2 CONTINUOUS LOOPS!)
