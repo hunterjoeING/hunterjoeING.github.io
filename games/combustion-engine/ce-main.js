@@ -24,10 +24,10 @@ import {
   roadLoadTorqueNm,
   speedKmh,
   turboDetailCamera
-} from './ce-data.js?v=0.6.0';
-import { createEngineRenderer } from './ce-ao.js?v=0.6.0';
-import { createGraphicsSettings } from './ce-settings.js?v=0.6.0';
-import { createCombustionEngineModel } from './ce-model.js?v=0.6.0';
+} from './ce-data.js?v=0.7.0';
+import { createEngineRenderer } from './ce-ao.js?v=0.7.0';
+import { createGraphicsSettings } from './ce-settings.js?v=0.7.0';
+import { createCombustionEngineModel } from './ce-model.js?v=0.7.0';
 
 const DEFAULT_CAMERA = {
   normal: { pos: [-8.2, 4.5, 9.6], target: [0.85, 0.55, 0.30] },
@@ -39,8 +39,9 @@ const DEFAULT_CAMERA = {
 function cameraForLayout(mode, profile, aspect) {
   const base = DEFAULT_CAMERA[mode] || DEFAULT_CAMERA.cutaway;
   const portrait = Math.max(1, 0.98 / (aspect || 1));
-  if (profile.layout.id === 'boxer4') {
-    const scale = portrait * (mode === 'exploded' ? 1.15 : 1.0);
+  if (profile.layout.id === 'boxer4' || profile.layout.id === 'boxer6') {
+    const boxerScale = profile.layout.id === 'boxer6' ? 1.08 : 1.0;
+    const scale = portrait * boxerScale * (mode === 'exploded' ? 1.15 : 1.0);
     return {
       pos: [-8.2 * scale, 7.4 * scale, 9.2 * scale],
       target: [0.85, 0.1, 0.12]

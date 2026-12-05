@@ -79,7 +79,7 @@ export const ENGINE_LAYOUTS = {
   },
   boxer4: {
     id: 'boxer4',
-    shortName: 'Boxer',
+    shortName: 'Boxer-4',
     name: 'Boxer-4',
     fullName: 'Vierzylinder-Boxermotor',
     cylinders: 4,
@@ -102,6 +102,35 @@ export const ENGINE_LAYOUTS = {
     cameraScale: 1.18,
     crankLength: 5.2,
     flywheelX: 2.7
+  },
+  boxer6: {
+    id: 'boxer6',
+    shortName: 'Boxer-6',
+    name: 'Boxer-6',
+    fullName: 'Sechszylinder-Boxermotor',
+    cylinders: 6,
+    valves: 24,
+    displacementL: 3.0,
+    firingOrder: '1 – 6 – 3 – 2 – 5 – 4',
+    bankConfigLabel: '180° Boxer · DOHC 24V',
+    bankAnglesDeg: [-90, 90],
+    rodsPerPin: 1,
+    allowedConcepts: ['otto', 'diesel'],
+    // Echter 180°-Sechszylinder-Boxer (7 Hauptlager, 6 getrennte Hubzapfen in 60°-Schritten):
+    // Gegenüberliegende Paare (1&2, 3&4, 5&6) erreichen OT exakt gleichzeitig, Zündabstand 120°,
+    // null freie Massenkräfte und -momente 1. & 2. Ordnung!
+    // Prüfung: pinAngle = (phaseDeg + bankAngleDeg) mod 360
+    cylinderSpecs: [
+      { index: 0, number: 1, x: -1.80, bankIndex: 0, bankAngleDeg: -90, phaseDeg: 360, crankPinAngleDeg: 270 },
+      { index: 1, number: 2, x: -1.20, bankIndex: 1, bankAngleDeg: 90, phaseDeg: 0, crankPinAngleDeg: 90 },
+      { index: 2, number: 3, x: -0.30, bankIndex: 0, bankAngleDeg: -90, phaseDeg: 120, crankPinAngleDeg: 30 },
+      { index: 3, number: 4, x: 0.30, bankIndex: 1, bankAngleDeg: 90, phaseDeg: 480, crankPinAngleDeg: 210 },
+      { index: 4, number: 5, x: 1.20, bankIndex: 0, bankAngleDeg: -90, phaseDeg: 600, crankPinAngleDeg: 150 },
+      { index: 5, number: 6, x: 1.80, bankIndex: 1, bankAngleDeg: 90, phaseDeg: 240, crankPinAngleDeg: 330 }
+    ],
+    cameraScale: 1.28,
+    crankLength: 5.9,
+    flywheelX: 3.05
   },
   v6: {
     id: 'v6',
@@ -261,7 +290,7 @@ export const ENGINE_CONCEPTS = {
     hasSparkPlugs: true,
     directInjection: false,
     compressionRatio: '11,0 : 1',
-    idleRpm: { r4: 800, r6: 650, boxer4: 750, v6: 700, v8: 650, w16: 650, v16: 750 },
+    idleRpm: { r4: 800, r6: 650, boxer4: 750, boxer6: 650, v6: 700, v8: 650, w16: 650, v16: 750 },
     ignitionStartDeg: 348,
     redlineRpm: 6500,
     maxRpm: 7000,
@@ -284,7 +313,7 @@ export const ENGINE_CONCEPTS = {
     hasSparkPlugs: false,
     directInjection: true,
     compressionRatio: '16,5 : 1',
-    idleRpm: { r4: 750, r6: 650, boxer4: 750, v6: 700, v8: 600 },
+    idleRpm: { r4: 750, r6: 650, boxer4: 750, boxer6: 650, v6: 700, v8: 600 },
     ignitionStartDeg: 356,
     redlineRpm: 4500,
     maxRpm: 5000,
@@ -342,7 +371,7 @@ function smoothstep(a, b, value) {
 
 /**
  * Erzeugt ein vollständiges physikalisches Motorprofil für jede gültige Kombination
- * aus Bauform (r4, r6, boxer4, v6, v8, w16, v16), Konzept (otto, diesel) und
+ * aus Bauform (r4, r6, boxer4, boxer6, v6, v8, w16, v16), Konzept (otto, diesel) und
  * Aufladung (none, wastegate, vtg).
  */
 export function buildEngineProfile(layoutId = 'r4', conceptId = 'otto', turboModeInput) {
@@ -369,7 +398,8 @@ export function buildEngineProfile(layoutId = 'r4', conceptId = 'otto', turboMod
 
   // Nm/bar skaliert exakt mit dem Hubraum: V_h [dm³] * 100 / (4π) ≈ 7.9577 * V_h
   const torqueNmPerBar = isDefaultR4Otto ? 15.915 : Number((15.915 * dispScale).toFixed(3));
-  const boxerBonus = layout.id === 'boxer4' && !isDiesel ? 1.03 : 1.0;
+  const isBoxer = layout.id === 'boxer4' || layout.id === 'boxer6';
+  const boxerBonus = isBoxer && !isDiesel ? 1.03 : 1.0;
 
   const conceptShortName = isDiesel
     ? (isVtg ? 'Turbodiesel' : 'Turbodiesel (WG)')
@@ -466,7 +496,7 @@ export function buildEngineProfile(layoutId = 'r4', conceptId = 'otto', turboMod
       : 0.84 + 0.16 * Math.exp(-(((x - 2.65) / 1.05) ** 2));
     const topFade = 1 - 0.34 * smoothstep(2850, 4650, rpm);
     const limiter = 1 - 0.58 * smoothstep(redlineRpm, maxRpm, rpm);
-    const baseDieselNm = (isVtg ? 385 : 374) * dispScale * (layout.id === 'boxer4' ? 0.96 : 1.0);
+    const baseDieselNm = (isVtg ? 385 : 374) * dispScale * (isBoxer ? 0.96 : 1.0);
     return baseDieselNm * lowRise * turboSpool * plateau * topFade * limiter;
   }
 

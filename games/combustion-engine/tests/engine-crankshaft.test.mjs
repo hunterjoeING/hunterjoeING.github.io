@@ -70,7 +70,7 @@ function checkAxialStack(root, layout, pins, mains, webs) {
   }
 }
 
-for (const layoutId of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) for (const concept of allowedConceptsForLayout(layoutId)) {
+for (const layoutId of ['r4', 'r6', 'boxer4', 'boxer6', 'v6', 'v8', 'w16', 'v16']) for (const concept of allowedConceptsForLayout(layoutId)) {
   test(`${concept}/${layoutId} keeps both rod eyes on their pins and the beam clear through 720°`, () => {
     const profile = buildEngineProfile(layoutId, concept);
     const saved = globalThis.document;

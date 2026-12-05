@@ -59,6 +59,22 @@ test('Boxer-4 zeigt echte gegenläufige Box-Bewegung mit getrennten 180°-Hubzap
   assert.equal(mod360(c3.crankPinAngleDeg - c3.bankAngleDeg), mod360(c4.crankPinAngleDeg - c4.bankAngleDeg));
 });
 
+test('Boxer-6 zeigt drei echte gegenläufige Kolbenpaare mit sechs 60°-Hubzapfen und 120°-Zündfolge', () => {
+  const specs = ENGINE_LAYOUTS.boxer6.cylinderSpecs;
+  assert.equal(specs.length, 6);
+  assert.equal(ENGINE_LAYOUTS.boxer6.displacementL, 3.0);
+  assert.equal(ENGINE_LAYOUTS.boxer6.firingOrder, '1 – 6 – 3 – 2 – 5 – 4');
+  for (let pair = 0; pair < 3; pair++) {
+    const a = specs[pair * 2];
+    const b = specs[pair * 2 + 1];
+    assert.equal(a.bankAngleDeg, -90);
+    assert.equal(b.bankAngleDeg, 90);
+    assert.equal(mod360(a.crankPinAngleDeg - b.crankPinAngleDeg), 180);
+    assert.equal(mod360(a.crankPinAngleDeg - a.bankAngleDeg), mod360(b.crankPinAngleDeg - b.bankAngleDeg));
+  }
+  assert.deepEqual(specs.map(s => s.crankPinAngleDeg).sort((a, b) => a - b), [30, 90, 150, 210, 270, 330]);
+});
+
 test('V8 nutzt vier gemeinsame 90°-Crossplane-Hubzapfen je Zylinderpaar', () => {
   const specs = ENGINE_LAYOUTS.v8.cylinderSpecs;
   const pairPins = [];
@@ -152,7 +168,7 @@ test('Turbodiesel liefert Ladedruck, Direkteinspritzung, mehr Drehmoment und bes
   assert.equal(strokeOtto.injectionIntensity, 0);
 });
 
-test('Alle 28 gültigen Motorkombinationen erzeugen gültige Konturen, Tour-Beispiele und Baugruppen-Metadaten', () => {
+test('Alle 33 gültigen Motorkombinationen erzeugen gültige Konturen, Tour-Beispiele und Baugruppen-Metadaten', () => {
   let testedCount = 0;
   for (const layoutId of Object.keys(ENGINE_LAYOUTS)) {
     for (const conceptId of allowedConceptsForLayout(layoutId)) {
@@ -183,7 +199,7 @@ test('Alle 28 gültigen Motorkombinationen erzeugen gültige Konturen, Tour-Beis
       }
     }
   }
-  assert.equal(testedCount, 28);
+  assert.equal(testedCount, 33);
 });
 
 test('UI schaltet auf Turbodiesel, Boxer/V6/V8 um und steuert das Explosions-Easter-Egg samt Reparatur', () => {

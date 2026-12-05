@@ -52,7 +52,7 @@ function crankLowerBound(root, layout) {
   return spin.getWorldPosition(new Vector3()).y - Math.max(sweep, throwRadius + rodMargin);
 }
 
-for (const layout of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) for (const concept of allowedConceptsForLayout(layout)) {
+for (const layout of ['r4', 'r6', 'boxer4', 'boxer6', 'v6', 'v8', 'w16', 'v16']) for (const concept of allowedConceptsForLayout(layout)) {
   test(`${concept}/${layout} contains the entire oil volume and clears the continuous crank and rod sweep`, () => {
     const { model, profile, root, oil, telemetry } = fixture(layout, concept);
     const back = root.getObjectByName('oilPanBack'), front = root.getObjectByName('oilPanFront');
@@ -94,7 +94,7 @@ for (const layout of ['r4', 'r6', 'boxer4', 'v6', 'v8', 'w16', 'v16']) for (cons
       root.updateMatrixWorld(true);
       const camera = mode === 'cutaway' ? new Vector3(-7.1, 3.8, 8.6) : new Vector3(-7.6, 3.8, 8.8);
       camera.multiplyScalar(profile.layout.cameraScale);
-      if (layout === 'boxer4') camera.set(-8.2, 7.4, 9.2);
+      if (layout === 'boxer4' || layout === 'boxer6') camera.set(-8.2, 7.4, 9.2).multiplyScalar(layout === 'boxer6' ? 1.08 : 1.0);
       const opaque = [];
       root.traverseVisible(o => { if (o.isMesh && !o.material.transparent) opaque.push(o); });
       let visible = 0;

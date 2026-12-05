@@ -9,10 +9,10 @@ import {
   defaultTurboModeFor,
   resolveEngineConfig,
   buildEngineProfile
-} from './ce-variants.js?v=0.6.0';
+} from './ce-variants.js?v=0.7.0';
 
-import { MAX_LIFT, camLift } from './ce-mechanics.js?v=0.6.0';
-import { flowParts, flowTour, turboDetailCamera } from './ce-flow-guide.js?v=0.6.0';
+import { MAX_LIFT, camLift } from './ce-mechanics.js?v=0.7.0';
+import { flowParts, flowTour, turboDetailCamera } from './ce-flow-guide.js?v=0.7.0';
 
 export {
   ENGINE_LAYOUTS,
@@ -931,6 +931,12 @@ export function getEnginePartsForProfile(profile = DEFAULT_PROFILE) {
       blockSpec: 'Geteiltes Alu-Kurbelgehäuse · 2× 2 liegende Zylinder · Tiefer Schwerpunkt',
       crankSpec: '4 getrennte Hubzapfen (180° versetzt) · Gegenläufige Box-Bewegung',
       crankDesc: 'Jeder gegenüberliegende Kolben hat einen eigenen, um 180° versetzten Hubzapfen – beide Kolbenpaare bewegen sich spiegelbildlich nach außen und innen und gleichen freie Massenkräfte perfekt aus.'
+    },
+    boxer6: {
+      blockName: 'Boxer-6-Motorblock (180° geteilt)',
+      blockSpec: 'Geteiltes Alu-Kurbelgehäuse · 2× 3 liegende Zylinder · 3,0 l · Tiefer Schwerpunkt',
+      crankSpec: '7 Hauptlager · 6 getrennte Hubzapfen (60°-Schritte) · 0 freie Massenkräfte & -momente',
+      crankDesc: 'Drei gegenüberliegende Kolbenpaare arbeiten auf sechs getrennten, paarweise um 180° versetzten Hubzapfen (60°-Teilung). Wie beim Reihensechszylinder heben sich freie Massenkräfte und -momente 1. und 2. Ordnung vollständig auf – bei extrem tiefem Schwerpunkt.'
     },
     v6: {
       blockName: '60°-V6-Zylinderblock',

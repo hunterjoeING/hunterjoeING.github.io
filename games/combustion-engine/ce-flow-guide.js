@@ -1,5 +1,5 @@
-import { bankPoint, buildPlumbing } from './ce-plumbing.js?v=0.6.0';
-import { SEAT_Y } from './ce-mechanics.js?v=0.6.0';
+import { bankPoint, buildPlumbing } from './ce-plumbing.js?v=0.7.0';
+import { SEAT_Y } from './ce-mechanics.js?v=0.7.0';
 
 const topics = {
   legend: {
@@ -143,7 +143,7 @@ export function flowTour(profile, strokesAndDrive) {
   const angle = Math.max(...profile.layout.bankAnglesDeg);
   const spec = profile.layout.cylinderSpecs.find(c => c.bankAngleDeg === angle);
   const [x, y, z] = bankPoint(angle, graph.y0, spec.x, SEAT_Y - 0.14, 0);
-  const boxer = profile.layout.id === 'boxer4';
+  const boxer = profile.layout.id === 'boxer4' || profile.layout.id === 'boxer6';
   const steepW16 = profile.layout.id === 'w16';
   const strokes = strokesAndDrive.slice(0, 4);
   strokes[2] = {
