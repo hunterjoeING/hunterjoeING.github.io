@@ -1,24 +1,35 @@
 # 3D Vehicle Model Credits & Licenses (e-Roadtrip: Pixel Europe)
 
-All 3D vehicle models (`.glb`) and derived top-down vehicle sprites (`.webp`) in `games/e-roadtrip/assets/` are sourced from **Mint Free 3D Models** (`https://mint.gg/free-3d-models/category/cars`), dedicated to the public domain under **CC0 1.0 Universal** (`https://creativecommons.org/publicdomain/zero/1.0/`).
+This file documents the exact sources, authors, and open licenses of all local 3D vehicle models (`assets/models/cars/*.glb`) and derived 4× HiDPI top-down vehicle sprites (`assets/sprites/cars/*.webp`) shipped in `games/e-roadtrip/`.
 
-All models are generic, unbranded vehicle designs without manufacturer emblems or trademarks. Geometry was locally normalized to real-world metric dimensions (`Y = 0` ground plane, centered `X/Z`, front along `+Z`), textures were compressed for fast mobile loading, and select models received automotive paint color adjustments to match the in-game catalog.
+All `.glb` models are stored **100% locally** in this repository (no external CDNs or hotlinking). Each player vehicle `.glb` was normalized locally to real-world metric dimensions (`Y = 0` ground plane, centered `X/Z`, front facing `+Z`), stripped of unused interior geometry, and tuned for clearcoat PBR automotive materials in `src/phaser/Showroom3D.ts`.
 
-## Player Vehicles (`assets/models/cars/*.glb` & `assets/sprites/cars/car_*.webp`)
+## Verified Authentic Player Vehicles (`assets/models/cars/*.glb` & `assets/sprites/cars/car_*.webp`)
 
-| Game Vehicle ID | Display Name | Source Model (CC0 1.0) | Source URL |
-| :--- | :--- | :--- | :--- |
-| `mg4_standard` | MG4 Electric Standard | Orange Electric Hatchback | https://mint.gg/free-3d-models/orange-electric-hatchback |
-| `tesla_model_s_2015` | Tesla Model S 85 (2015) | Four-Door Fastback Sedan | https://mint.gg/free-3d-models/four-door-fastback-sedan |
-| `vw_id3_pro` | VW ID. Polo (52 kWh) | Blue Electric Hatchback | https://mint.gg/free-3d-models/blue-electric-hatchback |
-| `tesla_model_3_highland` | Tesla Model 3 Highland SR (LFP) | Red Sedan Car | https://mint.gg/free-3d-models/red-sedan-car |
-| `tesla_model_y_lr` | Tesla Model Y Long Range AWD (Juniper) | White Electric SUV | https://mint.gg/free-3d-models/white-electric-suv |
-| `xpeng_g6_lr` | XPeng G6 Long Range (800V) | Blue Electric SUV | https://mint.gg/free-3d-models/blue-electric-suv |
-| `kia_ev6_gtline` | Kia EV6 800V RWD | Green Electric SUV | https://mint.gg/free-3d-models/green-electric-suv |
-| `vw_id7_tourer` | VW ID.7 Tourer GTX | Electric Station Wagon | https://mint.gg/free-3d-models/electric-station-wagon |
-| `porsche_taycan` | Porsche Taycan Turbo (2020) | Yellow Sports Car | https://mint.gg/free-3d-models/yellow-sports-car |
+| Game Vehicle ID | In-Game Vehicle | 3D Source Model | Author | License | Source URL |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `mg4_standard` | MG4 Electric Standard | 2025 MG4 Electric (Fizzy Orange) | MattDoesBlender | CC BY-NC-SA 4.0 | https://github.com/jamakr4/MG4-360-Camera-App (v0.9.6 release asset) |
+| `tesla_model_s_2015` | Tesla Model S 85 (2015) | 2015 Tesla Model S (pre-facelift nosecone) | David_Holiday | CC-BY 4.0 | https://huggingface.co/datasets/allenai/objaverse (`565ff2a0b1b64637bfafb7f6ef1a4085`) |
+| `vw_id3_pro` | VW ID. Polo (52 kWh) | 2021 Volkswagen Polo Plus (5-door hatchback, ID. Polo Blue paint & gloss black roof) | Ddiaz Design | CC BY-NC-SA 4.0 | https://github.com/thiagoaqno/viladotabba (`vw_polo.glb`) |
+| `tesla_model_3_highland` | Tesla Model 3 Highland SR (LFP) | 2024/2025 Tesla Model 3 Highland (Ultra Red) | RBLXSupercars / brandonleong28 | CC-BY 4.0 | https://github.com/erictfree/Carbon-Footprint-AI-Visualizer (`tesla_model_3.glb`) |
+| `tesla_model_y_lr` | Tesla Model Y Long Range AWD (Juniper) | 2025 Tesla Model Y Juniper (Pearl White, front & rear lightbars) | BloxBloger | CC BY-NC 4.0 | https://github.com/aditano/tesla-studio (`model_y.glb`) |
+| `porsche_taycan` | Porsche Taycan Turbo (2020) | 2020 Porsche Taycan Turbo (4-door, Racing Yellow, normal-repaired) | martin002 | CC-BY 4.0 | https://huggingface.co/datasets/allenai/objaverse (`8118595df0e34479b65c3a8d8df0871c`) |
 
-## Traffic / NPC Vehicles (`assets/sprites/cars/npc_*.webp`, rendered from CC0 1.0 GLBs)
+## Vehicles Awaiting Manual `.glb` Drop-In (Clean Model-Specific Fallback, Zero 404s)
+
+Per the strict vehicle-identity rule, generic or mismatched third-party cars are never substituted under another real model's name. The three vehicles below currently use their model-specific software showroom (`src/phaser/ShowroomCar.ts` / `ShowroomTrim.ts`) and procedural top-down sprites until an authentic `.glb` is downloaded manually (requires a free Sketchfab login) and placed in `games/e-roadtrip/assets/models/cars/<vehicleId>.glb` (plus adding the ID to `VERIFIED_GLB_MODELS` in `src/phaser/Showroom3D.ts`):
+
+- **`kia_ev6_gtline` (Kia EV6 800V RWD):**
+  - Recommended CC-BY 4.0 download: https://sketchfab.com/3d-models/kia-ev6-49eff30492bb4f8e875f378b41589c26 (by `@MattDoesBlender`)
+  - Alternative CC-BY 4.0 download: https://sketchfab.com/3d-models/2022-kia-ev6-44d11e83ef40492bb4bc3d9fbc41e5e0 (by `@tonielpro520`)
+- **`vw_id7_tourer` (VW ID.7 Tourer GTX):**
+  - Closest free CC-BY 4.0 download (VW ID.7 Fastback/Limousine; no free Tourer estate model is currently published under an open license): https://sketchfab.com/3d-models/volkswagen-id7-2024-a1356d1767e94341845367e78260537a (by `@niev`)
+- **`xpeng_g6_lr` (XPeng G6 Long Range 800V):**
+  - Currently no free CC0/CC-BY PBR `.glb` or `.gltf` exists on Sketchfab, Objaverse, or GitHub (only commercial paid models or untextured 3D-print STL meshes such as https://makerworld.com/en/models/2756208-xpeng-g6-model-car).
+
+## Traffic / NPC Vehicles (`assets/sprites/cars/npc_*.webp`)
+
+All seven generic NPC traffic sprites are rendered from unbranded **Mint Free 3D Models** (`https://mint.gg/free-3d-models/category/cars`), dedicated to the public domain under **CC0 1.0 Universal** (`https://creativecommons.org/publicdomain/zero/1.0/`):
 
 | Sprite Key | Role | Source Model (CC0 1.0) | Source URL |
 | :--- | :--- | :--- | :--- |

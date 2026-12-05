@@ -418,8 +418,8 @@ const arcadeReleases = {
       app: "eroadtrip", version: "0.9.0", date: "2026-12-05", type: "feature", title: "Neue 3D-Automodelle im Autohaus und im Verkehr",
       author: "Joe",
       highlights: [
-        "Alle neun E-Autos im Autohaus und in „Auto & Abo“ erscheinen jetzt als hochauflösende 3D-Modelle mit glänzendem Autolack, dunklem Glas, Alufelgen, Lichtreflexen und leuchtenden Scheinwerfern sowie Rücklichtern.",
-        "Jedes Modell steht maßstabsgetreu auf dem drehbaren Podest mit weichem Bodenschatten, passend zu Hell- und Dunkelmodus sowie Wisch-Drehen und Zoom.",
+        "Sechs E-Autos im Autohaus und in „Auto & Abo“ (MG4, Tesla Model S, Model 3 Highland, Model Y Juniper, VW Polo/ID. Polo und Porsche Taycan Turbo) erscheinen jetzt als vorbildgetreue 3D-Modelle mit glänzendem Klarlack, dunklem Glas, Alufelgen und leuchtenden Scheinwerfern sowie Rücklichtern.",
+        "Jedes 3D-Modell steht maßstabsgetreu auf dem drehbaren Podest mit weichem Bodenschatten, passend zu Hell- und Dunkelmodus sowie Wisch-Drehen und Zoom.",
         "Auf der Autobahn, in den Städten, an Autohöfen, auf der Europakarte und am Alpenpass fahren jetzt hochauflösende Top-Down-Fahrzeuge aus denselben 3D-Modellen – inklusive neuem Sattelzug, Lieferwagen und europäischem Polizeiwagen.",
         "Dynamische Bremslichter beim Verzögern auf der Autobahn und präzise abgestimmte Fahrzeuggrößen für saubere Fahrspuren und Ladebuchten.",
       ],

@@ -34,6 +34,20 @@ interface LoadedCar {
 const MODEL_BASE_PATH = './assets/models/cars/';
 
 /**
+ * Vehicle IDs that currently have visually verified, identity-accurate local .glb files
+ * in assets/models/cars/. Vehicles not in this set cleanly use the model-specific
+ * software showroom fallback with zero 404 requests until a verified .glb is dropped in.
+ */
+const VERIFIED_GLB_MODELS = new Set<string>([
+  'mg4_standard',
+  'tesla_model_s_2015',
+  'vw_id3_pro',
+  'tesla_model_3_highland',
+  'tesla_model_y_lr',
+  'porsche_taycan'
+]);
+
+/**
  * Shared singleton offscreen Three.js WebGL renderer for the Autohaus showroom
  * and the "Auto & Abo" owned-vehicle card. Using a single WebGL context avoids
  * mobile browser context limits while delivering real-time PBR clearcoat cars.
@@ -199,6 +213,7 @@ class Showroom3DHost {
   }
 
   preload(vehicleId: string): void {
+    if (!VERIFIED_GLB_MODELS.has(vehicleId)) return;
     if (!this.ensureInit()) {
       this.pendingPreloads.add(vehicleId);
       return;
@@ -229,22 +244,38 @@ class Showroom3DHost {
     const root = new THREE.Group();
     root.add(sceneGroup);
 
-    // Upgrade to automotive clearcoat PBR while respecting baked roughness/metalness maps
+    // Upgrade StandardMaterials to PhysicalMaterials while faithfully preserving per-part PBR roles
+    // (clearcoat automotive paint, dark glossy glass, matte rubber tires, metallic rims, glowing LEDs).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     sceneGroup.traverse((obj: any) => {
       if (!obj.isMesh || !obj.material) return;
       const old = obj.material;
+      const name = String(old.name || '').toLowerCase();
+      const isPaint = name.includes('paint') || name.includes('roof_gloss');
+      const isAtlas = name.includes('atlas');
+      const isGlass = name.includes('glass');
+      const isTire = name.includes('tire') || name.includes('rubber');
+      const isLed = name.includes('led') || name.includes('headlight') || name.includes('taillight');
+
+      const baseRough = typeof old.roughness === 'number' ? old.roughness : 0.45;
+      const baseMetal = typeof old.metalness === 'number' ? old.metalness : 0.25;
+
       obj.material = new THREE.MeshPhysicalMaterial({
+        name: old.name || '',
         color: old.color ? old.color.clone() : new THREE.Color(0xffffff),
         map: old.map || null,
         normalMap: old.normalMap || null,
         roughnessMap: old.roughnessMap || null,
         metalnessMap: old.metalnessMap || null,
-        roughness: 0.72,
-        metalness: 0.45,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.12,
-        envMapIntensity: 1.05
+        emissive: old.emissive ? old.emissive.clone() : new THREE.Color(0x000000),
+        emissiveIntensity: isLed ? 1.35 : (typeof old.emissiveIntensity === 'number' ? old.emissiveIntensity : 1.0),
+        transparent: Boolean(old.transparent),
+        opacity: typeof old.opacity === 'number' ? old.opacity : 1.0,
+        roughness: isTire ? 0.88 : isGlass ? 0.05 : isPaint ? 0.18 : isAtlas ? 0.34 : baseRough,
+        metalness: isTire ? 0.02 : isGlass ? 0.14 : isAtlas ? 0.24 : baseMetal,
+        clearcoat: isPaint ? 0.92 : isGlass ? 1.0 : isAtlas ? 0.65 : 0.0,
+        clearcoatRoughness: isGlass ? 0.04 : isPaint ? 0.09 : 0.14,
+        envMapIntensity: isGlass ? 1.45 : isPaint ? 1.15 : isTire ? 0.45 : 1.0
       });
     });
 
@@ -317,6 +348,7 @@ class Showroom3DHost {
     yaw: number,
     zoom: number
   ): boolean {
+    if (!VERIFIED_GLB_MODELS.has(vehicle.id)) return false;
     if (!this.ensureInit()) {
       this.pendingPreloads.add(vehicle.id);
       return false;

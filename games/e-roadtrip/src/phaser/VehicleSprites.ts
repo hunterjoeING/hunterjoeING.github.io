@@ -1,8 +1,16 @@
 import * as Phaser from 'phaser';
-import { VEHICLES } from '../data/vehicles';
 import { CAR_SIZE, TRUCK_SIZE } from './CityCollision';
 
 const SPRITE_BASE = './assets/sprites/cars/';
+
+export const VERIFIED_PLAYER_SPRITE_IDS = [
+  'mg4_standard',
+  'tesla_model_s_2015',
+  'vw_id3_pro',
+  'tesla_model_3_highland',
+  'tesla_model_y_lr',
+  'porsche_taycan'
+] as const;
 
 export const NPC_VEHICLE_KEYS = [
   'npc_sedan_blue',
@@ -15,7 +23,7 @@ export const NPC_VEHICLE_KEYS = [
 ] as const;
 
 export function allVehicleSpriteKeys(): string[] {
-  return [...VEHICLES.map(v => `car_${v.id}`), ...NPC_VEHICLE_KEYS];
+  return [...VERIFIED_PLAYER_SPRITE_IDS.map(id => `car_${id}`), ...NPC_VEHICLE_KEYS];
 }
 
 /**
