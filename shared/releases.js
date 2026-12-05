@@ -51,6 +51,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.12.1", date: "2026-12-05", type: "patch", title: "Aktualisiertes 3D-Vorschaubild für PistenBully 800 W",
+      author: "Joe",
+      highlights: [
+        "Vorschaubild in der 3D-Explainer-Übersicht auf das überarbeitete PistenBully-800-W-Modell (v0.2.0) aktualisiert.",
+      ],
+    },
+    {
       app: "arcade", version: "0.12.0", date: "2026-12-05", type: "feature", title: "Neuer 3D-Explainer: USS Nimitz (CVN-68)",
       author: "Joe", model: "Gemini 4 Neon",
       highlights: [
@@ -480,6 +487,17 @@ const arcadeReleases = {
         "Interaktive 3D-Simulation der Union Pacific Big Boy 4014 (4-8-8-4 Simple Articulated) mit 16 Boxpok-Treibrädern, 4 identischen 603-mm-Frischdampfzylindern und exakter Walschaerts-Steuerung an beiden Triebwerken.",
         "Schaltbarer Kessel- und Zylinderschnitt (Stoker-Förderschnecke, Elesco-Überhitzer, Doppel-Blasrohr, Kolbenschieber), Thermodynamik-Overlay und 20°-Kurvenfahrt-Demo mit beweglichen Kugelgelenk-Dampfrohren.",
         "Live-p-V-Indikatordiagramm mit 75-%-/25-%-Referenzkurven, Echtzeit-Telemetrie, optionalem 8-Schlag-Dampf-Audio mit Pfeife sowie geführter 8-Stationen-Technik-Tour.",
+      ],
+    },
+    {
+      app: "pistenbully_800w", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Neues 3D-Modell, Blaue-Stunde-Beleuchtung & Alpen-Panorama",
+      author: "Joe",
+      highlights: [
+        "Authentische PistenBully-800-W-Geometrie mit abgerundeter Karosserie, nach vorne geneigter Panorama-Frontscheibe, beleuchtetem Cockpit (Instrumenten-Display & SNOWsat), profilierten Alu-Kombiketten, 5 Laufrollen mit Schwingarmen und 360°-Seilwinde.",
+        "Neu aufgebaute AlpinFlexFräse über die volle Kettenbreite inkl. klappbarer roter Seitenflügel, rotierender Fräswelle und bündig aufliegendem, segmentiertem schwarzem Gummi-Finisher.",
+        "12-Wege-Räumschild mit offenem Schneeschutzgitter, verchromten Hydraulikzylindern und geschobener 3D-Schneewelle direkt vor dem Schild.",
+        "Stimmungsvolle Blaue Stunde mit echten LED-Arbeitsscheinwerfern, weichen Lichtkegeln, zwei animierten orangefarbenen Rundumleuchten sowie separaten Tag-/Nacht-PBR-Reflexionen.",
+        "Überarbeiteter Vorher/Nachher-Pisten-Shader mit gestochen scharfen Corduroy-Rillen hinter dem Finisher, nahtlosem Alpengipfel-Panorama, realistischen Pistenrandstangen, Bergstation-Lichtern und feiner Schneestaub-Fahne.",
       ],
     },
     {

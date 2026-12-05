@@ -14,24 +14,107 @@ function tagPart(obj, partId) {
 }
 
 // ============================================================================
-// 1. ALPINE SKY DOME, MOUNTAIN RING & DYNAMIC SLOPED SNOW PISTE
+// 1. ALPINE SKY DOME, SEAMLESS MOUNTAIN MASSIF & DYNAMIC SLOPED SNOW PISTE
 // ============================================================================
+function ridgedNoise1D(x) {
+  const s1 = Math.sin(x * 1.0 + 0.4) * 0.50;
+  const s2 = Math.sin(x * 2.37 + 1.9) * 0.30;
+  const s3 = Math.sin(x * 5.13 + 3.7) * 0.14;
+  const s4 = Math.sin(x * 11.4 + 0.8) * 0.06;
+  const v = s1 + s2 + s3 + s4;
+  return 1.0 - Math.abs(v);
+}
+
+function buildMountainRingMesh(innerR, outerR, baseY, peakHeight, radialSegs, ringSegs, seedOffset, isNightInit) {
+  const geo = new THREE.BufferGeometry();
+  const cols = radialSegs + 1;
+  const rows = ringSegs + 1;
+  const positions = new Float32Array(cols * rows * 3);
+  const colors = new Float32Array(cols * rows * 3);
+  const indices = [];
+
+  const cRock = new THREE.Color(isNightInit ? 0x16243a : 0x4b5563);
+  const cSnow = new THREE.Color(isNightInit ? 0x6f8fb8 : 0xedf4fc);
+  const cMist = new THREE.Color(isNightInit ? 0x0c1b36 : 0xbce0fa);
+  const tmpCol = new THREE.Color();
+
+  for (let r = 0; r < rows; r++) {
+    const v = r / ringSegs; // 0 = inner base, 0.55 = ridge crest, 1.0 = outer far drop
+    const radius = innerR + (outerR - innerR) * v;
+    const ridgeProfile = Math.sin(Math.pow(v, 0.85) * Math.PI);
+
+    for (let c = 0; c < cols; c++) {
+      const u = c / radialSegs;
+      const ang = u * Math.PI * 2;
+      // Multi-octave sharp jagged Alpine peaks (arêtes & couloirs)
+      const n1 = ridgedNoise1D(ang * 5.0 + seedOffset);
+      const n2 = ridgedNoise1D(ang * 12.0 + seedOffset * 2.3 + v * 1.4);
+      const n3 = ridgedNoise1D(ang * 25.0 + seedOffset * 4.1 - v * 2.1);
+      const peakFactor = Math.pow(n1, 1.45) * 0.62 + Math.pow(n2, 1.8) * 0.28 + n3 * 0.10;
+      const h = baseY + ridgeProfile * peakHeight * (0.28 + peakFactor * 1.15);
+
+      const idx = r * cols + c;
+      positions[idx * 3] = Math.cos(ang) * radius;
+      positions[idx * 3 + 1] = h;
+      positions[idx * 3 + 2] = Math.sin(ang) * radius;
+
+      // Snow on high ridges & gentle faces, dark granite on crags, atmospheric haze at base
+      const elevNorm = Math.max(0, Math.min(1, (h - baseY) / (peakHeight * 0.95)));
+      const snowMix = Math.max(0, Math.min(1, (elevNorm - 0.18) * 1.45 + (n3 - 0.5) * 0.35));
+      tmpCol.copy(cRock).lerp(cSnow, snowMix);
+      const baseHaze = Math.max(0, 1.0 - elevNorm * 2.4);
+      tmpCol.lerp(cMist, baseHaze * 0.82);
+
+      colors[idx * 3] = tmpCol.r;
+      colors[idx * 3 + 1] = tmpCol.g;
+      colors[idx * 3 + 2] = tmpCol.b;
+    }
+  }
+
+  for (let r = 0; r < ringSegs; r++) {
+    for (let c = 0; c < radialSegs; c++) {
+      const a = r * cols + c;
+      const b = a + 1;
+      const d = (r + 1) * cols + c;
+      const e = d + 1;
+      indices.push(a, b, d);
+      indices.push(b, e, d);
+    }
+  }
+
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.88,
+    metalness: 0.03,
+    flatShading: true,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  return { mesh, geo, mat, baseY, peakHeight };
+}
+
 export function buildAlpineEnvironment(mats) {
-  // Horizon-locked sky & mountain silhouette ring (never tilts when slope pitches!)
+  // Horizon-locked sky & seamless mountain massif ring (never tilts when slope pitches!)
   const horizonGroup = new THREE.Group();
 
   // Procedural gradient sky dome (switches cleanly between Blue Hour Night & Alpine Sunny Day)
-  const skyGeo = new THREE.SphereGeometry(145, 32, 20);
+  const skyGeo = new THREE.SphereGeometry(185, 36, 24);
   const skyUniforms = {
-    uTopColor: { value: new THREE.Color(0x060d20) },
-    uMidColor: { value: new THREE.Color(0x13264a) },
-    uHorizonColor: { value: new THREE.Color(0x28436e) },
-    uGlowColor: { value: new THREE.Color(0xd97757) },
+    uTopColor: { value: new THREE.Color(0x050b1c) },
+    uMidColor: { value: new THREE.Color(0x102347) },
+    uHorizonColor: { value: new THREE.Color(0x284776) },
+    uGlowColor: { value: new THREE.Color(0xe07a52) },
     uNightMode: { value: 1.0 }
   };
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    fog: false,
     uniforms: skyUniforms,
     vertexShader: `
       varying vec3 vWorldDir;
@@ -48,12 +131,12 @@ export function buildAlpineEnvironment(mats) {
       uniform float uNightMode;
       varying vec3 vWorldDir;
       void main() {
-        float h = clamp(vWorldDir.y, -0.2, 1.0);
-        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(-0.02, 0.28, h));
-        col = mix(col, uTopColor, smoothstep(0.24, 0.85, h));
-        // Subtle alpine alpenglow band along uphill horizon (+X)
-        float glowDir = max(0.0, dot(normalize(vec3(vWorldDir.x, 0.0, vWorldDir.z)), normalize(vec3(0.85, 0.0, -0.52))));
-        float glowBand = exp(-abs(h - 0.04) * 12.0) * pow(glowDir, 3.0) * (0.45 * uNightMode + 0.15);
+        float h = clamp(vWorldDir.y, -0.25, 1.0);
+        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(-0.04, 0.26, h));
+        col = mix(col, uTopColor, smoothstep(0.22, 0.82, h));
+        // Subtle alpine alpenglow band along uphill-east horizon (+X/-Z)
+        float glowDir = max(0.0, dot(normalize(vec3(vWorldDir.x, 0.0, vWorldDir.z)), normalize(vec3(0.82, 0.0, -0.57))));
+        float glowBand = exp(-abs(h - 0.05) * 11.0) * pow(glowDir, 2.5) * (0.55 * uNightMode + 0.14);
         col += uGlowColor * glowBand;
         gl_FragColor = vec4(col, 1.0);
       }
@@ -63,12 +146,12 @@ export function buildAlpineEnvironment(mats) {
   horizonGroup.add(skyDome);
 
   // Twinkling high-altitude alpine stars (visible in Blue Hour / Night mode)
-  const starCount = 420;
+  const starCount = 480;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
     const theta = (i * 2.39996) % (Math.PI * 2);
-    const phi = Math.acos(0.18 + ((i * 7919) % 1000) / 1000 * 0.80);
-    const r = 132;
+    const phi = Math.acos(0.20 + ((i * 7919) % 1000) / 1000 * 0.78);
+    const r = 168;
     starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = r * Math.cos(phi);
     starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -77,95 +160,171 @@ export function buildAlpineEnvironment(mats) {
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({
     color: 0xdbeafe,
-    size: 0.72,
+    size: 0.75,
     transparent: true,
-    opacity: 0.78,
-    depthWrite: false
+    opacity: 0.80,
+    depthWrite: false,
+    fog: false
   });
   const stars = new THREE.Points(starGeo, starMat);
   horizonGroup.add(stars);
 
-  // Procedural distant Alpine Mountain Ridge Ring (multi-peak sculpted silhouette far on horizon)
-  const mountainMat = new THREE.MeshStandardMaterial({
-    color: 0x1e324f,
-    roughness: 0.90,
-    metalness: 0.04,
-    flatShading: true
-  });
-  const snowPeakMat = new THREE.MeshStandardMaterial({
-    color: 0x4b6a94,
-    roughness: 0.82,
-    metalness: 0.02,
-    flatShading: true
-  });
-  const mountainRing = new THREE.Group();
-  const peakCount = 42;
-  for (let i = 0; i < peakCount; i++) {
-    const ang = (i / peakCount) * Math.PI * 2;
-    const dist = 108 + (i % 4) * 10;
-    const h = 16 + ((i * 29) % 22) + Math.sin(i * 1.7) * 6;
-    const rad = 11 + ((i * 13) % 8);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), i % 3 === 0 ? snowPeakMat : mountainMat);
-    cone.position.set(Math.cos(ang) * dist, h * 0.25 - 12, Math.sin(ang) * dist);
-    cone.rotation.y = i * 0.9;
-    mountainRing.add(cone);
+  // Seamless 360° Two-Layer Jagged Alpine Mountain Range (inner crags + outer towering glacier peaks)
+  const innerRidge = buildMountainRingMesh(86, 124, -18, 46, 136, 7, 1.3, true);
+  const outerMassif = buildMountainRingMesh(118, 174, -16, 74, 152, 8, 5.7, true);
+  horizonGroup.add(innerRidge.mesh, outerMassif.mesh);
+
+  // Distant Mountain Station (Bergstation) & Dimmed Piste Floodlights / Valley Lights on Horizon
+  const distantLightsGroup = new THREE.Group();
+  const stationBodyMat = new THREE.MeshStandardMaterial({ color: 0x1a2639, roughness: 0.85 });
+  const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xffd18a });
+  const floodlightGlowMat = new THREE.MeshBasicMaterial({ color: 0xcbe4ff });
+
+  // Bergstation silhouette perched on a distant alpine shoulder
+  const stationGroup = new THREE.Group();
+  stationGroup.position.set(76, 19.5, -52);
+  stationGroup.rotation.y = 0.55;
+  const stMain = new THREE.Mesh(new THREE.BoxGeometry(8.5, 3.6, 5.0), stationBodyMat);
+  stationGroup.add(stMain);
+  const stRoof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.5, 5.6), stationBodyMat);
+  stRoof.position.y = 2.0;
+  stationGroup.add(stRoof);
+  // Warm glowing alpine station windows
+  for (let w = -2; w <= 2; w++) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), warmWindowMat);
+    win.position.set(w * 1.55, 0.3, 2.54);
+    stationGroup.add(win);
   }
-  horizonGroup.add(mountainRing);
+  // Gondola terminal beacon
+  const stBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff6b35 }));
+  stBeacon.position.set(0, 3.4, 0);
+  stationGroup.add(stBeacon);
+  distantLightsGroup.add(stationGroup);
+
+  // Distant dimmed piste floodlight masts along neighboring ridge
+  const floodSpots = [
+    [62, 6.2, -52], [54, 4.0, -58], [45, 2.2, -64], [35, 0.8, -68],
+    [-46, -4.0, -64], [-56, -6.5, -58], [-64, -7.8, -48]
+  ];
+  for (const [fx, fy, fz] of floodSpots) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), floodlightGlowMat);
+    lamp.position.set(fx, fy, fz);
+    distantLightsGroup.add(lamp);
+  }
+  // Subtle warm village lights deep in the valley
+  for (let i = 0; i < 18; i++) {
+    const ang = 2.4 + (i / 18) * 1.9;
+    const dist = 88 + (i % 4) * 7;
+    const vLamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), warmWindowMat);
+    vLamp.position.set(Math.cos(ang) * dist, -14.5 - (i % 3) * 1.6, Math.sin(ang) * dist);
+    distantLightsGroup.add(vLamp);
+  }
+  horizonGroup.add(distantLightsGroup);
 
   // Slope-locked world group (tilts around Z by +slopeRad so +X climbs uphill!)
   const slopeGroup = new THREE.Group();
 
-  // High-resolution snow piste plane receiving shadows & custom corduroy/mogul/SNOWsat shader
-  const { lengthX, widthZ } = PB_SPECS.slope;
-  const snowGeo = new THREE.PlaneGeometry(lengthX, widthZ, 168, 96);
+  // Wide, high-resolution snow piste plane with natural outer-edge roll-off into alpine fog (no hard slab!)
+  const slopeLenX = 114.0;
+  const slopeWidZ = 88.0;
+  const snowGeo = new THREE.PlaneGeometry(slopeLenX, slopeWidZ, 224, 128);
+  const posAttr = snowGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const lx = posAttr.getX(i); // local X
+    const ly = posAttr.getY(i); // local Y (= -Z in slope coords)
+    // Gently roll off outer boundaries beyond the ski piste corridor so there's never a floating slab edge
+    const edgeZ = Math.max(0, (Math.abs(ly) - 20.0) / 24.0);
+    const edgeX = Math.max(0, (Math.abs(lx) - 34.0) / 23.0);
+    const drop = -(edgeZ * edgeZ * 6.5 + edgeX * edgeX * 5.0);
+    // Natural outer alpine embankment contour outside the piste corridor
+    const berm = edgeZ > 0 ? Math.sin(lx * 0.14 + ly * 0.22) * edgeZ * 1.4 : 0;
+    posAttr.setZ(i, drop + berm);
+  }
+  posAttr.needsUpdate = true;
+  snowGeo.computeVertexNormals();
+
   const snowMesh = new THREE.Mesh(snowGeo, mats.snowSlope);
   snowMesh.rotation.x = -Math.PI / 2;
   snowMesh.position.set(2.0, 0.0, 0.0);
   snowMesh.receiveShadow = true;
   slopeGroup.add(snowMesh);
 
-  // Under-crust skirt placed safely below deepest mogul trough (-0.45 m top -> zero poke-through!)
-  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x1e2c42, roughness: 0.95 });
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(lengthX, 4.0, widthZ), skirtMat);
-  skirt.position.set(2.0, -2.45, 0.0);
-  slopeGroup.add(skirt);
-
   // Uphill Steel Winch Anchor Pylon (Deadman Anchor at x = +28 m)
   const anchorGroup = new THREE.Group();
   const ap = PB_SPECS.winch.anchorPoint;
-  const pylonBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.35, 10), mats.sprocketYellow);
-  pylonBase.position.set(ap.x, 0.55, ap.z);
+  // Packed snow mound around anchor base
+  const anchorMound = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 0.26, 14), mats.snowWave);
+  anchorMound.position.set(ap.x, 0.08, ap.z);
+  anchorGroup.add(anchorMound);
+  // Heavy yellow/black striped steel anchor post
+  const pylonBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 1.45, 12), mats.sprocketYellow);
+  pylonBase.position.set(ap.x, 0.68, ap.z);
   pylonBase.castShadow = true;
   anchorGroup.add(pylonBase);
-  const pylonRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 16), mats.darkChassis);
-  pylonRing.position.set(ap.x - 0.16, ap.y, ap.z);
+  const pylonBand = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.285, 0.28, 12), mats.darkChassis);
+  pylonBand.position.set(ap.x, 0.95, ap.z);
+  anchorGroup.add(pylonBand);
+  // Welded steel shackle lug & ring for taut winch cable
+  const pylonRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.048, 10, 18), mats.darkChassis);
+  pylonRing.position.set(ap.x - 0.18, ap.y, ap.z);
   pylonRing.rotation.y = Math.PI / 2;
   anchorGroup.add(pylonRing);
-  const pylonCap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), mats.beaconAmber);
-  pylonCap.position.set(ap.x, 1.32, ap.z);
+  const pylonCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.18, 12), mats.beaconAmber);
+  pylonCap.position.set(ap.x, 1.48, ap.z);
   anchorGroup.add(pylonCap);
   tagPart(anchorGroup, 'winch_47t');
   slopeGroup.add(anchorGroup);
 
-  // Scrolling Alpine Piste Edge Marker Poles (black/red piste signs along z = ±11.5 m for motion cue!)
-  const poleCount = 12;
-  const poleSpacing = 5.4;
+  // Realistic Proportioned Alpine Piste Edge Marker Poles (scrolling along z = ±11.2 m)
+  const poleCount = 14;
+  const poleSpacing = 6.2;
   const poles = [];
-  const poleStickMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
-  const poleTopRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.6 });
-  for (let side of [-1, 1]) {
+  const poleOrangeMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.42, metalness: 0.12 });
+  const poleBlackMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.2 });
+  const poleWhiteRefl = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xcbd5e1, emissiveIntensity: 0.35, roughness: 0.25 });
+  const poleDiscRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.55, roughness: 0.35 });
+  const poleDiscCenter = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+
+  for (const side of [-1, 1]) {
     for (let i = 0; i < poleCount; i++) {
       const pole = new THREE.Group();
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.9, 6), poleStickMat);
-      stick.position.y = 0.95;
-      pole.add(stick);
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 12), poleTopRed);
-      disc.rotation.z = Math.PI / 2;
-      disc.position.y = 1.72;
-      pole.add(disc);
-      pole.position.set(-28 + i * poleSpacing, 0, side * 11.2);
+      // Packed snow collar at pole foot
+      const snowFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.32, 0.16, 10), mats.snowWave);
+      snowFoot.position.y = 0.05;
+      pole.add(snowFoot);
+
+      // Sturdy fiberglass/aluminum piste pole (2.35 m tall, 5.2 cm radius)
+      const lowerStick = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 1.55, 8), poleBlackMat);
+      lowerStick.position.y = 0.78;
+      lowerStick.castShadow = true;
+      pole.add(lowerStick);
+
+      const upperStick = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.044, 0.85, 8), poleOrangeMat);
+      upperStick.position.y = 1.95;
+      pole.add(upperStick);
+
+      // High-visibility white reflective band
+      const reflBand = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.18, 8), poleWhiteRefl);
+      reflBand.position.y = 1.62;
+      pole.add(reflBand);
+
+      // Round alpine piste marker sign (red outer ring + white center plate)
+      const discOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.036, 16), poleDiscRed);
+      discOuter.rotation.z = Math.PI / 2;
+      discOuter.position.set(0.03, 2.08, 0);
+      pole.add(discOuter);
+
+      const discInner = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.042, 16), poleDiscCenter);
+      discInner.rotation.z = Math.PI / 2;
+      discInner.position.set(0.03, 2.08, 0);
+      pole.add(discInner);
+
+      const baseX = -38 + i * poleSpacing;
+      pole.position.set(baseX, 0, side * 11.4);
+      // Slight realistic alpine wind-tilt
+      pole.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.025;
       slopeGroup.add(pole);
-      poles.push({ mesh: pole, baseX: -28 + i * poleSpacing });
+      poles.push({ mesh: pole, baseX });
     }
   }
 
@@ -183,28 +342,29 @@ export function buildAlpineEnvironment(mats) {
       u.uTime.value = elapsed;
     }
 
-    // Update uphill anchor Z position if turret rotated
     // Scroll piste marker poles seamlessly backward as machine climbs uphill
     const span = poleCount * poleSpacing;
     const scrollMod = ((telemetry.snowScrollM % span) + span) % span;
     for (let i = 0; i < poles.length; i++) {
       let x = poles[i].baseX - scrollMod;
-      if (x < -30) x += span;
-      if (x > 34) x -= span;
+      if (x < -40) x += span;
+      if (x > 46) x -= span;
       poles[i].mesh.position.x = x;
     }
   }
 
   function setLightingMode(isNight) {
     if (isNight) {
-      skyUniforms.uTopColor.value.setHex(0x050b1b);
-      skyUniforms.uMidColor.value.setHex(0x0f2244);
-      skyUniforms.uHorizonColor.value.setHex(0x203c68);
-      skyUniforms.uGlowColor.value.setHex(0xd97757);
+      skyUniforms.uTopColor.value.setHex(0x040a1a);
+      skyUniforms.uMidColor.value.setHex(0x0f2347);
+      skyUniforms.uHorizonColor.value.setHex(0x264472);
+      skyUniforms.uGlowColor.value.setHex(0xe07a52);
       skyUniforms.uNightMode.value = 1.0;
-      starMat.opacity = 0.80;
-      mountainMat.color.setHex(0x1f324d);
-      snowPeakMat.color.setHex(0x4b6a94);
+      starMat.opacity = 0.82;
+      distantLightsGroup.visible = true;
+      innerRidge.mat.color.setHex(0x9ab8dc);
+      outerMassif.mat.color.setHex(0x88aad4);
+      mats.snowWave.color.setHex(0x6e8eb8);
     } else {
       skyUniforms.uTopColor.value.setHex(0x1d4ed8);
       skyUniforms.uMidColor.value.setHex(0x3b82f6);
@@ -212,8 +372,10 @@ export function buildAlpineEnvironment(mats) {
       skyUniforms.uGlowColor.value.setHex(0xfffbeb);
       skyUniforms.uNightMode.value = 0.0;
       starMat.opacity = 0.0;
-      mountainMat.color.setHex(0x64748b);
-      snowPeakMat.color.setHex(0xe2edf8);
+      distantLightsGroup.visible = false;
+      innerRidge.mat.color.setHex(0xd8e6f4);
+      outerMassif.mat.color.setHex(0xe6f0fa);
+      mats.snowWave.color.setHex(0xdce8f4);
     }
   }
 
@@ -230,12 +392,12 @@ export function buildAlpineEnvironment(mats) {
 // 2. TRACKED UNDERCARRIAGE (EXACT SPLINE GROUSERS, 13-TOOTH STERNRAD & BOGIES)
 // ============================================================================
 function createSprocketGeometry(pitchRadius, teethCount, width) {
-  // Build exact 2D gear profile whose tooth VALLEYS sit at angle k * (2*PI / teethCount)
+  // Exact 2D gear profile whose tooth VALLEYS sit at angle k * (2*PI / teethCount)
   // so every aluminum grouser drops dead-center into a valley!
   const shape = new THREE.Shape();
   const step = (Math.PI * 2) / teethCount;
   const rValley = pitchRadius - 0.042;
-  const rTip = pitchRadius + 0.032;
+  const rTip = pitchRadius + 0.034;
 
   for (let k = 0; k < teethCount; k++) {
     const aValley = k * step;
@@ -254,23 +416,48 @@ function createSprocketGeometry(pitchRadius, teethCount, width) {
   }
   shape.closePath();
 
+  // Weight-saving forged spoke cutouts inside the sprocket web!
+  const holeCount = 5;
+  for (let h = 0; h < holeCount; h++) {
+    const ha = (h / holeCount) * Math.PI * 2;
+    const hole = new THREE.Path();
+    hole.absarc(Math.cos(ha) * (pitchRadius * 0.54), Math.sin(ha) * (pitchRadius * 0.54), 0.068, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: width,
     bevelEnabled: true,
     bevelThickness: 0.012,
-    bevelSize: 0.01,
+    bevelSize: 0.010,
     bevelSegments: 2
   });
   geo.translate(0, 0, -width * 0.5);
   return geo;
 }
 
+function createProfiledTireGeometry(radius, width) {
+  // Beveled solid-rubber bogie wheel profile (authentic chamfered sidewall instead of sharp cylinder)
+  const hw = width * 0.5;
+  const rInner = radius * 0.54;
+  const pts = [
+    new THREE.Vector2(rInner, -hw),
+    new THREE.Vector2(radius - 0.032, -hw),
+    new THREE.Vector2(radius, -hw + 0.028),
+    new THREE.Vector2(radius, hw - 0.028),
+    new THREE.Vector2(radius - 0.032, hw),
+    new THREE.Vector2(rInner, hw)
+  ];
+  const geo = new THREE.LatheGeometry(pts, 28);
+  geo.rotateX(Math.PI / 2);
+  return geo;
+}
+
 function buildRubberBeltRibbon(loop, beltZOffsets, beltWidth, mat) {
   const group = new THREE.Group();
-  const sampleCount = 120;
-  const halfThick = 0.016;
+  const sampleCount = 128;
+  const halfThick = 0.018;
 
-  // Build one closed rectangular cross-section ribbon along TRACK_LOOP in XY
   const positions = [];
   const normals = [];
   const indices = [];
@@ -283,7 +470,6 @@ function buildRubberBeltRibbon(loop, beltZOffsets, beltWidth, mat) {
     const ix = pt.x - pt.nx * halfThick;
     const iy = pt.y - pt.ny * halfThick;
 
-    // 4 vertices around belt band thickness at cross-section i
     const hw = beltWidth * 0.5;
     positions.push(
       ox, oy, -hw,
@@ -330,34 +516,43 @@ export function buildTrackedUndercarriage(mats) {
   const t = PB_SPECS.tracks;
   const loop = TRACK_LOOP;
 
-  // Shared trapezoidal aluminum Kombi-/X-Track grouser bar geometry
-  // Oriented with length along Z (width = 1.64 m), tangent along X, outward cleat along +Y!
+  // Authentic profiled X-Track / Kombi-Track aluminum grouser bar cross-section (flanged base + stepped cleat ridge)
   const grouserShape = new THREE.Shape();
-  grouserShape.moveTo(-0.036, 0.0);
-  grouserShape.lineTo(0.036, 0.0);
-  grouserShape.lineTo(0.018, t.grouserHeight);
-  grouserShape.lineTo(-0.018, t.grouserHeight);
+  grouserShape.moveTo(-0.044, 0.0);
+  grouserShape.lineTo(0.044, 0.0);
+  grouserShape.lineTo(0.044, 0.014);
+  grouserShape.lineTo(0.026, 0.022);
+  grouserShape.lineTo(0.017, t.grouserHeight);
+  grouserShape.lineTo(-0.017, t.grouserHeight);
+  grouserShape.lineTo(-0.026, 0.022);
+  grouserShape.lineTo(-0.044, 0.014);
   grouserShape.closePath();
   const grouserGeo = new THREE.ExtrudeGeometry(grouserShape, {
     depth: t.width,
-    bevelEnabled: false
+    bevelEnabled: true,
+    bevelThickness: 0.004,
+    bevelSize: 0.003,
+    bevelSegments: 1
   });
   grouserGeo.translate(0, 0, -t.width * 0.5);
 
-  // Steel ice-spike claw strip mounted on top edge of every grouser
-  const spikeGeo = new THREE.BoxGeometry(0.022, 0.018, t.width * 0.72);
-  spikeGeo.translate(0, t.grouserHeight + 0.006, 0);
+  // Serrated steel ice-claw teeth mounted on outer ridge of each grouser
+  const spikeShape = new THREE.Shape();
+  spikeShape.moveTo(-0.014, 0);
+  spikeShape.lineTo(0.014, 0);
+  spikeShape.lineTo(0.006, 0.024);
+  spikeShape.lineTo(-0.006, 0.024);
+  spikeShape.closePath();
+  const spikeGeo = new THREE.ExtrudeGeometry(spikeShape, { depth: t.width * 0.78, bevelEnabled: false });
+  spikeGeo.translate(0, t.grouserHeight - 0.002, -t.width * 0.39);
 
   // Forged yellow/black 13-tooth rear drive sprocket (Sternrad)
-  const sprocketGeo = createSprocketGeometry(loop.sprocketRadius, t.sprocketTeeth, 0.24);
-  const wheelGeo = new THREE.CylinderGeometry(t.roadWheelRadius, t.roadWheelRadius, 0.22, 24);
-  wheelGeo.rotateX(Math.PI / 2);
-  const wheelRimGeo = new THREE.CylinderGeometry(t.roadWheelRadius * 0.54, t.roadWheelRadius * 0.54, 0.24, 16);
-  wheelRimGeo.rotateX(Math.PI / 2);
-  const idlerGeo = new THREE.CylinderGeometry(t.idlerRadius, t.idlerRadius, 0.24, 24);
-  idlerGeo.rotateX(Math.PI / 2);
-  const carrierGeo = new THREE.CylinderGeometry(t.carrierRollerRadius, t.carrierRollerRadius, 0.18, 14);
-  carrierGeo.rotateX(Math.PI / 2);
+  const sprocketGeo = createSprocketGeometry(loop.sprocketRadius, t.sprocketTeeth, 0.22);
+  const wheelTireGeo = createProfiledTireGeometry(t.roadWheelRadius, 0.22);
+  const wheelRimGeo = new THREE.CylinderGeometry(t.roadWheelRadius * 0.56, t.roadWheelRadius * 0.56, 0.20, 20).rotateX(Math.PI / 2);
+  const wheelHubCapGeo = new THREE.CylinderGeometry(t.roadWheelRadius * 0.24, t.roadWheelRadius * 0.27, 0.26, 14).rotateX(Math.PI / 2);
+  const idlerTireGeo = createProfiledTireGeometry(t.idlerRadius, 0.24);
+  const carrierGeo = new THREE.CylinderGeometry(t.carrierRollerRadius, t.carrierRollerRadius, 0.18, 16).rotateX(Math.PI / 2);
 
   const sides = [];
   const dummy = new THREE.Object3D();
@@ -367,11 +562,11 @@ export function buildTrackedUndercarriage(mats) {
     const cz = sideSign * t.centerZ;
     sideGroup.position.z = cz;
 
-    // 4 rubber reinforcement belts running around the exact track spline
-    const belts = buildRubberBeltRibbon(loop, [-0.62, -0.22, 0.22, 0.62], 0.15, mats.rubberBelt);
+    // 4 heavy rubber reinforcement belts running around the exact track spline
+    const belts = buildRubberBeltRibbon(loop, [-0.62, -0.22, 0.22, 0.62], 0.16, mats.rubberBelt);
     sideGroup.add(belts);
 
-    // 60 Instanced Aluminum Grousers + Steel Ice Spikes
+    // 60 Instanced Profiled Aluminum Grousers + Steel Ice Claws
     const grouserInst = new THREE.InstancedMesh(grouserGeo, mats.aluminumGrouser, t.numGrousers);
     grouserInst.castShadow = true;
     grouserInst.receiveShadow = true;
@@ -380,7 +575,7 @@ export function buildTrackedUndercarriage(mats) {
     sideGroup.add(grouserInst);
     sideGroup.add(spikeInst);
 
-    // Rear Forged Drive Sprocket (twin spaced toothed rings + central planetary hub)
+    // Rear Forged Drive Sprocket (twin spoked toothed rings + planetary final drive drum + bolted hub)
     const sprocketGroup = new THREE.Group();
     sprocketGroup.position.set(t.sprocketCenter.x, t.sprocketCenter.y, 0);
     for (const ringZ of [-0.36, 0.36]) {
@@ -390,39 +585,48 @@ export function buildTrackedUndercarriage(mats) {
       sprocketGroup.add(ring);
     }
     const hubDrum = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.24, 0.94, 16).rotateX(Math.PI / 2),
+      new THREE.CylinderGeometry(0.24, 0.25, 0.96, 20).rotateX(Math.PI / 2),
       mats.darkChassis
     );
     sprocketGroup.add(hubDrum);
-    // Hub bolts for crystal-clear rotation visibility!
-    for (let b = 0; b < 6; b++) {
-      const ba = (b / 6) * Math.PI * 2;
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6).rotateX(Math.PI / 2), mats.aluminumGrouser);
-      bolt.position.set(Math.cos(ba) * 0.16, Math.sin(ba) * 0.16, 0);
+    const outerFlange = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.20, 0.10, 16).rotateX(Math.PI / 2),
+      mats.planetarySteel
+    );
+    outerFlange.position.z = sideSign * 0.50;
+    sprocketGroup.add(outerFlange);
+    // 8 High-contrast hex bolts for crisp rotation feedback
+    for (let b = 0; b < 8; b++) {
+      const ba = (b / 8) * Math.PI * 2;
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.08, 6).rotateX(Math.PI / 2), mats.aluminumGrouser);
+      bolt.position.set(Math.cos(ba) * 0.15, Math.sin(ba) * 0.15, 0);
       sprocketGroup.add(bolt);
     }
     sideGroup.add(sprocketGroup);
 
-    // Front Tensioner Idler Wheel (twin solid-rubber wheels)
+    // Front Tensioner Idler Wheel (twin chamfered solid-rubber wheels + dish rims + tensioner yoke)
     const idlerGroup = new THREE.Group();
     idlerGroup.position.set(t.idlerCenter.x, t.idlerCenter.y, 0);
     for (const wz of [-0.34, 0.34]) {
-      const tire = new THREE.Mesh(idlerGeo, mats.rubberBelt);
+      const tire = new THREE.Mesh(idlerTireGeo, mats.rubberBelt);
       tire.position.z = wz;
       tire.castShadow = true;
       idlerGroup.add(tire);
       const rim = new THREE.Mesh(wheelRimGeo, mats.sprocketYellow);
       rim.position.z = wz;
       idlerGroup.add(rim);
+      const cap = new THREE.Mesh(wheelHubCapGeo, mats.darkChassis);
+      cap.position.z = wz;
+      idlerGroup.add(cap);
     }
     const idlerAxle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 1.12, 12).rotateX(Math.PI / 2),
+      new THREE.CylinderGeometry(0.075, 0.075, 1.12, 14).rotateX(Math.PI / 2),
       mats.darkChassis
     );
     idlerGroup.add(idlerAxle);
     sideGroup.add(idlerGroup);
 
-    // 5 Sprung Solid-Rubber Road Wheels + Torsion Swing Arms
+    // 5 Cleanly Modeled Sprung Road Wheels + Angled Torsion Swing Arms & Hubs
     const roadWheels = [];
     const wheelY = t.beltY + t.roadWheelRadius;
     for (let wIdx = 0; wIdx < t.roadWheelX.length; wIdx++) {
@@ -432,7 +636,7 @@ export function buildTrackedUndercarriage(mats) {
 
       const spinGroup = new THREE.Group();
       for (const wz of [-0.34, 0.34]) {
-        const tire = new THREE.Mesh(wheelGeo, mats.rubberBelt);
+        const tire = new THREE.Mesh(wheelTireGeo, mats.rubberBelt);
         tire.position.z = wz;
         tire.castShadow = true;
         spinGroup.add(tire);
@@ -441,21 +645,49 @@ export function buildTrackedUndercarriage(mats) {
         rim.position.z = wz;
         spinGroup.add(rim);
 
-        // High-contrast yellow hub spoke bar so rotation is unmistakable!
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.048, 0.25), mats.sprocketYellow);
-        spoke.position.z = wz;
-        spinGroup.add(spoke);
+        const hubCap = new THREE.Mesh(wheelHubCapGeo, mats.sprocketYellow);
+        hubCap.position.z = wz;
+        spinGroup.add(hubCap);
+
+        // 4 Radial lug bolts on outer face so wheel spin is crisp & mechanical
+        for (let lb = 0; lb < 4; lb++) {
+          const la = (lb / 4) * Math.PI * 2;
+          const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 6).rotateX(Math.PI / 2), mats.aluminumGrouser);
+          lug.position.set(Math.cos(la) * 0.125, Math.sin(la) * 0.125, wz);
+          spinGroup.add(lug);
+        }
       }
+      // Road wheel center axle
+      const rwAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.86, 12).rotateX(Math.PI / 2), mats.darkChassis);
+      spinGroup.add(rwAxle);
       bogieGroup.add(spinGroup);
 
-      // Swing arm connecting wheel hub back to central chassis spine
+      // Sculpted trailing torsion swing arm connecting wheel hub to chassis torsion-bar housing
       const armLen = t.centerZ - PB_SPECS.chassis.frameHalfWidth + 0.08;
       const swingArm = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.14, armLen),
+        new THREE.BoxGeometry(0.15, 0.12, armLen),
         mats.darkChassis
       );
-      swingArm.position.set(0.08, 0.06, -sideSign * (armLen * 0.5));
+      swingArm.position.set(0.10, 0.08, -sideSign * (armLen * 0.5));
+      swingArm.rotation.z = -0.22;
       bogieGroup.add(swingArm);
+
+      // Cylindrical torsion pivot housing at chassis inner end
+      const pivotDrum = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.095, 0.24, 12).rotateX(Math.PI / 2),
+        mats.planetarySteel
+      );
+      pivotDrum.position.set(0.18, 0.14, -sideSign * (armLen - 0.06));
+      bogieGroup.add(pivotDrum);
+
+      // Compact hydraulic damper strut above wheel hub
+      const damper = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.036, 0.24, 8),
+        mats.chromeRod
+      );
+      damper.position.set(0.02, 0.20, -sideSign * 0.18);
+      damper.rotation.z = 0.25;
+      bogieGroup.add(damper);
 
       sideGroup.add(bogieGroup);
       roadWheels.push({ bogieGroup, spinGroup, baseY: wheelY, phase: wIdx * 1.15 + (sideSign > 0 ? 0.5 : 0) });
@@ -470,19 +702,26 @@ export function buildTrackedUndercarriage(mats) {
         const roller = new THREE.Mesh(carrierGeo, mats.rubberBelt);
         roller.position.z = wz;
         cg.add(roller);
+        const cHub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.20, 10).rotateX(Math.PI / 2), mats.sprocketYellow);
+        cHub.position.z = wz;
+        cg.add(cHub);
       }
       sideGroup.add(cg);
       carrierRollers.push(cg);
     }
 
-    // Longitudinal undercarriage track-guide beam (Bogie-Rahmen)
+    // Heavy matte-steel longitudinal undercarriage track-guide beam (Bogie-Rahmen) with gussets
     const guideBeam = new THREE.Mesh(new THREE.BoxGeometry(4.15, 0.16, 0.24), mats.darkChassis);
     guideBeam.position.set(-0.08, 0.56, 0);
+    guideBeam.castShadow = true;
     sideGroup.add(guideBeam);
 
-    // Front hydraulic track tensioner cylinder
-    const tensCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.65, 10).rotateZ(Math.PI / 2), mats.chromeRod);
-    tensCyl.position.set(1.78, 0.56, 0);
+    // Front hydraulic track tensioner cylinder (chrome rod + heavy barrel)
+    const tensBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.42, 12).rotateZ(Math.PI / 2), mats.cylBarrel);
+    tensBarrel.position.set(1.52, 0.56, 0);
+    sideGroup.add(tensBarrel);
+    const tensCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.52, 12).rotateZ(Math.PI / 2), mats.chromeRod);
+    tensCyl.position.set(1.90, 0.56, 0);
     sideGroup.add(tensCyl);
 
     tagPart(sideGroup, 'tracks_undercarriage');

@@ -70,13 +70,13 @@ export const PISTENBULLY_PARTS = {
   yellow_finisher: {
     id: 'yellow_finisher',
     num: 6,
-    name: 'Gelber „Teppich“ (Finisher)',
+    name: 'Segmentierter Gummi-Finisher (Glättbrett)',
     subtitle: '6,3 m Arbeitsbreite · Cord-Rillen & Sintern',
     anchor: [-4.25, 0.28, 0.0],
-    summary: 'Die ikonischen signalgelben, längsgerippten Polyurethan-Lappen drücken den frisch gefrästen Schnee kontrolliert an und formen rasiermesserscharfe Cord-Rillen. Die vergrößerte Oberfläche beschleunigt Auskühlung und Sintern (Bildung fester Eisbrücken).',
+    summary: 'Das segmentierte, längsgerippte Gummi-Glättbrett liegt bündig auf der Piste auf, verdichtet den frisch gefrästen Schnee kontrolliert und formt gestochen scharfe Cord-Rillen. Die vergrößerte Oberfläche beschleunigt Auskühlung und Sintern (Bildung fester Eisbrücken).',
     specs: [
       ['Arbeitsbreite', '~6,30 m (4,3 m geklappt)'],
-      ['Material', 'Flexibles, geripptes Polyurethan'],
+      ['Material', 'Segmentierter, gerippter Spezialgummi'],
       ['Effekt', 'Sintern zur griffigen Morgenpiste']
     ]
   },
@@ -220,9 +220,9 @@ export const PISTENBULLY_TOUR_STEPS = [
     id: 'yellow_finisher',
     num: 6,
     partId: 'yellow_finisher',
-    title: 'Der gelbe „Teppich“ (Finisher) & das Sintern',
+    title: 'Segmentierter Gummi-Finisher & das Sintern',
     badge: '6,3 m Corduroy · Eisbrücken',
-    body: 'Die berühmten Cord-Rillen des leuchtend gelben Polyurethan-Finishers sind reine Physik, keine Deko: Der elastische „Teppich“ verdichtet den gelockerten Schnee präzise und vergrößert durch die parallelen Rillen die Oberfläche. Dadurch entweicht die Fräswärme schneller in die kalte Nachtluft – die Kristalle bilden mikroskopische Eisbrücken (Sintern) und härten bis zum Morgen zur perfekten Weltcup-Piste aus!',
+    body: 'Die berühmten Cord-Rillen des segmentierten schwarzen Gummi-Glättbretts sind reine Physik, keine Deko: Der elastische Finisher liegt bündig auf der Piste auf, verdichtet den gelockerten Schnee präzise und vergrößert durch die parallelen Rillen die Oberfläche. Dadurch entweicht die Fräswärme schneller in die kalte Nachtluft – die Kristalle bilden mikroskopische Eisbrücken (Sintern) und härten bis zum Morgen zur perfekten Weltcup-Piste aus!',
     cameraPos: [-7.8, 2.25, 4.4],
     cameraTarget: [-4.4, 0.22, 0.25],
     setup: {

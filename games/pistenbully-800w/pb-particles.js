@@ -49,35 +49,35 @@ export class PistenBullyParticleSystem {
     this.group = new THREE.Group();
     parentGroup.add(this.group);
 
-    // 1. Rolling Snow Wave & Side-Spill Spray ahead of 12-Way Blade
-    this.bladePool = createSoftPointsPool(170, mats.particleSprite, {
-      size: 0.42,
-      opacity: 0.54,
+    // 1. Subtle Powdery Side-Spill Mist at Blade Wing Tips (3D snow roll mesh handles main wave!)
+    this.bladePool = createSoftPointsPool(90, mats.particleSprite, {
+      size: 0.28,
+      opacity: 0.22,
       colorHex: 0xdbeeff
     });
     this.group.add(this.bladePool.points);
 
-    // 2. Fine Illuminated Snow-Dust Veil behind spinning AlpinFlexFräse
-    this.tillerPool = createSoftPointsPool(210, mats.particleSprite, {
-      size: 0.46,
-      opacity: 0.40,
-      colorHex: 0xcbe4ff,
+    // 2. Fine, Subtle Illuminated Snow-Dust Plume trailing behind spinning AlpinFlexFräse
+    this.tillerPool = createSoftPointsPool(220, mats.particleSprite, {
+      size: 0.36,
+      opacity: 0.26,
+      colorHex: 0xd4e8ff,
       additive: false
     });
     this.group.add(this.tillerPool.points);
 
     // 3. Track-Slip Snow Rooster-Tail Spray behind Rear Sprockets (spikes when winch is OFF!)
     this.slipPool = createSoftPointsPool(110, mats.particleSprite, {
-      size: 0.38,
-      opacity: 0.56,
+      size: 0.32,
+      opacity: 0.38,
       colorHex: 0xd8ecff
     });
     this.group.add(this.slipPool.points);
 
     // 4. Warm Exhaust Condensation Vapor from Vertical Exhaust Pipe
     this.exhaustPool = createSoftPointsPool(75, mats.particleSprite, {
-      size: 0.36,
-      opacity: 0.34,
+      size: 0.32,
+      opacity: 0.28,
       colorHex: 0xcbdcf0
     });
     this.group.add(this.exhaustPool.points);
@@ -140,49 +140,47 @@ export class PistenBullyParticleSystem {
 
     const fwdSpeed = Math.max(0, telemetry.groundSpeedMs);
     const absSpeed = Math.abs(telemetry.groundSpeedMs);
-    const nightTint = isNight ? 1.05 : 0.92;
+    const nightTint = isNight ? 1.0 : 0.85;
 
-    // 1. Snow Wave & Side-Spill ahead of 12-Way Blade
-    if (bladeKin.snowContact && fwdSpeed > 0.25) {
-      const bladeRate = 28 + fwdSpeed * 22;
+    // 1. Subtle powdery snow spill mist only at outer blade wing tips
+    if (bladeKin.snowContact && fwdSpeed > 0.35) {
+      const bladeRate = 12 + fwdSpeed * 9;
       this.accumBlade += dt * bladeRate;
-      const halfW = bladeKin.effectiveWidthM * 0.46;
-      const bx = bladeKin.cuttingEdgeCenter.x + 0.14;
-      const sinAng = Math.sin(bladeKin.angleRad);
+      const halfW = bladeKin.effectiveWidthM * 0.48;
+      const bx = bladeKin.cuttingEdgeCenter.x + 0.10;
       while (this.accumBlade >= 1) {
         this.accumBlade -= 1;
-        const rz = (Math.random() * 2 - 1) * halfW;
-        const spillSign = Math.abs(sinAng) > 0.08 ? Math.sign(sinAng) : Math.sign(rz || 1);
+        const side = Math.random() < 0.5 ? -1 : 1;
         this.spawn(
           this.bladePool,
-          bx + (Math.random() - 0.5) * 0.28,
-          0.16 + Math.random() * 0.34,
-          rz,
-          -fwdSpeed * 0.35 + (Math.random() - 0.3) * 0.8,
-          0.45 + Math.random() * 0.85,
-          spillSign * (0.45 + Math.random() * 1.15),
-          0.55 + Math.random() * 0.55
+          bx + (Math.random() - 0.5) * 0.24,
+          0.12 + Math.random() * 0.20,
+          side * (halfW - Math.random() * 0.45),
+          -fwdSpeed * 0.30 + (Math.random() - 0.3) * 0.5,
+          0.25 + Math.random() * 0.45,
+          side * (0.55 + Math.random() * 0.95),
+          0.45 + Math.random() * 0.45
         );
       }
     }
 
-    // 2. Illuminated Snow-Dust Veil behind AlpinFlexFräse
+    // 2. Fine, Subtle Illuminated Snow-Dust Plume behind AlpinFlexFräse
     if (tillerKin.active && telemetry.tillerRpm > 100) {
-      const tillerRate = 34 + absSpeed * 18 + tillerKin.downpressure * 26;
+      const tillerRate = 38 + absSpeed * 20 + tillerKin.downpressure * 22;
       this.accumTiller += dt * tillerRate;
-      const tx = tillerKin.shaftCenter.x - 0.28;
-      const halfW = tillerKin.finisherHalfWidth * 0.94;
+      const tx = tillerKin.shaftCenter.x - 0.36;
+      const halfW = tillerKin.finisherHalfWidth * 0.92;
       while (this.accumTiller >= 1) {
         this.accumTiller -= 1;
         this.spawn(
           this.tillerPool,
-          tx + (Math.random() - 0.5) * 0.45,
-          0.14 + Math.random() * 0.28,
+          tx + (Math.random() - 0.5) * 0.42,
+          0.12 + Math.random() * 0.24,
           (Math.random() * 2 - 1) * halfW,
-          -Math.max(1.2, fwdSpeed * 0.9 + 1.1) - Math.random() * 1.2,
-          0.35 + Math.random() * 0.95,
-          (Math.random() - 0.5) * 0.9,
-          0.75 + Math.random() * 0.85
+          -Math.max(1.4, fwdSpeed * 0.95 + 1.1) - Math.random() * 1.1,
+          0.28 + Math.random() * 0.72,
+          (Math.random() - 0.5) * 0.75,
+          0.85 + Math.random() * 0.95
         );
       }
     }

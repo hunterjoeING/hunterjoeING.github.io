@@ -383,15 +383,209 @@ function buildSnowsatScreenTexture() {
   return toTexture(c, { srgb: true });
 }
 
-// 7. Soft Radial Particle Sprite (Snow spray, exhaust condensation, spark glow)
+// 7. Matte Vulcanized Black Rubber Finisher with Molded Corduroy Ribs
+function buildBlackFinisherTextures() {
+  const w = 512, h = 512;
+  const col = makeCanvas(w, h);
+  const rough = makeCanvas(w, h);
+  const bump = makeCanvas(w, h);
+  const cCtx = col.getContext('2d');
+  const rCtx = rough.getContext('2d');
+  const bCtx = bump.getContext('2d');
+
+  cCtx.fillStyle = '#181c22';
+  cCtx.fillRect(0, 0, w, h);
+  rCtx.fillStyle = '#c8c8c8'; // Matte vulcanized rubber (~0.78 roughness)
+  rCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, w, h);
+
+  // Longitudinal molded rubber ribs
+  const numRibs = 32;
+  const ribW = w / numRibs;
+  for (let i = 0; i < numRibs; i++) {
+    const x = i * ribW;
+    const grd = cCtx.createLinearGradient(x, 0, x + ribW, 0);
+    grd.addColorStop(0.0, '#0d1015');
+    grd.addColorStop(0.45, '#252b34');
+    grd.addColorStop(0.65, '#1d222a');
+    grd.addColorStop(1.0, '#0b0e12');
+    cCtx.fillStyle = grd;
+    cCtx.fillRect(x, 0, ribW, h);
+
+    const bGrd = bCtx.createLinearGradient(x, 0, x + ribW, 0);
+    bGrd.addColorStop(0.0, '#242424');
+    bGrd.addColorStop(0.5, '#f2f2f2');
+    bGrd.addColorStop(1.0, '#242424');
+    bCtx.fillStyle = bGrd;
+    bCtx.fillRect(x, 0, ribW, h);
+  }
+
+  // Rubber grain + subtle white snow-dust frosting along trailing edge
+  for (let i = 0; i < 1600; i++) {
+    const x = hash2D(i, 6.1) * w;
+    const y = hash2D(i, 13.7) * h;
+    cCtx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.12)';
+    cCtx.fillRect(x, y, 2, 2);
+  }
+  const edgeFrost = cCtx.createLinearGradient(0, h * 0.78, 0, h);
+  edgeFrost.addColorStop(0, 'rgba(220,235,250,0)');
+  edgeFrost.addColorStop(1, 'rgba(220,235,250,0.34)');
+  cCtx.fillStyle = edgeFrost;
+  cCtx.fillRect(0, h * 0.78, w, h * 0.22);
+
+  return {
+    map: toTexture(col, { srgb: true, repeatX: 2, repeatY: 1 }),
+    roughnessMap: toTexture(rough, { srgb: false, repeatX: 2, repeatY: 1 }),
+    bumpMap: toTexture(bump, { srgb: false, repeatX: 2, repeatY: 1 })
+  };
+}
+
+// 8. Matte Industrial Steel Texture (Undercarriage, Swing Arms, Frame)
+function buildIndustrialSteelTextures() {
+  const w = 256, h = 256;
+  const col = makeCanvas(w, h);
+  const rough = makeCanvas(w, h);
+  const bump = makeCanvas(w, h);
+  const cCtx = col.getContext('2d');
+  const rCtx = rough.getContext('2d');
+  const bCtx = bump.getContext('2d');
+
+  cCtx.fillStyle = '#202630';
+  cCtx.fillRect(0, 0, w, h);
+  rCtx.fillStyle = '#929292';
+  rCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 1800; i++) {
+    const x = hash2D(i, 2.3) * w;
+    const y = hash2D(i, 5.7) * h;
+    const v = 26 + Math.floor(hash2D(i, 9.1) * 24);
+    cCtx.fillStyle = `rgb(${v},${v + 5},${v + 12})`;
+    cCtx.fillRect(x, y, 3, 2);
+    const rv = 115 + Math.floor(hash2D(i, 11.4) * 60);
+    rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rCtx.fillRect(x, y, 3, 3);
+  }
+  for (let i = 0; i < 120; i++) {
+    const x = hash2D(i, 17.2) * w;
+    const y = hash2D(i, 21.8) * h;
+    const len = 10 + hash2D(i, 3.4) * 35;
+    cCtx.strokeStyle = 'rgba(180,198,218,0.14)';
+    cCtx.lineWidth = 1;
+    cCtx.beginPath(); cCtx.moveTo(x, y); cCtx.lineTo(x + len, y + (hash2D(i, 8.8) - 0.5) * 6); cCtx.stroke();
+    bCtx.strokeStyle = '#626262';
+    bCtx.beginPath(); bCtx.moveTo(x, y); bCtx.lineTo(x + len, y + (hash2D(i, 8.8) - 0.5) * 6); bCtx.stroke();
+  }
+
+  return {
+    map: toTexture(col, { srgb: true, repeatX: 2, repeatY: 2 }),
+    roughnessMap: toTexture(rough, { srgb: false, repeatX: 2, repeatY: 2 }),
+    bumpMap: toTexture(bump, { srgb: false, repeatX: 2, repeatY: 2 })
+  };
+}
+
+// 9. Illuminated Digital Cockpit Instrument Cluster (RPM, 450 bar, Slope)
+function buildInstrumentClusterTexture() {
+  const w = 512, h = 192;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#060d18';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle top bar
+  ctx.fillStyle = '#0f1f38';
+  ctx.fillRect(0, 0, w, 28);
+  ctx.font = '700 15px "Outfit", sans-serif';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('KÄSSBOHRER · PB 800 W COCKPIT', 16, 19);
+  ctx.fillStyle = '#facc15';
+  ctx.fillText('WINCH ACTIVE', 385, 19);
+
+  // Left Dial: Engine RPM
+  ctx.strokeStyle = '#1e3a5f';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(92, 114, 52, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(92, 114, 52, Math.PI * 0.75, Math.PI * 1.82); ctx.stroke();
+  ctx.font = '800 26px "Outfit", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('1420', 62, 120);
+  ctx.font = '600 12px sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('U/MIN', 73, 138);
+
+  // Center Hydraulic Bar Graphs
+  ctx.font = '700 14px sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('HYDR 380 bar', 192, 68);
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(192, 76, 132, 14);
+  ctx.fillStyle = '#f97316'; ctx.fillRect(192, 76, 104, 14);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('FRÄSE 1150 rpm', 192, 118);
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(192, 126, 132, 14);
+  ctx.fillStyle = '#34d399'; ctx.fillRect(192, 126, 112, 14);
+
+  // Right Dial: Slope & Speed
+  ctx.strokeStyle = '#1e3a5f';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(418, 114, 52, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+  ctx.strokeStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(418, 114, 52, Math.PI * 0.75, Math.PI * 1.65); ctx.stroke();
+  ctx.font = '800 26px "Outfit", sans-serif';
+  ctx.fillStyle = '#fde047';
+  ctx.fillText('28°', 398, 120);
+  ctx.font = '600 12px sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('53 % HANG', 385, 138);
+
+  return toTexture(c, { srgb: true });
+}
+
+// 10. Granular Pushed Snow-Wave Bump & Roughness Texture
+function buildSnowWaveTextures() {
+  const w = 256, h = 256;
+  const col = makeCanvas(w, h);
+  const bump = makeCanvas(w, h);
+  const cCtx = col.getContext('2d');
+  const bCtx = bump.getContext('2d');
+
+  cCtx.fillStyle = '#dbe8f6';
+  cCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 3200; i++) {
+    const x = hash2D(i, 3.7) * w;
+    const y = hash2D(i, 8.9) * h;
+    const r = 1.5 + hash2D(i, 14.3) * 5.5;
+    const shade = Math.floor(195 + hash2D(i, 21.1) * 60);
+    cCtx.fillStyle = `rgba(${shade},${Math.min(255, shade + 8)},${Math.min(255, shade + 18)},0.35)`;
+    cCtx.beginPath(); cCtx.arc(x, y, r, 0, Math.PI * 2); cCtx.fill();
+
+    const bv = Math.floor(60 + hash2D(i, 29.5) * 145);
+    bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.45)`;
+    bCtx.beginPath(); bCtx.arc(x, y, r, 0, Math.PI * 2); bCtx.fill();
+  }
+
+  return {
+    map: toTexture(col, { srgb: true, repeatX: 3, repeatY: 1 }),
+    bumpMap: toTexture(bump, { srgb: false, repeatX: 3, repeatY: 1 })
+  };
+}
+
+// 11. Soft Radial Particle Sprite (Snow dust veil, exhaust condensation)
 export function createSoftParticleTexture() {
   const c = makeCanvas(128, 128);
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-  g.addColorStop(0.0, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.32, 'rgba(236,246,255,0.58)');
-  g.addColorStop(0.68, 'rgba(200,224,250,0.18)');
-  g.addColorStop(1.0, 'rgba(200,224,250,0.0)');
+  g.addColorStop(0.0, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.28, 'rgba(232,244,255,0.44)');
+  g.addColorStop(0.62, 'rgba(198,224,250,0.12)');
+  g.addColorStop(1.0, 'rgba(198,224,250,0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   return toTexture(c, { srgb: true });
@@ -416,8 +610,8 @@ export function createSnowSlopeMaterial() {
 
   const mat = new THREE.MeshStandardMaterial({
     color: 0xeaf4ff,
-    roughness: 0.62,
-    metalness: 0.02
+    roughness: 0.56,
+    metalness: 0.03
   });
 
   mat.onBeforeCompile = (shader) => {
@@ -438,6 +632,8 @@ export function createSnowSlopeMaterial() {
         varying vec2 vScrollPos;
         varying float vZoneCorduroy;
         varying float vZoneUntouched;
+        varying vec3 vSlopeTangentV;
+        varying vec3 vSlopeBitangentV;
 
         float pbHash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -456,42 +652,51 @@ export function createSnowSlopeMaterial() {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        // PlaneGeometry rotated -PI/2 around X has local position in XY -> world-in-slopeRoot is (position.x, 0, -position.y)
-        float sx = position.x;
+        // PlaneGeometry rotated -PI/2 around X has local position in XY -> slopeRoot coords (position.x + 2.0, 0, -position.y)
+        float sx = position.x + 2.0;
         float sz = -position.y;
         vec2 scrollCoord = vec2(sx + uScrollX, sz);
         vScrollPos = scrollCoord;
 
+        // Pass exact slope-space tangent (+X uphill) and bitangent (+Z starboard) in view space for true normal mapping!
+        vSlopeTangentV = normalize(normalMatrix * vec3(1.0, 0.0, 0.0));
+        vSlopeBitangentV = normalize(normalMatrix * vec3(0.0, -1.0, 0.0));
+
         // Zone masks:
-        // 1. Untouched rough/rutted ski piste ahead of 12-way blade (or outside working width)
+        // 1. Untouched rough/rutted ski piste ahead of 12-way blade or outside groomed width
         float inBladeW = 1.0 - smoothstep(2.45, 2.95, abs(sz));
-        float aheadMask = smoothstep(uBladeX - 0.35, uBladeX + 0.55, sx);
-        float outsideGroom = smoothstep(uFinisherHalfW - 0.15, uFinisherHalfW + 0.35, abs(sz));
+        float aheadMask = smoothstep(uBladeX - 0.30, uBladeX + 0.55, sx);
+        float outsideGroom = smoothstep(uFinisherHalfW - 0.14, uFinisherHalfW + 0.38, abs(sz));
         float untouched = clamp(max(aheadMask, outsideGroom * (1.0 - inBladeW * (1.0 - aheadMask))), 0.0, 1.0);
 
-        // 2. Razor-sharp Corduroy zone directly behind yellow finisher!
-        float behindFinisher = 1.0 - smoothstep(uFinisherX - 0.20, uFinisherX + 0.12, sx);
-        float inFinisherW = 1.0 - smoothstep(uFinisherHalfW - 0.08, uFinisherHalfW + 0.08, abs(sz));
+        // 2. Razor-sharp Corduroy zone directly behind the black rubber Finisher!
+        float behindFinisher = 1.0 - smoothstep(uFinisherX - 0.12, uFinisherX + 0.10, sx);
+        float inFinisherW = 1.0 - smoothstep(uFinisherHalfW - 0.06, uFinisherHalfW + 0.08, abs(sz));
         float cordMask = behindFinisher * inFinisherW * uTillerActive;
 
-        // Subtle vertex height relief: choppy moguls ahead, crisp slight corduroy grooves behind
-        float mogul = (pbNoise(scrollCoord * 0.42) - 0.5) * 0.22 + (pbNoise(scrollCoord * 1.15) - 0.5) * 0.09;
-        float skiRuts = sin(scrollCoord.y * 5.2 + pbNoise(scrollCoord * 0.35) * 4.5) * 0.035;
-        float cordH = sin(sz * (6.2831853 / uRibSpacing)) * 0.014;
+        // 3. Flattened tiller/finisher contact zone (zero mogul poke-through under tiller & finisher!)
+        float inTillerZone = (1.0 - smoothstep(-2.65, -2.15, sx)) * smoothstep(uFinisherX - 0.15, uFinisherX + 0.25, sx) * inFinisherW;
 
-        // Track impressions under vehicle (between blade and finisher)
-        float underVehicle = (1.0 - aheadMask) * (1.0 - behindFinisher);
+        // Multi-scale moguls + diagonal ski-carving ruts ahead & beside track
+        float mogul = (pbNoise(scrollCoord * 0.36) - 0.5) * 0.26
+                    + (pbNoise(scrollCoord * 0.95) - 0.5) * 0.11
+                    + (pbNoise(scrollCoord * 2.40) - 0.5) * 0.04;
+        float skiRuts = sin(scrollCoord.y * 4.6 + pbNoise(scrollCoord * 0.32) * 5.2 + scrollCoord.x * 0.35) * 0.042;
+        float cordH = sin(sz * (6.2831853 / uRibSpacing)) * 0.015;
+
+        // Track impressions under vehicle (only between blade and tiller, milled flat by AlpinFlexFräse!)
+        float underTracks = (1.0 - aheadMask) * smoothstep(-3.15, -2.45, sx);
         float inTrack = smoothstep(0.42, 0.52, abs(sz)) * (1.0 - smoothstep(2.04, 2.16, abs(sz)));
-        float grouserWave = sin(scrollCoord.x * 33.0) * (0.012 + uSlip * 0.045);
+        float grouserWave = sin(scrollCoord.x * 33.0) * (0.014 + uSlip * 0.045);
 
-        float disp = untouched * (mogul + skiRuts)
+        float disp = untouched * (1.0 - inTillerZone) * (mogul + skiRuts)
                    + cordMask * cordH
-                   - underVehicle * inTrack * (0.025 + uSlip * 0.045 - grouserWave);
+                   - underTracks * inTrack * (0.028 + uSlip * 0.045 - grouserWave);
 
         transformed.z += disp;
         vSlopePos = vec3(sx, disp, sz);
         vZoneCorduroy = cordMask;
-        vZoneUntouched = untouched;`
+        vZoneUntouched = untouched * (1.0 - inTillerZone);`
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -512,6 +717,8 @@ export function createSnowSlopeMaterial() {
         varying vec2 vScrollPos;
         varying float vZoneCorduroy;
         varying float vZoneUntouched;
+        varying vec3 vSlopeTangentV;
+        varying vec3 vSlopeBitangentV;
 
         float pbFHash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -528,7 +735,6 @@ export function createSnowSlopeMaterial() {
         }
 
         vec3 snowsatPalette(float depthCm) {
-          // Red (<25cm critical) -> Yellow (40cm) -> Emerald Green (65cm optimal) -> Deep Glacier Blue (>105cm surplus)
           vec3 cRed = vec3(0.94, 0.22, 0.24);
           vec3 cYel = vec3(0.96, 0.78, 0.14);
           vec3 cGrn = vec3(0.10, 0.80, 0.45);
@@ -544,34 +750,40 @@ export function createSnowSlopeMaterial() {
         float sz = vSlopePos.z;
         float sx = vSlopePos.x;
 
-        // 1. Base alpine snow albedo: rich twilight glacier-blue in Blue Hour so LED beams & yellow finisher pop!
-        vec3 snowClean = mix(vec3(0.86, 0.91, 0.96), vec3(0.52, 0.64, 0.80), uNightMode);
-        vec3 snowShadowBlue = mix(vec3(0.54, 0.68, 0.86), vec3(0.28, 0.42, 0.64), uNightMode);
+        // 1. Base alpine snow albedo: cool twilight glacier-blue in Blue Hour, crisp sunlit white in Day
+        vec3 snowClean = mix(vec3(0.89, 0.93, 0.98), vec3(0.56, 0.68, 0.84), uNightMode);
+        vec3 snowShadowBlue = mix(vec3(0.56, 0.70, 0.88), vec3(0.24, 0.38, 0.58), uNightMode);
+        float fineGrain = (pbFNoise(vScrollPos * 14.0) - 0.5) * 0.045;
 
-        // 2. Untouched ski-tracked piste ahead of blade (patchy icy ruts & mogul shading)
-        float nRough = pbFNoise(vScrollPos * 0.85) * 0.65 + pbFNoise(vScrollPos * 3.1) * 0.35;
-        float skiTrack = smoothstep(0.52, 0.95, abs(sin(vScrollPos.y * 4.8 + pbFNoise(vScrollPos * 0.4) * 5.0)));
-        vec3 untouchedCol = mix(snowClean, snowShadowBlue, 0.16 + nRough * 0.22 + skiTrack * 0.20);
+        // 2. Untouched rough/skied-out piste ahead of blade & beside track
+        float nRough = pbFNoise(vScrollPos * 0.72) * 0.55 + pbFNoise(vScrollPos * 2.8) * 0.30 + pbFNoise(vScrollPos * 7.5) * 0.15;
+        float skiCarve1 = smoothstep(0.50, 0.96, abs(sin(vScrollPos.y * 4.4 + pbFNoise(vScrollPos * 0.35) * 5.2 + vScrollPos.x * 0.30)));
+        float skiCarve2 = smoothstep(0.62, 0.97, abs(sin(vScrollPos.y * 7.8 - vScrollPos.x * 0.45 + pbFNoise(vScrollPos * 0.6) * 3.2)));
+        vec3 untouchedCol = mix(snowClean, snowShadowBlue, 0.14 + nRough * 0.26 + skiCarve1 * 0.18 + skiCarve2 * 0.10);
 
-        // 3. Track grouser imprints under vehicle (between blade and finisher)
+        // 3. Track grouser imprints under vehicle (between blade and tiller)
         float inTrackLane = smoothstep(0.44, 0.50, abs(sz)) * (1.0 - smoothstep(2.06, 2.12, abs(sz)));
-        float underMask = (1.0 - vZoneUntouched) * (1.0 - vZoneCorduroy);
-        float grouserBar = smoothstep(0.25, 0.85, sin(vScrollPos.x * 33.0));
-        float churnNoise = pbFNoise(vScrollPos * 4.5);
-        float trackDarken = inTrackLane * underMask * (0.12 + grouserBar * 0.12 + uSlip * (0.30 * churnNoise + 0.15));
+        float underMask = (1.0 - vZoneUntouched) * (1.0 - vZoneCorduroy) * smoothstep(-3.25, -2.50, sx);
+        float grouserBar = smoothstep(0.20, 0.88, sin(vScrollPos.x * 33.0));
+        float churnNoise = pbFNoise(vScrollPos * 5.0);
+        float trackDarken = inTrackLane * underMask * (0.14 + grouserBar * 0.14 + uSlip * (0.32 * churnNoise + 0.16));
 
-        // 4. Razor-sharp Corduroy ridges directly behind the yellow Finisher!
+        // 4. Razor-sharp Parallel Corduroy Grooves directly behind the Finisher!
         float ribPhase = sz * (6.2831853 / uRibSpacing);
-        float ribWave = sin(ribPhase);
-        // Strong sculptural groove shading so every parallel corduroy rib stands out crisply!
-        float cordShade = mix(0.68, 1.08, ribWave * 0.5 + 0.5);
-        vec3 cordCol = mix(snowShadowBlue * 0.88, snowClean * 1.12, smoothstep(-0.75, 0.75, ribWave)) * cordShade;
+        // Sculpted crisp ridge profile (sharp peaks, recessed AO valleys)
+        float ribSin = sin(ribPhase);
+        float ribCrest = pow(ribSin * 0.5 + 0.5, 0.72);
+        float cordAO = mix(0.66, 1.06, ribCrest);
+        vec3 cordCol = mix(snowShadowBlue * 0.86, snowClean * 1.12, smoothstep(-0.65, 0.75, ribSin)) * cordAO;
+        // Subtle seam line at outer edges of groomed track (distinct crisp berm transition!)
+        float trackEdgeBerm = exp(-pow((abs(sz) - uFinisherHalfW) * 6.5, 2.0)) * (1.0 - smoothstep(uFinisherX - 0.2, uFinisherX + 0.3, sx)) * uTillerActive;
 
-        vec3 finalSnow = mix(snowClean, untouchedCol, vZoneUntouched);
+        vec3 finalSnow = mix(snowClean, untouchedCol, vZoneUntouched) + vec3(fineGrain);
         finalSnow *= (1.0 - trackDarken);
         finalSnow = mix(finalSnow, cordCol, vZoneCorduroy);
+        finalSnow = mix(finalSnow, snowShadowBlue * 0.92, trackEdgeBerm * 0.35);
 
-        // 5. SNOWsat GNSS/LiDAR Snow-Depth Heatmap Overlay (ahead & around machine)
+        // 5. SNOWsat GNSS/LiDAR Snow-Depth Heatmap Overlay
         if (uSnowsat > 0.01) {
           float depthNoise = pbFNoise(vScrollPos * 0.16) * 78.0 + pbFNoise(vScrollPos * 0.45) * 32.0 + 12.0;
           float depthCm = depthNoise + sin(vScrollPos.y * 0.25) * 18.0 + 10.0;
@@ -589,32 +801,53 @@ export function createSnowSlopeMaterial() {
         diffuseColor.rgb = finalSnow;`
       )
       .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        // Freshly sintered corduroy has a crisp slight satin sheen along ridge crests; rough snow is rougher
+        float ribGloss = (sin(vSlopePos.z * (6.2831853 / uRibSpacing)) * 0.5 + 0.5) * vZoneCorduroy;
+        roughnessFactor = mix(roughnessFactor, 0.74, vZoneUntouched * 0.7);
+        roughnessFactor = mix(roughnessFactor, 0.34, ribGloss * 0.65);`
+      )
+      .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        // Analytical normal perturbation for dramatic Corduroy grooves & choppy mogul relief!
+        // True View-Space Normal Perturbation for sculptural Corduroy grooves & choppy ski ruts!
         float ribAngle = vSlopePos.z * (6.2831853 / uRibSpacing);
-        float dCordDz = cos(ribAngle) * 0.72 * vZoneCorduroy;
-        float dRoughX = (pbFNoise(vScrollPos * 2.2 + vec2(0.08, 0.0)) - pbFNoise(vScrollPos * 2.2 - vec2(0.08, 0.0))) * 1.65 * vZoneUntouched;
-        float dRoughZ = (pbFNoise(vScrollPos * 2.2 + vec2(0.0, 0.08)) - pbFNoise(vScrollPos * 2.2 - vec2(0.0, 0.08))) * 1.65 * vZoneUntouched;
-        float inTrk = smoothstep(0.44, 0.50, abs(vSlopePos.z)) * (1.0 - smoothstep(2.06, 2.12, abs(vSlopePos.z)));
-        float dGrouserX = cos(vScrollPos.x * 33.0) * (0.28 + uSlip * 0.85) * inTrk * (1.0 - vZoneUntouched) * (1.0 - vZoneCorduroy);
+        float dCordDz = cos(ribAngle) * 1.05 * vZoneCorduroy;
 
-        vec3 localPerturb = normalize(vec3(-(dRoughX + dGrouserX), 1.0, -(dCordDz + dRoughZ)));
-        // Blend perturbation smoothly in view-aligned tangent frame
+        // Multi-scale rough snow + granular micro-bump
+        float eps = 0.06;
+        float nX1 = pbFNoise((vScrollPos + vec2(eps, 0.0)) * 2.1) + 0.35 * pbFNoise((vScrollPos + vec2(eps, 0.0)) * 7.5);
+        float nX0 = pbFNoise((vScrollPos - vec2(eps, 0.0)) * 2.1) + 0.35 * pbFNoise((vScrollPos - vec2(eps, 0.0)) * 7.5);
+        float nZ1 = pbFNoise((vScrollPos + vec2(0.0, eps)) * 2.1) + 0.35 * pbFNoise((vScrollPos + vec2(0.0, eps)) * 7.5);
+        float nZ0 = pbFNoise((vScrollPos - vec2(0.0, eps)) * 2.1) + 0.35 * pbFNoise((vScrollPos - vec2(0.0, eps)) * 7.5);
+        float dRoughX = (nX1 - nX0) * 1.45 * vZoneUntouched;
+        float dRoughZ = (nZ1 - nZ0) * 1.45 * vZoneUntouched;
+
+        // Track grouser cleats under vehicle
+        float inTrk = smoothstep(0.44, 0.50, abs(vSlopePos.z)) * (1.0 - smoothstep(2.06, 2.12, abs(vSlopePos.z)));
+        float underTrk = (1.0 - vZoneUntouched) * (1.0 - vZoneCorduroy) * smoothstep(-3.25, -2.50, vSlopePos.x);
+        float dGrouserX = cos(vScrollPos.x * 33.0) * (0.34 + uSlip * 0.85) * inTrk * underTrk;
+
         vec3 nBase = normalize(normal);
-        normal = normalize(mix(nBase, normalize(nBase + vec3(localPerturb.x, 0.0, localPerturb.z) * 0.55), 0.85));`
+        vec3 tV = normalize(vSlopeTangentV);
+        vec3 bV = normalize(vSlopeBitangentV);
+        normal = normalize(nBase - tV * (dRoughX + dGrouserX) * 0.65 - bV * (dCordDz + dRoughZ) * 0.68);`
       )
       .replace(
         '#include <dithering_fragment>',
-        `// Micro-Sparkle / Crystalline Snow Glint Effect (view-dependent crystalline twinkles!)
-        vec2 cell = floor(vScrollPos * 16.0);
+        `// Ultra-fine Crystalline Snow Micro-Glint (sub-centimeter pinpoint sparkles, zero blocky squares!)
+        vec2 glintUv = vScrollPos * 115.0;
+        vec2 cell = floor(glintUv);
+        vec2 fUv = fract(glintUv) - 0.5;
         float rnd1 = pbFHash(cell);
         float rnd2 = pbFHash(cell + vec2(17.3, 41.9));
+        float dotMask = smoothstep(0.32, 0.04, length(fUv));
         vec3 viewDirW = normalize(vViewPosition);
-        float glintPhase = sin(rnd1 * 62.8 + dot(viewDirW.xz, vec2(19.0, 23.0)) + rnd2 * 12.0);
-        float sparkle = pow(max(0.0, glintPhase), 38.0) * step(0.84, rnd1);
-        float nearVehicle = 1.0 - smoothstep(5.0, 22.0, length(vSlopePos.xz));
-        gl_FragColor.rgb += vec3(0.88, 0.96, 1.0) * sparkle * (0.28 + 0.52 * nearVehicle);
+        float glintPhase = sin(rnd1 * 62.8 + dot(viewDirW.xz, vec2(27.0, 31.0)) + rnd2 * 14.0);
+        float sparkle = pow(max(0.0, glintPhase), 46.0) * step(0.91, rnd1) * dotMask;
+        float nearVehicle = 1.0 - smoothstep(4.0, 18.0, length(vSlopePos.xz));
+        gl_FragColor.rgb += vec3(0.86, 0.95, 1.0) * sparkle * (0.14 + 0.34 * nearVehicle);
         #include <dithering_fragment>`
       );
   };
@@ -632,18 +865,24 @@ export function createPistenBullyMaterials() {
   const alumTex = buildBrushedAluminumTextures();
   const bladeTex = buildBladeSteelTextures();
   const yellowTex = buildYellowFinisherTextures();
+  const blackFinTex = buildBlackFinisherTextures();
+  const steelTex = buildIndustrialSteelTextures();
   const louverTex = buildLouverTextures();
   const snowsatTex = buildSnowsatScreenTexture();
+  const instrumentTex = buildInstrumentClusterTexture();
+  const snowWaveTex = buildSnowWaveTextures();
 
+  // Deep Kässbohrer Carmine Red automotive clearcoat paint
   const redBody = new THREE.MeshPhysicalMaterial({
     map: redPlainTex.map,
     roughnessMap: redPlainTex.roughnessMap,
     bumpMap: redPlainTex.bumpMap,
     bumpScale: 0.008,
-    roughness: 0.34,
-    metalness: 0.14,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.22
+    roughness: 0.28,
+    metalness: 0.16,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 1.35
   });
 
   const redLivery = new THREE.MeshPhysicalMaterial({
@@ -651,10 +890,11 @@ export function createPistenBullyMaterials() {
     roughnessMap: redLiveryTex.roughnessMap,
     bumpMap: redLiveryTex.bumpMap,
     bumpScale: 0.008,
-    roughness: 0.32,
-    metalness: 0.12,
-    clearcoat: 0.58,
-    clearcoatRoughness: 0.20
+    roughness: 0.26,
+    metalness: 0.14,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.35
   });
 
   // Sleek smoked neutral glass shell material for Hydraulics X-Ray cutaway mode
@@ -668,58 +908,74 @@ export function createPistenBullyMaterials() {
     side: THREE.DoubleSide
   });
 
+  // Reflective, slightly tinted panoramic cab glass (clear view into illuminated cockpit!)
   const cabGlass = new THREE.MeshPhysicalMaterial({
-    color: 0x0f1f36,
-    roughness: 0.08,
-    metalness: 0.15,
-    transmission: 0.45,
+    color: 0x0b1c30,
+    roughness: 0.05,
+    metalness: 0.12,
     transparent: true,
-    opacity: 0.58,
-    ior: 1.5,
-    reflectivity: 0.9,
+    opacity: 0.42,
+    ior: 1.52,
+    reflectivity: 0.95,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.06
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 1.9,
+    depthWrite: false
   });
 
+  // True reflective exterior mirror glass
+  const mirrorGlass = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.04,
+    metalness: 0.98,
+    envMapIntensity: 2.0
+  });
+
+  // Matte industrial steel for undercarriage, swing arms, push frame & chassis
   const darkChassis = new THREE.MeshStandardMaterial({
-    color: 0x1b212b,
+    map: steelTex.map,
+    roughnessMap: steelTex.roughnessMap,
+    bumpMap: steelTex.bumpMap,
+    bumpScale: 0.012,
+    color: 0xcbd5e1,
     roughness: 0.62,
-    metalness: 0.55
+    metalness: 0.62
   });
 
   const louverBlack = new THREE.MeshStandardMaterial({
     map: louverTex.map,
     bumpMap: louverTex.bumpMap,
-    bumpScale: 0.02,
-    roughness: 0.72,
-    metalness: 0.35
+    bumpScale: 0.024,
+    roughness: 0.68,
+    metalness: 0.38
   });
 
   const aluminumGrouser = new THREE.MeshStandardMaterial({
     map: alumTex.map,
     roughnessMap: alumTex.roughnessMap,
     bumpMap: alumTex.bumpMap,
-    bumpScale: 0.012,
-    roughness: 0.38,
-    metalness: 0.82
+    bumpScale: 0.015,
+    roughness: 0.34,
+    metalness: 0.86,
+    envMapIntensity: 1.35
   });
 
   const steelSpike = new THREE.MeshStandardMaterial({
-    color: 0x333c48,
-    roughness: 0.34,
-    metalness: 0.88
+    color: 0x3b4554,
+    roughness: 0.32,
+    metalness: 0.90
   });
 
   const rubberBelt = new THREE.MeshStandardMaterial({
-    color: 0x15181e,
+    color: 0x14171d,
     roughness: 0.90,
     metalness: 0.04
   });
 
   const sprocketYellow = new THREE.MeshStandardMaterial({
     color: 0xeab308,
-    roughness: 0.42,
-    metalness: 0.35
+    roughness: 0.38,
+    metalness: 0.36
   });
 
   const bladeSteel = new THREE.MeshStandardMaterial({
@@ -727,32 +983,47 @@ export function createPistenBullyMaterials() {
     roughnessMap: bladeTex.roughnessMap,
     bumpMap: bladeTex.bumpMap,
     bumpScale: 0.018,
-    roughness: 0.52,
-    metalness: 0.68
+    roughness: 0.48,
+    metalness: 0.72,
+    envMapIntensity: 1.25
   });
 
   const cuttingEdge = new THREE.MeshStandardMaterial({
-    color: 0xdbe5f0,
-    roughness: 0.22,
-    metalness: 0.94
+    color: 0xe2eaf2,
+    roughness: 0.18,
+    metalness: 0.96,
+    envMapIntensity: 1.5
   });
 
+  // True mirror-polished hydraulic cylinder chrome rod
   const chromeRod = new THREE.MeshStandardMaterial({
-    color: 0xf1f5f9,
-    roughness: 0.09,
-    metalness: 0.98
+    color: 0xf8fafc,
+    roughness: 0.05,
+    metalness: 1.0,
+    envMapIntensity: 1.85
   });
 
   const cylBarrel = new THREE.MeshStandardMaterial({
-    color: 0x181e28,
+    color: 0x161c26,
     roughness: 0.42,
-    metalness: 0.65
+    metalness: 0.68
   });
 
   const hoseBlack = new THREE.MeshStandardMaterial({
     color: 0x11141a,
     roughness: 0.78,
     metalness: 0.12
+  });
+
+  // Segmented matte black vulcanized rubber finisher (Glättbrett)
+  const blackFinisher = new THREE.MeshStandardMaterial({
+    map: blackFinTex.map,
+    roughnessMap: blackFinTex.roughnessMap,
+    bumpMap: blackFinTex.bumpMap,
+    bumpScale: 0.030,
+    roughness: 0.80,
+    metalness: 0.04,
+    side: THREE.DoubleSide
   });
 
   const yellowFinisher = new THREE.MeshStandardMaterial({
@@ -767,36 +1038,52 @@ export function createPistenBullyMaterials() {
 
   const tillerRed = new THREE.MeshPhysicalMaterial({
     color: 0xc8102e,
-    roughness: 0.38,
-    metalness: 0.22,
-    clearcoat: 0.35
+    roughness: 0.30,
+    metalness: 0.18,
+    clearcoat: 0.78,
+    clearcoatRoughness: 0.16,
+    envMapIntensity: 1.3
   });
 
   const winchSteel = new THREE.MeshStandardMaterial({
-    color: 0x222935,
-    roughness: 0.46,
-    metalness: 0.72
+    map: steelTex.map,
+    roughnessMap: steelTex.roughnessMap,
+    color: 0xd0d8e4,
+    roughness: 0.44,
+    metalness: 0.76,
+    envMapIntensity: 1.3
   });
 
   const steelCable = new THREE.MeshStandardMaterial({
-    color: 0xb8c5d4,
-    roughness: 0.28,
-    metalness: 0.92
+    color: 0xc4d0de,
+    roughness: 0.24,
+    metalness: 0.94,
+    envMapIntensity: 1.5
+  });
+
+  // Sculpted snow wave / snow roll material ahead of 12-way blade
+  const snowWave = new THREE.MeshStandardMaterial({
+    map: snowWaveTex.map,
+    bumpMap: snowWaveTex.bumpMap,
+    bumpScale: 0.045,
+    color: 0xb8d0ec,
+    roughness: 0.78,
+    metalness: 0.02
   });
 
   // Emissive LED worklights, amber beacons, taillights & cockpit HUD (tuned for selective Bloom!)
   const ledWhite = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0xe6f4ff,
-    emissiveIntensity: 3.4,
+    emissiveIntensity: 3.6,
     roughness: 0.12
   });
 
   const beaconAmber = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
-    emissive: 0xff8c00,
-    emissiveIntensity: 3.8,
-    roughness: 0.18,
+    emissive: 0xff8000,
+    emissiveIntensity: 4.2,
+    roughness: 0.16,
     transparent: true,
     opacity: 0.92
   });
@@ -804,7 +1091,7 @@ export function createPistenBullyMaterials() {
   const tailRed = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xff1e2d,
-    emissiveIntensity: 2.8,
+    emissiveIntensity: 3.0,
     roughness: 0.2
   });
 
@@ -812,8 +1099,16 @@ export function createPistenBullyMaterials() {
     map: snowsatTex,
     emissiveMap: snowsatTex,
     emissive: 0xffffff,
+    emissiveIntensity: 1.55,
+    roughness: 0.14
+  });
+
+  const instrumentScreen = new THREE.MeshStandardMaterial({
+    map: instrumentTex,
+    emissiveMap: instrumentTex,
+    emissive: 0xffffff,
     emissiveIntensity: 1.45,
-    roughness: 0.15
+    roughness: 0.16
   });
 
   // Drivetrain & Hydraulics X-Ray internal materials
@@ -829,8 +1124,8 @@ export function createPistenBullyMaterials() {
   });
   const pumpGold = new THREE.MeshStandardMaterial({
     color: 0xd97706,
-    roughness: 0.36,
-    metalness: 0.75
+    roughness: 0.34,
+    metalness: 0.78
   });
   const planetarySteel = new THREE.MeshStandardMaterial({
     color: 0x64748b,
@@ -874,6 +1169,7 @@ export function createPistenBullyMaterials() {
     redLivery,
     xrayShell,
     cabGlass,
+    mirrorGlass,
     darkChassis,
     louverBlack,
     aluminumGrouser,
@@ -885,14 +1181,17 @@ export function createPistenBullyMaterials() {
     chromeRod,
     cylBarrel,
     hoseBlack,
+    blackFinisher,
     yellowFinisher,
     tillerRed,
     winchSteel,
     steelCable,
+    snowWave,
     ledWhite,
     beaconAmber,
     tailRed,
     snowsatScreen,
+    instrumentScreen,
     engineBlock,
     engineValveCover,
     pumpGold,

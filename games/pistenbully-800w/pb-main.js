@@ -3,7 +3,6 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -75,11 +74,59 @@ function initPistenBullyApp() {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.52;
+  pmrem.compileEquirectangularShader();
 
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 260);
+  // Build dedicated Alpine PMREM Environment Maps (Blue Hour Twilight vs. Alpine Sunny Day)
+  function buildAlpinePMREM(isNight) {
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(isNight ? 0x0b1c3a : 0x8ec5f8);
+
+    // Upper sky dome light panel
+    const skyLight = new THREE.Mesh(
+      new THREE.SphereGeometry(20, 24, 16),
+      new THREE.MeshBasicMaterial({
+        color: isNight ? 0x16315e : 0x9bd2fc,
+        side: THREE.BackSide
+      })
+    );
+    envScene.add(skyLight);
+
+    // Lower snow-bounce hemisphere
+    const snowBounce = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshBasicMaterial({ color: isNight ? 0x2b4870 : 0xdcebf8, side: THREE.DoubleSide })
+    );
+    snowBounce.rotation.x = -Math.PI / 2;
+    snowBounce.position.y = -6;
+    envScene.add(snowBounce);
+
+    // Crisp specular reflection strip (Alpenglow / Moonlit ridge in Blue Hour; bright alpine sun in Day)
+    const keyPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(isNight ? 14 : 10, isNight ? 5 : 10),
+      new THREE.MeshBasicMaterial({ color: isNight ? 0x8cc2ff : 0xfff8e6, side: THREE.DoubleSide })
+    );
+    keyPanel.position.set(10, 9, 10);
+    keyPanel.lookAt(0, 0, 0);
+    envScene.add(keyPanel);
+
+    const warmPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 3.5),
+      new THREE.MeshBasicMaterial({ color: isNight ? 0xd9805a : 0xe0f2fe, side: THREE.DoubleSide })
+    );
+    warmPanel.position.set(-11, 3, -9);
+    warmPanel.lookAt(0, 0, 0);
+    envScene.add(warmPanel);
+
+    const rt = pmrem.fromScene(envScene, 0.035);
+    return rt.texture;
+  }
+
+  const envTexNight = buildAlpinePMREM(true);
+  const envTexDay = buildAlpinePMREM(false);
+  scene.environment = envTexNight;
+  scene.environmentIntensity = 0.72;
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 320);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
@@ -104,13 +151,13 @@ function initPistenBullyApp() {
   keyLight.shadow.bias = -0.0004;
   scene.add(keyLight);
 
-  // Subtle rim light to sculpt the crimson red PistenBully & yellow finisher against blue alpine dusk!
+  // Subtle rim light to sculpt the crimson red PistenBully & chrome hydraulics against blue alpine dusk!
   const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.95);
   rimLight.position.set(-14, 11, -16);
   scene.add(rimLight);
 
   // Post-Processing: EffectComposer + RenderPass + Selective UnrealBloomPass + OutputPass
-  // High threshold (> 1.32) ensures ONLY LEDs, amber beacons, cockpit HUD & snow sparkles bloom — snow never blows out!
+  // High threshold ensures ONLY LEDs, amber beacons, cockpit HUD & micro-sparkles bloom — snow never blows out!
   const composer = new EffectComposer(renderer);
   const renderPass = new RenderPass(scene, camera);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.36, 0.52, 1.34);
@@ -193,37 +240,38 @@ function initPistenBullyApp() {
     const isNight = state.nightMode;
     env.setLightingMode(isNight);
     cabSys.setLightingMode(isNight);
+    scene.environment = isNight ? envTexNight : envTexDay;
 
     if (isNight) {
-      scene.background = new THREE.Color(0x061022);
-      scene.fog = new THREE.FogExp2(0x0b1933, 0.011);
-      hemiLight.color.setHex(0x4c79bd);
-      hemiLight.groundColor.setHex(0x132038);
-      hemiLight.intensity = 0.42;
-      keyLight.color.setHex(0x9ec5f8);
-      keyLight.intensity = 0.68;
+      scene.background = new THREE.Color(0x09162d);
+      scene.fog = new THREE.FogExp2(0x112242, 0.0068);
+      hemiLight.color.setHex(0x5282c8);
+      hemiLight.groundColor.setHex(0x152540);
+      hemiLight.intensity = 0.46;
+      keyLight.color.setHex(0xa8cef8);
+      keyLight.intensity = 0.72;
       keyLight.position.set(14, 22, 14);
-      rimLight.color.setHex(0x60a5fa);
-      rimLight.intensity = 0.65;
-      scene.environmentIntensity = 0.36;
+      rimLight.color.setHex(0x7cc4fa);
+      rimLight.intensity = 0.82;
+      scene.environmentIntensity = 0.76;
       bloomPass.strength = 0.28;
-      bloomPass.threshold = 1.65;
-      renderer.toneMappingExposure = 1.02;
+      bloomPass.threshold = 1.88;
+      renderer.toneMappingExposure = 1.08;
     } else {
-      scene.background = new THREE.Color(0x7cc4fa);
-      scene.fog = new THREE.FogExp2(0xc7e6fc, 0.0065);
+      scene.background = new THREE.Color(0x88c8fa);
+      scene.fog = new THREE.FogExp2(0xcde8fc, 0.0068);
       hemiLight.color.setHex(0xdbeafe);
-      hemiLight.groundColor.setHex(0x7aa5cc);
-      hemiLight.intensity = 0.85;
+      hemiLight.groundColor.setHex(0x8bb2d6);
+      hemiLight.intensity = 0.88;
       keyLight.color.setHex(0xfff7e6);
-      keyLight.intensity = 2.05;
+      keyLight.intensity = 2.15;
       keyLight.position.set(22, 30, 18);
       rimLight.color.setHex(0x93c5fd);
-      rimLight.intensity = 0.65;
-      scene.environmentIntensity = 0.68;
+      rimLight.intensity = 0.68;
+      scene.environmentIntensity = 0.92;
       bloomPass.strength = 0.10;
       bloomPass.threshold = 1.85;
-      renderer.toneMappingExposure = 0.94;
+      renderer.toneMappingExposure = 0.98;
     }
   }
 
@@ -318,7 +366,7 @@ function initPistenBullyApp() {
         badges.push(
           '<span><i style="background:#93c5fd"></i>Eisbrocken (vor Fräse)</span>',
           '<span><i style="background:#f59e0b"></i>Fräs-Reibungswärme</span>',
-          '<span><i style="background:#facc15"></i>Gelber Finisher</span>',
+          '<span><i style="background:#334155"></i>Gummi-Finisher</span>',
           '<span><i style="background:#38bdf8"></i>Eisbrücken (Sintern)</span>'
         );
       }
@@ -939,7 +987,7 @@ function initPistenBullyApp() {
     tracksSys.update(telemetry, elapsed);
     chassisSys.update(telemetry, state.hydraulicsXray, elapsed);
     cabSys.update(telemetry, state.nightMode);
-    bladeSys.update(bladeKin);
+    bladeSys.update(bladeKin, telemetry, simDt > 0 ? simDt : rawDt * 0.08);
     tillerSys.update(tillerKin, telemetry, state.sinterCutaway, elapsed);
     winchSys.update(winchKin, telemetry);
     forceSys.update(state.showForces, telemetry, winchKin, bladeKin);
