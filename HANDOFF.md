@@ -16,6 +16,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
 🔒 in Arbeit: `games/f14-tomcat/` (Endlos-3D-Landschaft, Tiefflug, GLSL-Terrain/Wasser, Atmosphäre, Autopilot, UI-Presets) · Joe / Antigravity · `feat/f14-endless-terrain` · 2026-12-05
+🔒 in Arbeit: `games/gondola-station/` (Realismus-Upgrade v0.3.0: Bergstation, Stütze 2, GLSL-Alpen-Terrain & Piste, Gebirgsfichten, PMREM & Kabinen) · Joe / Antigravity · `main` · 2026-12-05
 
 ---
 
