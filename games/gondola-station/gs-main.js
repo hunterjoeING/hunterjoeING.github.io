@@ -362,24 +362,24 @@ function initGondolaStationApp() {
       skyDomeMat.uniforms.uGlowStrength.value = 0.35;
 
       hemiLight.color.setHex(0xe2f1ff);
-      hemiLight.groundColor.setHex(0x7c93ae);
-      hemiLight.intensity = 1.06;
+      hemiLight.groundColor.setHex(0x88a0bc);
+      hemiLight.intensity = 1.26;
       sunLight.color.setHex(0xfff6e5);
-      sunLight.intensity = 2.55;
+      sunLight.intensity = 2.65;
       sunLight.position.set(42, 54, 30);
       rimLight.color.setHex(0xbde0fe);
-      rimLight.intensity = 0.62;
-      renderer.toneMappingExposure = 1.02;
+      rimLight.intensity = 0.72;
+      renderer.toneMappingExposure = 1.06;
       bloomPass.strength = 0.14;
       bloomPass.threshold = 1.50;
 
-      mats.ledWarmStrip.emissiveIntensity = 0.55;
-      mats.ledCoolStrip.emissiveIntensity = 0.68;
-      mats.bollardGlow.emissiveIntensity = 0.35;
-      mats.cabinInteriorLight.emissiveIntensity = 0.45;
-      mats.stationSign.emissiveIntensity = 0.22;
-      mats.bergstationSign.emissiveIntensity = 0.24;
-      mats.facadeGlass.opacity = 0.30;
+      mats.ledWarmStrip.emissiveIntensity = 0.85;
+      mats.ledCoolStrip.emissiveIntensity = 0.92;
+      mats.bollardGlow.emissiveIntensity = 0.45;
+      mats.cabinInteriorLight.emissiveIntensity = 0.88;
+      mats.stationSign.emissiveIntensity = 0.30;
+      mats.bergstationSign.emissiveIntensity = 0.32;
+      mats.facadeGlass.opacity = 0.22;
 
       if (tUniforms) {
         tUniforms.uSunDir.value.copy(sunLight.position).normalize();
@@ -389,7 +389,7 @@ function initGondolaStationApp() {
     }
 
     for (const item of interiorLights) {
-      item.light.intensity = isNight ? item.baseIntensity : item.baseIntensity * 0.22;
+      item.light.intensity = isNight ? item.baseIntensity : item.baseIntensity * 0.62;
     }
     syncUiControls();
   }

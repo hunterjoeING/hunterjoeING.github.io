@@ -8,12 +8,11 @@ import { DEG2RAD, NIMITZ_SPECS } from './nz-data.js';
 const F14_GLB_URL = '../f14-tomcat/assets/models/f14_tomcat.glb?v=0.2.0';
 const BASE_SWEEP_DEG = 20;
 
-// 4 static parked F-14D spots along starboard deck edge (strictly clear of Cat 1–2 & 9° angled deck!)
+// 3 static parked F-14D spots along starboard deck edge (100% clear of Cat 1–2, Elevators 1–2 taxiways & 9° angled deck!)
 const PARKED_SPOTS = [
-  { x: 34.0, z: 25.2, rotY: -2.35 },
-  { x: 8.5, z: 26.0, rotY: -2.55 },
-  { x: -84.0, z: 26.5, rotY: -2.15 },
-  { x: -107.0, z: 25.4, rotY: -2.32 }
+  { x: 76.0, z: 25.5, rotY: -2.45 },
+  { x: -68.0, z: 26.2, rotY: -2.25 },
+  { x: -108.0, z: 25.2, rotY: -2.32 }
 ];
 
 /**
@@ -79,42 +78,22 @@ function buildF14LandingGear(matStrut, matTire) {
   return g;
 }
 
-export function createNimitzAircraft(scene, { onLoaded } = {}) {
+function createRiggedAircraftSlot(slotIdx, sharedMats) {
   const root = new THREE.Group();
-  root.name = 'nimitzF14Tomcat';
+  root.name = `nimitzF14Tomcat_${slotIdx}`;
 
-  const rig = {
-    wingLeft: null,
-    wingRight: null,
-    stabLeft: null,
-    stabRight: null,
-    hook: null
-  };
-
-  let glbLoaded = false;
-
-  // =========================================================================
-  // 1. PROCEDURAL FALLBACK SILHOUETTE (hidden once f14_tomcat.glb loads)
-  // =========================================================================
+  // Fallback silhouette (hidden once GLB loads)
   const fallbackGroup = new THREE.Group();
-  const fbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.55, metalness: 0.3 });
-  const fbBody = new THREE.Mesh(new THREE.BoxGeometry(17.5, 1.3, 2.8), fbMat);
-  const fbWings = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 19.0), fbMat);
+  const fbBody = new THREE.Mesh(new THREE.BoxGeometry(17.5, 1.3, 2.8), sharedMats.fbMat);
+  const fbWings = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 19.0), sharedMats.fbMat);
   fbWings.position.set(-1.2, 0.3, 0);
   fallbackGroup.add(fbBody, fbWings);
   root.add(fallbackGroup);
 
-  // =========================================================================
-  // 2. RETRACTABLE CARRIER LANDING GEAR
-  // =========================================================================
-  const matStrut = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.7 });
-  const matTire = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9, metalness: 0.05 });
-  const gearGroup = buildF14LandingGear(matStrut, matTire);
+  const gearGroup = buildF14LandingGear(sharedMats.matStrut, sharedMats.matTire);
   root.add(gearGroup);
 
-  // =========================================================================
-  // 3. TWIN HDR AFTERBURNER PLUMES (Selective Bloom!)
-  // =========================================================================
+  // Twin HDR Afterburner Plumes (unique material per slot so independent jets have independent AB intensity)
   const abGroup = new THREE.Group();
   const abOuterMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(2.6, 1.05, 0.22),
@@ -149,7 +128,90 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
     abGroup.add(nozzleGroup);
     abPlumes.push(nozzleGroup);
   }
+  abGroup.visible = false;
   root.add(abGroup);
+
+  const rig = {
+    wingLeft: null,
+    wingRight: null,
+    stabLeft: null,
+    stabRight: null,
+    hook: null
+  };
+
+  function bindModel(modelClone) {
+    rig.wingLeft = modelClone.getObjectByName('WingPivot_Left') || null;
+    rig.wingRight = modelClone.getObjectByName('WingPivot_Right') || null;
+    rig.stabLeft = modelClone.getObjectByName('StabilatorPivot_Left') || null;
+    rig.stabRight = modelClone.getObjectByName('StabilatorPivot_Right') || null;
+    rig.hook = modelClone.getObjectByName('HookPivot') || null;
+    root.add(modelClone);
+    fallbackGroup.visible = false;
+  }
+
+  function applyState(aircraftState, elapsedTime, glbLoaded) {
+    if (!aircraftState || aircraftState.visible === false) {
+      root.visible = false;
+      abGroup.visible = false;
+      return;
+    }
+
+    root.visible = true;
+    root.position.set(aircraftState.x, aircraftState.y, aircraftState.z);
+    root.rotation.order = 'YZX';
+    root.rotation.set(
+      aircraftState.rollRad || 0,
+      aircraftState.headingRad || 0,
+      aircraftState.pitchRad || 0
+    );
+
+    const gear = aircraftState.gearDeployed ?? 1;
+    gearGroup.visible = gear > 0.05;
+    gearGroup.scale.y = Math.max(0.05, gear);
+
+    if (glbLoaded) {
+      const sweepDelta = ((aircraftState.sweepDeg ?? 20) - BASE_SWEEP_DEG) * DEG2RAD;
+      if (rig.wingRight) rig.wingRight.rotation.y = -sweepDelta;
+      if (rig.wingLeft) rig.wingLeft.rotation.y = +sweepDelta;
+      if (rig.hook) rig.hook.rotation.z = aircraftState.hookAngleRad || 0;
+      const stabPitch = -(aircraftState.pitchRad || 0) * 0.45;
+      if (rig.stabRight) rig.stabRight.rotation.z = stabPitch;
+      if (rig.stabLeft) rig.stabLeft.rotation.z = stabPitch;
+    }
+
+    const ab = aircraftState.afterburner || 0;
+    abGroup.visible = ab > 0.04;
+    if (abGroup.visible) {
+      const flicker = 0.88 + 0.18 * Math.sin(elapsedTime * 52 + slotIdx * 7) + 0.08 * Math.cos(elapsedTime * 97);
+      const lenScale = (0.35 + ab * 0.95) * flicker;
+      const radScale = 0.7 + ab * 0.35;
+      for (const p of abPlumes) {
+        p.scale.set(lenScale, radScale, radScale);
+      }
+      abOuterMat.opacity = Math.min(0.92, ab * 0.9);
+      abCoreMat.opacity = Math.min(0.95, ab * 0.95);
+    }
+  }
+
+  return { root, bindModel, applyState };
+}
+
+export function createNimitzAircraft(scene, { onLoaded } = {}) {
+  const sharedMats = {
+    fbMat: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.55, metalness: 0.3 }),
+    matStrut: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.7 }),
+    matTire: new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9, metalness: 0.05 })
+  };
+
+  let glbLoaded = false;
+
+  // 3 independently rigged F-14D slots for seamless multi-jet deck logistics
+  const slots = [0, 1, 2].map((i) => {
+    const slot = createRiggedAircraftSlot(i, sharedMats);
+    if (i > 0) slot.root.visible = false;
+    scene.add(slot.root);
+    return slot;
+  });
 
   // Container for static parked F-14Ds on deck (zero extra network downloads!)
   const parkedAirWing = new THREE.Group();
@@ -157,7 +219,7 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
   scene.add(parkedAirWing);
 
   // =========================================================================
-  // 4. LOAD RIGGED F-14D GLB MODEL + CLONE 4 PARKED DECK F-14Ds (75° Oversweep)
+  // LOAD RIGGED F-14D GLB MODEL ONCE -> CLONE TO 3 LIVE SLOTS + PARKED + HANGAR
   // =========================================================================
   if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
     const loader = new GLTFLoader();
@@ -176,7 +238,7 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
           }
         });
 
-        // Clone 4 static parked F-14Ds BEFORE attaching main rig (75° carrier oversweep!)
+        // 1. Clone 3 static parked F-14Ds (75° carrier oversweep, clear of taxiways!)
         const oversweepRad = (75 - BASE_SWEEP_DEG) * DEG2RAD;
         const deckY = NIMITZ_SPECS.hull.deckY + NIMITZ_SPECS.f14.gearHeightM;
         for (const spot of PARKED_SPOTS) {
@@ -187,24 +249,19 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
           if (wR) wR.rotation.y = -oversweepRad;
           if (wL) wL.rotation.y = +oversweepRad;
           holder.add(clone);
-          holder.add(buildF14LandingGear(matStrut, matTire));
+          holder.add(buildF14LandingGear(sharedMats.matStrut, sharedMats.matTire));
           holder.position.set(spot.x, deckY, spot.z);
           holder.rotation.y = spot.rotY;
           parkedAirWing.add(holder);
         }
 
-        // Reuse already-loaded F-14D GLB in Hangar Bays & Animated Elevator 2 (zero extra downloads!)
-        onLoaded?.(model, () => buildF14LandingGear(matStrut, matTire));
+        // 2. Reuse loaded F-14D GLB in Hangar Bays (zero extra downloads!)
+        onLoaded?.(model, () => buildF14LandingGear(sharedMats.matStrut, sharedMats.matTire));
 
-        // Bind active hero F-14D rig
-        rig.wingLeft = model.getObjectByName('WingPivot_Left') || null;
-        rig.wingRight = model.getObjectByName('WingPivot_Right') || null;
-        rig.stabLeft = model.getObjectByName('StabilatorPivot_Left') || null;
-        rig.stabRight = model.getObjectByName('StabilatorPivot_Right') || null;
-        rig.hook = model.getObjectByName('HookPivot') || null;
-
-        root.add(model);
-        fallbackGroup.visible = false;
+        // 3. Bind all 3 active rigged F-14D slots
+        slots[0].bindModel(model);
+        slots[1].bindModel(model.clone(true));
+        slots[2].bindModel(model.clone(true));
         glbLoaded = true;
       },
       undefined,
@@ -214,10 +271,8 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
     );
   }
 
-  scene.add(root);
-
   // =========================================================================
-  // 5. SOFT PROCEDURAL CATAPULT STEAM SPRITES (Billowing Wisps, zero spheres!)
+  // SOFT PROCEDURAL CATAPULT STEAM SPRITES (Billowing Wisps, zero spheres!)
   // =========================================================================
   const STEAM_COUNT = 46;
   const steamTex = createSteamSpriteTexture();
@@ -281,7 +336,6 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
       p.z += p.vz * dt;
       p.mat.rotation += p.rotSpeed * dt;
 
-      // Smooth fade-in then gentle billow fade-out
       const alphaEnv = Math.sin(Math.min(1, u * 3.5) * (Math.PI / 2)) * Math.pow(1 - u, 1.35);
       p.mat.opacity = Math.min(0.42, alphaEnv * intensity * 0.52);
 
@@ -291,60 +345,26 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
     }
   }
 
-  // =========================================================================
-  // 6. UPDATE AIRCRAFT POSE, SURFACES, AFTERBURNERS & STEAM
-  // =========================================================================
+  // Single-aircraft update (used in Playable Mode & CIWS Mode -> hides slots 1 & 2 to avoid collisions!)
   function update(aircraftState, machinery, dt, elapsedTime) {
-    if (!aircraftState) return;
-    const isVisible = aircraftState.visible !== false;
-    root.visible = isVisible;
-    if (!isVisible) {
-      abGroup.visible = false;
-      updateSteam(dt || 0.016, machinery);
-      return;
+    slots[0].applyState(aircraftState, elapsedTime, glbLoaded);
+    slots[1].applyState(null, elapsedTime, glbLoaded);
+    slots[2].applyState(null, elapsedTime, glbLoaded);
+    updateSteam(dt || 0.016, machinery);
+  }
+
+  // Multi-aircraft fleet update (used in Explainer Mode seamless 3-jet logistics loop!)
+  function updateFleet(aircraftList, machinery, dt, elapsedTime) {
+    for (let i = 0; i < slots.length; i++) {
+      slots[i].applyState(aircraftList?.[i] || null, elapsedTime, glbLoaded);
     }
-
-    root.position.set(aircraftState.x, aircraftState.y, aircraftState.z);
-    root.rotation.order = 'YZX';
-    root.rotation.set(
-      aircraftState.rollRad || 0,
-      aircraftState.headingRad || 0,
-      aircraftState.pitchRad || 0
-    );
-
-    const gear = aircraftState.gearDeployed ?? 1;
-    gearGroup.visible = gear > 0.05;
-    gearGroup.scale.y = Math.max(0.05, gear);
-
-    if (glbLoaded) {
-      const sweepDelta = ((aircraftState.sweepDeg ?? 20) - BASE_SWEEP_DEG) * DEG2RAD;
-      if (rig.wingRight) rig.wingRight.rotation.y = -sweepDelta;
-      if (rig.wingLeft) rig.wingLeft.rotation.y = +sweepDelta;
-      if (rig.hook) rig.hook.rotation.z = aircraftState.hookAngleRad || 0;
-      const stabPitch = -(aircraftState.pitchRad || 0) * 0.45;
-      if (rig.stabRight) rig.stabRight.rotation.z = stabPitch;
-      if (rig.stabLeft) rig.stabLeft.rotation.z = stabPitch;
-    }
-
-    const ab = aircraftState.afterburner || 0;
-    abGroup.visible = ab > 0.04;
-    if (abGroup.visible) {
-      const flicker = 0.88 + 0.18 * Math.sin(elapsedTime * 52) + 0.08 * Math.cos(elapsedTime * 97);
-      const lenScale = (0.35 + ab * 0.95) * flicker;
-      const radScale = 0.7 + ab * 0.35;
-      for (const p of abPlumes) {
-        p.scale.set(lenScale, radScale, radScale);
-      }
-      abOuterMat.opacity = Math.min(0.92, ab * 0.9);
-      abCoreMat.opacity = Math.min(0.95, ab * 0.95);
-    }
-
     updateSteam(dt || 0.016, machinery);
   }
 
   return {
-    group: root,
+    group: slots[0].root,
     isLoaded: () => glbLoaded,
-    update
+    update,
+    updateFleet
   };
 }

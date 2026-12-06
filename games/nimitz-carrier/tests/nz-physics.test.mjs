@@ -67,51 +67,68 @@ test('arresting explainer sequence catches Wire 3, releases, taxis clear, and de
   assert.equal(cleared.aircraft.visible, false);
 });
 
-test('createDeckOpsController alternates 1:1 between catapult and arresting with realistic cooldowns', () => {
-  const ops = createDeckOpsController();
+test('createDeckOpsController runs 3 seamless F-14D jets with 5-phase Shooter, 75° oversweep, and Elev 1/2 sync (zero popping)', () => {
+  const ops = createDeckOpsController({ initialCycleTime: 12.2 });
   const f0 = ops.getFrame();
-  assert.equal(f0.sequenceId, 'catapult');
+  assert.equal(f0.aircraftList.length, 3);
   assert.equal(f0.deckOps.phase, 'active');
+  // Every jet stays continuously visible (no visible spawn/despawn!)
+  for (const ac of f0.aircraftList) {
+    assert.equal(ac.visible, true);
+  }
+  assert.equal(f0.machinery.shooterPhase, 'hookup');
 
-  // Finish initial catapult launch (starts at t=2.0 -> 10.0s remaining)
-  const afterCat = ops.step(10.1);
-  assert.equal(afterCat.deckOps.phase, 'cooldown');
-  assert.equal(afterCat.deckOps.nextOp, 'arresting');
-  assert.equal(afterCat.deckOps.cooldownDuration, INITIAL_TRANSITION_COOLDOWN_S);
-  assert.equal(afterCat.aircraft.visible, false);
-  assert.equal(afterCat.machinery.jbdAngleRad, 0);
-  assert.equal(afterCat.machinery.caughtWireIndex, -1);
+  // Step through Shooter 5-phase sequence: hookup -> runup -> salute -> launch_pose -> fire
+  const fRunup = ops.step(2.0); // t = 14.2
+  assert.equal(fRunup.machinery.shooterPhase, 'runup');
+  assert.ok(fRunup.machinery.jbdAngleRad > 0.5);
+  assert.ok(fRunup.machinery.steamIntensity > 0.25);
 
-  // Short initial cooldown ends -> first arresting landing starts promptly!
-  const firstLanding = ops.step(INITIAL_TRANSITION_COOLDOWN_S + 0.5);
-  assert.equal(firstLanding.deckOps.phase, 'active');
-  assert.equal(firstLanding.sequenceId, 'arresting');
-  assert.equal(firstLanding.aircraft.visible, true);
+  const fSalute = ops.step(2.0); // t = 16.2
+  assert.equal(fSalute.machinery.shooterPhase, 'salute');
 
-  // Finish arresting landing -> realistic 18s cooldown before next catapult launch
-  const afterLanding = ops.step(SEQUENCE_DURATION);
-  assert.equal(afterLanding.deckOps.phase, 'cooldown');
-  assert.equal(afterLanding.deckOps.nextOp, 'catapult');
-  assert.equal(afterLanding.deckOps.cooldownDuration, INTER_OP_COOLDOWN_S);
-  assert.ok(INTER_OP_COOLDOWN_S >= 15 && INTER_OP_COOLDOWN_S <= 25);
-  assert.equal(afterLanding.aircraft.visible, false);
+  const fPose = ops.step(1.0); // t = 17.2
+  assert.equal(fPose.machinery.shooterPhase, 'launch_pose');
 
-  // Still in cooldown after 10s (no 5-second spam!)
-  const midCooldown = ops.step(10.0);
-  assert.equal(midCooldown.deckOps.phase, 'cooldown');
-  assert.equal(midCooldown.aircraft.visible, false);
+  const fFire = ops.step(1.2); // t = 18.4 (mid catapult stroke)
+  assert.equal(fFire.machinery.shooterPhase, 'fire');
+  assert.ok(fFire.machinery.catPistonProgress > 0.1);
+  assert.ok(fFire.telemetry.speedKt > 40);
 
-  // After full 18s cooldown -> catapult launch #2 begins
-  const secondLaunch = ops.step(9.0);
-  assert.equal(secondLaunch.deckOps.phase, 'active');
-  assert.equal(secondLaunch.sequenceId, 'catapult');
-  assert.equal(secondLaunch.aircraft.visible, true);
+  // Trigger arresting sequence -> verify Wire 3 catch, 75° oversweep, taxi to Elev 2, descent to hangar
+  const fApp = ops.triggerSequence('arresting');
+  assert.equal(fApp.sequenceId, 'arresting');
+  assert.equal(fApp.jets[0].stage, 'final_approach');
 
-  // Manual trigger overrides immediately and preserves alternating nextOp
-  const manualArrest = ops.triggerSequence('arresting');
-  assert.equal(manualArrest.deckOps.phase, 'active');
-  assert.equal(manualArrest.sequenceId, 'arresting');
-  assert.equal(manualArrest.deckOps.nextOp, 'catapult');
+  const fWire = ops.step(5.0); // t = 40.2 -> Wire 3 catch
+  assert.equal(fWire.machinery.caughtWireIndex, 2);
+  assert.ok(fWire.machinery.hydraulicStroke > 0.1);
+
+  const fOversweep = ops.step(4.0); // t = 44.2 -> 75° oversweep!
+  assert.ok(fOversweep.jets[0].aircraft.sweepDeg >= 72, `Expected 75° oversweep, got ${fOversweep.jets[0].aircraft.sweepDeg}`);
+
+  const fTaxiElev2 = ops.step(4.5); // t = 48.7 -> Yellow Shirt marshaling onto Elevator 2
+  assert.equal(fTaxiElev2.jets[0].stage, 'taxi_to_elev2');
+  assert.equal(fTaxiElev2.machinery.marshalActive, true);
+  assert.ok(fTaxiElev2.machinery.elev2T > 0.5);
+
+  const fElevDown = ops.step(6.5); // t = 55.2 -> lowering into hangar deck!
+  assert.equal(fElevDown.jets[0].stage, 'elev2_down');
+  assert.ok(fElevDown.jets[0].aircraft.y < NIMITZ_SPECS.hull.deckY);
+  assert.ok(fElevDown.machinery.elev2T < 0.2);
+
+  // Verify across full 60s cycle that no two jets ever occupy Cat 1 or Angled Deck simultaneously
+  const scan = createDeckOpsController({ initialCycleTime: 0 });
+  for (let i = 0; i < 120; i++) {
+    const fr = scan.step(0.5);
+    const onCat = fr.jets.filter((j) => j.stage.startsWith('cat_')).length;
+    const onWire = fr.jets.filter((j) => j.stage === 'touchdown' || j.stage === 'arresting').length;
+    assert.ok(onCat <= 1, `Multiple jets on Cat 1 at t=${fr.t}`);
+    assert.ok(onWire <= 1, `Multiple jets on arresting wires at t=${fr.t}`);
+    for (const ac of fr.aircraftList) {
+      assert.equal(ac.visible, true);
+    }
+  }
 });
 
 test('evaluateDeckContact accurately grades OK 3-WIRE, FAIR 1-WIRE, BOLTER, and RAMP STRIKE', () => {

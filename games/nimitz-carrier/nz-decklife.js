@@ -397,26 +397,49 @@ function buildSeahawkHelicopter(mats, rotorBlurTex, { spinning = true } = {}) {
 }
 
 // ===========================================================================
-// 3. ARTICULATED YELLOW CATAPULT "SHOOTER" (Crouches & Points Forward on Launch!)
+// 3. ARTICULATED CATAPULT OFFICER ("SHOOTER") – 5-PHASE TOP GUN CHOREOGRAPHY
+//    Yellow jersey + life vest, green cranial helmet with red stripes,
+//    knee-articulated deep one-knee lunge, deck tap & forward bow point!
 // ===========================================================================
 function buildCatapultShooter(mats) {
   const root = new THREE.Group();
-  // Standing beside Catapult 1 (starboard side of track, clear of F-14 wingspan!)
-  root.position.set(58.2, DECK_Y, 14.2);
+  // Standing beside Catapult 1 forward of F-14 cockpit (starboard side, clear of wingspan!)
+  root.position.set(61.5, DECK_Y, 14.8);
+
+  const matGreenHelmet = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.42, metalness: 0.12 });
+  const matRedStripe = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.1 });
+  const matVest = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5, metalness: 0.08 });
+  const matBoots = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88 });
 
   const pelvis = new THREE.Group();
-  pelvis.position.y = 0.92;
+  pelvis.position.y = 0.94;
   root.add(pelvis);
 
-  // Legs
-  const legGeo = new THREE.BoxGeometry(0.20, 0.88, 0.22);
-  const leftLeg = new THREE.Mesh(legGeo, mats.pants);
-  leftLeg.position.set(0, -0.44, -0.15);
-  const rightLeg = new THREE.Mesh(legGeo, mats.pants);
-  rightLeg.position.set(0, -0.44, 0.15);
-  pelvis.add(leftLeg, rightLeg);
+  // Articulated Legs with Hip + Knee Pivots (enables genuine one-knee Ausfallschritt!)
+  function makeLeg(zOffset) {
+    const hip = new THREE.Group();
+    hip.position.set(0, 0, zOffset);
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.22), mats.pants);
+    thigh.position.y = -0.24;
+    thigh.castShadow = true;
+    hip.add(thigh);
 
-  // Upper Body Pivot (bends forward into launch crouch)
+    const knee = new THREE.Group();
+    knee.position.y = -0.46;
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.46, 0.19), mats.pants);
+    shin.position.y = -0.23;
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.20), matBoots);
+    boot.position.set(0.04, -0.44, 0);
+    knee.add(shin, boot);
+    hip.add(knee);
+    return { hip, knee };
+  }
+
+  const leftLeg = makeLeg(-0.15);
+  const rightLeg = makeLeg(0.15);
+  pelvis.add(leftLeg.hip, rightLeg.hip);
+
+  // Upper Body Pivot (torso + float coat/life vest + head + green helmet with red stripes)
   const upperBody = new THREE.Group();
   pelvis.add(upperBody);
 
@@ -425,75 +448,134 @@ function buildCatapultShooter(mats) {
   torso.castShadow = true;
   upperBody.add(torso);
 
-  // Head + Yellow Cranial Helmet & Ear Defenders
+  // Yellow float coat / life vest (Schwimmweste) + dark harness straps
+  const vest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.52), matVest);
+  vest.position.y = 0.36;
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.54), mats.darkGray);
+  strap.position.y = 0.24;
+  upperBody.add(vest, strap);
+
+  // Head Pivot (looks toward cockpit during salute, then forward toward bow!)
+  const headPivot = new THREE.Group();
+  headPivot.position.y = 0.72;
+  upperBody.add(headPivot);
+
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), mats.skin);
-  head.position.y = 0.84;
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.yellowJersey);
-  helmet.position.y = 0.87;
+  head.position.y = 0.14;
+  const helmet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.64),
+    matGreenHelmet
+  );
+  helmet.position.y = 0.17;
+  // Iconic twin red stripes on green cranial helmet
+  for (const sz of [-0.075, 0.075]) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.045), matRedStripe);
+    stripe.position.set(0, 0.28, sz);
+    headPivot.add(stripe);
+  }
+  const goggles = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 0.24), mats.darkGray);
+  goggles.position.set(0.16, 0.16, 0);
   const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), mats.darkGray);
   earL.rotation.x = Math.PI / 2;
-  earL.position.set(0, 0.84, -0.20);
+  earL.position.set(0, 0.14, -0.21);
   const earR = earL.clone();
-  earR.position.z = 0.20;
-  upperBody.add(head, helmet, earL, earR);
+  earR.position.z = 0.21;
+  headPivot.add(head, helmet, goggles, earL, earR);
 
-  // Articulated Right Arm (points forward along +X bow during launch!)
-  const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0, 0.58, 0.31);
-  const armGeo = new THREE.BoxGeometry(0.15, 0.64, 0.15);
-  const rightArm = new THREE.Mesh(armGeo, mats.yellowJersey);
-  rightArm.position.y = -0.28;
-  rightArmPivot.add(rightArm);
-  upperBody.add(rightArmPivot);
+  // Articulated Arms (Shoulder + Elbow + Glove)
+  function makeArm(zOffset) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(0, 0.58, zOffset);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.34, 0.15), mats.yellowJersey);
+    upper.position.y = -0.17;
+    shoulder.add(upper);
 
-  // Articulated Left Arm (braces toward deck in crouch)
-  const leftArmPivot = new THREE.Group();
-  leftArmPivot.position.set(0, 0.58, -0.31);
-  const leftArm = new THREE.Mesh(armGeo, mats.yellowJersey);
-  leftArm.position.y = -0.28;
-  leftArmPivot.add(leftArm);
-  upperBody.add(leftArmPivot);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.34;
+    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.13), mats.yellowJersey);
+    fore.position.y = -0.16;
+    const glove = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), matBoots);
+    glove.position.y = -0.34;
+    elbow.add(fore, glove);
+    shoulder.add(elbow);
+    return { shoulder, elbow };
+  }
 
-  let crouchBlend = 0;
+  const rightArm = makeArm(0.32);
+  const leftArm = makeArm(-0.32);
+  upperBody.add(rightArm.shoulder, leftArm.shoulder);
+
+  let lungeBlend = 0;
 
   function update(dt, elapsed, machinery) {
-    const jbdUp = (machinery?.jbdAngleRad || 0) > 0.12;
-    const steam = machinery?.steamIntensity || 0;
-    const piston = machinery?.catPistonProgress || 0;
+    const phase = machinery?.shooterPhase || 'idle';
+    const phaseT = machinery?.shooterPhaseT || 0;
 
-    // Iconic kneeling/crouched launch gesture right as steam builds & catapult fires!
-    const wantLaunchPose = (steam > 0.42 || piston > 0.005) ? 1 : 0;
-    crouchBlend += (wantLaunchPose - crouchBlend) * Math.min(1, dt * 7.5);
+    // Target lunge state: deep one-knee Ausfallschritt on 'launch_pose' & 'fire'
+    const wantLunge = (phase === 'launch_pose' || phase === 'fire') ? 1.0 : 0.0;
+    const blendRate = phase === 'launch_pose' ? 11.0 : (phase === 'recover' ? 4.5 : 7.0);
+    lungeBlend += (wantLunge - lungeBlend) * Math.min(1, dt * blendRate);
 
-    // Lower pelvis into crouch
-    pelvis.position.y = 0.92 - crouchBlend * 0.38;
-    leftLeg.rotation.z = -crouchBlend * 0.85;
-    rightLeg.rotation.z = crouchBlend * 0.55;
+    // 1. Lower pelvis into deep one-knee lunge (front right foot planted, rear left knee dropped to deck!)
+    pelvis.position.y = 0.94 - lungeBlend * 0.44;
+    // Right leg forward (positive Z rotation swings thigh forward along +X)
+    rightLeg.hip.rotation.z = lungeBlend * 1.12;
+    rightLeg.knee.rotation.z = -lungeBlend * 1.15;
+    // Left leg back, knee dropped low toward deck
+    leftLeg.hip.rotation.z = -lungeBlend * 0.85;
+    leftLeg.knee.rotation.z = -lungeBlend * 1.28;
 
-    // Lean torso forward toward +X bow
-    upperBody.rotation.z = -crouchBlend * 0.48;
-    // Slight turn toward Cat 1 when inspecting, squarely toward +X bow on launch
-    root.rotation.y = (1 - crouchBlend) * 0.55;
+    // Lean torso forward in lunge
+    upperBody.rotation.z = -lungeBlend * 0.38;
 
-    if (crouchBlend > 0.15) {
-      // Right arm thrust forward pointing down Catapult 1 (+X)!
-      rightArmPivot.rotation.z = crouchBlend * 1.48;
-      rightArmPivot.rotation.x = 0;
-      // Left arm braces downward toward deck
-      leftArmPivot.rotation.z = -crouchBlend * 0.52;
-      leftArmPivot.rotation.x = crouchBlend * 0.35;
-    } else if (jbdUp) {
-      // Pre-launch tensioning / engine run-up hand signal (rotating right arm)
-      rightArmPivot.rotation.z = 1.9 + Math.sin(elapsed * 7.5) * 0.45;
-      rightArmPivot.rotation.x = Math.cos(elapsed * 7.5) * 0.35;
-      leftArmPivot.rotation.z = 0.25;
-      leftArmPivot.rotation.x = 0;
+    if (phase === 'launch_pose' || phase === 'fire') {
+      // Face squarely down Catapult 1 toward bow (+X)
+      root.rotation.y += (0.0 - root.rotation.y) * Math.min(1, dt * 10);
+      headPivot.rotation.y = 0;
+
+      // Iconic Top Gun Pose:
+      // Right arm shoots straight forward horizontally along +X bow direction!
+      rightArm.shoulder.rotation.set(0, 0, 1.57 + lungeBlend * 0.35);
+      rightArm.elbow.rotation.set(0, 0, 0.04);
+
+      // Left hand briefly taps the flight deck during launch_pose (phaseT < 0.6), then braces!
+      const deckTap = phase === 'launch_pose' ? Math.sin(Math.min(1, phaseT * 1.5) * Math.PI) : 0;
+      leftArm.shoulder.rotation.set(0.18 * lungeBlend, 0, -0.35 - deckTap * 0.42);
+      leftArm.elbow.rotation.set(0, 0, 0.25);
+    } else if (phase === 'salute') {
+      // Turn toward F-14 cockpit (-Z / slightly aft) & snap crisp US Navy salute to helmet brim!
+      root.rotation.y += (1.15 - root.rotation.y) * Math.min(1, dt * 8);
+      headPivot.rotation.y = 0.15;
+      rightArm.shoulder.rotation.set(-0.35, 0, 1.48);
+      rightArm.elbow.rotation.set(-1.72, 0, 0.35);
+      leftArm.shoulder.rotation.set(0, 0, -0.15);
+      leftArm.elbow.rotation.set(0, 0, 0.12);
+    } else if (phase === 'runup') {
+      // Standing laterally forward of F-14, fast circular arm motion overhead ("Run-up" / Turn-up!)
+      root.rotation.y += (0.95 - root.rotation.y) * Math.min(1, dt * 8);
+      headPivot.rotation.y = 0.12;
+      const spin = elapsed * 12.5;
+      rightArm.shoulder.rotation.set(Math.cos(spin) * 0.45, 0, 2.72 + Math.sin(spin) * 0.28);
+      rightArm.elbow.rotation.set(0.32, 0, 0.28 + Math.sin(spin) * 0.2);
+      leftArm.shoulder.rotation.set(0.1, 0, -0.25);
+      leftArm.elbow.rotation.set(0, 0, 0.45);
+    } else if (phase === 'hookup') {
+      // Guiding F-14 nose gear onto shuttle / signaling tension
+      root.rotation.y += (1.05 - root.rotation.y) * Math.min(1, dt * 7);
+      headPivot.rotation.y = 0;
+      const wave = Math.sin(elapsed * 6.5) * 0.32;
+      rightArm.shoulder.rotation.set(0, 0, 2.0 + wave);
+      rightArm.elbow.rotation.set(0, 0, 0.55);
+      leftArm.shoulder.rotation.set(0, 0, 2.0 - wave);
+      leftArm.elbow.rotation.set(0, 0, 0.55);
     } else {
-      // Standby posture
-      rightArmPivot.rotation.z = 0.18 + Math.sin(elapsed * 1.8) * 0.08;
-      rightArmPivot.rotation.x = 0;
-      leftArmPivot.rotation.z = -0.15;
-      leftArmPivot.rotation.x = 0;
+      // Standby / Recover posture
+      root.rotation.y += (0.55 - root.rotation.y) * Math.min(1, dt * 5);
+      headPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.18;
+      rightArm.shoulder.rotation.set(0, 0, 0.16 + Math.sin(elapsed * 1.8) * 0.06);
+      rightArm.elbow.rotation.set(0, 0, 0.12);
+      leftArm.shoulder.rotation.set(0, 0, -0.14);
+      leftArm.elbow.rotation.set(0, 0, 0.12);
     }
   }
 
@@ -501,16 +583,21 @@ function buildCatapultShooter(mats) {
 }
 
 // ===========================================================================
-// 4. INSTANCED "RAINBOW SHIRTS" DECK CREW (23 Figures in 6 Draw Calls!)
+// 4. INSTANCED "RAINBOW SHIRTS" DECK CREW (25 Figures in 6 Draw Calls!)
 // ===========================================================================
 const CREW_SPECS = [
-  // Yellow – Plane Directors (guiding parked F-14s & Elevator 2)
-  { x: 25.0, z: 23.0, rotY: 0.9, role: 'yellow', anim: 'marshal' },
-  { x: -1.5, z: 27.5, rotY: 1.55, role: 'yellow', anim: 'marshal' },
-  { x: -94.0, z: 23.5, rotY: 1.1, role: 'yellow', anim: 'marshal' },
+  // Yellow – Plane Directors (Einwinker):
+  //   1) Directly starboard of angled-deck rollout waving landed F-14 right onto Elevator 2!
+  //   2) Guiding fresh F-14 off Elevator 1 toward Catapult 1!
+  //   3) Guiding parked & aft deck jets!
+  { x: 10.5, z: 7.2, rotY: 2.35, role: 'yellow', anim: 'marshal_recovery' },
+  { x: 40.5, z: 25.5, rotY: 0.75, role: 'yellow', anim: 'marshal' },
+  { x: -12.0, z: 18.5, rotY: 1.55, role: 'yellow', anim: 'marshal' },
+  { x: -92.0, z: 23.5, rotY: 1.1, role: 'yellow', anim: 'marshal' },
 
-  // Green – Catapult & Arresting Gear Crew (strictly outside tracks & angled foul lines!)
-  { x: 74.0, z: 15.2, rotY: 1.55, role: 'green', anim: 'idle' },
+  // Green – Catapult & Arresting Gear Crew (around Cat 1, Cat 2 & Wires, clear of taxi paths!)
+  { x: 50.5, z: 14.8, rotY: 1.45, role: 'green', anim: 'cat_crew' },
+  { x: 74.0, z: 15.2, rotY: 1.55, role: 'green', anim: 'cat_crew' },
   { x: 64.0, z: -13.2, rotY: -1.45, role: 'green', anim: 'idle' },
   { x: 96.0, z: 15.6, rotY: 1.65, role: 'green', anim: 'idle' },
   { x: -86.0, z: 19.5, rotY: 1.8, role: 'green', anim: 'idle' },
@@ -530,14 +617,14 @@ const CREW_SPECS = [
   { x: -75.5, z: 31.6, rotY: 1.5, role: 'purple', anim: 'idle' },
 
   // Blue – Plane Handlers / Elevator & Tractor Crew
-  { x: 13.5, z: 31.2, rotY: -0.6, role: 'blue', anim: 'idle' },
-  { x: 3.5, z: 32.2, rotY: 0.2, role: 'blue', anim: 'idle' },
-  { x: 36.5, z: 31.8, rotY: -0.4, role: 'blue', anim: 'idle' },
+  { x: 14.5, z: 31.2, rotY: -0.6, role: 'blue', anim: 'idle' },
+  { x: 21.0, z: 32.2, rotY: 0.2, role: 'blue', anim: 'idle' },
+  { x: 46.5, z: 31.8, rotY: -0.4, role: 'blue', anim: 'idle' },
 
   // White – Safety & LSO Observers (aft-port LSO Platform + Cat 1 Safety)
   { x: -151.5, z: -22.2, rotY: -2.95, role: 'white', anim: 'lso' },
   { x: -154.5, z: -21.8, rotY: -2.95, role: 'white', anim: 'lso' },
-  { x: 48.0, z: 16.5, rotY: 0.8, role: 'white', anim: 'idle' }
+  { x: 47.0, z: 16.5, rotY: 0.8, role: 'white', anim: 'idle' }
 ];
 
 const ROLE_COLORS = {
@@ -611,26 +698,47 @@ function buildInstancedDeckCrew() {
   instArmR.instanceColor.needsUpdate = true;
 
   const armObj = new THREE.Object3D();
-  function updateArms(elapsed) {
+  function updateArms(elapsed, machinery) {
+    const marshalActive = Boolean(machinery?.marshalActive);
+    const catBusy = Boolean(machinery?.shooterPhase && machinery.shooterPhase !== 'idle');
+
     for (let i = 0; i < count; i++) {
       const c = CREW_SPECS[i];
       const cosY = Math.cos(c.rotY);
       const sinY = Math.sin(c.rotY);
-      const phase = elapsed * 4.2 + i * 1.1;
+      const phase = elapsed * 4.5 + i * 1.1;
 
-      const isMarshal = c.anim === 'marshal';
+      const isMarshalRec = c.anim === 'marshal_recovery';
+      const isMarshal = c.anim === 'marshal' || (isMarshalRec && marshalActive);
+      const isCatCrew = c.anim === 'cat_crew' && catBusy;
       const isLso = c.anim === 'lso';
-      const swingL = isMarshal ? Math.sin(phase) * 0.55 + 2.1 : (isLso ? 0.35 : Math.sin(elapsed * 1.4 + i) * 0.06);
-      const swingR = isMarshal ? -Math.sin(phase) * 0.55 + 2.1 : (isLso ? 0.85 + Math.sin(elapsed * 2.1) * 0.18 : -Math.sin(elapsed * 1.4 + i) * 0.06);
+
+      let swingL = Math.sin(elapsed * 1.4 + i) * 0.06;
+      let swingR = -Math.sin(elapsed * 1.4 + i) * 0.06;
+      let armY = 1.18;
+
+      if (isMarshal) {
+        const freq = isMarshalRec ? elapsed * 7.2 : phase;
+        swingL = Math.sin(freq) * 0.58 + 2.15;
+        swingR = -Math.sin(freq) * 0.58 + 2.15;
+        armY = 1.56;
+      } else if (isCatCrew) {
+        swingL = 1.45 + Math.sin(elapsed * 5.2 + i) * 0.22;
+        swingR = 1.25 - Math.sin(elapsed * 5.2 + i) * 0.18;
+        armY = 1.42;
+      } else if (isLso) {
+        swingL = 0.35;
+        swingR = 0.85 + Math.sin(elapsed * 2.1) * 0.18;
+      }
 
       // Left arm shoulder offset in local (-Z = -0.30)
-      armObj.position.set(c.x - sinY * 0.30, DECK_Y + (isMarshal ? 1.56 : 1.18), c.z - cosY * 0.30);
+      armObj.position.set(c.x - sinY * 0.30, DECK_Y + armY, c.z - cosY * 0.30);
       armObj.rotation.set(0, c.rotY, swingL);
       armObj.updateMatrix();
       instArmL.setMatrixAt(i, armObj.matrix);
 
       // Right arm shoulder offset in local (+Z = +0.30)
-      armObj.position.set(c.x + sinY * 0.30, DECK_Y + (isMarshal ? 1.56 : 1.18), c.z + cosY * 0.30);
+      armObj.position.set(c.x + sinY * 0.30, DECK_Y + armY, c.z + cosY * 0.30);
       armObj.rotation.set(0, c.rotY, -swingR);
       armObj.updateMatrix();
       instArmR.setMatrixAt(i, armObj.matrix);
@@ -639,7 +747,7 @@ function buildInstancedDeckCrew() {
     instArmR.instanceMatrix.needsUpdate = true;
   }
 
-  updateArms(0);
+  updateArms(0, null);
   return { group, update: updateArms };
 }
 
@@ -769,139 +877,167 @@ export function createNimitzDeckLife(scene) {
   hangarGroup.add(hangarJetsGroup);
 
   // =========================================================================
-  // B. ANIMATED STARBOARD AIRCRAFT ELEVATOR 2 (x = 2.0, z = 40.7)
+  // B. ANIMATED STARBOARD AIRCRAFT ELEVATORS 1 (Ascent) & 2 (Descent)
   // =========================================================================
-  const elevRoot = new THREE.Group();
-  elevRoot.name = 'animatedElevator2';
-  root.add(elevRoot);
-
-  // Fixed Vertical Hull Guide Rails (spanning Hangar to Flight Deck)
-  for (const dx of [-8.2, 8.2]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.5, 1.05), mats.darkSteel);
-    rail.position.set(ELEV2_SPEC.x + dx, 13.5, 24.4);
-    elevRoot.add(rail);
-  }
-
-  // Flashing Amber Warning Beacons along Flight Deck Edge
-  const beaconMat = mats.amberBeacon.clone();
-  const beaconMeshes = [];
-  for (const bx of [-9.4, -4.6, 4.6, 9.4]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 8), mats.darkSteel);
-    post.position.set(ELEV2_SPEC.x + bx, DECK_Y + 0.25, 35.15);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), beaconMat);
-    bulb.position.set(ELEV2_SPEC.x + bx, DECK_Y + 0.62, 35.15);
-    elevRoot.add(post, bulb);
-    beaconMeshes.push(bulb);
-  }
-
-  // Moving Elevator 2 Platform Group (y = 20.0 at Flight Deck, y = 11.2 at Hangar Deck)
-  const elevPlatform = new THREE.Group();
-  elevPlatform.position.set(ELEV2_SPEC.x, DECK_Y, ELEV2_PLAT_Z);
-  elevRoot.add(elevPlatform);
-
-  const platSlab = new THREE.Mesh(new THREE.BoxGeometry(21.0, 1.15, 15.2), mats.darkSteel);
-  platSlab.position.set(0, -0.58, 0);
-  platSlab.castShadow = true;
-  platSlab.receiveShadow = true;
-  elevPlatform.add(platSlab);
-
-  const underTruss = new THREE.Mesh(new THREE.BoxGeometry(19.2, 1.45, 13.4), mats.hazeMid);
-  underTruss.position.set(0, -1.78, -0.8);
-  elevPlatform.add(underTruss);
-
-  const safetyBar = new THREE.Mesh(new THREE.BoxGeometry(21.2, 0.26, 0.52), mats.yellow);
-  safetyBar.position.set(0, 0.12, 7.45);
-  elevPlatform.add(safetyBar);
-
-  // Corner warning lights on the moving platform
-  for (const cx of [-9.8, 9.8]) {
-    const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), beaconMat);
-    pBulb.position.set(cx, 0.34, 7.35);
-    elevPlatform.add(pBulb);
-  }
-
-  // Placeholder silhouette on Elevator 2 (replaced immediately once f14_tomcat.glb loads)
-  const elevF14Holder = new THREE.Group();
-  elevF14Holder.position.set(0, NIMITZ_SPECS.f14.gearHeightM, -0.4);
-  elevF14Holder.rotation.y = -2.42;
-  elevPlatform.add(elevF14Holder);
-
-  // Dynamic Articulating Lift Braces (connect hull rail base to moving platform underside!)
-  const dynamicBraces = [];
-  const braceGeo = new THREE.BoxGeometry(1.05, 1.0, 1.15);
-  for (const dx of [-8.2, 8.2]) {
-    const brace = new THREE.Mesh(braceGeo, mats.hazeMid);
-    elevRoot.add(brace);
-    dynamicBraces.push({
-      mesh: brace,
-      anchor: new THREE.Vector3(ELEV2_SPEC.x + dx, 8.4, 24.4),
-      dx
-    });
-  }
-
-  // Elevator Animation State (t = 1 -> Flight Deck, t = 0 -> Hangar Deck)
-  const elevState = {
-    t: 1.0,
-    target: 1.0,
-    speed: 0.22 // ~4.5 seconds one-way smooth ride
+  const ELEV1_SPEC = NIMITZ_SPECS.elevators.find((e) => e.id === 'elev1') || {
+    id: 'elev1',
+    x: 34.0,
+    z: 37.5,
+    side: 1
   };
-
-  function triggerElevator() {
-    elevState.target = elevState.target > 0.5 ? 0.0 : 1.0;
-    return elevState.target;
-  }
-
-  function setElevatorTarget(dir) {
-    elevState.target = dir === 'down' ? 0.0 : 1.0;
-  }
-
-  function getElevatorState() {
-    const moving = Math.abs(elevState.target - elevState.t) > 0.005;
-    return {
-      t: elevState.t,
-      target: elevState.target,
-      moving,
-      label: moving
-        ? (elevState.target < 0.5 ? 'Fährt ins Hangardeck…' : 'Fährt zum Flugdeck…')
-        : (elevState.t < 0.5 ? 'Im Hangardeck (unten)' : 'Auf Flugdeck (oben)')
-    };
-  }
-
   const tmpBraceTop = new THREE.Vector3();
   const tmpBraceDir = new THREE.Vector3();
   const upAxis = new THREE.Vector3(0, 1, 0);
 
-  function updateElevator(dt, elapsed) {
-    const diff = elevState.target - elevState.t;
-    const isMoving = Math.abs(diff) > 0.002;
-    if (isMoving) {
-      const step = Math.sign(diff) * Math.min(Math.abs(diff), dt * elevState.speed);
-      elevState.t += step;
+  function createAnimatedElevator(spec, initialT = 1.0) {
+    const platZ = spec.z + spec.side * 3.2; // 40.7
+    const elevRoot = new THREE.Group();
+    elevRoot.name = `animated_${spec.id}`;
+    root.add(elevRoot);
+
+    // Fixed Vertical Hull Guide Rails (spanning Hangar to Flight Deck)
+    for (const dx of [-8.2, 8.2]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.5, 1.05), mats.darkSteel);
+      rail.position.set(spec.x + dx, 13.5, 24.4);
+      elevRoot.add(rail);
+    }
+
+    // Flashing Amber Warning Beacons along Flight Deck Edge
+    const beaconMat = mats.amberBeacon.clone();
+    for (const bx of [-9.4, -4.6, 4.6, 9.4]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 8), mats.darkSteel);
+      post.position.set(spec.x + bx, DECK_Y + 0.25, 35.15);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), beaconMat);
+      bulb.position.set(spec.x + bx, DECK_Y + 0.62, 35.15);
+      elevRoot.add(post, bulb);
+    }
+
+    // Moving Platform Group (y = 20.0 at Flight Deck, y = 11.2 at Hangar Deck)
+    const elevPlatform = new THREE.Group();
+    elevPlatform.position.set(spec.x, DECK_Y, platZ);
+    elevRoot.add(elevPlatform);
+
+    const platSlab = new THREE.Mesh(new THREE.BoxGeometry(21.0, 1.15, 15.2), mats.darkSteel);
+    platSlab.position.set(0, -0.58, 0);
+    platSlab.castShadow = true;
+    platSlab.receiveShadow = true;
+    elevPlatform.add(platSlab);
+
+    const underTruss = new THREE.Mesh(new THREE.BoxGeometry(19.2, 1.45, 13.4), mats.hazeMid);
+    underTruss.position.set(0, -1.78, -0.8);
+    elevPlatform.add(underTruss);
+
+    const safetyBar = new THREE.Mesh(new THREE.BoxGeometry(21.2, 0.26, 0.52), mats.yellow);
+    safetyBar.position.set(0, 0.12, 7.45);
+    elevPlatform.add(safetyBar);
+
+    for (const cx of [-9.8, 9.8]) {
+      const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), beaconMat);
+      pBulb.position.set(cx, 0.34, 7.35);
+      elevPlatform.add(pBulb);
+    }
+
+    // Dynamic Articulating Lift Braces
+    const dynamicBraces = [];
+    const braceGeo = new THREE.BoxGeometry(1.05, 1.0, 1.15);
+    for (const dx of [-8.2, 8.2]) {
+      const brace = new THREE.Mesh(braceGeo, mats.hazeMid);
+      elevRoot.add(brace);
+      dynamicBraces.push({
+        mesh: brace,
+        anchor: new THREE.Vector3(spec.x + dx, 8.4, 24.4),
+        dx
+      });
+    }
+
+    const state = { t: initialT, target: initialT, speed: 0.24, prevT: initialT };
+
+    function setHeightDirect(val, elapsed) {
+      state.prevT = state.t;
+      state.t = Math.max(0, Math.min(1, val));
+      state.target = state.t;
+      applyVisuals(Math.abs(state.t - state.prevT) > 0.0004, elapsed);
+    }
+
+    function stepManual(dt, elapsed) {
+      const diff = state.target - state.t;
+      const isMoving = Math.abs(diff) > 0.002;
+      if (isMoving) {
+        state.t += Math.sign(diff) * Math.min(Math.abs(diff), dt * state.speed);
+      } else {
+        state.t = state.target;
+      }
+      applyVisuals(isMoving, elapsed);
+    }
+
+    function applyVisuals(isMoving, elapsed) {
+      const curY = HANGAR_FLOOR_Y + (DECK_Y - HANGAR_FLOOR_Y) * state.t;
+      elevPlatform.position.y = curY;
+
+      for (const b of dynamicBraces) {
+        tmpBraceTop.set(spec.x + b.dx, curY - 1.65, platZ - 1.2);
+        tmpBraceDir.subVectors(tmpBraceTop, b.anchor);
+        const len = tmpBraceDir.length();
+        b.mesh.position.copy(b.anchor).addScaledVector(tmpBraceDir, 0.5);
+        b.mesh.scale.set(1, len, 1);
+        b.mesh.quaternion.setFromUnitVectors(upAxis, tmpBraceDir.normalize());
+      }
+
+      const flash = isMoving
+        ? (Math.sin(elapsed * 11.5) > 0 ? 1.0 : 0.14)
+        : (state.t < 0.95 ? 0.55 + 0.25 * Math.sin(elapsed * 3.2) : 0.18);
+      beaconMat.color.setRGB(2.5 * flash, 1.55 * flash, 0.12 * flash);
+    }
+
+    return { state, setHeightDirect, stepManual };
+  }
+
+  const elev1Anim = createAnimatedElevator(ELEV1_SPEC, 0.0);
+  const elev2Anim = createAnimatedElevator(ELEV2_SPEC, 1.0);
+  let manualElev2Override = false;
+
+  function triggerElevator() {
+    manualElev2Override = true;
+    elev2Anim.state.target = elev2Anim.state.target > 0.5 ? 0.0 : 1.0;
+    return elev2Anim.state.target;
+  }
+
+  function setElevatorTarget(dir) {
+    manualElev2Override = true;
+    elev2Anim.state.target = dir === 'down' ? 0.0 : 1.0;
+  }
+
+  function getElevatorState() {
+    const st = elev2Anim.state;
+    const moving = Math.abs(st.target - st.t) > 0.005 || Math.abs(st.t - st.prevT) > 0.0005;
+    return {
+      t: st.t,
+      target: st.target,
+      moving,
+      label: moving
+        ? (st.t < st.prevT || st.target < 0.5 ? 'Fährt ins Hangardeck…' : 'Fährt zum Flugdeck…')
+        : (st.t < 0.5 ? 'Im Hangardeck (unten)' : 'Auf Flugdeck (oben)')
+    };
+  }
+
+  function updateElevator(dt, elapsed, machinery) {
+    if (typeof machinery?.elev1T === 'number') {
+      elev1Anim.setHeightDirect(machinery.elev1T, elapsed);
     } else {
-      elevState.t = elevState.target;
+      elev1Anim.stepManual(dt, elapsed);
     }
 
-    // Smooth cubic ease-in-out vertical height
-    const u = elevState.t;
-    const smoothU = u * u * (3 - 2 * u);
-    const curY = HANGAR_FLOOR_Y + (DECK_Y - HANGAR_FLOOR_Y) * smoothU;
-    elevPlatform.position.y = curY;
-
-    // Update articulating diagonal hydraulic lift struts
-    for (const b of dynamicBraces) {
-      tmpBraceTop.set(ELEV2_SPEC.x + b.dx, curY - 1.65, ELEV2_PLAT_Z - 1.2);
-      tmpBraceDir.subVectors(tmpBraceTop, b.anchor);
-      const len = tmpBraceDir.length();
-      b.mesh.position.copy(b.anchor).addScaledVector(tmpBraceDir, 0.5);
-      b.mesh.scale.set(1, len, 1);
-      b.mesh.quaternion.setFromUnitVectors(upAxis, tmpBraceDir.normalize());
+    if (typeof machinery?.elev2T === 'number' && !manualElev2Override) {
+      elev2Anim.setHeightDirect(machinery.elev2T, elapsed);
+    } else {
+      // Clear manual override automatically when logistics demands Elevator 2 for a landing jet
+      if (typeof machinery?.elev2T === 'number' && machinery.elev2T > 0.05) {
+        manualElev2Override = false;
+        elev2Anim.setHeightDirect(machinery.elev2T, elapsed);
+      } else {
+        elev2Anim.stepManual(dt, elapsed);
+      }
     }
-
-    // Flashing yellow warning lights while moving (steady warm glow when lowered)
-    const flash = isMoving
-      ? (Math.sin(elapsed * 11.5) > 0 ? 1.0 : 0.14)
-      : (elevState.t < 0.95 ? 0.55 + 0.25 * Math.sin(elapsed * 3.2) : 0.18);
-    beaconMat.color.setRGB(2.5 * flash, 1.55 * flash, 0.12 * flash);
   }
 
   // =========================================================================
@@ -975,11 +1111,7 @@ export function createNimitzDeckLife(scene) {
       return holder;
     };
 
-    // 1. Mount F-14D onto Animated Elevator 2 platform
-    elevF14Holder.clear();
-    elevF14Holder.add(makeStaticF14());
-
-    // 2. Park 3 F-14Ds inside the illuminated Hangar Bays 1–3
+    // Park 3 F-14Ds inside the illuminated Hangar Bays 1–3 (Elevators 1 & 2 carry live logistics F-14Ds!)
     hangarJetsGroup.clear();
     const hangarJetY = HANGAR_FLOOR_Y + NIMITZ_SPECS.f14.gearHeightM;
     for (const spot of HANGAR_F14_SPOTS) {
@@ -1017,12 +1149,12 @@ export function createNimitzDeckLife(scene) {
   }
 
   function update(dt, elapsed, machinery) {
-    // 1. Animated Starboard Elevator 2 + articulating struts + amber beacons
-    updateElevator(dt, elapsed);
+    // 1. Animated Starboard Elevators 1 & 2 + articulating struts + amber beacons
+    updateElevator(dt, elapsed, machinery);
 
     // 2. Articulated Cat 1 Shooter + Instanced Rainbow Shirts deck crew
     shooter.update(dt, elapsed, machinery);
-    instancedCrew.update(elapsed);
+    instancedCrew.update(elapsed, machinery);
 
     // 3. SH-60 Seahawk Plane Guard gentle hover, bank, fast rotors & downwash ring
     const hoverX = -38.0 + Math.sin(elapsed * 0.42) * 3.2;

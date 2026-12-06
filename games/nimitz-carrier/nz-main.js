@@ -926,7 +926,7 @@ function initNimitzApp() {
       const frame = deckOps.step(dtSim);
       carrier.update(frame.machinery, elapsed, 0);
       deckLife.update(rawDt, elapsed, frame.machinery);
-      aircraft.update(frame.aircraft, frame.machinery, dtSim, elapsed);
+      aircraft.updateFleet(frame.aircraftList, frame.machinery, dtSim, elapsed);
       audio.update(frame.aircraft.throttle, frame.aircraft.afterburner, frame.machinery.steamIntensity);
       updateExplainerTelemetry(frame);
 

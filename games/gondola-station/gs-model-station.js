@@ -295,10 +295,14 @@ export function buildStationArchitecture(mats, kin) {
   addRailingSegment(-1.0, -2.35, -1.0, 2.35, F.ogFloorY);
   addRailingSegment(11.8, -2.35, 11.8, 2.35, F.ogFloorY);
 
+  // Toggleable Architectural Shell Group (Glass Facade, Roof & Front Cutaway Portal Frame)
+  const shellGroup = new THREE.Group();
+  shellGroup.name = 'GlassFacadeAndRoof';
+
   // Overhead Heavy Steel Portal Frame supporting OG Guide Rails & Tire Conveyors
+  // Front (+Z) columns & roof trusses live in shellGroup so "Dach Offen" opens a clean unobstructed cutaway!
   const frameXs = [-7.8, -3.0, 1.6, 6.4, 11.2, 14.8];
   for (const fx of frameXs) {
-    // Left & right main vertical steel H-columns at Z = ±6.35 m
     for (const sgn of [-1, 1]) {
       const col = new THREE.Mesh(
         new THREE.BoxGeometry(0.38, F.roofY, 0.44),
@@ -306,24 +310,22 @@ export function buildStationArchitecture(mats, kin) {
       );
       col.position.set(fx, F.roofY * 0.5, sgn * (F.stationHalfZ - 0.18));
       col.castShadow = true;
-      ogGroup.add(col);
+      (sgn > 0 ? shellGroup : ogGroup).add(col);
     }
-    // Overhead roof steel truss beam spanning widthZ
     const roofBeam = new THREE.Mesh(
       new THREE.BoxGeometry(0.36, 0.46, widthZ + 0.6),
       mats.steelAnthracite
     );
     roofBeam.position.set(fx, F.roofY - 0.22, 0);
     roofBeam.castShadow = true;
-    ogGroup.add(roofBeam);
+    shellGroup.add(roofBeam);
 
-    // Subtle LED light strip under each steel roof truss (gorgeous at Blue Hour!)
     const ledStrip = new THREE.Mesh(
       new THREE.BoxGeometry(0.09, 0.05, widthZ - 1.2),
       mats.ledWarmStrip
     );
     ledStrip.position.set(fx, F.roofY - 0.48, 0);
-    ogGroup.add(ledStrip);
+    shellGroup.add(ledStrip);
   }
 
   // Longitudinal upper steel crane/rail stringers at Z = ±5.8 m
@@ -333,7 +335,7 @@ export function buildStationArchitecture(mats, kin) {
       mats.steelAnthracite
     );
     stringer.position.set(midX, F.roofY - 0.42, sgn * (F.stationHalfZ - 0.22));
-    ogGroup.add(stringer);
+    (sgn > 0 ? shellGroup : ogGroup).add(stringer);
   }
 
   // Overhead Fixed Galvanized Steel Guide Rail (Führungsschiene) for OG conveyors + EG U-turn!
@@ -380,8 +382,6 @@ export function buildStationArchitecture(mats, kin) {
   // =========================================================================
   // 3. ARCHITECTURAL GLASS FACADE & CANTILEVERED ROOF (TOGGLEABLE SHELL)
   // =========================================================================
-  const shellGroup = new THREE.Group();
-  shellGroup.name = 'GlassFacadeAndRoof';
 
   // Sleek cantilevered architectural roof canopy with dark soffit & snow edge
   const roofDeck = new THREE.Mesh(

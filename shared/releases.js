@@ -51,6 +51,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.12.2", date: "2026-12-06", type: "patch", title: "Aktualisierte 3D-Vorschaubilder für Nimitz, F-14D & Galzigbahn",
+      author: "Joe",
+      highlights: [
+        "Neue, helle 3D-Vorschaubilder für 2-Etagen-Funitel (Galzigbahn im alpinen Tageslicht mit freiem Blick auf alle 4 roten 8,56-m-Riesenräder), F-14D Super Tomcat (im Höhenflug über dem Alpen-Fjord) und USS Nimitz (CVN-68) mit neuem Clipper-Bug.",
+      ],
+    },
+    {
       app: "arcade", version: "0.12.1", date: "2026-12-05", type: "patch", title: "Aktualisiertes 3D-Vorschaubild für PistenBully 800 W",
       author: "Joe", model: "Neon",
       highlights: [
@@ -517,6 +524,14 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "gondola_station", version: "0.4.1", date: "2026-12-06", type: "patch", title: "Hellere Tageslicht-Innenbeleuchtung & freier Riesenrad-Schnitt",
+      author: "Joe",
+      highlights: [
+        "Innenbeleuchtung und Kabinen-Ausleuchtung im Modus „Alpiner Tag“ angehoben, damit Riesenräder und Kabinen im Stationsinneren noch klarer hervorstechen.",
+        "Im Schnittmodus „Dach Offen“ klappen jetzt auch die vorderen Fassaden-Stahlpfeiler weg – für einen komplett unverdeckten Blick auf alle vier 8,56-m-Riesenräder.",
+      ],
+    },
+    {
       app: "gondola_station", version: "0.4.0", date: "2026-12-05", type: "feature", title: "Echter Alpen-Maßstab, Alpha-Cutout-Fichten, Warteschlange & Pisten-Skifahrer",
       author: "Joe",
       highlights: [
@@ -599,6 +614,16 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.2.0", date: "2026-12-06", type: "feature", title: "Hydrodynamischer Clipper-Bug, Shooter-Startanimation & nahtlose Deck-Logistik",
+      author: "Joe",
+      highlights: [
+        "Neu modellierter, strömungsgünstiger Rumpf mit scharfem Clipper-Bug, angedeutetem Wulstbug, geschwungenem Ausfall unter dem Bugüberhang, Stützschotten, Ankerklüsen und sauberen US-Navy-Haze-Grey-Bordwänden samt Hangaröffnungen, Sponsons und Laufgängen.",
+        "Animierter Catapult Officer („Shooter“) mit gelber Schwimmweste und grünem Helm mit roten Streifen neben Katapult 1: synchronisierte 5-Phasen-Startsequenz vom Run-up-Kreisen über den Salut-Check bis zum tiefen Ausfallschritt mit Deck-Tippen und Startsignal.",
+        "Durchgängige, nahtlose 3-Jet-Deck-Logistik ohne Aufploppen: Landung am 9°-Winkeldeck, 75°-Oversweep-Flügelklappen, Yellow-Shirt-Abtransport über Steuerbord-Aufzug 2 ins Hangardeck und parallele Startvorbereitung über Aufzug 1 auf Katapult 1.",
+        "Volle Kompatibilität mit X-Ray-Modus, Hotspots, Mk-15-Phalanx-CIWS-Abwehr und kollisionsfreiem Spiel-Modus „Landen & Starten“.",
       ],
     },
     {
