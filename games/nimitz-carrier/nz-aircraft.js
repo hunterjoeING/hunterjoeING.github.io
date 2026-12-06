@@ -212,8 +212,10 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
   let glbLoaded = false;
 
   // 3 independently rigged F-14D slots for seamless multi-jet deck logistics
+  const f14Scale = NIMITZ_SPECS.f14.scale || 1.0;
   const slots = [0, 1, 2].map((i) => {
     const slot = createRiggedAircraftSlot(i, sharedMats);
+    slot.root.scale.setScalar(f14Scale);
     if (i > 0) slot.root.visible = false;
     scene.add(slot.root);
     return slot;
@@ -243,12 +245,21 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
             mat.map.colorSpace = THREE.SRGBColorSpace;
           }
         });
+        // Seal GLB upper intake louver bays with opaque dark-anthracite plenum blocks (zero deck/sky bleed)
+        const matIntakeSeal = new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide });
+        const sealGeo = new THREE.BoxGeometry(3.2, 0.42, 0.88);
+        for (const side of [-1, 1]) {
+          const seal = new THREE.Mesh(sealGeo, matIntakeSeal);
+          seal.position.set(1.85, 0.18, side * 1.42);
+          model.add(seal);
+        }
 
         // 1. Clone 3 static parked F-14Ds (75° carrier oversweep, clear of taxiways!)
         const oversweepRad = (75 - BASE_SWEEP_DEG) * DEG2RAD;
         const deckY = NIMITZ_SPECS.hull.deckY + NIMITZ_SPECS.f14.gearHeightM;
         for (const spot of PARKED_SPOTS) {
           const holder = new THREE.Group();
+          holder.scale.setScalar(f14Scale);
           const clone = model.clone(true);
           const wR = clone.getObjectByName('WingPivot_Right');
           const wL = clone.getObjectByName('WingPivot_Left');

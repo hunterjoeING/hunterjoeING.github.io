@@ -601,31 +601,31 @@ const CREW_SPECS = [
   { x: 74.5,  z: 20.6, rotY: 1.60, role: 'green', anim: 'cat_crew' },
   { x: 64.0,  z: -18.2, rotY: -1.45, role: 'green', anim: 'cat_crew' },
   { x: 96.0,  z: 20.8, rotY: 1.65, role: 'green', anim: 'cat_crew' },
-  { x: -86.0, z: 19.5, rotY: 1.80, role: 'green', anim: 'idle' },
-  { x: -102.0, z: 20.5, rotY: 1.90, role: 'green', anim: 'idle' },
-  { x: -112.0, z: -26.8, rotY: -1.30, role: 'green', anim: 'idle' },
+  { x: -86.0, z: 17.8, rotY: 1.80, role: 'green', anim: 'idle' },
+  { x: -102.0, z: 19.0, rotY: 1.90, role: 'green', anim: 'idle' },
+  { x: -85.0, z: -26.8, rotY: -1.30, role: 'green', anim: 'idle' },
 
   // Red – Ordnance & Crash/Firefighting Crew (conversing pairs near Island & Tilly Crane)
-  { x: -11.5, z: 23.8, rotY: 2.85, role: 'red', anim: 'talk' },
-  { x: -13.2, z: 23.8, rotY: -0.25, role: 'red', anim: 'talk' },
+  { x: -11.8, z: 23.8, rotY: 2.85, role: 'red', anim: 'talk' },
+  { x: -13.5, z: 23.8, rotY: -0.25, role: 'red', anim: 'talk' },
   { x: -29.0, z: 23.6, rotY: 2.00, role: 'red', anim: 'idle' },
   { x: -52.0, z: 24.4, rotY: 1.40, role: 'red', anim: 'idle' },
 
-  // Purple ("Grapes") – Aviation Fuel Crew along starboard deck edge manifolds
-  { x: 18.5,  z: 31.6, rotY: 0.15, role: 'purple', anim: 'talk' },
-  { x: 20.3,  z: 31.6, rotY: 3.05, role: 'purple', anim: 'talk' },
+  // Purple ("Grapes") – Aviation Fuel Crew along starboard deck edge manifolds (clear of flush elevator wells)
+  { x: 17.5,  z: 31.4, rotY: 0.15, role: 'purple', anim: 'talk' },
+  { x: 19.3,  z: 31.4, rotY: 3.05, role: 'purple', anim: 'talk' },
   { x: -69.0, z: 31.8, rotY: 1.80, role: 'purple', anim: 'idle' },
-  { x: -75.5, z: 31.8, rotY: 1.50, role: 'purple', anim: 'idle' },
+  { x: -71.2, z: 31.8, rotY: 1.50, role: 'purple', anim: 'idle' },
 
-  // Blue & White – Patrolling Deck Handlers & Safety Observers on collision-free walkways
-  { x: 0.0,   z: 24.8, rotY: 0.0,  role: 'blue',   anim: 'patrol', ax: -14.0, az: 24.8, bx: 12.0,  bz: 24.8, speed: 1.05 },
+  // Blue & White – Patrolling Deck Handlers & Safety Observers on collision-free walkways (inboard of elevator notches)
+  { x: 0.0,   z: 17.8, rotY: 0.0,  role: 'blue',   anim: 'patrol', ax: -14.0, az: 17.8, bx: 14.0,  bz: 17.8, speed: 1.05 },
   { x: -38.0, z: 25.0, rotY: 0.0,  role: 'white',  anim: 'patrol', ax: -55.0, az: 25.0, bx: -22.0, bz: 25.0, speed: 0.92 },
-  { x: 30.0,  z: 30.8, rotY: 0.0,  role: 'blue',   anim: 'patrol', ax: 18.0,  az: 30.8, bx: 44.0,  bz: 30.8, speed: 0.88 },
+  { x: 56.0,  z: 24.0, rotY: 0.0,  role: 'blue',   anim: 'patrol', ax: 49.0,  az: 24.0, bx: 72.0,  bz: 24.0, speed: 0.88 },
 
   // White – Safety & LSO Observers (aft-port LSO Platform + Cat 1 Safety outside wingtip!)
   { x: -151.5, z: -22.2, rotY: -2.95, role: 'white', anim: 'lso' },
   { x: -154.5, z: -21.8, rotY: -2.95, role: 'white', anim: 'lso' },
-  { x: 47.0,   z: 21.0,  rotY: 1.25,  role: 'white', anim: 'idle' }
+  { x: 48.0,   z: 21.0,  rotY: 1.25,  role: 'white', anim: 'idle' }
 ];
 
 const ROLE_COLORS = {
@@ -869,12 +869,12 @@ export function createNimitzDeckLife(scene) {
     opacity: 0.96
   });
 
-  const hangarFloor = new THREE.Mesh(new THREE.BoxGeometry(170.0, 0.32, 36.2), hangarFloorMat);
+  const hangarFloor = new THREE.Mesh(new THREE.BoxGeometry(170.0, 0.32, 38.8), hangarFloorMat);
   hangarFloor.position.set(-26.0, HANGAR_FLOOR_Y - 0.16, 0);
   hangarFloor.receiveShadow = true;
   hangarGroup.add(hangarFloor);
 
-  // Seamless Hangar Deck Aprons bridging Hangar Floor (z = +18.1) to Starboard Elevator Inner Edge (z = +35.65)
+  // Compact hangar doorway thresholds bridging Hangar Floor (z = 19.4) seamlessly to Flush Elevator Inner Edge (z = 19.7)
   const apronMat = new THREE.MeshStandardMaterial({
     color: 0x4b535e,
     roughness: 0.68,
@@ -883,27 +883,27 @@ export function createNimitzDeckLife(scene) {
     emissiveIntensity: 0.20
   });
   for (const ax of [34.0, 2.0]) {
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.32, 17.6), apronMat);
-    apron.position.set(ax, HANGAR_FLOOR_Y - 0.16, 26.85);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(24.2, 0.32, 1.8), apronMat);
+    apron.position.set(ax, HANGAR_FLOOR_Y - 0.16, 18.85);
     apron.receiveShadow = true;
     hangarGroup.add(apron);
 
-    // Yellow centerline taxi guide stripe across apron from hangar into elevator
-    const guide = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 17.2), mats.yellow);
-    guide.position.set(ax, HANGAR_FLOOR_Y + 0.02, 26.85);
+    // Yellow centerline taxi guide stripe leading into elevator bay
+    const guide = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 18.0), mats.yellow);
+    guide.position.set(ax, HANGAR_FLOOR_Y + 0.02, 10.6);
     hangarGroup.add(guide);
   }
 
   // Structural Pillars along Port & Starboard Hangar Walls + Overhead Ribs
   for (let px = -104; px <= 52; px += 26) {
     for (const side of [-1, 1]) {
-      // Skip starboard pillars directly inside Elev 1 [22..46] or Elev 2 [-10..14] doorways
-      if (side === 1 && ((px > 21 && px < 47) || (px > -11 && px < 15))) continue;
+      // Skip starboard pillars directly inside Elev 1 [21.5..46.5] or Elev 2 [-10.5..14.5] doorways
+      if (side === 1 && ((px > 20 && px < 48) || (px > -12 && px < 16))) continue;
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.0, 1.1), mats.hazeMid);
-      pillar.position.set(px, HANGAR_FLOOR_Y + 3.5, side * 17.5);
+      pillar.position.set(px, HANGAR_FLOOR_Y + 3.5, side * 18.6);
       hangarGroup.add(pillar);
     }
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.65, 36.0), mats.darkSteel);
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.65, 38.4), mats.darkSteel);
     rib.position.set(px, HANGAR_FLOOR_Y + 6.95, 0);
     hangarGroup.add(rib);
   }
@@ -913,24 +913,24 @@ export function createNimitzDeckLife(scene) {
   for (const bx of [18.0, -46.0]) {
     for (const side of [-1, 1]) {
       const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.95, 6.6, 10.5), mats.blastDoor);
-      doorLeaf.position.set(bx, HANGAR_FLOOR_Y + 3.3, side * 12.6);
+      doorLeaf.position.set(bx, HANGAR_FLOOR_Y + 3.3, side * 13.6);
       hangarGroup.add(doorLeaf);
 
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.45, 10.6), mats.yellow);
-      stripe.position.set(bx, HANGAR_FLOOR_Y + 1.1, side * 12.6);
+      stripe.position.set(bx, HANGAR_FLOOR_Y + 1.1, side * 13.6);
       hangarGroup.add(stripe);
     }
-    const header = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 36.0), mats.darkSteel);
+    const header = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 38.4), mats.darkSteel);
     header.position.set(bx, HANGAR_FLOOR_Y + 6.7, 0);
     hangarGroup.add(header);
   }
 
-  // Animated Retractable Armored Hangar Bay Doors for Elevators 1 & 2 (z = 22.5)
+  // Animated Retractable Armored Hangar Bay Doors for Elevators 1 & 2 (flush at z = 19.35)
   function createSlidingHangarDoor(centerX) {
     const doorGroup = new THREE.Group();
-    doorGroup.position.set(centerX, HANGAR_FLOOR_Y + 3.6, 22.55);
-    const leafGeo = new THREE.BoxGeometry(11.1, 7.1, 0.55);
-    const stripeGeo = new THREE.BoxGeometry(11.12, 0.42, 0.60);
+    doorGroup.position.set(centerX, HANGAR_FLOOR_Y + 3.6, EL_DIMS.hangarWallZ - 0.05);
+    const leafGeo = new THREE.BoxGeometry(11.4, 7.1, 0.55);
+    const stripeGeo = new THREE.BoxGeometry(11.42, 0.42, 0.60);
     const leftLeaf = new THREE.Group();
     const leftStripe = new THREE.Mesh(stripeGeo, mats.yellow);
     leftStripe.position.set(0, -2.4, 0);
@@ -947,8 +947,8 @@ export function createNimitzDeckLife(scene) {
     function setOpen(targetOpen, dt) {
       const clamped = Math.max(0, Math.min(1, targetOpen));
       openT += (clamped - openT) * Math.min(1, dt * 4.5);
-      // Slide cleanly outward behind door jambs when open (10.8 m travel each side -> 21.6 m clear!)
-      const offset = 5.55 + openT * 10.8;
+      // Slide cleanly outward behind door jambs when open
+      const offset = 5.70 + openT * 11.2;
       leftLeaf.position.x = -offset;
       rightLeaf.position.x = +offset;
       leftLeaf.scale.x = Math.max(0.08, 1 - openT * 0.88);
@@ -1019,14 +1019,14 @@ export function createNimitzDeckLife(scene) {
         hangarTugGroup.add(w);
       }
     }
-    // Rigid yellow towbar extending aft (-X) toward the F-14D nose gear
+    // Rigid yellow towbar extending aft (-X) toward the F-14D gear tow point
     const towBar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.75, 8), mats.yellow);
     towBar.rotation.z = Math.PI / 2;
     towBar.position.set(-2.65, 0.45, 0);
     towBar.name = 'tugTowBar';
     hangarTugGroup.add(towBar);
   }
-  hangarTugGroup.position.set(2.0, HANGAR_FLOOR_Y, 16.0);
+  hangarTugGroup.position.set(2.0, HANGAR_FLOOR_Y, 12.0);
   hangarGroup.add(hangarTugGroup);
 
   // Container for 3 static F-14D clones parked in Hangar Bays 1–3
@@ -1035,13 +1035,13 @@ export function createNimitzDeckLife(scene) {
   hangarGroup.add(hangarJetsGroup);
 
   // =========================================================================
-  // B. ANIMATED STARBOARD AIRCRAFT ELEVATORS 1 (Ascent) & 2 (Descent)
-  //    Full 24.0 m × 22.4 m clearance (inner edge z = 35.65, outer edge z = 58.05)
+  // B. ANIMATED FLUSH STARBOARD AIRCRAFT ELEVATORS 1 (Ascent) & 2 (Descent)
+  //    Authentic 25.0 m × 15.8 m recessed into flight deck notch ([19.70 .. 35.50] — 100% flush!)
   // =========================================================================
   const ELEV1_SPEC = NIMITZ_SPECS.elevators.find((e) => e.id === 'elev1') || {
     id: 'elev1',
     x: 34.0,
-    z: 35.65,
+    z: 19.70,
     side: 1
   };
   const tmpBraceTop = new THREE.Vector3();
@@ -1049,27 +1049,27 @@ export function createNimitzDeckLife(scene) {
   const upAxis = new THREE.Vector3(0, 1, 0);
 
   function createAnimatedElevator(spec, initialT = 1.0) {
-    const platLenX = EL_DIMS.lengthX;  // 24.0 m
-    const platDepthZ = EL_DIMS.depthZ; // 22.4 m
-    const platZ = EL_DIMS.centerZ;     // 46.85 m -> [35.65 .. 58.05], 100% clear of 35.5 m flight deck!
+    const platLenX = EL_DIMS.lengthX;  // 25.0 m
+    const platDepthZ = EL_DIMS.depthZ; // 15.8 m
+    const platZ = EL_DIMS.centerZ;     // 27.60 m -> [19.70 .. 35.50], 100% flush with starboard deck edge!
     const elevRoot = new THREE.Group();
     elevRoot.name = `animated_${spec.id}`;
     root.add(elevRoot);
 
-    // Fixed Vertical Hull Guide Rails (dx = ±10.6 m, well outside F-14D 75°-oversweep ±5.08 m!)
-    for (const dx of [-10.6, 10.6]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.5, 1.05), mats.darkSteel);
-      rail.position.set(spec.x + dx, 13.5, 25.2);
+    // Fixed Vertical Hull Guide Rails along inner hangar doorway jambs (dx = ±11.6 m, well outside F-14D 75°-oversweep!)
+    for (const dx of [-11.6, 11.6]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.85, 13.5, 0.90), mats.darkSteel);
+      rail.position.set(spec.x + dx, 13.5, EL_DIMS.hangarWallZ + 0.45);
       elevRoot.add(rail);
     }
 
-    // Flashing Amber Warning Beacons along Flight Deck Edge (outside F-14D wingspan at dx = ±11.2!)
+    // Flashing Amber Warning Beacons along Flight Deck Notch Edge (outside F-14D wingspan at dx = ±11.8!)
     const beaconMat = mats.amberBeacon.clone();
-    for (const bx of [-11.4, -10.0, 10.0, 11.4]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.50, 8), mats.darkSteel);
-      post.position.set(spec.x + bx, DECK_Y + 0.25, 35.15);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), beaconMat);
-      bulb.position.set(spec.x + bx, DECK_Y + 0.58, 35.15);
+    for (const bx of [-11.8, -10.4, 10.4, 11.8]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.46, 8), mats.darkSteel);
+      post.position.set(spec.x + bx, DECK_Y + 0.23, EL_DIMS.deckNotchZ - 0.35);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), beaconMat);
+      bulb.position.set(spec.x + bx, DECK_Y + 0.54, EL_DIMS.deckNotchZ - 0.35);
       elevRoot.add(post, bulb);
     }
 
@@ -1078,42 +1078,42 @@ export function createNimitzDeckLife(scene) {
     elevPlatform.position.set(spec.x, DECK_Y, platZ);
     elevRoot.add(elevPlatform);
 
-    const platSlab = new THREE.Mesh(new THREE.BoxGeometry(platLenX, 1.15, platDepthZ), mats.darkSteel);
+    const platSlab = new THREE.Mesh(new THREE.BoxGeometry(platLenX - 0.12, 1.15, platDepthZ), mats.darkSteel);
     platSlab.position.set(0, -0.58, 0);
     platSlab.castShadow = true;
     platSlab.receiveShadow = true;
     elevPlatform.add(platSlab);
 
-    const underTruss = new THREE.Mesh(new THREE.BoxGeometry(platLenX - 2.0, 1.45, platDepthZ - 2.2), mats.hazeMid);
-    underTruss.position.set(0, -1.78, -0.8);
+    const underTruss = new THREE.Mesh(new THREE.BoxGeometry(platLenX - 2.0, 1.35, platDepthZ - 2.0), mats.hazeMid);
+    underTruss.position.set(0, -1.72, -0.4);
     elevPlatform.add(underTruss);
 
-    // Yellow perimeter safety markings & outer safety bar (at local z = +10.95 -> world 57.80, 1.40 m clear of F-14 nose!)
-    const safetyBar = new THREE.Mesh(new THREE.BoxGeometry(platLenX + 0.2, 0.26, 0.48), mats.yellow);
-    safetyBar.position.set(0, 0.13, platDepthZ * 0.5 - 0.26);
+    // Flush yellow perimeter safety stripe along outer sea edge (realistic open-sea edge for overhanging nose/tail)
+    const safetyBar = new THREE.Mesh(new THREE.BoxGeometry(platLenX - 0.2, 0.06, 0.44), mats.yellow);
+    safetyBar.position.set(0, 0.03, platDepthZ * 0.5 - 0.28);
     elevPlatform.add(safetyBar);
 
     for (const sideX of [-1, 1]) {
-      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, platDepthZ - 1.0), mats.yellow);
+      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, platDepthZ - 0.9), mats.yellow);
       sideStripe.position.set(sideX * (platLenX * 0.5 - 0.45), 0.02, 0);
       elevPlatform.add(sideStripe);
     }
 
-    for (const cx of [-11.2, 11.2]) {
-      const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), beaconMat);
-      pBulb.position.set(cx, 0.34, platDepthZ * 0.5 - 0.35);
+    for (const cx of [-11.6, 11.6]) {
+      const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), beaconMat);
+      pBulb.position.set(cx, 0.28, platDepthZ * 0.5 - 0.35);
       elevPlatform.add(pBulb);
     }
 
-    // Dynamic Articulating Lift Braces (anchored at dx = ±10.6 m, zero clipping with jet!)
+    // Dynamic Articulating Lift Braces (anchored solidly into hull wall at dx = ±11.4 m, zero clipping!)
     const dynamicBraces = [];
-    const braceGeo = new THREE.BoxGeometry(1.05, 1.0, 1.15);
-    for (const dx of [-10.6, 10.6]) {
+    const braceGeo = new THREE.BoxGeometry(1.0, 1.0, 1.1);
+    for (const dx of [-11.4, 11.4]) {
       const brace = new THREE.Mesh(braceGeo, mats.hazeMid);
       elevRoot.add(brace);
       dynamicBraces.push({
         mesh: brace,
-        anchor: new THREE.Vector3(spec.x + dx, 8.2, 25.2),
+        anchor: new THREE.Vector3(spec.x + dx, 7.6, EL_DIMS.hangarWallZ + 0.3),
         dx
       });
     }
@@ -1143,7 +1143,7 @@ export function createNimitzDeckLife(scene) {
       elevPlatform.position.y = curY;
 
       for (const b of dynamicBraces) {
-        tmpBraceTop.set(spec.x + b.dx, curY - 1.65, platZ - 2.4);
+        tmpBraceTop.set(spec.x + b.dx, curY - 1.62, platZ + 1.4);
         tmpBraceDir.subVectors(tmpBraceTop, b.anchor);
         const len = tmpBraceDir.length();
         b.mesh.position.copy(b.anchor).addScaledVector(tmpBraceDir, 0.5);
@@ -1307,8 +1307,10 @@ export function createNimitzDeckLife(scene) {
     // Park 3 F-14Ds inside the illuminated Hangar Bays 1–3 (Elevators 1 & 2 carry live logistics F-14Ds!)
     hangarJetsGroup.clear();
     const hangarJetY = HANGAR_FLOOR_Y + NIMITZ_SPECS.f14.gearHeightM;
+    const f14Scale = NIMITZ_SPECS.f14.scale || 1.0;
     for (const spot of HANGAR_F14_SPOTS) {
       const jet = makeStaticF14();
+      jet.scale.setScalar(f14Scale);
       jet.position.set(spot.x, hangarJetY, spot.z);
       jet.rotation.y = spot.rotY;
       hangarJetsGroup.add(jet);

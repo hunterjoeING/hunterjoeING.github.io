@@ -2,7 +2,7 @@
 // Pure Three.js module with strict Object Pooling (InstancedMesh tracers, smoke, sparks, water splashes & explosions).
 
 import * as THREE from 'three';
-import { NIMITZ_SPECS, DEG2RAD } from './nz-data.js';
+import { NIMITZ_SPECS, DEG2RAD, evalNimitzHullZ } from './nz-data.js';
 
 const GRAVITY = 9.81;
 const MUZZLE_SPEED = 980.0;        // m/s (authentic M61A1 ~1,050 m/s; crisp visible ballistic arc)
@@ -160,27 +160,73 @@ function buildPhalanxMount(spec, sharedMats) {
   const mountRoot = new THREE.Group();
   mountRoot.position.set(spec.x, spec.y, spec.z);
 
-  // 1. Reinforced Sponson Deck + Under-Brackets + Safety Railings
-  const sponsonDeck = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 5.4), sharedMats.hazeMid);
-  sponsonDeck.position.set(0, -0.45, 0);
+  // 1. Reinforced Hull-Anchored Sponson Platform, Solid Tapered Console & Vector-Aligned Diagonal Struts
+  const sideSign = spec.z >= 0 ? 1 : -1;
+  const hullSign = -sideSign;
+  const deckW = 5.8;
+  const deckD = 4.6;
+  const deckOuterZ = sideSign * (deckD * 0.5);
+
+  // Sample exact world hull surface at this mount's longitudinal X station (embedded 0.55 m inside hull so zero gaps ever appear)
+  const hullTop = evalNimitzHullZ(spec.x, spec.y - 0.5);
+  const hullMid = evalNimitzHullZ(spec.x, spec.y - 3.6);
+  const hullLow = evalNimitzHullZ(spec.x, spec.y - 6.2);
+  const worldHullTopZ = sideSign > 0 ? hullTop.zStbd : hullTop.zPort;
+  const worldHullMidZ = sideSign > 0 ? hullMid.zStbd : hullMid.zPort;
+  const worldHullLowZ = sideSign > 0 ? hullLow.zStbd : hullLow.zPort;
+  const localHullTopZ = (worldHullTopZ - spec.z) - sideSign * 0.55;
+  const localHullMidZ = (worldHullMidZ - spec.z) - sideSign * 0.55;
+  const localHullLowZ = (worldHullLowZ - spec.z) - sideSign * 0.55;
+
+  // Main horizontal sponson deck extending continuously from outer edge all the way into the hull wall
+  const deckSpanZ = Math.abs(deckOuterZ - localHullTopZ);
+  const deckCenterZ = (deckOuterZ + localHullTopZ) * 0.5;
+  const sponsonDeck = new THREE.Mesh(new THREE.BoxGeometry(deckW, 0.92, deckSpanZ), sharedMats.hazeMid);
+  sponsonDeck.position.set(0, -0.46, deckCenterZ);
   sponsonDeck.castShadow = true;
   sponsonDeck.receiveShadow = true;
   mountRoot.add(sponsonDeck);
 
-  const hullSign = spec.z >= 0 ? -1 : 1;
-  for (const bx of [-2.3, 2.3]) {
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.55, 5.2, 0.65), sharedMats.hazeDark);
-    strut.position.set(bx, -2.5, hullSign * 1.4);
-    strut.rotation.x = hullSign * 0.52;
+  // Solid tapered steel sponson console (enclosed triangular/trapezoidal under-structure embedded into hull)
+  // Shape in 2D (x2d -> world +Z, y2d -> world +Y), extruded along local Z then rotated -PI/2 around Y -> spans world X
+  const consoleShape = new THREE.Shape();
+  consoleShape.moveTo(deckOuterZ - sideSign * 0.12, -0.90);
+  consoleShape.lineTo(deckOuterZ - sideSign * 0.12, -1.65);
+  consoleShape.lineTo(localHullMidZ, -3.75);
+  consoleShape.lineTo(localHullTopZ, -0.90);
+  consoleShape.closePath();
+  const consoleWidth = deckW - 0.8;
+  const consoleGeo = new THREE.ExtrudeGeometry(consoleShape, { depth: consoleWidth, bevelEnabled: false });
+  consoleGeo.translate(0, 0, -consoleWidth * 0.5);
+  consoleGeo.rotateY(-Math.PI / 2);
+  const consoleMesh = new THREE.Mesh(consoleGeo, sharedMats.hazeGray);
+  consoleMesh.castShadow = true;
+  consoleMesh.receiveShadow = true;
+  mountRoot.add(consoleMesh);
+
+  // Two heavy vector-aligned steel diagonal struts running straight inboard from platform underside into real hull wall
+  const strutStart = new THREE.Vector3();
+  const strutEnd = new THREE.Vector3();
+  const strutDir = new THREE.Vector3();
+  for (const bx of [-2.25, 2.25]) {
+    strutStart.set(bx, -1.05, deckOuterZ - sideSign * 0.45);
+    strutEnd.set(bx, -6.15, localHullLowZ);
+    strutDir.subVectors(strutEnd, strutStart);
+    const strutLen = strutDir.length();
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.56, strutLen, 0.72), sharedMats.hazeDark);
+    strut.position.copy(strutStart).addScaledVector(strutDir, 0.5);
+    strut.quaternion.setFromUnitVectors(_upY, strutDir.normalize());
+    strut.castShadow = true;
+    strut.receiveShadow = true;
     mountRoot.add(strut);
   }
 
   // Subtle perimeter safety rail posts on the outboard edge
-  const outZ = -hullSign * 2.55;
-  const railBar = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.08, 0.08), sharedMats.hazeLight);
+  const outZ = sideSign * (deckD * 0.5 - 0.14);
+  const railBar = new THREE.Mesh(new THREE.BoxGeometry(deckW - 0.2, 0.08, 0.08), sharedMats.hazeLight);
   railBar.position.set(0, 0.92, outZ);
   mountRoot.add(railBar);
-  for (const rx of [-2.9, -1.0, 1.0, 2.9]) {
+  for (const rx of [-2.6, -0.9, 0.9, 2.6]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 6), sharedMats.hazeLight);
     post.position.set(rx, 0.48, outZ);
     mountRoot.add(post);

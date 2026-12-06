@@ -383,13 +383,13 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
   const cat1 = NIMITZ_SPECS.catapults[0];
   const elev1 = NIMITZ_SPECS.elevators[0]; // x = 34
   const elev2 = NIMITZ_SPECS.elevators[1]; // x = 2
-  const elev1Z = elDims.jetCenterZ; // 47.15 -> full clearance in both +PI/2 and -PI/2!
-  const elev2Z = elDims.jetCenterZ; // 47.15
+  const elev1Z = elDims.jetCenterZ_elev1 ?? elDims.jetCenterZ; // 29.80 -> nose inward clear of notch (19.55), wheels on flush pad, tail over sea
+  const elev2Z = elDims.jetCenterZ_elev2 ?? elDims.jetCenterZ; // 28.80 -> tail inward clear of notch (19.55), wheels on flush pad, nose over sea
   const { angleRad, wiresS, wireMaxRunoutM, glideslopeRad } = NIMITZ_SPECS.angledDeck;
   const wire3S = wiresS[2]; // 66 m
   const touchS = 54.0;
   const stopS = wire3S + wireMaxRunoutM; // 160 m
-  const stopWorld = angledToWorld(stopS, 0, gearY); // (-4.0, 22.18, -20.5)
+  const stopWorld = angledToWorld(stopS, 0, gearY); // (-4.0, 21.96, -20.5)
   const wire3RestWorld = angledToWorld(wire3S, 0, 0.14);
   const approachStartS = -245.0;
   const approachStartH = (touchS - approachStartS) * Math.tan(glideslopeRad);
@@ -432,7 +432,7 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
   let marshalActive = false;
 
   if (t < 8.0) {
-    // 1. Hangar Bay 1 (z = 0.0) -> Tow Tractor pushes F-14D tail-first onto Elevator 1 (z = 47.15)
+    // 1. Hangar Bay 1 (z = 0.0) -> Tow Tractor pushes F-14D tail-first onto flush Elevator 1 (z = 29.80)
     // Heading stays +PI/2 (nose facing -Z inward) so at flight deck it rolls straight forward with zero snap!
     const u = smoothstep(0.0, 8.0, t);
     x = elev1.x;
@@ -443,9 +443,9 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
     speedKt = 7 * Math.sin(u * Math.PI);
     elev1Demand = 0.0;
     elev1DoorOpen = 1.0;
-    // Tug coupled to nose gear (at z - 8.6), detaches cleanly back into Bay 1 once jet is spotted on pad
-    const detachZ = lerp(0.0, elev1Z, 0.84) - 8.6;
-    const tugZ = u < 0.84 ? z - 8.6 : lerp(detachZ, 18.0, smoothstep(0.84, 1.0, u));
+    // Tug coupled to nose gear (at z - 7.8 -> 22.0, solidly on platform), detaches cleanly back into Bay 1 (z = 12.0)
+    const detachZ = lerp(0.0, elev1Z, 0.84) - 7.8;
+    const tugZ = u < 0.84 ? z - 7.8 : lerp(detachZ, 12.0, smoothstep(0.84, 1.0, u));
     hangarTug = {
       active: true,
       x: elev1.x,
@@ -489,11 +489,11 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
     stage = 'elev1_ready';
     phaseLabel = 'Aufzug 1 oben · Freigabe zum Rollen auf Katapult 1';
   } else if (t < 24.8) {
-    // 5. Jet rolls straight forward off Elevator 1 (tangent -Z -> heading +PI/2) onto Catapult 1 (heading 0)
+    // 5. Jet rolls straight forward off flush Elevator 1 (tangent -Z -> heading +PI/2) onto Catapult 1 (heading 0)
     const u = smoothstep(16.8, 24.8, t);
     const bez = evalCubicBezier2D(
       { x: elev1.x, z: elev1Z },
-      { x: elev1.x, z: 24.0 },
+      { x: elev1.x, z: 17.5 },
       { x: 43.0, z: cat1.z },
       { x: cat1.startX, z: cat1.z },
       u
@@ -790,12 +790,12 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
     marshalActive = localT > 2.4;
     stage = 'oversweep';
   } else if (t < 84.4) {
-    // 15. Yellow Shirt marshals jet starboard off landing box straight onto Elevator 2 (C1 curve: angleRad -> -PI/2)
+    // 15. Yellow Shirt marshals jet starboard off landing box straight onto flush Elevator 2 (C1 curve: angleRad -> -PI/2)
     const u = smoothstep(76.2, 84.4, t);
     const bez = evalCubicBezier2D(
       { x: stopWorld.x, z: stopWorld.z },
       { x: stopWorld.x + Math.cos(angleRad) * 18.0, z: stopWorld.z - Math.sin(angleRad) * 18.0 },
-      { x: elev2.x, z: 26.0 },
+      { x: elev2.x, z: 17.5 },
       { x: elev2.x, z: elev2Z },
       u
     );
@@ -836,7 +836,7 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
     stage = 'elev2_down';
     phaseLabel = 'Steuerbord-Aufzug 2 senkt F-14D kollisionsfrei ins Hangardeck ab';
   } else if (t < 93.4) {
-    // 18. Elevator 2 stays calmly parked at Hangar level; Bay 2 door open; Tow Tractor couples to nose gear
+    // 18. Elevator 2 rests calmly at Hangar level; Bay 2 door open; Tow Tractor approaches inboard side (never over open sea!)
     x = elev2.x;
     y = hangarY + gearY;
     z = elev2Z;
@@ -849,14 +849,14 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
       active: true,
       x: elev2.x,
       y: hangarY,
-      z: lerp(34.0, elev2Z + 8.6, smoothstep(92.0, 93.3, t)),
+      z: lerp(12.0, elev2Z - 8.2, smoothstep(92.0, 93.3, t)),
       headingRad: Math.PI / 2,
       coupled: t > 93.0
     };
     stage = 'elev2_hold_bottom';
-    phaseLabel = 'Hangardeck · Aufzug 2 unten · Deckschlepper koppelt an Bugfahrwerk an';
+    phaseLabel = 'Hangardeck · Aufzug 2 unten · Deckschlepper koppelt an';
   } else if (t < 101.0) {
-    // 19. Tow Tractor pushes F-14D tail-first straight off Elevator 2 deep into Hangar Bay 2 (z = 0.0)
+    // 19. Tow Tractor pulls F-14D tail-first straight off flush Elevator 2 deep into Hangar Bay 2 (z = 0.0)
     const u = smoothstep(93.4, 101.0, t);
     x = elev2.x;
     y = hangarY + gearY;
@@ -871,12 +871,12 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
       active: true,
       x: elev2.x,
       y: hangarY,
-      z: z + 8.6,
+      z: z - 8.2,
       headingRad: Math.PI / 2,
       coupled: true
     };
     stage = 'hangar_rollout_elev2';
-    phaseLabel = 'Hangardeck · Deckschlepper schiebt F-14D vom Aufzug 2 tief in Hangar Bay 2';
+    phaseLabel = 'Hangardeck · Deckschlepper zieht F-14D vom Aufzug 2 tief in Hangar Bay 2';
   } else if (t < 108.5) {
     // 20. Calmly parked at illuminated Bay 2 maintenance spot (clearly visible in X-Ray)
     x = elev2.x;
@@ -891,8 +891,8 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
       active: true,
       x: elev2.x,
       y: hangarY,
-      z: 8.6,
-      headingRad: Math.PI / 2,
+      z: 7.8,
+      headingRad: -Math.PI / 2,
       coupled: true
     };
     stage = 'hangar_parked';
@@ -903,8 +903,8 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
     const u = smoothstep(108.5, 120.0, t);
     const bez = evalCubicBezier2D(
       { x: elev2.x, z: 0.0 },
-      { x: elev2.x, z: 11.0 },
-      { x: elev1.x, z: 11.0 },
+      { x: elev2.x, z: 10.5 },
+      { x: elev1.x, z: 10.5 },
       { x: elev1.x, z: 0.0 },
       u
     );
@@ -919,9 +919,9 @@ export function evaluateLogisticsJet(rawCycleT, jetId = 0) {
     elev1DoorOpen = smoothstep(0.65, 1.0, u);
     hangarTug = {
       active: true,
-      x: x + Math.cos(headingRad) * 8.6,
+      x: x + Math.cos(headingRad) * 7.8,
       y: hangarY,
-      z: z - Math.sin(headingRad) * 8.6,
+      z: z - Math.sin(headingRad) * 7.8,
       headingRad,
       coupled: true
     };

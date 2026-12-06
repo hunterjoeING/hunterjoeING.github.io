@@ -224,30 +224,63 @@ export function buildIntakesAssembly(mats) {
     const diffuserOpen = new THREE.Mesh(createDiffuserGeometry(side, true), mats.intakeInterior);
     ductGroup.add(diffuserClosed, diffuserOpen);
 
-    // Light-tight inner duct liner for Exterior GLB mode (inset strictly inside GLB scoop, zero sky bleed & zero exterior poke-through!)
+    // Light-tight opaque dark-anthracite intake cavity & upper bleed-bay plenum for Exterior GLB mode
+    // Seals the entire underside of the GLB upper intake louver/ramp bay (x = 0.80..3.42, z = ±[1.00..1.80])
+    // and inner supersonic scoop cavity strictly inside the white GLB outer walls (zero poke-through, zero sky bleed!)
     const exteriorLiner = new THREE.Group();
     exteriorLiner.name = `intakeExteriorLiner_${key}`;
-    const linerInset = 0.055;
+    const linerInset = 0.058;
     const linerW = inc.ductWidth - linerInset * 2;
-    const linerWallT = 0.016;
+    const linerWallT = 0.018;
+    const scoopTopFrontX = inc.lipTopX - 0.06;
+    const scoopBotFrontX = inc.lipBotX - 0.06;
+    const scoopRearX = inc.rampEndX - 0.04;
+
+    // 1. Solid closed upper plenum / backing box tucked strictly below GLB white top skin & inside side walls
+    //    Seals all 3 rectangular GLB upper louver/bleed openings completely from above with zero exterior protrusion!
+    const plenumShape = new THREE.Shape();
+    plenumShape.moveTo(0.80, 0.24);
+    plenumShape.lineTo(3.40, 0.24);
+    plenumShape.lineTo(3.40, 0.355);
+    plenumShape.lineTo(2.40, 0.440);
+    plenumShape.lineTo(1.20, 0.495);
+    plenumShape.lineTo(0.80, 0.495);
+    plenumShape.closePath();
+    const plenumWidthZ = 0.78; // spans world z = [1.01 .. 1.79] on starboard (strictly inside white GLB cowl!)
+    const plenumGeo = new THREE.ExtrudeGeometry(plenumShape, { depth: plenumWidthZ, bevelEnabled: false });
+    // Center plenum at world z = side * 1.40 -> local z = -side * 0.04
+    plenumGeo.translate(0, 0, -plenumWidthZ * 0.5 - side * 0.04);
+    const upperPlenumBox = new THREE.Mesh(plenumGeo, darkLinerMat);
+    upperPlenumBox.name = `intakeUpperPlenum_${key}`;
+    exteriorLiner.add(upperPlenumBox);
+
+    // 2. Inset opaque duct ceiling, floor, inner wall & outer wall strictly inside GLB scoop
+    const fullTopLen = scoopTopFrontX - scoopRearX;
+    const fullTopMidX = (scoopTopFrontX + scoopRearX) * 0.5;
+    const fullBotLen = scoopBotFrontX - scoopRearX;
+    const fullBotMidX = (scoopBotFrontX + scoopRearX) * 0.5;
+
     const linerCeil = new THREE.Mesh(
-      new THREE.BoxGeometry(bayLen - 0.06, linerWallT, linerW + linerWallT * 2),
+      new THREE.BoxGeometry(fullTopLen, linerWallT, linerW + linerWallT * 2),
       darkLinerMat
     );
-    linerCeil.position.set(bayMidX - 0.06, inc.ceilingY - linerInset, 0);
+    linerCeil.position.set(fullTopMidX, inc.ceilingY - linerInset, 0);
+
     const linerFloor = new THREE.Mesh(
-      new THREE.BoxGeometry(floorLen - 0.04, linerWallT, linerW + linerWallT * 2),
+      new THREE.BoxGeometry(fullBotLen, linerWallT, linerW + linerWallT * 2),
       darkLinerMat
     );
-    linerFloor.position.set(floorMidX - 0.04, inc.floorY + linerInset, 0);
+    linerFloor.position.set(fullBotMidX, inc.floorY + linerInset, 0);
+
     const linerInnerWall = new THREE.Mesh(
-      createRakedWallGeometry(inc.lipTopX - 0.08, inc.lipBotX - 0.06, inc.rampEndX - 0.04, inc.ceilingY - linerInset, inc.floorY + linerInset, -side * (halfW - linerInset), linerWallT),
+      createRakedWallGeometry(scoopTopFrontX, scoopBotFrontX, scoopRearX, inc.ceilingY - linerInset, inc.floorY + linerInset, -side * (halfW - linerInset), linerWallT),
       darkLinerMat
     );
     const linerOuterWall = new THREE.Mesh(
-      createRakedWallGeometry(inc.lipTopX - 0.08, inc.lipBotX - 0.06, inc.rampEndX - 0.04, inc.ceilingY - linerInset, inc.floorY + linerInset, side * (halfW - linerInset), linerWallT),
+      createRakedWallGeometry(scoopTopFrontX, scoopBotFrontX, scoopRearX, inc.ceilingY - linerInset, inc.floorY + linerInset, side * (halfW - linerInset), linerWallT),
       darkLinerMat
     );
+
     exteriorLiner.add(linerCeil, linerFloor, linerInnerWall, linerOuterWall);
     ductGroup.add(exteriorLiner);
 
@@ -452,7 +485,9 @@ export function buildIntakesAssembly(mats) {
       d.bleedDoor.rotation.z = -r.bleedDoorAngleRad;
 
       // Oblique shockwaves anchored at H0 and H1, reaching exactly to the intake floor!
-      d.shockGroup.visible = shockStrength > 0.01;
+      // Hidden in closed GLB exterior mode so nothing pokes through the sealed upper plenum.
+      const hideInteriorForExterior = externalHullActive && lastViewMode === 'exterior';
+      d.shockGroup.visible = !hideInteriorForExterior && shockStrength > 0.01;
       if (d.shockGroup.visible) {
         const beta1 = telemetry.shockAngle1Rad;
         const dy1 = r.h0.y - inc.floorY;
@@ -478,7 +513,7 @@ export function buildIntakesAssembly(mats) {
   }
 
   let externalHullActive = false;
-  let lastViewMode = 'cutaway';
+  let lastViewMode = 'exterior';
   let lastDualCutaway = false;
 
   function setViewMode(mode, dualCutaway) {
@@ -492,8 +527,8 @@ export function buildIntakesAssembly(mats) {
       const isExteriorGlb = externalHullActive && mode === 'exterior';
 
       if (isExteriorGlb) {
-        // GLB cowling forms the exterior scoop; seal interior completely with light-tight dark anthracite liner,
-        // closed subsonic diffuser, F110 fan face disc, and closed bleed shaft so no sky is ever visible from below.
+        // GLB cowling forms the exterior scoop; seal interior & upper bleed-bay completely with opaque
+        // dark-anthracite plenum/liner, closed diffuser & F110 fan face disc (zero sky bleed from ANY angle!)
         for (const w of d.ductFrame) w.visible = false;
         d.outerWall.visible = false;
         d.cutRim.visible = false;
@@ -501,9 +536,23 @@ export function buildIntakesAssembly(mats) {
         d.diffuserOpen.visible = false;
         d.exteriorLiner.visible = true;
         d.fanFaceGroup.visible = true;
-        d.bleedShaft.visible = true;
+        d.bleedShaft.visible = false;
+        d.ramp1.visible = false;
+        d.ramp2.visible = false;
+        d.ramp3.visible = false;
+        d.act1.group.visible = false;
+        d.act2.group.visible = false;
+        d.bleedDoor.visible = false;
+        d.shockGroup.visible = false;
         continue;
       }
+
+      d.ramp1.visible = true;
+      d.ramp2.visible = true;
+      d.ramp3.visible = true;
+      d.act1.group.visible = true;
+      d.act2.group.visible = true;
+      d.bleedDoor.visible = true;
 
       const isUncutClosed = !isCut && !isSkeleton && !isXray;
       for (const w of d.ductFrame) w.visible = !isUncutClosed || !externalHullActive;

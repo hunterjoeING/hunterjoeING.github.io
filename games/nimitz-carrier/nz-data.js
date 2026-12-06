@@ -119,23 +119,28 @@ export const NIMITZ_SPECS = Object.freeze({
     mastTopY: 62.0
   },
 
-  // 4 Deck-Edge Aircraft Elevators (24.0 m × 22.4 m; inner edge at z = ±35.65 m, clear of 35.5 m flight deck!)
+  // 4 Flush Deck-Edge Aircraft Elevators (25.0 m × 15.8 m — authentic CVN-68 proportions, outer edge 100% flush with flight deck!)
   elevatorDims: Object.freeze({
-    lengthX: 24.0,
-    depthZ: 22.4,
+    lengthX: 25.0,
+    depthZ: 15.8,
     deckEdgeZ: 35.5,
-    innerEdgeZ: 35.65,
-    centerZ: 46.85,        // [35.65 .. 58.05]
-    jetCenterZ: 47.15,     // Full clearance in both +PI/2 (nose inward: [37.19..55.90]) & -PI/2 (nose outward: [38.40..57.11])!
+    deckNotchZ: 19.55,     // Starboard flight-deck cutout inner edge
+    innerEdgeZ: 19.70,     // 0.15 m clearance from deck notch wall
+    outerEdgeZ: 35.50,     // 100% flush with starboard flight deck silhouette (zero balcony overhang)
+    centerZ: 27.60,        // [19.70 .. 35.50]
+    jetCenterZ: 29.80,     // Default / Elev 1 (+PI/2 nose inward): nose tip 20.84 (> 19.55), wheels [25.03..31.24] on pad, tail overhangs sea
+    jetCenterZ_elev1: 29.80,
+    jetCenterZ_elev2: 28.80, // Elev 2 (-PI/2 nose outward): tail 20.92 (> 19.55), wheels [27.36..33.57] on pad, nose overhangs sea
     hangarFloorY: 11.2,
+    hangarWallZ: 19.40,
     doorWidthX: 22.0,
     doorHeightY: 7.4
   }),
   elevators: Object.freeze([
-    { id: 'elev1', label: 'Aufzug 1 (Steuerbord Vorne)', x: 34.0, z: 35.65, side: 1 },
-    { id: 'elev2', label: 'Aufzug 2 (Steuerbord Mitte)', x: 2.0, z: 35.65, side: 1 },
-    { id: 'elev3', label: 'Aufzug 3 (Steuerbord Achtern)', x: -86.0, z: 35.65, side: 1 },
-    { id: 'elev4', label: 'Aufzug 4 (Backbord Achtern)', x: -112.0, z: -38.65, side: -1 }
+    { id: 'elev1', label: 'Aufzug 1 (Steuerbord Vorne)', x: 34.0, z: 19.70, outerZ: 35.50, side: 1 },
+    { id: 'elev2', label: 'Aufzug 2 (Steuerbord Mitte)', x: 2.0, z: 19.70, outerZ: 35.50, side: 1 },
+    { id: 'elev3', label: 'Aufzug 3 (Steuerbord Achtern)', x: -86.0, z: 19.70, outerZ: 35.50, side: 1 },
+    { id: 'elev4', label: 'Aufzug 4 (Backbord Achtern)', x: -102.0, z: -22.70, outerZ: -38.50, side: -1 }
   ]),
 
   // IFLOLS ("Meatball") Optical Landing System on Port Sponson
@@ -145,14 +150,15 @@ export const NIMITZ_SPECS = Object.freeze({
     z: -33.8
   },
 
-  // 3 Mk 15 Phalanx CIWS Sponson Mounts (yawRad: 0 = +X bow, -PI/2 = +Z starboard)
+  // 3 Mk 15 Phalanx CIWS Sponson Mounts (anchored flush to bow/stern gallery & flared hull)
+  // yawRad: 0 = +X bow, -PI/2 = +Z starboard
   ciws: Object.freeze([
     {
       id: 'ciws-stbd-bow',
       label: 'Phalanx 1 (Steuerbord Bug)',
-      x: 118.0,
-      y: 18.2,
-      z: 27.8,
+      x: 114.0,
+      y: 18.4,
+      z: 26.0,
       baseYawRad: -1.18, // Starboard-bow open sea sector
       minYawOffset: -1.48,
       maxYawOffset: 1.48,
@@ -162,8 +168,8 @@ export const NIMITZ_SPECS = Object.freeze({
       id: 'ciws-port-bow',
       label: 'Phalanx 2 (Backbord Bug)',
       x: 108.0,
-      y: 18.0,
-      z: -32.2,
+      y: 18.2,
+      z: -29.8,
       baseYawRad: 1.25, // Port-bow sector
       minYawOffset: -1.5,
       maxYawOffset: 1.5,
@@ -172,9 +178,9 @@ export const NIMITZ_SPECS = Object.freeze({
     {
       id: 'ciws-stern',
       label: 'Phalanx 3 (Heck Steuerbord)',
-      x: -161.0,
-      y: 17.6,
-      z: 25.8,
+      x: -160.0,
+      y: 17.8,
+      z: 25.2,
       baseYawRad: -2.25, // Aft-starboard sector
       minYawOffset: -1.6,
       maxYawOffset: 1.6,
@@ -193,13 +199,17 @@ export const NIMITZ_SPECS = Object.freeze({
     sheaveY: 18.7
   },
 
-  // F-14D carrier stance offsets (f14_tomcat.glb is 1:1 in meters!)
+  // F-14D carrier stance offsets (scaled 0.90 for crisp flush-elevator wheel clearance & monumental carrier proportions)
   f14: {
-    gearHeightM: 2.18,         // Fuselage center Y above deck when on landing gear
-    noseGearOffsetX: 5.30,     // Nose gear launch bar X offset relative to F-14 origin (locks to Cat shuttle!)
-    hookHingeLocalX: -6.675,
-    hookHingeLocalY: -0.458,
-    hookLengthM: 2.35,
+    scale: 0.90,
+    gearHeightM: 1.962,        // Fuselage center Y above deck when on landing gear (2.18 * 0.90)
+    noseGearOffsetX: 4.77,     // Nose gear launch bar X offset relative to F-14 origin (5.30 * 0.90)
+    mainGearOffsetX: -1.44,    // Main gear X offset relative to F-14 origin (-1.60 * 0.90)
+    noseTipOffsetX: 8.964,     // Nose tip X offset (9.96 * 0.90)
+    tailTipOffsetX: -7.875,    // Tail nozzle X offset (-8.75 * 0.90)
+    hookHingeLocalX: -6.0075,  // -6.675 * 0.90
+    hookHingeLocalY: -0.4122,  // -0.458 * 0.90
+    hookLengthM: 2.115,        // 2.35 * 0.90
     launchSpeedKt: 165.0,
     approachSpeedKt: 138.0
   }
@@ -237,6 +247,82 @@ export function worldToAngled(x, y, z) {
     lateral: dx * sinA + dz * cosA,
     h: y - NIMITZ_SPECS.hull.deckY
   };
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep01(e0, e1, v) {
+  const t = clamp01((v - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Forward-raked clipper bow stem X(y): rakes smoothly from x=147.5 at keel -> 159.0 at WL -> 166.4 at deck.
+ */
+export function evalNimitzBowX(y) {
+  const u = clamp01((y + 11.3) / (19.35 + 11.3));
+  return 147.5 + 18.9 * Math.pow(u, 0.92);
+}
+
+/**
+ * Stern transom X(y): rakes slightly aft toward the flight deck overhang.
+ */
+export function evalNimitzSternX(y) {
+  const u = clamp01((y + 11.3) / (19.35 + 11.3));
+  return -157.5 - 8.5 * Math.pow(u, 1.15);
+}
+
+/**
+ * Evaluates exact port (-Z) and starboard (+Z) hull half-beams at longitudinal station x and height y.
+ * Shared single source of truth for hull lofting, CIWS sponson brackets, bow bulkheads, and bow wake.
+ */
+export function evalNimitzHullZ(x, y) {
+  const xStern = evalNimitzSternX(y);
+  const xBow = evalNimitzBowX(y);
+  const t = clamp01((x - xStern) / Math.max(1, xBow - xStern));
+
+  const bowStart = 66.0;
+  let bowFactor = 1.0;
+  if (x > bowStart) {
+    const bu = clamp01((x - bowStart) / Math.max(1, xBow - bowStart));
+    bowFactor = Math.pow(Math.max(0, 1.0 - bu), 0.78);
+  }
+  let sternFactor = 1.0;
+  if (x < -126.0) {
+    const su = clamp01((-126.0 - x) / Math.max(1, -126.0 - xStern));
+    sternFactor = 1.0 - 0.28 * su * su;
+  }
+
+  const bilge = y < 0 ? (1.0 - 0.30 * Math.pow(clamp01(-y / 11.3), 1.65)) : 1.0;
+  const wlHalf = 20.4 * bowFactor * sternFactor * bilge;
+
+  const flareU = smoothstep01(11.0, 19.35, y);
+  const flareCurve = Math.pow(flareU, 1.45);
+
+  let stbdTop = 26.8;
+  if (x > 78.0) {
+    const u = clamp01((x - 78.0) / Math.max(1, xBow - 78.0));
+    stbdTop = 26.8 * Math.pow(Math.max(0, 1.0 - u), 0.68);
+  } else if (x < -112.0) {
+    const u = clamp01((-112.0 - x) / Math.max(1, -112.0 - xStern));
+    stbdTop = 26.8 - 6.8 * u * u;
+  }
+
+  let portTop = 29.8;
+  if (x > 84.0) {
+    const u = clamp01((x - 84.0) / Math.max(1, xBow - 84.0));
+    portTop = 29.8 * Math.pow(Math.max(0, 1.0 - u), 0.72);
+  } else if (x < -116.0) {
+    const u = clamp01((-116.0 - x) / Math.max(1, -116.0 - xStern));
+    portTop = 29.8 - 10.2 * u * u;
+  }
+
+  const tipPinch = t > 0.995 ? 0.0 : 1.0;
+  const zStbd = (wlHalf + (Math.max(wlHalf, stbdTop) - wlHalf) * flareCurve) * tipPinch;
+  const zPort = -(wlHalf + (Math.max(wlHalf, portTop) - wlHalf) * flareCurve) * tipPinch;
+  return { x, zPort, zStbd };
 }
 
 export const WEATHER_PRESETS = Object.freeze({
@@ -423,8 +509,8 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'ciws',
     key: '8',
     label: 'CIWS Abwehr',
-    position: [124.2, 22.0, 31.2],
-    target: [118.4, 20.4, 27.9],
+    position: [120.4, 22.2, 29.6],
+    target: [114.2, 20.6, 26.0],
     ctaMode: 'ciws',
     ctaLabel: '🎯 Jetzt selbst abwehren →',
     infoBadge: 'Mk 15 Phalanx CIWS · 20 mm Vulcan · 4.500/min',
@@ -441,16 +527,16 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'hangar',
     key: '9',
     label: 'Hangar & Aufzug',
-    position: [36, 22.5, 92],
-    target: [6, 15.2, 24],
+    position: [34, 22.5, 76],
+    target: [6, 15.2, 22],
     autoXray: 0.35,
     ctaAction: 'elevator',
     ctaLabel: '⬆️⬇️ Aufzug fahren',
     infoBadge: '4 Seitenaufzüge · ~47 t · >60 Luftfahrzeuge',
     infoTitle: 'Hangardeck & Flugzeugaufzüge',
-    infoText: 'Direkt unter dem Flugdeck erstreckt sich das beleuchtete Hangardeck (3 gepanzerte Bays mit Brandschutztoren) – verbunden über vier hydraulische Deckrand-Aufzüge mit Deckschlepper-Betrieb.',
+    infoText: 'Direkt unter dem Flugdeck erstreckt sich das beleuchtete Hangardeck (3 gepanzerte Bays mit Brandschutztoren) – verbunden über vier bündige Deckrand-Aufzüge mit Deckschlepper-Betrieb.',
     infoBullets: [
-      '4 Seitenaufzüge (24 × 22,4 m) mit voller F-14D-Clearance im 75°-Oversweep',
+      '4 bündige Deckrand-Aufzüge (25,0 × 15,8 m) nahtlos in die Träger-Silhouette eingelassen',
       'Deckschlepper (Tow Tractor) zieht gelandete Jets tief ins beleuchtete Hangardeck',
       'Gepanzerte Hangartore öffnen synchron vor jeder Ein- und Ausfahrt',
       'Blinkende Warnlichter & bewegliche Führungsstreben sichern jede Aufzugsfahrt'
@@ -538,15 +624,15 @@ export const HOTSPOT_SPECS = Object.freeze([
     id: 'hs-elev',
     num: '6',
     label: 'Hangar & Aufzug 2',
-    pos: [2, 22.0, 41.0],
+    pos: [2, 22.0, 29.0],
     cameraPreset: 'hangar',
     ctaAction: 'elevator',
     ctaLabel: '⬆️⬇️ Aufzug fahren',
     badge: '4 Seitenaufzüge · ~47 t · >60 Jets',
     title: 'Hangardeck & Flugzeugaufzüge',
-    text: 'Vier Außenaufzüge mit je ~47 t Tragkraft heben bis zu zwei Kampfjets in ca. 15 Sekunden vom beleuchteten Hangardeck (3 Bays mit Brandschutztoren) aufs Flugdeck.',
+    text: 'Vier bündige Deckrand-Aufzüge mit je ~47 t Tragkraft heben bis zu zwei Kampfjets in ca. 15 Sekunden vom beleuchteten Hangardeck (3 Bays mit Brandschutztoren) aufs Flugdeck.',
     bullets: [
-      'Plattformgröße: ca. 21 m × 16 m · Tragkraft ~47 t je Aufzug',
+      'Plattformgröße: 25,0 m × 15,8 m (außen bündig mit Flugdeck) · ~47 t Tragkraft',
       'Träger-Air-Wing: Platz für über 60 Flugzeuge & Helikopter',
       'Gepanzerte Brandschutztore teilen den Hangar in 3 Sicherheitszonen'
     ]
@@ -570,7 +656,7 @@ export const HOTSPOT_SPECS = Object.freeze([
     id: 'hs-ciws',
     num: '8',
     label: 'Phalanx CIWS',
-    pos: [118, 23.4, 27.8],
+    pos: [114, 23.6, 26.0],
     cameraPreset: 'ciws',
     ctaMode: 'ciws',
     ctaLabel: '🎯 Jetzt selbst abwehren →',

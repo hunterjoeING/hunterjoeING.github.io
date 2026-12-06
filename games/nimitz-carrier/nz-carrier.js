@@ -2,21 +2,38 @@
 // High-Res Non-Skid Flight Deck + Bump Map, Detailed Island + Lattice Mast + Tilly Crane, Dynamic Wires & X-Ray Machinery)
 
 import * as THREE from 'three';
-import { NIMITZ_SPECS, angledToWorld } from './nz-data.js';
+import { NIMITZ_SPECS, angledToWorld, evalNimitzBowX, evalNimitzSternX, evalNimitzHullZ } from './nz-data.js';
 import { buildNimitzPropulsion } from './nz-propulsion.js';
 
 // Authentic CVN-68 asymmetric flight deck polygon in world (x, z)
+// Includes real recessed cutouts for all 4 deck-edge aircraft elevators so every elevator sits 100% flush with the deck outline!
 const DECK_POLY_XZ = [
-  [166.4, 15.0],   // Bow starboard corner
-  [166.4, -13.0],  // Bow port corner
-  [124.0, -24.0],  // Port bow flare
-  [84.0, -39.5],   // Angled deck forward port corner
-  [-116.0, -38.5], // Port waist / IFLOLS sponson
-  [-166.4, -22.0], // Stern port corner
-  [-166.4, 24.5],  // Stern starboard corner
-  [-110.0, 35.5],  // Starboard aft sponson
-  [78.0, 35.5],    // Starboard forward sponson
-  [128.0, 23.0]    // Starboard bow taper
+  [166.4, 15.0],    // Bow starboard corner
+  [166.4, -13.0],   // Bow port corner
+  [124.0, -24.0],   // Port bow flare
+  [84.0, -39.5],    // Angled deck forward port corner
+  [-89.5, -38.5],   // Elev 4 forward outer corner (port)
+  [-89.5, -22.55],  // Elev 4 forward inner notch
+  [-114.5, -22.55], // Elev 4 aft inner notch
+  [-114.5, -38.5],  // Elev 4 aft outer corner (port)
+  [-116.0, -38.5],  // Port waist / stern taper corner
+  [-166.4, -22.0],  // Stern port corner
+  [-166.4, 24.5],   // Stern starboard corner
+  [-110.0, 35.5],   // Starboard aft sponson
+  [-98.5, 35.5],    // Elev 3 aft outer corner
+  [-98.5, 19.55],   // Elev 3 aft inner notch
+  [-73.5, 19.55],   // Elev 3 forward inner notch
+  [-73.5, 35.5],    // Elev 3 forward outer corner
+  [-10.5, 35.5],    // Elev 2 aft outer corner
+  [-10.5, 19.55],   // Elev 2 aft inner notch
+  [14.5, 19.55],    // Elev 2 forward inner notch
+  [14.5, 35.5],     // Elev 2 forward outer corner
+  [21.5, 35.5],     // Elev 1 aft outer corner
+  [21.5, 19.55],    // Elev 1 aft inner notch
+  [46.5, 19.55],    // Elev 1 forward inner notch
+  [46.5, 35.5],     // Elev 1 forward outer corner
+  [78.0, 35.5],     // Starboard forward sponson
+  [128.0, 23.0]     // Starboard bow taper
 ];
 
 const DECK_X_MIN = -168;
@@ -447,89 +464,33 @@ export function buildNimitzCarrier(scene) {
     return t * t * (3 - 2 * t);
   };
 
-  // Forward-raked clipper bow stem X(y): rakes smoothly from x=147.5 at keel -> 159.0 at WL -> 166.4 at deck
-  function evalBowX(y) {
-    const u = clamp01((y + 11.3) / (19.35 + 11.3));
-    return 147.5 + 18.9 * Math.pow(u, 0.92);
-  }
+  // Use single-source-of-truth hull evaluators from nz-data.js
+  const evalBowX = evalNimitzBowX;
+  const evalSternX = evalNimitzSternX;
 
-  // Stern transom X(y): rakes slightly aft toward the flight deck overhang
-  function evalSternX(y) {
-    const u = clamp01((y + 11.3) / (19.35 + 11.3));
-    return -157.5 - 8.5 * Math.pow(u, 1.15);
-  }
-
-  // Evaluates port (-Z) and starboard (+Z) hull half-beams at longitudinal fraction t in [0..1] (0=stern, 1=bow) and height y
   function evalHullXZ(t, y) {
     const xStern = evalSternX(y);
     const xBow = evalBowX(y);
     const x = xStern + (xBow - xStern) * t;
-
-    // 1. Base waterline beam (~40.8 m -> +/-20.4 m half-beam) with fine hydrodynamic bow entrance & transom taper
-    const bowStart = 66.0;
-    let bowFactor = 1.0;
-    if (x > bowStart) {
-      const bu = clamp01((x - bowStart) / Math.max(1, xBow - bowStart));
-      bowFactor = Math.pow(Math.max(0, 1.0 - bu), 0.78);
-    }
-    let sternFactor = 1.0;
-    if (x < -126.0) {
-      const su = clamp01((-126.0 - x) / Math.max(1, -126.0 - xStern));
-      sternFactor = 1.0 - 0.28 * su * su;
-    }
-
-    // Underwater bilge rounding below waterline (y < 0)
-    const bilge = y < 0 ? (1.0 - 0.30 * Math.pow(clamp01(-y / 11.3), 1.65)) : 1.0;
-    const wlHalf = 20.4 * bowFactor * sternFactor * bilge;
-
-    // 2. Curved upper-third flare (Ausfall, y = 11.0 .. 19.35) transitioning smoothly under the asymmetric 76.8 m flight deck
-    const flareU = smoothstep01(11.0, 19.35, y);
-    const flareCurve = Math.pow(flareU, 1.45);
-
-    // Target upper sponson/flare profile just under the flight deck overhang
-    // Starboard (+Z): wide midship for island & elevators, sharp bow flare tapering under bow corner
-    let stbdTop = 26.8;
-    if (x > 78.0) {
-      const u = clamp01((x - 78.0) / Math.max(1, xBow - 78.0));
-      stbdTop = 26.8 * Math.pow(Math.max(0, 1.0 - u), 0.68);
-    } else if (x < -112.0) {
-      const u = clamp01((-112.0 - x) / Math.max(1, -112.0 - xStern));
-      stbdTop = 26.8 - 6.8 * u * u;
-    }
-
-    // Port (-Z): wider flare along 9-deg angled deck waist, sharp bow flare under port bow
-    let portTop = 29.8;
-    if (x > 84.0) {
-      const u = clamp01((x - 84.0) / Math.max(1, xBow - 84.0));
-      portTop = 29.8 * Math.pow(Math.max(0, 1.0 - u), 0.72);
-    } else if (x < -116.0) {
-      const u = clamp01((-116.0 - x) / Math.max(1, -116.0 - xStern));
-      portTop = 29.8 - 10.2 * u * u;
-    }
-
-    // Ensure sharp knife-edge stem right at t === 1
-    const tipPinch = t > 0.995 ? 0.0 : 1.0;
-    const zStbd = (wlHalf + (Math.max(wlHalf, stbdTop) - wlHalf) * flareCurve) * tipPinch;
-    const zPort = -(wlHalf + (Math.max(wlHalf, portTop) - wlHalf) * flareCurve) * tipPinch;
-
-    return { x, zPort, zStbd };
+    return evalNimitzHullZ(x, y);
   }
 
   /**
    * Builds a clean, watertight lofted hull band between yLevels[] (ascending Y),
    * with smooth outward normals, stern transom cap, and optional keel/top caps.
    */
-  function buildLoftedHullBand(yLevels, { capBottom = false, capTop = false, starboardCutouts = null } = {}) {
+  function buildLoftedHullBand(yLevels, { capBottom = false, capTop = false, starboardCutouts = null, portCutouts = null } = {}) {
     const baseTStops = [
       0.0, 0.04, 0.09, 0.16, 0.25, 0.36, 0.48, 0.60, 0.70, 0.78, 0.84, 0.89, 0.93, 0.96, 0.985, 1.0
     ];
-    // Insert exact longitudinal t-stops for any starboard hangar doorway cutouts
+    // Insert exact longitudinal t-stops for any starboard or port elevator well cutouts
     const tSet = new Set(baseTStops);
-    if (starboardCutouts && starboardCutouts.length > 0) {
+    const allCutouts = [...(starboardCutouts || []), ...(portCutouts || [])];
+    if (allCutouts.length > 0) {
       const yMid = 14.5;
       const xStern = evalSternX(yMid);
       const xBow = evalBowX(yMid);
-      for (const cut of starboardCutouts) {
+      for (const cut of allCutouts) {
         tSet.add(clamp01((cut.x0 - xStern) / (xBow - xStern)));
         tSet.add(clamp01((cut.x1 - xStern) / (xBow - xStern)));
       }
@@ -549,6 +510,19 @@ export function buildNimitzCarrier(scene) {
       indices.push(a, b, c, a, c, d);
     };
 
+    const isQuadInCutout = (cutouts, it, yQuadMid) => {
+      if (!cutouts || cutouts.length === 0) return false;
+      const p0 = evalHullXZ(tStops[it], yQuadMid);
+      const p1 = evalHullXZ(tStops[it + 1], yQuadMid);
+      const xQuadMid = (p0.x + p1.x) * 0.5;
+      for (const cut of cutouts) {
+        if (xQuadMid > cut.x0 && xQuadMid < cut.x1 && yQuadMid > cut.y0 && yQuadMid < cut.y1) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     // 1. Starboard side (+Z, outward normal toward +Z)
     const stbdOffset = 0;
     for (let iy = 0; iy < nY; iy++) {
@@ -563,19 +537,7 @@ export function buildNimitzCarrier(scene) {
     for (let iy = 0; iy < nY - 1; iy++) {
       const yQuadMid = (yLevels[iy] + yLevels[iy + 1]) * 0.5;
       for (let it = 0; it < nT - 1; it++) {
-        if (starboardCutouts) {
-          const p0 = evalHullXZ(tStops[it], yQuadMid);
-          const p1 = evalHullXZ(tStops[it + 1], yQuadMid);
-          const xQuadMid = (p0.x + p1.x) * 0.5;
-          let inCutout = false;
-          for (const cut of starboardCutouts) {
-            if (xQuadMid > cut.x0 && xQuadMid < cut.x1 && yQuadMid > cut.y0 && yQuadMid < cut.y1) {
-              inCutout = true;
-              break;
-            }
-          }
-          if (inCutout) continue;
-        }
+        if (isQuadInCutout(starboardCutouts, it, yQuadMid)) continue;
         const a = stbdOffset + iy * nT + it;
         const b = a + 1;
         const c = a + nT + 1;
@@ -596,7 +558,9 @@ export function buildNimitzCarrier(scene) {
       }
     }
     for (let iy = 0; iy < nY - 1; iy++) {
+      const yQuadMid = (yLevels[iy] + yLevels[iy + 1]) * 0.5;
       for (let it = 0; it < nT - 1; it++) {
+        if (isQuadInCutout(portCutouts, it, yQuadMid)) continue;
         const a = portOffset + iy * nT + it;
         const b = a + 1;
         const c = a + nT + 1;
@@ -705,10 +669,14 @@ export function buildNimitzCarrier(scene) {
   });
   const upperHull = new THREE.Mesh(
     buildLoftedHullBand([2.7, 6.0, 11.2, 13.0, 15.0, 17.0, 18.4, 19.35], {
-      capTop: true,
+      capTop: false,
       starboardCutouts: [
-        { x0: 23.0, x1: 45.0, y0: 11.2, y1: 18.4 },   // Starboard Hangar Bay 1 doorway (Elevator 1)
-        { x0: -9.0, x1: 13.0, y0: 11.2, y1: 18.4 }    // Starboard Hangar Bay 2 doorway (Elevator 2)
+        { x0: 21.5, x1: 46.5, y0: 11.2, y1: 19.4 },   // Starboard Elevator 1 well & Hangar Bay 1 doorway
+        { x0: -10.5, x1: 14.5, y0: 11.2, y1: 19.4 },  // Starboard Elevator 2 well & Hangar Bay 2 doorway
+        { x0: -98.5, x1: -73.5, y0: 11.2, y1: 19.4 }  // Starboard Elevator 3 well
+      ],
+      portCutouts: [
+        { x0: -114.5, x1: -89.5, y0: 11.2, y1: 19.4 } // Port Elevator 4 well
       ]
     }),
     matUpperHull
@@ -717,29 +685,59 @@ export function buildNimitzCarrier(scene) {
   upperHull.receiveShadow = true;
   root.add(upperHull);
 
-  // 1D. Under-Deck Overhang Sponsons, Angled Bow Support Bulkheads (Stützschotten) & Buttresses
+  // 1D. Under-Deck Overhang Sponsons, Angled Bow Support Bulkheads (Stützschotten) & Hull-Anchored Ribs
   const sponsonGroup = new THREE.Group();
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const tmpStart = new THREE.Vector3();
+  const tmpEnd = new THREE.Vector3();
+  const tmpDir = new THREE.Vector3();
 
-  // Angled triangular/trapezoidal steel support bulkheads beneath the overhanging bow flight deck
-  const bowBulkheadStations = [
-    { x: 120, yLow: 11.8, zLowStbd: 11.4, zHighStbd: 23.2, zLowPort: -11.4, zHighPort: -23.8 },
-    { x: 132, yLow: 12.4, zLowStbd: 8.6, zHighStbd: 21.0, zLowPort: -8.6, zHighPort: -21.2 },
-    { x: 144, yLow: 13.0, zLowStbd: 5.8, zHighStbd: 18.6, zLowPort: -5.8, zHighPort: -17.6 },
-    { x: 155, yLow: 13.6, zLowStbd: 3.1, zHighStbd: 16.2, zLowPort: -3.1, zHighPort: -14.2 }
-  ];
-  for (const st of bowBulkheadStations) {
+  function addHullAnchoredBrace(x, yLow, zLowEmbed, yHigh, zHigh, thicknessX = 0.95, thicknessZ = 1.25) {
+    tmpStart.set(x, yLow, zLowEmbed);
+    tmpEnd.set(x, yHigh, zHigh);
+    tmpDir.subVectors(tmpEnd, tmpStart);
+    const len = tmpDir.length();
+    if (len < 0.5) return;
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(thicknessX, len, thicknessZ), matHazeMid);
+    brace.position.copy(tmpStart).addScaledVector(tmpDir, 0.5);
+    brace.quaternion.setFromUnitVectors(upAxis, tmpDir.normalize());
+    brace.castShadow = true;
+    brace.receiveShadow = true;
+    sponsonGroup.add(brace);
+  }
+
+  // Exact flight deck outer Z at longitudinal bow/stern stations
+  function evalBowDeckZ(x, side) {
+    if (side > 0) {
+      if (x >= 128.0) return 23.0 + ((x - 128.0) / (166.4 - 128.0)) * (15.0 - 23.0);
+      if (x >= 78.0) return 35.5 + ((x - 78.0) / (128.0 - 78.0)) * (23.0 - 35.5);
+      return 35.5;
+    }
+    if (x >= 124.0) return -24.0 + ((x - 124.0) / (166.4 - 124.0)) * (-13.0 - -24.0);
+    if (x >= 84.0) return -39.5 + ((x - 84.0) / (124.0 - 84.0)) * (-24.0 - -39.5);
+    return -38.5;
+  }
+
+  // Angled steel support bulkheads beneath overhanging bow flight deck (clear of CIWS sponsons at x=114 stbd / x=108 port!)
+  const bowBulkheadXs = [130, 143, 155];
+  for (const bx of bowBulkheadXs) {
+    const yLow = 11.8 + ((bx - 120) / 35) * 1.6;
+    const h = evalNimitzHullZ(bx, yLow);
     for (const side of [1, -1]) {
-      const zLow = side > 0 ? st.zLowStbd : st.zLowPort;
-      const zHigh = side > 0 ? st.zHighStbd : st.zHighPort;
-      const dz = zHigh - zLow;
-      const dy = (deckY - 0.65) - st.yLow;
-      const len = Math.hypot(dz, dy);
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.95, len, 1.35), matHazeMid);
-      brace.position.set(st.x, st.yLow + dy * 0.5, (zLow + zHigh) * 0.5);
-      brace.rotation.x = Math.atan2(dz, dy);
-      brace.castShadow = true;
-      brace.receiveShadow = true;
-      sponsonGroup.add(brace);
+      const hullZ = side > 0 ? h.zStbd : h.zPort;
+      const zLowEmbed = hullZ - side * 0.55; // Embed 0.55 m inside real hull wall
+      const zHigh = evalBowDeckZ(bx, side) - side * 0.85;
+      addHullAnchoredBrace(bx, yLow, zLowEmbed, deckY - 0.65, zHigh, 0.95, 1.35);
+    }
+  }
+  // Additional clean support bulkhead behind starboard/port bow taper (x = 94) well clear of CIWS mounts
+  {
+    const bx = 94;
+    const yLow = 11.6;
+    const h = evalNimitzHullZ(bx, yLow);
+    for (const side of [1, -1]) {
+      const hullZ = side > 0 ? h.zStbd : h.zPort;
+      addHullAnchoredBrace(bx, yLow, hullZ - side * 0.55, deckY - 0.65, evalBowDeckZ(bx, side) - side * 0.9, 0.95, 1.25);
     }
   }
 
@@ -749,37 +747,35 @@ export function buildNimitzCarrier(scene) {
   bowStemPlate.rotation.z = -0.34;
   sponsonGroup.add(bowStemPlate);
 
-  // Midship & Aft Deck Overhang Sponson Ribs (connecting flared hull cleanly to flight deck outer edges)
-  for (let bx = -132; bx <= 98; bx += 23) {
-    // Skip direct elevator shaft openings so ribs never poke into elevator wells
-    const nearElevStbd = Math.abs(bx - 34) < 12 || Math.abs(bx - 2) < 12 || Math.abs(bx + 86) < 12;
-    const nearElevPort = Math.abs(bx + 112) < 12;
+  // Midship & Aft Deck Overhang Sponson Ribs (connecting flared hull cleanly to flight deck outer edges, clear of all 4 elevator wells!)
+  for (let bx = -132; bx <= 72; bx += 22) {
+    const nearElevStbd = (bx > 18 && bx < 50) || (bx > -14 && bx < 18) || (bx > -102 && bx < -70);
+    const nearElevPort = (bx > -118 && bx < -86);
+    const h = evalNimitzHullZ(bx, 11.8);
 
     if (!nearElevStbd) {
-      const ribS = new THREE.Mesh(new THREE.BoxGeometry(1.05, 7.6, 1.15), matHazeMid);
-      ribS.position.set(bx, 16.0, 29.8);
-      ribS.rotation.x = 0.62;
-      ribS.castShadow = true;
-      sponsonGroup.add(ribS);
+      const deckZ = bx < -110
+        ? 35.5 + ((-110 - bx) / (166.4 - 110)) * (24.5 - 35.5)
+        : 35.5;
+      addHullAnchoredBrace(bx, 11.8, h.zStbd - 0.55, deckY - 0.65, deckZ - 1.1, 1.0, 1.15);
     }
     if (!nearElevPort) {
-      const ribP = new THREE.Mesh(new THREE.BoxGeometry(1.05, 8.2, 1.15), matHazeMid);
-      ribP.position.set(bx, 15.8, -32.6);
-      ribP.rotation.x = -0.68;
-      ribP.castShadow = true;
-      sponsonGroup.add(ribP);
+      const deckZ = bx < -116
+        ? -38.5 + ((-116 - bx) / (166.4 - 116)) * (-22.0 - -38.5)
+        : -38.5;
+      addHullAnchoredBrace(bx, 11.8, h.zPort + 0.55, deckY - 0.65, deckZ + 1.1, 1.0, 1.15);
     }
   }
 
-  // Side Equipment Sponsons (clean Haze Grey enclosed galleries tucked under the deck overhang)
+  // Side Equipment Sponsons (clean Haze Grey enclosed galleries tucked under deck overhang, 100% clear of all 4 elevator wells)
   const sponsonBoxes = [
-    // Port waist sponson gallery (supports IFLOLS & port catwalk)
-    { x: -64, y: 16.6, z: -32.2, w: 68, h: 3.4, d: 6.4 },
+    // Port waist sponson gallery (supports IFLOLS & port catwalk, clear of Elev 4 [-114.5..-89.5])
+    { x: -58, y: 16.6, z: -32.2, w: 58, h: 3.4, d: 6.4 },
     // Port forward sponson gallery
     { x: 42, y: 16.6, z: -31.0, w: 58, h: 3.2, d: 6.0 },
-    // Starboard island support sponson (between Elev 2 and Elev 3)
-    { x: -40, y: 16.4, z: 29.6, w: 56, h: 3.8, d: 7.4 },
-    // Starboard stern gallery
+    // Starboard island support sponson (between Elev 2 [-10.5..14.5] and Elev 3 [-98.5..-73.5])
+    { x: -42, y: 16.4, z: 29.6, w: 56, h: 3.8, d: 7.4 },
+    // Starboard stern gallery (clear of Elev 3 [-98.5..-73.5])
     { x: -134, y: 16.6, z: 24.8, w: 42, h: 3.2, d: 5.8 }
   ];
   for (const sb of sponsonBoxes) {
@@ -800,7 +796,7 @@ export function buildNimitzCarrier(scene) {
   for (const side of [-1, 1]) {
     const anchorX = 136.5;
     const anchorY = 11.8;
-    const hullP = evalHullXZ((anchorX - evalSternX(anchorY)) / (evalBowX(anchorY) - evalSternX(anchorY)), anchorY);
+    const hullP = evalNimitzHullZ(anchorX, anchorY);
     const anchorZ = side > 0 ? hullP.zStbd + 0.12 : hullP.zPort - 0.12;
 
     const pocket = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 0.55), matDarkSteel);
@@ -815,17 +811,25 @@ export function buildNimitzCarrier(scene) {
     hullDetails.add(crown);
   }
 
-  // 2B. Clean Rectangular Hangar Bay Openings (Elev 1 & 2 are physically open into the illuminated hangar deck!)
+  // 2B. Clean Rectangular Hangar Bay Openings & Recessed Elevator Well Bulkheads
   for (const el of NIMITZ_SPECS.elevators) {
     const isOpenAnimated = el.id === 'elev1' || el.id === 'elev2';
-    const wallZ = el.side * 22.8;
+    const wallZ = el.side > 0 ? NIMITZ_SPECS.elevatorDims.hangarWallZ : -22.4;
     const bayGroup = new THREE.Group();
     bayGroup.position.set(el.x, 14.8, wallZ);
 
     if (!isOpenAnimated) {
-      // Dark recessed interior backing for static Elev 3 & 4
-      const recess = new THREE.Mesh(new THREE.BoxGeometry(21.6, 7.2, 0.45), matHangarInterior);
+      // Solid recessed hangar wall backing for static Elev 3 & 4
+      const recess = new THREE.Mesh(new THREE.BoxGeometry(24.6, 8.2, 0.55), matHangarInterior);
       bayGroup.add(recess);
+    }
+
+    // Recessed vertical side cheek bulkheads closing the lofted flare cleanly at the forward/aft ends of each elevator well
+    const wellDepth = el.side > 0 ? 7.8 : 7.8;
+    for (const dx of [-12.55, 12.55]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.2, wellDepth), matHazeMid);
+      cheek.position.set(dx, 0.45, el.side * (wellDepth * 0.5 - 0.4));
+      bayGroup.add(cheek);
     }
 
     // Subtle thin recessed overhead fluorescent strip inside the hangar opening
@@ -834,29 +838,29 @@ export function buildNimitzCarrier(scene) {
     bayGroup.add(strip);
 
     // Crisp structural steel door frame (22.0 m wide × 7.4 m clear height: y = 11.2 .. 18.6)
-    const header = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.95, 1.35), matDarkSteel);
-    header.position.set(0, 3.95, el.side * 0.25);
-    const jambL = new THREE.Mesh(new THREE.BoxGeometry(1.05, 7.6, 1.35), matHazeMid);
-    jambL.position.set(-11.4, 0, el.side * 0.2);
-    const jambR = new THREE.Mesh(new THREE.BoxGeometry(1.05, 7.6, 1.35), matHazeMid);
-    jambR.position.set(11.4, 0, el.side * 0.2);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.45, 1.35), matDarkSteel);
-    sill.position.set(0, -3.72, el.side * 0.2);
+    const header = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.95, 1.15), matDarkSteel);
+    header.position.set(0, 3.95, el.side * 0.12);
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(1.15, 7.6, 1.15), matHazeMid);
+    jambL.position.set(-11.7, 0, el.side * 0.12);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(1.15, 7.6, 1.15), matHazeMid);
+    jambR.position.set(11.7, 0, el.side * 0.12);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.45, 1.15), matDarkSteel);
+    sill.position.set(0, -3.72, el.side * 0.12);
     bayGroup.add(header, jambL, jambR, sill);
 
     hullDetails.add(bayGroup);
   }
 
-  // 2C. Segmented Wrap-Around Catwalks (clean gaps around all 4 24 m aircraft elevator shafts!)
+  // 2C. Segmented Wrap-Around Catwalks (clean gaps around all 4 flush 25 m aircraft elevator wells & flush at bow taper!)
   const catwalkSegments = [
-    // Starboard catwalks (clear of Elev 1 [22..46], Elev 2 [-10..14], Elev 3 [-98..-74])
-    { x0: 47, x1: 82, z: 35.6, side: 1 },
-    { x0: 15, x1: 21, z: 35.6, side: 1 },
-    { x0: -73, x1: -11, z: 35.6, side: 1 },
-    { x0: -116, x1: -99, z: 35.6, side: 1 },
-    // Port catwalks (clear of Elevator 4 at x = -112 [-124..-100])
-    { x0: -98, x1: 84, z: -38.8, side: -1 },
-    { x0: -158, x1: -125, z: -26.5, side: -1 }
+    // Starboard catwalks (clear of Elev 1 [21.5..46.5], Elev 2 [-10.5..14.5], Elev 3 [-98.5..-73.5], ends flush at x=77.5!)
+    { x0: 47.0, x1: 77.5, z: 35.6, side: 1 },
+    { x0: 15.0, x1: 21.0, z: 35.6, side: 1 },
+    { x0: -73.0, x1: -11.0, z: 35.6, side: 1 },
+    { x0: -110.0, x1: -99.0, z: 35.6, side: 1 },
+    // Port catwalks (clear of Elevator 4 at x = -102 [-114.5..-89.5])
+    { x0: -89.0, x1: 83.5, z: -38.8, side: -1 },
+    { x0: -158.0, x1: -124.0, z: -26.5, side: -1 }
   ];
   for (const seg of catwalkSegments) {
     const len = seg.x1 - seg.x0;
@@ -1103,16 +1107,16 @@ export function buildNimitzCarrier(scene) {
 
   root.add(islandGroup);
 
-  // Iconic Yellow Crash Crane ("Tilly") parked beside Island + 3 Deck Tractors
+  // Iconic Yellow Crash Crane ("Tilly") parked beside Island + 3 Deck Tractors (strictly clear of flush elevator wells!)
   const tilly = buildTillyCrane(matYellow, matDarkSteel, matGlass);
-  tilly.position.set(-14.5, deckY, 27.5);
+  tilly.position.set(-14.8, deckY, 27.2);
   tilly.rotation.y = -0.25;
   root.add(tilly);
 
   const tractorSpots = [
-    [-64, 29.5, 0.3],
-    [16, 29.8, -0.5],
-    [-2, 28.5, 1.4]
+    [-64.0, 24.5, 0.3],
+    [17.8, 25.5, -0.5],
+    [-13.8, 22.8, 1.4]
   ];
   for (const [tx, tz, trot] of tractorSpots) {
     const mule = buildDeckTractor(matYellow, matDarkSteel);
@@ -1122,40 +1126,46 @@ export function buildNimitzCarrier(scene) {
   }
 
   // =========================================================================
-  // 5. FOUR STRUCTURALLY SUPPORTED DECK-EDGE AIRCRAFT ELEVATORS
+  // 5. FOUR STRUCTURALLY SUPPORTED FLUSH DECK-EDGE AIRCRAFT ELEVATORS
   // =========================================================================
   const elDims = NIMITZ_SPECS.elevatorDims;
   for (const el of NIMITZ_SPECS.elevators) {
     if (el.id === 'elev1' || el.id === 'elev2') continue; // Animated Starboard Elevators 1 & 2 are built by nz-decklife.js
     const ez = el.z + el.side * (elDims.depthZ * 0.5);
-    // Main platform (24.0 m × 22.4 m, flush outside flight deck edge)
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX, 1.15, elDims.depthZ), matDarkSteel);
+    // Main platform (25.0 m × 15.8 m, recessed into deck notch & 100% flush with flight deck outer edge!)
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX - 0.12, 1.15, elDims.depthZ), matDarkSteel);
     plat.position.set(el.x, deckY - 0.58, ez);
     plat.castShadow = true;
     plat.receiveShadow = true;
     root.add(plat);
 
-    // Visible under-platform steel truss & angled support beams (no floating plates!)
-    const underFrame = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX - 2.0, 1.4, elDims.depthZ - 2.2), matHazeMid);
-    underFrame.position.set(el.x, deckY - 1.75, ez - el.side * 0.8);
+    // Visible under-platform steel truss
+    const underFrame = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX - 2.0, 1.35, elDims.depthZ - 2.0), matHazeMid);
+    underFrame.position.set(el.x, deckY - 1.72, ez - el.side * 0.4);
     root.add(underFrame);
 
-    for (const dx of [-10.4, 10.4]) {
-      // Diagonal hydraulic lift truss back to hull
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(1.1, 13.5, 1.2), matHazeMid);
-      brace.position.set(el.x + dx, deckY - 5.6, ez - el.side * 8.2);
-      brace.rotation.x = el.side * 0.82;
+    const wallZ = el.side > 0 ? elDims.hangarWallZ : -22.4;
+    const hLow = evalNimitzHullZ(el.x, 7.6);
+    const hullLowZ = (el.side > 0 ? hLow.zStbd : hLow.zPort) - el.side * 0.45;
+    for (const dx of [-11.4, 11.4]) {
+      // Vector-aligned diagonal hydraulic lift brace anchored into real hull
+      tmpStart.set(el.x + dx, 7.6, hullLowZ);
+      tmpEnd.set(el.x + dx, deckY - 1.75, ez + el.side * 2.2);
+      tmpDir.subVectors(tmpEnd, tmpStart);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(1.0, tmpDir.length(), 1.1), matHazeMid);
+      brace.position.copy(tmpStart).addScaledVector(tmpDir, 0.5);
+      brace.quaternion.setFromUnitVectors(upAxis, tmpDir.normalize());
       root.add(brace);
 
-      // Vertical hull guide rails
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.85, 12.5, 0.95), matDarkSteel);
-      rail.position.set(el.x + dx, deckY - 6.8, el.side * 25.0);
+      // Vertical hull guide rails along inner well wall
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.82, 12.5, 0.90), matDarkSteel);
+      rail.position.set(el.x + dx, deckY - 6.8, wallZ + el.side * 0.45);
       root.add(rail);
     }
 
-    // Yellow safety border bar
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX + 0.2, 0.24, 0.48), matYellow);
-    bar.position.set(el.x, deckY + 0.12, ez + el.side * (elDims.depthZ * 0.5 - 0.28));
+    // Flush yellow perimeter safety stripe along outer sea edge (zero raised balcony wall)
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX - 0.2, 0.06, 0.44), matYellow);
+    bar.position.set(el.x, deckY + 0.03, ez + el.side * (elDims.depthZ * 0.5 - 0.28));
     root.add(bar);
   }
 

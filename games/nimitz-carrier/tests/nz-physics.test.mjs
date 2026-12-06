@@ -136,9 +136,10 @@ test('createDeckOpsController runs 3 seamless F-14D jets with calm 120s cadence,
   assert.equal(fParked.jets[0].stage, 'hangar_parked');
   assert.equal(fParked.jets[0].aircraft.z, 0.0);
 
-  // Scan full 120s cycle at 0.25s resolution: zero overlap, zero despawning, ZERO yaw snaps, & strict elevator clearance!
+  // Scan full 120s cycle at 0.25s resolution: zero overlap, zero despawning, ZERO yaw snaps, & flush elevator wheel/notch clearance!
   const elDims = NIMITZ_SPECS.elevatorDims;
-  const platOuterZ = elDims.innerEdgeZ + elDims.depthZ; // 58.05
+  const f14 = NIMITZ_SPECS.f14;
+  assert.equal(elDims.outerEdgeZ, elDims.deckEdgeZ, 'Elevators must be 100% flush with starboard flight deck edge');
   const scan = createDeckOpsController({ initialCycleTime: 0 });
   let prevHeadings = scan.getFrame().jets.map((j) => j.aircraft.headingRad);
 
@@ -148,6 +149,12 @@ test('createDeckOpsController runs 3 seamless F-14D jets with calm 120s cadence,
     const onWire = fr.jets.filter((j) => j.stage === 'touchdown' || j.stage === 'arresting').length;
     assert.ok(onCat <= 1, `Multiple jets on Cat 1 at t=${fr.t}`);
     assert.ok(onWire <= 1, `Multiple jets on arresting wires at t=${fr.t}`);
+    if (fr.machinery.hangarTug && fr.machinery.hangarTug.active) {
+      assert.ok(
+        fr.machinery.hangarTug.z <= elDims.outerEdgeZ - 1.5,
+        `Hangar tug ventured off flush elevator edge at t=${fr.t.toFixed(2)}: z=${fr.machinery.hangarTug.z.toFixed(2)}`
+      );
+    }
     fr.jets.forEach((j, idx) => {
       assert.equal(j.aircraft.visible, true);
       // Verify zero instant yaw snaps (wrapped angle delta < 0.25 rad per 0.25s step!)
@@ -159,14 +166,23 @@ test('createDeckOpsController runs 3 seamless F-14D jets with calm 120s cadence,
 
       if (j.stage === 'elev1_up' || j.stage === 'elev2_down' || j.stage === 'elev1_align' || j.stage === 'elev2_hold_top') {
         assert.equal(j.aircraft.sweepDeg, 75, `Expected 75° oversweep on elevator during ${j.stage}`);
-        // Orientation-aware Z extents: nose is +9.96 along local +X, tail is -8.75 along local +X
+        // Orientation-aware Z extents (scaled F-14D): nose is +noseTipOffsetX, tail is tailTipOffsetX
         const sinH = Math.sin(j.aircraft.headingRad);
-        const noseZ = j.aircraft.z - sinH * 9.96;
-        const tailZ = j.aircraft.z + sinH * 8.75;
+        const noseZ = j.aircraft.z - sinH * f14.noseTipOffsetX;
+        const tailZ = j.aircraft.z - sinH * f14.tailTipOffsetX;
+        const noseGearZ = j.aircraft.z - sinH * f14.noseGearOffsetX;
+        const mainGearZ = j.aircraft.z - sinH * f14.mainGearOffsetX;
         const minZ = Math.min(noseZ, tailZ);
         const maxZ = Math.max(noseZ, tailZ);
-        assert.ok(minZ >= elDims.deckEdgeZ + 1.5, `Jet clips upper deck during ${j.stage}: minZ=${minZ.toFixed(2)}`);
-        assert.ok(maxZ <= platOuterZ - 0.8, `Jet overhangs outer edge during ${j.stage}: maxZ=${maxZ.toFixed(2)}`);
+        const minWheelZ = Math.min(noseGearZ, mainGearZ);
+        const maxWheelZ = Math.max(noseGearZ, mainGearZ);
+        // Zero clipping toward upper deck notch / hull cutout!
+        assert.ok(minZ >= elDims.deckNotchZ + 1.0, `Jet clips upper deck notch during ${j.stage}: minZ=${minZ.toFixed(2)}`);
+        // All landing gear wheels firmly supported on the flush elevator platform!
+        assert.ok(minWheelZ >= elDims.innerEdgeZ + 1.5, `Wheels too close to inner edge during ${j.stage}: minWheelZ=${minWheelZ.toFixed(2)}`);
+        assert.ok(maxWheelZ <= elDims.outerEdgeZ - 1.5, `Wheels too close to outer sea edge during ${j.stage}: maxWheelZ=${maxWheelZ.toFixed(2)}`);
+        // Realistic slight overhang strictly over open sea!
+        assert.ok(maxZ <= elDims.outerEdgeZ + 3.0, `Excessive sea overhang during ${j.stage}: maxZ=${maxZ.toFixed(2)}`);
       }
     });
   }

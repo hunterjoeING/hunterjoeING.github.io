@@ -603,6 +603,14 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "f14_tomcat", version: "0.6.1", date: "2026-12-06", type: "patch", title: "Vollständig blickdichte Außenhaut & versiegeltes Lufteinlauf-Plenum",
+      author: "Joe",
+      highlights: [
+        "Die rechteckigen Bypass- und Rampen-Öffnungen links und rechts neben dem Cockpit sind in der Außenansicht jetzt durch eine massiv geschlossene, dunkelanthrazitfarbene Innenkammer (Plenum) lichtdicht versiegelt – aus keinem Blickwinkel scheint mehr Himmel durch den Rumpf.",
+        "Interne Schnitt-Komponenten (Rampen-Scharniere, Stoßwellen, Aktuatoren) bleiben in der geschlossenen Außenansicht verborgen und erscheinen beim Wechsel in Technik-Schnitt, Röntgen oder Skelett wieder vollständig.",
+      ],
+    },
+    {
       app: "f14_tomcat", version: "0.6.0", date: "2026-12-06", type: "feature", title: "Realistische Schwenkflügel-Hydraulik, volumetrischer Raketen-Rauch & Android-WebGL-Recovery",
       author: "Joe",
       highlights: [
@@ -666,6 +674,15 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.7.0", date: "2026-12-06", type: "feature", title: "Rumpf-verankerte CIWS-Sponsons, bündige Deckrand-Aufzüge & 3D-Bugwelle mit Gischt",
+      author: "Joe",
+      highlights: [
+        "Alle drei Phalanx-CIWS-Plattformen sitzen jetzt realistisch nah am Deckrand mit massiven, direkt in die schräge Rumpfwand eingelassenen Stahlkonsolen und Diagonalstreben – ohne freischwebende Streben oder Deckrand-Artefakte.",
+        "Alle vier Deckrand-Aufzüge (25,0 × 15,8 m) sind wieder authentisch bündig in die Flugdeck-Silhouette eingelassen: Die F-14D-Fahrwerke stehen sicher auf der Plattform, während Nase bzw. Heck vorbildgetreu leicht über die offene Wasserseite ragen.",
+        "Komplett überarbeitete Bugwelle und Kielwasser: plastisch aufgeworfener 3D-Wellenkamm am Clipper-Bug, fein vernetzter organischer Schaum-Shader mit türkisem Luftblasen-Übergang, 19°-Kelvin-V-Welle, aufgewühlte Schraubenwasser-Spur und animierte Gischt-Partikel am Bugsteven.",
       ],
     },
     {

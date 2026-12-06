@@ -197,6 +197,9 @@ export function createGlbAirframeController(mats, { onLoaded, onError } = {}) {
           } else {
             normalMat = origMat.clone();
             normalMat.side = THREE.DoubleSide;
+            normalMat.transparent = false;
+            normalMat.opacity = 1.0;
+            normalMat.depthWrite = true;
             if (normalMat.map) {
               normalMat.map.anisotropy = 8;
               normalMat.map.colorSpace = THREE.SRGBColorSpace;
