@@ -593,6 +593,15 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "f14_tomcat", version: "0.6.0", date: "2026-12-06", type: "feature", title: "Realistische Schwenkflügel-Hydraulik, volumetrischer Raketen-Rauch & Android-WebGL-Recovery",
+      author: "Joe",
+      highlights: [
+        "Realistisch gedrosselte Schwenkflügel-Hydraulik (~4,8 s für den vollen Schwenk von 20° auf 68° mit schwerem Ease-In und Ease-Out statt ruckartiger Bewegung).",
+        "Komplett erneuerter Fox-3-Raketenabschuss mit hellem Zündblitz, mehrstufigem orange-weißem Triebwerksstrahl, kurzem dynamischem Punktlicht auf Rumpf & Flügel sowie weichem, rotierendem Billboard-Rauchschweif.",
+        "Saubere WebGL-Context-Loss-/Restore-Wiederherstellung (PMREM-Umgebung, Schatten, Texturen & Bloom) sowie Pausierung bei Tab-/App-Wechsel auf Android Chrome.",
+      ],
+    },
+    {
       app: "f14_tomcat", version: "0.5.1", date: "2026-12-06", type: "patch", title: "Geschlossene Außenansicht als Startzustand",
       author: "Joe",
       highlights: [
@@ -647,6 +656,16 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.5.0", date: "2026-12-06", type: "feature", title: "Android-Chrome-Fix, Hero-3/4-CIWS-Kamera, hydraulischer Fangseil-Rückzug & ruhigerer Flugbetrieb",
+      author: "Joe",
+      highlights: [
+        "Android-/Mobile-Chrome-Fix gegen schwarzes Flugdeck & Detailverlust nach Tab-/App-Wechsel: vollständige WebGL-Context-Loss-/Restore-Wiederherstellung (PMREM, Shadow-Maps, CanvasTexture-Re-Upload, Bloom-Composer) sowie saubere Pausierung & Clock-Reset bei visibilitychange/pageshow.",
+        "Neue responsive Hero-3/4-Gun-Deck-Kamera für die CIWS-Abwehr (Desktop & Smartphone-Hochformat ohne Abschneiden), markantere 6-läufige M61A1-Vulcan-Gatling mit Hitzeglühen, unterbrochene schnelle Leuchtspursalven, Abfang-Druckwelle, Rückstoß-Rütteln & aufgeräumte Mobile-UI (kein X-Ray-Überlappen, kompakter 2-s-Toast).",
+        "Durchgehend ruckelfreies Rangieren auf Aufzügen & Hangardeck ohne 180°-Richtungs-Snaps: F-14Ds fahren in fester Ausrichtung auf den Aufzügen, parken ruhig in Hangar Bay 2 und wechseln im realistischen Wendekreis nach Bay 1.",
+        "Realistischer hydraulischer Fangseil-Rückzug über ~3,2 Sekunden nach dem Ausklinken samt Nachschwingen sowie spürbar entzerrter 120-Sekunden-Flugbetrieb (40 s Taktung).",
       ],
     },
     {

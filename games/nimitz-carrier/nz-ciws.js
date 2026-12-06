@@ -319,22 +319,22 @@ function buildPhalanxMount(spec, sharedMats) {
 
   // Dedicated per-turret machined gunmetal barrel material so heat glow is independent per mount
   const barrelMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4452,
-    roughness: 0.28,
-    metalness: 0.90,
+    color: 0x5c6b7e,
+    roughness: 0.24,
+    metalness: 0.88,
     emissive: new THREE.Color(0xff4200),
     emissiveIntensity: 0.0
   });
 
-  // Prominent 6-Barrel 20 mm M61A1 Vulcan Rotating Gatling Cluster (3.05 m protruding!)
+  // Prominent 6-Barrel 20 mm M61A1 Vulcan Rotating Gatling Cluster (3.15 m protruding!)
   const barrelSpinGroup = new THREE.Group();
   barrelSpinGroup.position.set(1.06, 0, 0);
   pitchGroup.add(barrelSpinGroup);
 
-  const barrelLen = 3.05;
-  const barrelGeo = new THREE.CylinderGeometry(0.035, 0.039, barrelLen, 10);
+  const barrelLen = 3.15;
+  const barrelGeo = new THREE.CylinderGeometry(0.039, 0.043, barrelLen, 10);
   barrelGeo.rotateZ(Math.PI / 2);
-  const clusterRadius = 0.132;
+  const clusterRadius = 0.145;
   for (let b = 0; b < 6; b++) {
     const ang = (b / 6) * Math.PI * 2;
     const bMesh = new THREE.Mesh(barrelGeo, barrelMat);
@@ -343,17 +343,38 @@ function buildPhalanxMount(spec, sharedMats) {
     barrelSpinGroup.add(bMesh);
   }
 
-  // Fluted central rotor shaft & 3 precision barrel clamp rings + heavy muzzle collar
-  const rotorShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, barrelLen - 0.15, 10), sharedMats.darkSteel);
+  // Subtle high-contrast machined index rib on one barrel so rotation reads crisply at 60 FPS
+  const indexFin = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.028, 0.028), sharedMats.hazeLight);
+  indexFin.position.set(barrelLen * 0.48, clusterRadius + 0.036, 0);
+  barrelSpinGroup.add(indexFin);
+
+  // Subtle radial motion-sheen sleeve visible only at high spin rate while firing
+  const spinBlurMat = new THREE.MeshBasicMaterial({
+    color: 0xcbd5e1,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const spinBlurSleeve = new THREE.Mesh(
+    new THREE.CylinderGeometry(clusterRadius + 0.046, clusterRadius + 0.046, barrelLen - 0.35, 16, 1, true),
+    spinBlurMat
+  );
+  spinBlurSleeve.rotation.z = Math.PI / 2;
+  spinBlurSleeve.position.x = barrelLen * 0.5;
+  barrelSpinGroup.add(spinBlurSleeve);
+
+  // Fluted central rotor shaft & 3 precision barrel clamp rings + bright muzzle collar
+  const rotorShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, barrelLen - 0.15, 10), sharedMats.darkSteel);
   rotorShaft.rotation.z = Math.PI / 2;
   rotorShaft.position.x = (barrelLen - 0.15) * 0.5;
   barrelSpinGroup.add(rotorShaft);
 
-  for (const cx of [0.88, 1.85, 2.86]) {
+  for (const cx of [0.90, 1.92, 2.96]) {
     const isMuzzleClamp = cx > 2.5;
     const clampRing = new THREE.Mesh(
-      new THREE.CylinderGeometry(isMuzzleClamp ? 0.195 : 0.185, isMuzzleClamp ? 0.195 : 0.185, isMuzzleClamp ? 0.16 : 0.10, 18),
-      isMuzzleClamp ? sharedMats.hazeLight : sharedMats.darkSteel
+      new THREE.CylinderGeometry(isMuzzleClamp ? 0.21 : 0.20, isMuzzleClamp ? 0.21 : 0.20, isMuzzleClamp ? 0.17 : 0.11, 18),
+      sharedMats.hazeLight
     );
     clampRing.rotation.z = Math.PI / 2;
     clampRing.position.x = cx;
@@ -361,7 +382,7 @@ function buildPhalanxMount(spec, sharedMats) {
   }
 
   // 5. Multi-Layered Pulsing 3D Muzzle Flash + Soft Glow Sprite + Dynamic Radome PointLight
-  const muzzleX = 4.18;
+  const muzzleX = 4.28;
   const muzzleFlashGroup = new THREE.Group();
   muzzleFlashGroup.position.set(muzzleX, 0, 0);
   muzzleFlashGroup.visible = false;
@@ -433,6 +454,7 @@ function buildPhalanxMount(spec, sharedMats) {
     pitchGroup,
     barrelSpinGroup,
     barrelMat,
+    spinBlurMat,
     muzzleFlashGroup,
     muzzleLight,
     muzzleAnchor,
@@ -446,6 +468,7 @@ function buildPhalanxMount(spec, sharedMats) {
     overheatTimer: 0,
     firing: false,
     fireAccum: 0,
+    tracerSkip: 0,
     recoilKick: 0
   };
 }
@@ -761,7 +784,7 @@ export function createNimitzCIWS(scene, audio) {
   fireballPool.alphas.fill(0);
   fireballPool.geo.attributes.aAlpha.needsUpdate = true;
 
-  // 2E. HDR Blast Flash Cores + 2 Pooled Explosion Lights
+  // 2E. HDR Blast Flash Cores + Expanding Intercept Shockwave Rings + 2 Pooled Explosion Lights
   const flashCoreMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(4.5, 3.1, 1.15),
     transparent: true,
@@ -770,16 +793,29 @@ export function createNimitzCIWS(scene, audio) {
     depthWrite: false,
     toneMapped: false
   });
+  const shockRingGeo = new THREE.RingGeometry(0.74, 1.0, 28);
+  const shockRingMatBase = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(3.2, 2.2, 1.1),
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
   const flashes = Array.from({ length: MAX_FLASHES }, (_, idx) => {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 10), flashCoreMat.clone());
     mesh.visible = false;
     root.add(mesh);
+    const shockRing = new THREE.Mesh(shockRingGeo, shockRingMatBase.clone());
+    shockRing.visible = false;
+    root.add(shockRing);
     let light = null;
     if (idx < 2) {
       light = new THREE.PointLight(0xffa94d, 0, 180, 1.4);
       root.add(light);
     }
-    return { active: false, mesh, light, age: 0, maxAge: 0.42, maxRadius: 16 };
+    return { active: false, mesh, shockRing, light, age: 0, maxAge: 0.48, maxRadius: 16 };
   });
   let flashCursor = 0;
 
@@ -883,15 +919,20 @@ export function createNimitzCIWS(scene, audio) {
   function spawnExplosion(pos, isShipImpact = false) {
     const scale = isShipImpact ? 1.55 : 1.12;
 
-    // 1. Blinding white-yellow blast flash core + HDR dynamic PointLight
+    // 1. Blinding white-yellow blast flash core + expanding shockwave ring + HDR dynamic PointLight
     const fl = flashes[flashCursor];
     flashCursor = (flashCursor + 1) % MAX_FLASHES;
     fl.active = true;
     fl.age = 0;
-    fl.maxAge = isShipImpact ? 0.52 : 0.34;
+    fl.maxAge = isShipImpact ? 0.56 : 0.44;
     fl.maxRadius = 17 * scale;
     fl.mesh.position.copy(pos);
     fl.mesh.visible = true;
+    fl.shockRing.position.copy(pos);
+    fl.shockRing.lookAt(primaryTurret.root.position);
+    fl.shockRing.scale.setScalar(2.0);
+    fl.shockRing.material.opacity = 0.88;
+    fl.shockRing.visible = true;
     if (fl.light) fl.light.position.copy(pos);
 
     // 2. Incandescent expanding additive fireball sprites (warm white-gold -> deep orange)
@@ -961,12 +1002,12 @@ export function createNimitzCIWS(scene, audio) {
     }
   }
 
-  function spawnTracer(turret, turretIdx) {
+  function spawnTracer(turret, turretIdx, subDt = 0) {
     turret.muzzleAnchor.getWorldPosition(_tmpV1);
     aimAnglesToDir(turret.yaw, turret.pitch, _tmpV2);
 
-    // Authentic tight M61A1 dispersion (~6.5 mrad cone for dense laser-like salvo!)
-    const spread = 0.0065;
+    // Authentic M61A1 Vulcan ballistic dispersion (~11 mrad cone) for distinct rapid tracer bursts
+    const spread = 0.011;
     _tmpV2.x += (Math.random() - 0.5) * spread;
     _tmpV2.y += (Math.random() - 0.5) * spread;
     _tmpV2.z += (Math.random() - 0.5) * spread;
@@ -975,26 +1016,43 @@ export function createNimitzCIWS(scene, audio) {
     const tr = tracers[tracerCursor];
     tracerCursor = (tracerCursor + 1) % MAX_TRACERS;
     tr.active = true;
-    tr.pos.copy(_tmpV1);
-    tr.prevPos.copy(_tmpV1);
     tr.vel.copy(_tmpV2).multiplyScalar(MUZZLE_SPEED);
-    tr.age = 0;
+    // Stagger sub-frame rounds along velocity so consecutive streaks have clean visible separation
+    tr.pos.copy(_tmpV1).addScaledVector(tr.vel, subDt);
+    tr.prevPos.copy(_tmpV1);
+    tr.age = subDt;
     tr.maxAge = 2.55;
     tr.ownerIdx = turretIdx;
 
-    // Fast wispy gunsmoke / propellant vapor bursting from the Vulcan muzzle & drifting with sea breeze
-    if (Math.random() < 0.42) {
+    // Subtle, wispy low-opacity muzzle smoke drifting cleanly downwind (never blocks sightline!)
+    if (Math.random() < 0.30) {
       spawnPuff(
-        _tmpV1.x + _tmpV2.x * 0.45 + (Math.random() - 0.5) * 0.25,
-        _tmpV1.y + _tmpV2.y * 0.45 + (Math.random() - 0.5) * 0.25,
-        _tmpV1.z + _tmpV2.z * 0.45 + (Math.random() - 0.5) * 0.25,
-        _tmpV2.x * 11 + (Math.random() - 0.5) * 2.8,
-        1.8 + Math.random() * 2.2,
-        _tmpV2.z * 11 + (Math.random() - 0.5) * 2.8,
-        0.95, 4.6, 0.72 + Math.random() * 0.38,
-        0.86, 0.84, 0.82,
-        0.64, 0.67, 0.72,
-        0.34, 0.85
+        _tmpV1.x + _tmpV2.x * 0.55 + (Math.random() - 0.5) * 0.22,
+        _tmpV1.y + _tmpV2.y * 0.55 + (Math.random() - 0.5) * 0.22,
+        _tmpV1.z + _tmpV2.z * 0.55 + (Math.random() - 0.5) * 0.22,
+        _tmpV2.x * 7.5 + (Math.random() - 0.5) * 2.2,
+        1.4 + Math.random() * 1.6,
+        _tmpV2.z * 7.5 + (Math.random() - 0.5) * 2.2,
+        0.70, 3.2, 0.62 + Math.random() * 0.32,
+        0.86, 0.85, 0.84,
+        0.66, 0.70, 0.75,
+        0.20, 0.95
+      );
+    }
+
+    // Occasional bright hot brass / breech spark popping sideways from the Vulcan receiver
+    if (turretIdx === 0 && Math.random() < 0.22) {
+      const fx = Math.cos(turret.yaw);
+      const fz = -Math.sin(turret.yaw);
+      const rx = -fz;
+      const rz = fx;
+      const b = turret.root.position;
+      spawnSpark(
+        b.x + rx * 0.55, b.y + 2.15, b.z + rz * 0.55,
+        rx * (5.5 + Math.random() * 3.5) + (Math.random() - 0.5) * 2.0,
+        2.5 + Math.random() * 2.5,
+        rz * (5.5 + Math.random() * 3.5) + (Math.random() - 0.5) * 2.0,
+        0.28 + Math.random() * 0.14
       );
     }
   }
@@ -1144,7 +1202,7 @@ export function createNimitzCIWS(scene, audio) {
       : waveNum === 2
         ? 'Gemischte Salve: Sea-Skimmer & High-Diver!'
         : `Dichte Angriffswelle (${combat.spawnQueue.length} Flugkörper)`;
-    combat.bannerTimer = 3.2;
+    combat.bannerTimer = 2.1;
   }
 
   function resetCombat(subMode = combat.subMode) {
@@ -1181,7 +1239,7 @@ export function createNimitzCIWS(scene, audio) {
     combat.bannerSub = subMode === 'auto'
       ? 'Ku-Band-Radar erfasst & bekämpft Raketensalven selbstständig'
       : 'Ziele auf den bernsteinfarbenen Vorhaltepunkt (⊕) · Feuer halten!';
-    combat.bannerTimer = 2.8;
+    combat.bannerTimer = 2.0;
   }
 
   function setActive(isActive, subMode) {
@@ -1310,22 +1368,25 @@ export function createNimitzCIWS(scene, audio) {
       turret.heat = Math.max(0, turret.heat - dt * 0.36);
     }
 
-    // Barrel rotation (fast spin-up, smooth inertia coast-down)
-    const targetSpin = turret.firing ? 46.0 : 0.0;
-    const spinAccel = turret.firing ? 11.5 : 2.6;
+    // Barrel rotation (crisp visible forward spin-up, smooth inertia coast-down)
+    const targetSpin = turret.firing ? 36.0 : 0.0;
+    const spinAccel = turret.firing ? 12.0 : 2.6;
     turret.spinRate += (targetSpin - turret.spinRate) * Math.min(1, dt * spinAccel);
     turret.barrelSpinGroup.rotation.x += turret.spinRate * dt;
+    if (turret.spinBlurMat) {
+      const spinNorm = clamp((turret.spinRate - 10) / 26, 0, 1);
+      turret.spinBlurMat.opacity = spinNorm * (0.14 + 0.06 * Math.sin(elapsed * 42));
+    }
 
-    // Subtle cherry-orange barrel heat glow (blooms above ~0.55)
-    const heatGlow = turret.heat > 0.22 ? Math.pow((turret.heat - 0.22) / 0.78, 1.5) * 2.4 : 0;
+    // Clearly visible orange-red barrel heat glow coupled to LAUF-HITZE
+    const heatGlow = turret.heat > 0.14 ? Math.pow((turret.heat - 0.14) / 0.86, 1.35) * 3.1 : 0;
     turret.barrelMat.emissiveIntensity = heatGlow;
 
-    // Emit high-rate Vulcan tracer rounds + muzzle flash
+    // Emit high-rate Vulcan tracer bursts (staggered 1-in-2 visual streaks so bolts separate cleanly!)
     if (turret.firing) {
       turret.fireAccum += dt * ROUNDS_PER_SEC;
       let spawnedAny = false;
-      // Cap per-frame visual spawns to 4 while accurately deducting ammo at 75 rps
-      let roundsThisFrame = Math.floor(turret.fireAccum);
+      const roundsThisFrame = Math.floor(turret.fireAccum);
       if (roundsThisFrame > 0) {
         turret.fireAccum -= roundsThisFrame;
         if (idx === 0) {
@@ -1335,10 +1396,14 @@ export function createNimitzCIWS(scene, audio) {
             combat.reloadTimer = RELOAD_DURATION;
           }
         }
-        const visualSpawns = Math.min(5, roundsThisFrame);
-        for (let r = 0; r < visualSpawns; r++) {
-          spawnTracer(turret, idx);
-          spawnedAny = true;
+        const capped = Math.min(6, roundsThisFrame);
+        for (let r = 0; r < capped; r++) {
+          turret.tracerSkip = (turret.tracerSkip + 1) % 2;
+          if (turret.tracerSkip === 0) {
+            const subDt = (r / capped) * dt;
+            spawnTracer(turret, idx, subDt);
+            spawnedAny = true;
+          }
         }
       }
       turret.muzzleFlashGroup.visible = true;
@@ -1548,12 +1613,12 @@ export function createNimitzCIWS(scene, audio) {
         continue;
       }
 
-      // Render elongated glowing tracer streak along velocity
+      // Render crisp interrupted glowing tracer bolts along velocity (never an unbroken laser line!)
       const spd = tr.vel.length();
       _tmpV1.copy(tr.vel).divideScalar(spd || 1);
       _tmpQ.setFromUnitVectors(_unitX, _tmpV1);
-      const streakLen = Math.min(26.0, Math.max(9.0, spd * 0.024));
-      _tmpV2.set(streakLen, 1.0, 1.0);
+      const streakLen = Math.min(8.2, Math.max(5.8, spd * 0.0078));
+      _tmpV2.set(streakLen, 1.15, 1.15);
       _tmpM.compose(tr.pos, _tmpQ, _tmpV2);
       tracerInst.setMatrixAt(i, _tmpM);
     }
@@ -1704,13 +1769,14 @@ export function createNimitzCIWS(scene, audio) {
     splashPlumeInst.instanceMatrix.needsUpdate = true;
     splashRingInst.instanceMatrix.needsUpdate = true;
 
-    // 4. Blast Flash Cores
+    // 4. Blast Flash Cores + Expanding Shockwave Rings
     for (const fl of flashes) {
       if (!fl.active) continue;
       fl.age += dt;
       if (fl.age >= fl.maxAge) {
         fl.active = false;
         fl.mesh.visible = false;
+        fl.shockRing.visible = false;
         if (fl.light) fl.light.intensity = 0;
         continue;
       }
@@ -1718,6 +1784,9 @@ export function createNimitzCIWS(scene, audio) {
       const sc = fl.maxRadius * (0.25 + 0.75 * Math.pow(u, 0.45));
       fl.mesh.scale.setScalar(sc);
       fl.mesh.material.opacity = (1 - u) * (1 - u);
+      const ringSc = 2.0 + fl.maxRadius * 1.95 * Math.pow(u, 0.52);
+      fl.shockRing.scale.setScalar(ringSc);
+      fl.shockRing.material.opacity = Math.max(0, (1 - u) * 0.85);
       if (fl.light) fl.light.intensity = (1 - u) * 36;
     }
   }
@@ -1768,12 +1837,12 @@ export function createNimitzCIWS(scene, audio) {
         // Wave cleared!
         combat.waveState = 'intermission';
         combat.wave += 1;
-        combat.waveTimer = 3.2;
+        combat.waveTimer = 2.8;
         combat.ammo = MAX_AMMO;
         combat.reloading = false;
         combat.bannerText = `WELLE ${combat.wave - 1} ABGEWEHRT!`;
         combat.bannerSub = `Magazin nachgeladen (1.550) · Welle ${combat.wave} folgt…`;
-        combat.bannerTimer = 3.0;
+        combat.bannerTimer = 2.1;
       }
     }
 
@@ -1782,11 +1851,11 @@ export function createNimitzCIWS(scene, audio) {
 
     // Procedural Web Audio update (BRRRRRRT + barrel spin)
     const anyFiring = primaryTurret.firing || (combat.subMode === 'auto' && turrets.some((t) => t.firing));
-    audio?.updateCiws?.(anyFiring, clamp(primaryTurret.spinRate / 46.0, 0, 1), true);
+    audio?.updateCiws?.(anyFiring, clamp(primaryTurret.spinRate / 36.0, 0, 1), true);
   }
 
   // =========================================================================
-  // 6. CLOSE OBLIQUE SHOULDER / GATLING ACTION CAMERA RIG & HUD PROJECTION
+  // 6. HERO 3/4 GUN-DECK ACTION CAMERA RIG (DESKTOP & MOBILE PORTRAIT)
   // =========================================================================
   const camPosSmooth = new THREE.Vector3();
   const camLookSmooth = new THREE.Vector3();
@@ -1805,18 +1874,30 @@ export function createNimitzCIWS(scene, audio) {
     const rx = -fz; // Right (+90° CW from forward)
     const rz = fx;
 
+    // Dynamically scale Hero 3/4 Gun-Deck camera using exact horizontal FOV trigonometry
+    // so the ENTIRE Phalanx CIWS (pedestal, ammo drum, white radome & full 3.15 m 6-barrel Vulcan)
+    // is mathematically guaranteed to sit unclipped in the lower-left third at ANY aspect ratio!
+    const aspect = camera.aspect || 1.6;
+    const portraitT = clamp((1.15 - aspect) / 0.65, 0, 1);
+    const tanHalfVFov = Math.tan(((camera.fov || 46) * 0.5) * DEG2RAD);
+    const tanHalfHFov = tanHalfVFov * aspect;
+
+    const backDist = 8.4 + portraitT * 5.0;                       // 8.4 m Landscape -> 13.4 m Portrait
+    const rightDist = (0.48 - portraitT * 0.12) * backDist * tanHalfHFov; // Turret center locked at ~26-31% from left edge!
+    const heightUp = 4.35 + portraitT * 1.15;                     // Slightly elevated gun-deck vantage
+    const lookRight = 0.0;
+    const lookUpBias = 5.8 + portraitT * 2.4;                     // Keeps upper 2/3 wide open to sky/water/missiles
+
     const base = t.root.position;
-    // Close dramatic oblique side-rear angle: R2-D2 radome, ammo drum, spinning 6-barrel Vulcan,
-    // muzzle flash & gunsmoke framed clearly in left foreground while tracking incoming missiles & blasts!
     const desiredPos = _tmpV2.set(
-      base.x - fx * 3.15 + rx * 2.28,
-      base.y + 2.68 - Math.sin(pitch) * 0.95,
-      base.z - fz * 3.15 + rz * 2.28
+      base.x - fx * backDist + rx * rightDist,
+      base.y + heightUp - Math.sin(pitch) * 1.15,
+      base.z - fz * backDist + rz * rightDist
     );
     const desiredLook = _tmpV3.set(
-      base.x + _tmpV1.x * 135 + rx * 0.55,
-      base.y + 2.48 + _tmpV1.y * 135,
-      base.z + _tmpV1.z * 135 + rz * 0.55
+      base.x + _tmpV1.x * 135 + rx * lookRight,
+      base.y + lookUpBias + _tmpV1.y * 135,
+      base.z + _tmpV1.z * 135 + rz * lookRight
     );
 
     if (snap || !camInitialized) {
@@ -1824,14 +1905,14 @@ export function createNimitzCIWS(scene, audio) {
       camLookSmooth.copy(desiredLook);
       camInitialized = true;
     } else {
-      const k = Math.min(1, dt * 11.5);
+      const k = Math.min(1, dt * 8.5);
       camPosSmooth.lerp(desiredPos, k);
       camLookSmooth.lerp(desiredLook, k);
     }
 
-    // Subtle recoil micro-shake while firing + heavier blast shake on impacts
-    const recoilAmp = t.firing ? 0.055 : 0.0;
-    const shakeAmp = recoilAmp + combat.cameraShake * 0.42;
+    // Crisp high-frequency micro-recoil shake while firing + heavier blast shake on impacts
+    const recoilAmp = t.firing ? 0.068 : 0.0;
+    const shakeAmp = recoilAmp + combat.cameraShake * 0.44;
     camera.position.copy(camPosSmooth);
     if (shakeAmp > 0.001) {
       camera.position.x += (Math.random() - 0.5) * shakeAmp;

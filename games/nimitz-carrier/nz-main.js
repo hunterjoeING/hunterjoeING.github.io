@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -24,7 +25,7 @@ function initNimitzApp() {
   if (!canvas || !viewport) return;
 
   // =========================================================================
-  // 1. RENDERER, SCENE, LIGHTING & SELECTIVE BLOOM
+  // 1. RENDERER, SCENE, LIGHTING & SELECTIVE BLOOM (WITH WEBGL RECOVERY)
   // =========================================================================
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -39,6 +40,22 @@ function initNimitzApp() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+
+  let envTex = null;
+  function rebuildEnvironment() {
+    if (envTex) {
+      envTex.dispose();
+      envTex = null;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    envTex = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.42;
+  }
+  rebuildEnvironment();
 
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.8, 12000);
   const defaultPreset = CAMERA_PRESETS[0];
@@ -75,12 +92,26 @@ function initNimitzApp() {
   scene.add(fillLight);
 
   // Post-processing: Selective Bloom (threshold 1.25 -> ONLY HDR afterburners, meatball, tracers & explosions glow)
-  const renderTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-  const composer = new EffectComposer(renderer, renderTarget);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.30, 0.42, 1.25);
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
+  let renderTarget = null;
+  let composer = null;
+  let bloomPass = null;
+
+  function rebuildComposer() {
+    if (composer) composer.dispose();
+    if (renderTarget) renderTarget.dispose();
+    const w = Math.max(1, viewport.clientWidth || 1280);
+    const h = Math.max(1, viewport.clientHeight || 720);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderTarget = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType });
+    composer = new EffectComposer(renderer, renderTarget);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.30, 0.42, 1.25);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+    composer.setPixelRatio(dpr);
+    composer.setSize(w, h);
+  }
+  rebuildComposer();
 
   // =========================================================================
   // 2. WORLD MODULES (OCEAN, CARRIER, F-14D GLB, AUDIO, FLIGHT SIM, PHALANX CIWS)
@@ -273,6 +304,8 @@ function initNimitzApp() {
 
     controls.enabled = isExplainer;
     flight = null;
+    viewport.classList.toggle('mode-ciws', isCiws);
+    viewport.classList.toggle('mode-play', isPlay);
 
     document.querySelectorAll('[data-app-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.appMode === newMode);
@@ -305,11 +338,13 @@ function initNimitzApp() {
       snapChaseCamera();
     } else if (isCiws) {
       setXray(0);
+      resize();
       const targetSub = ciwsSubMode || state.ciwsSubMode || 'auto';
       syncCiwsSubModeUI(targetSub);
       ciws.setActive(true, targetSub);
       ciws.updateCamera(camera, 0.016, true);
     } else {
+      resize();
       selectCameraPreset(state.activeCameraId, true);
     }
   }
@@ -888,23 +923,107 @@ function initNimitzApp() {
   }
 
   // =========================================================================
-  // 8. RESIZE & MAIN 60 FPS ANIMATION LOOP
+  // 8. RESIZE, WEBGL CONTEXT RECOVERY & MAIN 60 FPS ANIMATION LOOP
   // =========================================================================
+  let contextLost = false;
+  let isPageHidden = document.hidden;
+  let resumeGraceTimer = 0;
+
   function resize() {
+    if (contextLost) return;
     const w = Math.max(1, viewport.clientWidth);
     const h = Math.max(1, viewport.clientHeight);
     camera.aspect = w / h;
-    camera.fov = camera.aspect < 0.85 ? 54 : 44;
+    camera.fov = state.mode === 'ciws'
+      ? (camera.aspect < 0.85 ? 56 : 46)
+      : (camera.aspect < 0.85 ? 54 : 44);
     camera.updateProjectionMatrix();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(dpr);
-    composer.setSize(w, h);
-    bloomPass.setSize(w, h);
+    if (composer) {
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+    }
+    if (bloomPass) {
+      bloomPass.setSize(w, h);
+    }
   }
   window.addEventListener('resize', resize);
   resize();
+
+  const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'envMap'];
+  function markSceneResourcesDirty() {
+    scene.traverse((obj) => {
+      if (!obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        for (const key of TEX_KEYS) {
+          if (m[key]) m[key].needsUpdate = true;
+        }
+        if (m.uniforms) {
+          for (const u of Object.values(m.uniforms)) {
+            if (u && u.value && u.value.isTexture) u.value.needsUpdate = true;
+          }
+        }
+        m.needsUpdate = true;
+      }
+    });
+  }
+
+  function recoverWebGLContext() {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (sunLight.shadow.map) {
+      sunLight.shadow.map.dispose();
+      sunLight.shadow.map = null;
+    }
+    sunLight.shadow.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = true;
+
+    rebuildEnvironment();
+    rebuildComposer();
+    markSceneResourcesDirty();
+    applyWeather(state.weatherId);
+    resize();
+    clock.getDelta();
+    resumeGraceTimer = 3.0;
+  }
+
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    contextLost = true;
+  }, false);
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    recoverWebGLContext();
+  }, false);
+
+  function handleVisibilityResume() {
+    isPageHidden = document.hidden;
+    if (isPageHidden) {
+      clock.stop();
+    } else {
+      clock.start();
+      clock.getDelta(); // Flush accumulated background delta so zero time-jump occurs
+      resumeGraceTimer = 3.0;
+      if (!contextLost) {
+        markSceneResourcesDirty();
+        resize();
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibilityResume);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted || !document.hidden) {
+      handleVisibilityResume();
+    }
+  });
 
   // Version Modal (ArcadeTheme auto-initializes via shared/arcade.js)
   $('nz-version-btn')?.addEventListener('click', () => {
@@ -916,6 +1035,19 @@ function initNimitzApp() {
   selectCameraPreset('overview', false);
   updatePlayPauseBtn();
 
+  // Lightweight debug & automated verification hook
+  window.__nimitzDebug = {
+    renderer,
+    scene,
+    camera,
+    setMode,
+    selectCameraPreset,
+    setXray,
+    deckOps,
+    ciws,
+    recoverWebGLContext
+  };
+
   const clock = new THREE.Clock();
   let elapsed = 0;
   const chaseTargetPos = new THREE.Vector3();
@@ -923,7 +1055,9 @@ function initNimitzApp() {
 
   function animate() {
     requestAnimationFrame(animate);
-    const rawDt = Math.min(0.05, clock.getDelta());
+    if (contextLost || isPageHidden) return;
+    const rawDt = Math.min(0.05, Math.max(0, clock.getDelta()));
+    if (resumeGraceTimer > 0) resumeGraceTimer = Math.max(0, resumeGraceTimer - rawDt);
     elapsed += rawDt;
 
     ocean.update(elapsed, camera.position);

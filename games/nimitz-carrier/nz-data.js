@@ -126,7 +126,7 @@ export const NIMITZ_SPECS = Object.freeze({
     deckEdgeZ: 35.5,
     innerEdgeZ: 35.65,
     centerZ: 46.85,        // [35.65 .. 58.05]
-    jetCenterZ: 46.44,     // F-14D (+9.96 nose / -9.14 tail) -> [37.30 .. 56.40], >= 1.80 m clear of flight deck!
+    jetCenterZ: 47.15,     // Full clearance in both +PI/2 (nose inward: [37.19..55.90]) & -PI/2 (nose outward: [38.40..57.11])!
     hangarFloorY: 11.2,
     doorWidthX: 22.0,
     doorHeightY: 7.4

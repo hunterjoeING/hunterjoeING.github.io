@@ -541,6 +541,169 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     return n;
   }
 
+  // =========================================================================
+  // SOFT PROCEDURAL BILLBOARD SMOKE & IGNITION GLOW POOL (HIGH-DETAIL ONLY)
+  // =========================================================================
+  const MAX_SMOKE_PUFFS = 240;
+  let smokeTex = null;
+  let glowTex = null;
+  let smokePool = null;
+  const smokeParticles = [];
+  let smokeCursor = 0;
+
+  if (isHigh && typeof document !== 'undefined') {
+    // 1. Soft multi-lobe organic rocket smoke billboard texture
+    const sc = document.createElement('canvas');
+    sc.width = 128;
+    sc.height = 128;
+    const sctx = sc.getContext('2d');
+    const lobes = [
+      [64, 64, 50, 0.44],
+      [48, 56, 36, 0.34],
+      [80, 60, 35, 0.32],
+      [58, 78, 34, 0.30],
+      [70, 48, 32, 0.28],
+      [44, 72, 26, 0.22],
+      [80, 74, 26, 0.22]
+    ];
+    for (const [px, py, r, a] of lobes) {
+      const g = sctx.createRadialGradient(px, py, r * 0.05, px, py, r);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.45, `rgba(255,255,255,${(a * 0.50).toFixed(3)})`);
+      g.addColorStop(0.80, `rgba(255,255,255,${(a * 0.14).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      sctx.fillStyle = g;
+      sctx.beginPath();
+      sctx.arc(px, py, r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    smokeTex = new THREE.CanvasTexture(sc);
+    smokeTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 2. Radial incandescent glow halo for ignition flash & rocket plume
+    const gc = document.createElement('canvas');
+    gc.width = 128;
+    gc.height = 128;
+    const gctx = gc.getContext('2d');
+    const gg = gctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gg.addColorStop(0, 'rgba(255,255,245,1.0)');
+    gg.addColorStop(0.24, 'rgba(255,215,120,0.86)');
+    gg.addColorStop(0.56, 'rgba(255,125,35,0.34)');
+    gg.addColorStop(1, 'rgba(255,60,0,0)');
+    gctx.fillStyle = gg;
+    gctx.fillRect(0, 0, 128, 128);
+    glowTex = new THREE.CanvasTexture(gc);
+    glowTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 3. Rotating camera-facing billboard Points pool
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(MAX_SMOKE_PUFFS * 3);
+    const sizes = new Float32Array(MAX_SMOKE_PUFFS);
+    const colors = new Float32Array(MAX_SMOKE_PUFFS * 3);
+    const alphas = new Float32Array(MAX_SMOKE_PUFFS);
+    const rotations = new Float32Array(MAX_SMOKE_PUFFS);
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aRot', new THREE.BufferAttribute(rotations, 1).setUsage(THREE.DynamicDrawUsage));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: smokeTex } },
+      vertexShader: `
+        attribute float aSize;
+        attribute vec3 aColor;
+        attribute float aAlpha;
+        attribute float aRot;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vRot;
+        void main() {
+          vColor = aColor;
+          vAlpha = aAlpha;
+          vRot = aRot;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          float dist = max(1.0, -mvPosition.z);
+          gl_PointSize = aAlpha > 0.002 ? clamp(aSize * (520.0 / dist), 2.0, 220.0) : 0.0;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vRot;
+        void main() {
+          if (vAlpha <= 0.002) discard;
+          vec2 uv = gl_PointCoord - 0.5;
+          float c = cos(vRot);
+          float s = sin(vRot);
+          vec2 ruv = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c) + 0.5;
+          vec4 tex = texture2D(uMap, ruv);
+          float outAlpha = tex.a * vAlpha;
+          if (outAlpha <= 0.003) discard;
+          gl_FragColor = vec4(vColor * tex.rgb, outAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending
+    });
+
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    points.renderOrder = 10;
+    flightGroup.add(points);
+
+    smokePool = { points, geo, positions, sizes, colors, alphas, rotations };
+    for (let i = 0; i < MAX_SMOKE_PUFFS; i++) {
+      smokeParticles.push({
+        active: false,
+        x: 0, y: 0, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        age: 0, maxAge: 2.8,
+        startSize: 0.45, endSize: 4.2,
+        baseAlpha: 0.65,
+        rot: 0, rotSpeed: 0,
+        r0: 0.96, g0: 0.95, b0: 0.93,
+        r1: 0.72, g1: 0.76, b1: 0.82
+      });
+    }
+  }
+
+  function spawnSmokePuff(x, y, z, vx, vy, vz, startSize, endSize, maxAge, baseAlpha, warmTint = 0) {
+    if (!smokePool) return;
+    const pf = smokeParticles[smokeCursor];
+    smokeCursor = (smokeCursor + 1) % MAX_SMOKE_PUFFS;
+    pf.active = true;
+    pf.x = x; pf.y = y; pf.z = z;
+    pf.vx = vx; pf.vy = vy; pf.vz = vz;
+    pf.age = 0;
+    pf.maxAge = maxAge;
+    pf.startSize = startSize;
+    pf.endSize = endSize;
+    pf.baseAlpha = baseAlpha;
+    pf.rot = Math.random() * Math.PI * 2;
+    pf.rotSpeed = (Math.random() - 0.5) * 1.4;
+    // Slight warm orange-white tint right at ignition, cooling to crisp light-grey/white vapor
+    pf.r0 = 0.98;
+    pf.g0 = 0.95 - warmTint * 0.14;
+    pf.b0 = 0.92 - warmTint * 0.34;
+    pf.r1 = 0.74;
+    pf.g1 = 0.78;
+    pf.b1 = 0.84;
+  }
+
+  const innerFlameMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(4.5, 4.0, 2.8),
+    transparent: true,
+    opacity: 0.96,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+
   /**
    * Fires the next available missile/bomb from the current loadout.
    * If currently on 'clean', switches to 'cap222' automatically so the button is always rewarding!
@@ -574,7 +737,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     if (!targetSlot) return null;
 
     targetSlot.fired = true;
-    targetSlot.reloadTimer = 4.6;
+    targetSlot.reloadTimer = 5.2;
     targetSlot.mesh.visible = false;
 
     const projGroup = new THREE.Group();
@@ -582,13 +745,58 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     projGroup.add(missileMesh);
     projGroup.position.set(targetSlot.hp.x, targetSlot.hp.y, targetSlot.hp.z);
 
-    // Exhaust flare cone (hidden during initial belly drop, ignites at motor start!)
-    const flare = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.85, 8, 1, true), wm.exhaustFlare);
-    flare.rotation.z = Math.PI / 2;
-    flare.position.x = -2.35;
-    flare.visible = false;
-    projGroup.add(flare);
+    // Multi-layered dynamic orange-white exhaust plume (outer orange-gold cone + inner white-hot core + radial glow halo)
+    const plumeGroup = new THREE.Group();
+    plumeGroup.position.set(-1.95, 0, 0);
+    plumeGroup.visible = false;
 
+    const outerFlare = new THREE.Mesh(new THREE.ConeGeometry(0.24, 2.6, 10, 1, true), wm.exhaustFlare);
+    outerFlare.rotation.z = Math.PI / 2;
+    outerFlare.position.x = -1.25;
+    plumeGroup.add(outerFlare);
+
+    const innerFlare = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.45, 8, 1, true), innerFlameMat);
+    innerFlare.rotation.z = Math.PI / 2;
+    innerFlare.position.x = -0.68;
+    plumeGroup.add(innerFlare);
+
+    let glowSprite = null;
+    let ignitionFlash = null;
+    let ignitionLight = null;
+    if (glowTex) {
+      glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex,
+        color: new THREE.Color(3.6, 1.9, 0.55),
+        transparent: true,
+        opacity: 0.94,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false
+      }));
+      glowSprite.scale.set(1.9, 1.9, 1);
+      glowSprite.position.x = -0.25;
+      plumeGroup.add(glowSprite);
+
+      ignitionFlash = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex,
+        color: new THREE.Color(4.8, 3.2, 1.2),
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false
+      }));
+      ignitionFlash.scale.set(4.2, 4.2, 1);
+      ignitionFlash.position.x = -0.35;
+      plumeGroup.add(ignitionFlash);
+
+      // Brief dynamic PointLight illuminating the F-14's belly & wings at motor ignition!
+      ignitionLight = new THREE.PointLight(0xffa43c, 0, 18, 1.6);
+      ignitionLight.position.set(-0.5, 0.1, 0);
+      plumeGroup.add(ignitionLight);
+    }
+
+    projGroup.add(plumeGroup);
     flightGroup.add(projGroup);
 
     const isBomb = targetSlot.type === 'gbu';
@@ -596,16 +804,21 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     const proj = {
       slot: targetSlot,
       group: projGroup,
-      flare,
+      plumeGroup,
+      outerFlare,
+      innerFlare,
+      glowSprite,
+      ignitionFlash,
+      ignitionLight,
+      ignited: false,
       isBomb,
       isDrop,
       age: 0,
-      maxAge: 3.4,
-      igniteDelay: isBomb ? 99 : (isDrop ? 0.25 : 0.0),
+      maxAge: 3.6,
+      igniteDelay: isBomb ? 99 : (isDrop ? 0.24 : 0.0),
       vx: 0,
       vy: isDrop ? -3.4 : 0,
       vz: 0,
-      puffs: [],
       smokeAcc: 0
     };
     activeProjectiles.push(proj);
@@ -646,13 +859,11 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     }
   }
 
-  const puffGeo = new THREE.SphereGeometry(0.16, 6, 5);
-
   function update(dt) {
     const safeDt = Math.min(0.05, Math.max(0, dt || 0));
     if (safeDt <= 0) return;
 
-    // 1. Auto-reload fired stations after ~4.6 s
+    // 1. Auto-reload fired stations after ~5.2 s
     for (const slot of stationSlots.values()) {
       if (slot.fired && slot.reloadTimer > 0) {
         slot.reloadTimer -= safeDt;
@@ -664,7 +875,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
       }
     }
 
-    // 2. Step launched missiles / bombs + smoke trails
+    // 2. Step launched missiles / bombs + multi-stage rocket smoke trails
     for (let i = activeProjectiles.length - 1; i >= 0; i--) {
       const p = activeProjectiles[i];
       p.age += safeDt;
@@ -677,58 +888,142 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
         p.group.position.y += p.vy * safeDt;
         p.group.rotation.z = Math.max(-0.55, p.group.rotation.z - safeDt * 0.28);
       } else if (p.age < p.igniteDelay) {
-        // Vertical ejection drop (~0.25 s) clear of fuselage tunnel before rocket motor ignites
+        // Vertical ejection drop (~0.24 s) clear of fuselage tunnel before rocket motor ignites
         p.vy -= 4.2 * safeDt;
         p.group.position.y += p.vy * safeDt;
-        p.flare.visible = false;
+        p.plumeGroup.visible = false;
       } else {
-        // Rocket motor ignition: bright exhaust flare + rapid forward acceleration + smoke trail
-        p.flare.visible = true;
-        const flicker = 0.85 + 0.30 * Math.sin(p.age * 78.0);
-        p.flare.scale.set(flicker, 0.9 + 0.15 * flicker, 0.9 + 0.15 * flicker);
+        const burnAge = p.age - p.igniteDelay;
+        if (!p.ignited) {
+          p.ignited = true;
+          // Initial ignition smoke burst right at motor start
+          for (let k = 0; k < 6; k++) {
+            spawnSmokePuff(
+              p.group.position.x - 1.9 - Math.random() * 0.4,
+              p.group.position.y + (Math.random() - 0.5) * 0.25,
+              p.group.position.z + (Math.random() - 0.5) * 0.25,
+              -14 - Math.random() * 6,
+              (Math.random() - 0.5) * 2.2,
+              (Math.random() - 0.5) * 2.2,
+              0.75, 4.8, 2.8 + Math.random() * 0.7,
+              0.68, 0.75
+            );
+          }
+        }
 
-        p.vx += 64.0 * safeDt;
+        // Dynamic multi-layer exhaust plume + brief blinding ignition flash & fuselage PointLight
+        p.plumeGroup.visible = true;
+        const flicker = 0.86 + 0.28 * Math.sin(p.age * 88.0) + 0.12 * Math.cos(p.age * 137.0);
+        p.outerFlare.scale.set(flicker, 0.92 + 0.16 * flicker, 0.92 + 0.16 * flicker);
+        p.innerFlare.scale.set(0.9 + 0.25 * flicker, 0.95, 0.95);
+        if (p.glowSprite) {
+          const gs = 1.65 + 0.45 * flicker;
+          p.glowSprite.scale.set(gs, gs, 1);
+        }
+        if (p.ignitionFlash) {
+          const flashFade = Math.max(0, 1 - burnAge / 0.26);
+          p.ignitionFlash.material.opacity = flashFade * flashFade * 0.95;
+          const fs = 2.6 + (1 - flashFade) * 3.4;
+          p.ignitionFlash.scale.set(fs, fs, 1);
+        }
+        if (p.ignitionLight) {
+          const lightFade = Math.max(0, 1 - burnAge / 0.55);
+          p.ignitionLight.intensity = lightFade * (18 + 8 * flicker);
+        }
+
+        // Rocket acceleration
+        p.vx += 66.0 * safeDt;
         p.vy *= Math.max(0, 1 - safeDt * 5.2);
         p.group.position.x += p.vx * safeDt;
         p.group.position.y += p.vy * safeDt;
 
+        // Dense, narrow bright core smoke right behind nozzle expanding into lingering turbulent trail
         p.smokeAcc += safeDt;
-        if (p.smokeAcc >= 0.028 && p.puffs.length < 36) {
-          p.smokeAcc = 0;
-          const puffMat = wm.smokePuff.clone();
-          const puff = new THREE.Mesh(puffGeo, puffMat);
-          puff.position.set(
-            p.group.position.x - 1.75,
-            p.group.position.y + (Math.random() - 0.5) * 0.08,
-            p.group.position.z + (Math.random() - 0.5) * 0.08
+        const emitInterval = 0.014;
+        while (p.smokeAcc >= emitInterval) {
+          p.smokeAcc -= emitInterval;
+          const nozzleX = p.group.position.x - 2.05;
+          const nozzleY = p.group.position.y;
+          const nozzleZ = p.group.position.z;
+          spawnSmokePuff(
+            nozzleX + (Math.random() - 0.5) * 0.15,
+            nozzleY + (Math.random() - 0.5) * 0.10,
+            nozzleZ + (Math.random() - 0.5) * 0.10,
+            -16.0 - Math.random() * 4.5,
+            (Math.random() - 0.5) * 1.45,
+            (Math.random() - 0.5) * 1.45,
+            0.48 + Math.random() * 0.18,
+            4.2 + Math.random() * 1.8,
+            2.4 + Math.random() * 0.9,
+            0.62,
+            burnAge < 0.25 ? 0.55 : 0.12
           );
-          flightGroup.add(puff);
-          p.puffs.push({ mesh: puff, mat: puffMat, age: 0 });
-        }
-      }
-
-      // Animate & fade smoke puffs
-      for (let j = p.puffs.length - 1; j >= 0; j--) {
-        const pf = p.puffs[j];
-        pf.age += safeDt;
-        pf.mesh.position.x -= 12.0 * safeDt;
-        const s = 1.0 + pf.age * 4.2;
-        pf.mesh.scale.setScalar(s);
-        pf.mat.opacity = Math.max(0, 0.52 * (1 - pf.age / 1.15));
-        if (pf.age >= 1.15) {
-          flightGroup.remove(pf.mesh);
-          pf.mat.dispose();
-          p.puffs.splice(j, 1);
         }
       }
 
       if (p.age >= p.maxAge) {
         flightGroup.remove(p.group);
-        for (const pf of p.puffs) {
-          flightGroup.remove(pf.mesh);
-          pf.mat.dispose();
-        }
+        if (p.glowSprite) p.glowSprite.material.dispose();
+        if (p.ignitionFlash) p.ignitionFlash.material.dispose();
         activeProjectiles.splice(i, 1);
+      }
+    }
+
+    // 3. Step soft procedural billboard smoke particles (lingering & fading smoothly!)
+    if (smokePool) {
+      let anyUpdated = false;
+      for (let i = 0; i < MAX_SMOKE_PUFFS; i++) {
+        const pf = smokeParticles[i];
+        if (!pf.active) {
+          if (smokePool.alphas[i] !== 0) {
+            smokePool.alphas[i] = 0;
+            anyUpdated = true;
+          }
+          continue;
+        }
+        anyUpdated = true;
+        pf.age += safeDt;
+        if (pf.age >= pf.maxAge) {
+          pf.active = false;
+          smokePool.alphas[i] = 0;
+          continue;
+        }
+        const u = pf.age / pf.maxAge;
+        // Aerodynamic drag slows turbulent lateral drift while freestream sweeps vapor aft
+        const drag = Math.max(0, 1 - safeDt * 1.4);
+        pf.vy *= drag;
+        pf.vz *= drag;
+        pf.x += pf.vx * safeDt;
+        pf.y += pf.vy * safeDt;
+        pf.z += pf.vz * safeDt;
+        pf.rot += pf.rotSpeed * safeDt;
+
+        const i3 = i * 3;
+        smokePool.positions[i3] = pf.x;
+        smokePool.positions[i3 + 1] = pf.y;
+        smokePool.positions[i3 + 2] = pf.z;
+
+        // Smooth expansion: narrow tight core -> wide billowing vapor
+        const expand = Math.pow(u, 0.62);
+        smokePool.sizes[i] = pf.startSize + (pf.endSize - pf.startSize) * expand;
+        smokePool.rotations[i] = pf.rot;
+
+        // Soft fade-in over first 5% and silky fade-out over the remaining lifetime
+        const fadeIn = Math.min(1, u / 0.05);
+        const fadeOut = Math.pow(1 - u, 1.55);
+        smokePool.alphas[i] = pf.baseAlpha * fadeIn * fadeOut;
+
+        // Cool from bright warm-white core to soft light-grey vapor
+        smokePool.colors[i3] = pf.r0 + (pf.r1 - pf.r0) * u;
+        smokePool.colors[i3 + 1] = pf.g0 + (pf.g1 - pf.g0) * u;
+        smokePool.colors[i3 + 2] = pf.b0 + (pf.b1 - pf.b0) * u;
+      }
+      if (anyUpdated) {
+        smokePool.geo.attributes.position.needsUpdate = true;
+        smokePool.geo.attributes.aSize.needsUpdate = true;
+        smokePool.geo.attributes.aColor.needsUpdate = true;
+        smokePool.geo.attributes.aAlpha.needsUpdate = true;
+        smokePool.geo.attributes.aRot.needsUpdate = true;
       }
     }
   }

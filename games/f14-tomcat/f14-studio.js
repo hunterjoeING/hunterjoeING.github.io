@@ -28,13 +28,21 @@ export function createF14Studio(canvas, viewport) {
   const scene = new THREE.Scene();
 
   // Studio PMREM reflection environment for crisp titanium, chrome & canopy reflections
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const envTex = pmrem.fromScene(room, 0.04).texture;
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.86;
+  let envTex = null;
+  function rebuildEnvironment() {
+    if (envTex) {
+      envTex.dispose();
+      envTex = null;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    envTex = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.86;
+  }
+  rebuildEnvironment();
 
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 2.0, 20000);
   camera.position.set(...defaultPreset.position);
@@ -91,14 +99,26 @@ export function createF14Studio(canvas, viewport) {
   scene.add(floorGroup);
 
   // Post-processing: Selective UnrealBloomPass (high threshold > 1.2 -> ONLY HDR flames, Mach diamonds & sun glint bloom!)
-  const renderTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-  const composer = new EffectComposer(renderer, renderTarget);
-  const renderPass = new RenderPass(scene, camera);
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.34, 0.45, 1.24);
-  const outputPass = new OutputPass();
-  composer.addPass(renderPass);
-  composer.addPass(bloomPass);
-  composer.addPass(outputPass);
+  let renderTarget = null;
+  let composer = null;
+  let bloomPass = null;
+
+  function rebuildComposer() {
+    if (composer) composer.dispose();
+    if (renderTarget) renderTarget.dispose();
+    const w = Math.max(1, viewport.clientWidth || 1280);
+    const h = Math.max(1, viewport.clientHeight || 720);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderTarget = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType });
+    composer = new EffectComposer(renderer, renderTarget);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.34, 0.45, 1.24);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+    composer.setPixelRatio(dpr);
+    composer.setSize(w, h);
+  }
+  rebuildComposer();
 
   let activeBiome = null;
   let baseFov = 40;
@@ -212,7 +232,61 @@ export function createF14Studio(canvas, viewport) {
     }
   }
 
+  let contextLost = false;
+  const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'envMap'];
+
+  function markSceneResourcesDirty() {
+    scene.traverse((obj) => {
+      if (!obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        for (const key of TEX_KEYS) {
+          if (m[key]) m[key].needsUpdate = true;
+        }
+        if (m.uniforms) {
+          for (const u of Object.values(m.uniforms)) {
+            if (u && u.value && u.value.isTexture) u.value.needsUpdate = true;
+          }
+        }
+        m.needsUpdate = true;
+      }
+    });
+  }
+
+  function recoverContext() {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;
+    if (keyLight.shadow.map) {
+      keyLight.shadow.map.dispose();
+      keyLight.shadow.map = null;
+    }
+    keyLight.shadow.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = true;
+
+    rebuildEnvironment();
+    rebuildComposer();
+    markSceneResourcesDirty();
+    syncTheme();
+    if (activeBiome) applyBiomeLighting(activeBiome);
+    resize();
+  }
+
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    contextLost = true;
+  }, false);
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    recoverContext();
+  }, false);
+
   function render() {
+    if (contextLost || !composer) return;
     composer.render();
   }
 
@@ -231,6 +305,9 @@ export function createF14Studio(canvas, viewport) {
     resize,
     flyTo,
     updateCamera,
-    render
+    render,
+    isContextLost: () => contextLost,
+    recoverContext,
+    markSceneResourcesDirty
   };
 }

@@ -1200,42 +1200,54 @@ html[data-theme="dark"] .nz-status-pill {
   transition: width 0.05s linear;
 }
 
+.nz-viewport.mode-ciws .nz-explainer-tools,
+.nz-viewport.mode-play .nz-explainer-tools {
+  display: none !important;
+}
+
 .nz-ciws-banner {
   position: absolute;
-  top: 132px;
+  top: 146px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 18px;
-  border-radius: 10px;
-  background: rgba(6, 16, 14, 0.88);
-  border: 1px solid rgba(251, 191, 36, 0.72);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(6, 16, 14, 0.84);
+  border: 1px solid rgba(251, 191, 36, 0.65);
   color: #fef3c7;
   text-align: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: none;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
   pointer-events: auto;
 }
 
 .nz-ciws-banner.is-visible {
-  display: block;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .nz-ciws-banner-title {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: #fbbf24;
+  white-space: nowrap;
 }
 
 .nz-ciws-banner-sub {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #d1fae5;
-  margin-top: 3px;
+  opacity: 0.9;
 }
 
 .nz-ciws-restart {
-  margin-top: 10px;
+  margin-top: 2px;
 }
 
 .nz-ciws-fire-btn {
@@ -1292,5 +1304,43 @@ html[data-theme="dark"] .nz-status-pill {
   padding: 5px 12px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .nz-ciws-top {
+    top: 52px;
+    gap: 6px;
+  }
+  .nz-ciws-strip {
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .nz-ciws-box {
+    min-width: 42px;
+  }
+  .nz-ciws-box b {
+    font-size: 13px;
+  }
+  .nz-ciws-heat-box {
+    min-width: 58px;
+  }
+  .nz-ciws-heat-track {
+    width: 54px;
+  }
+  .nz-ciws-banner {
+    top: 132px;
+    padding: 4px 11px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .nz-ciws-banner-title {
+    font-size: 11px;
+  }
+  .nz-ciws-banner-sub {
+    font-size: 10px;
+  }
+  .nz-ciws-keys {
+    display: none;
+  }
 }
 

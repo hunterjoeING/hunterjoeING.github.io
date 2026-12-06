@@ -680,25 +680,66 @@ function initTomcatApp() {
       ...state,
       autoSweep: false,
       manualSweepDeg: state.currentSweepDeg
-    })
+    }),
+    studio,
+    weapons
   };
+
+  let isPageHidden = document.hidden;
+  let resumeGraceTimer = 0;
+  let sweepVelDegPerSec = 0;
+
+  function handleVisibilityResume() {
+    isPageHidden = document.hidden;
+    if (!isPageHidden) {
+      lastTime = performance.now();
+      resumeGraceTimer = 3.0;
+      if (!studio.isContextLost()) {
+        studio.markSceneResourcesDirty();
+        studio.resize();
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibilityResume);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted || !document.hidden) handleVisibilityResume();
+  });
 
   function tick(now) {
     requestAnimationFrame(tick);
+    if (isPageHidden || studio.isContextLost()) {
+      lastTime = now;
+      return;
+    }
     const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
+    if (resumeGraceTimer > 0) resumeGraceTimer = Math.max(0, resumeGraceTimer - rawDt);
 
     const simDt = state.paused ? 0 : rawDt * state.timeScale;
     simTime += simDt;
 
-    // Smooth hydraulic wing-sweep slewing (realistic Tomcat ~7.5°/s, faster in UI for responsiveness!)
+    // Realistic heavy hydraulic wing-sweep slewing (~4.8 s for 20° -> 68°, ~11.2°/s peak with smooth ease-in/ease-out!)
     const desiredTelemetry = computeTomcatTelemetry(state);
     const sweepDiff = desiredTelemetry.sweepDeg - state.currentSweepDeg;
-    const maxStep = rawDt * 42.0; // Smooth hydraulic slewing even while paused so user sees kinematics respond!
-    if (Math.abs(sweepDiff) <= maxStep) {
+    const maxSweepSpeed = 11.2; // deg/s peak (~7.5-11°/s authentic Tomcat hydraulic actuator feel)
+    const sweepAccel = 18.0;    // deg/s² for smooth heavy hydraulic ease-in & ease-out
+    if (Math.abs(sweepDiff) < 0.04 && Math.abs(sweepVelDegPerSec) < 0.25) {
       state.currentSweepDeg = desiredTelemetry.sweepDeg;
+      sweepVelDegPerSec = 0;
     } else {
-      state.currentSweepDeg += Math.sign(sweepDiff) * maxStep;
+      // Smooth braking envelope as we approach target angle
+      const brakingSpeed = Math.sqrt(2 * sweepAccel * Math.abs(sweepDiff));
+      const targetVel = Math.sign(sweepDiff) * Math.min(maxSweepSpeed, brakingSpeed);
+      const maxDv = sweepAccel * rawDt;
+      const dv = Math.max(-maxDv, Math.min(maxDv, targetVel - sweepVelDegPerSec));
+      sweepVelDegPerSec += dv;
+      const nextSweep = state.currentSweepDeg + sweepVelDegPerSec * rawDt;
+      if (Math.sign(desiredTelemetry.sweepDeg - nextSweep) !== Math.sign(sweepDiff)) {
+        state.currentSweepDeg = desiredTelemetry.sweepDeg;
+        sweepVelDegPerSec = 0;
+      } else {
+        state.currentSweepDeg = nextSweep;
+      }
     }
 
     const telemetry = computeTomcatTelemetry({
