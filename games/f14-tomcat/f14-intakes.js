@@ -218,9 +218,68 @@ export function buildIntakesAssembly(mats) {
     ductGroup.add(cutRim);
 
     // Subsonic Diffuser (both closed and cutaway variants for clean switching)
-    const diffuserClosed = new THREE.Mesh(createDiffuserGeometry(side, false), mats.intakeInterior);
+    const darkLinerMat = mats.intakeDarkLiner || mats.intakeInterior;
+    const fanDiscMat = mats.intakeFanDisc || mats.titaniumDark;
+    const diffuserClosed = new THREE.Mesh(createDiffuserGeometry(side, false), darkLinerMat);
     const diffuserOpen = new THREE.Mesh(createDiffuserGeometry(side, true), mats.intakeInterior);
     ductGroup.add(diffuserClosed, diffuserOpen);
+
+    // Light-tight inner duct liner for Exterior GLB mode (inset strictly inside GLB scoop, zero sky bleed & zero exterior poke-through!)
+    const exteriorLiner = new THREE.Group();
+    exteriorLiner.name = `intakeExteriorLiner_${key}`;
+    const linerInset = 0.055;
+    const linerW = inc.ductWidth - linerInset * 2;
+    const linerWallT = 0.016;
+    const linerCeil = new THREE.Mesh(
+      new THREE.BoxGeometry(bayLen - 0.06, linerWallT, linerW + linerWallT * 2),
+      darkLinerMat
+    );
+    linerCeil.position.set(bayMidX - 0.06, inc.ceilingY - linerInset, 0);
+    const linerFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(floorLen - 0.04, linerWallT, linerW + linerWallT * 2),
+      darkLinerMat
+    );
+    linerFloor.position.set(floorMidX - 0.04, inc.floorY + linerInset, 0);
+    const linerInnerWall = new THREE.Mesh(
+      createRakedWallGeometry(inc.lipTopX - 0.08, inc.lipBotX - 0.06, inc.rampEndX - 0.04, inc.ceilingY - linerInset, inc.floorY + linerInset, -side * (halfW - linerInset), linerWallT),
+      darkLinerMat
+    );
+    const linerOuterWall = new THREE.Mesh(
+      createRakedWallGeometry(inc.lipTopX - 0.08, inc.lipBotX - 0.06, inc.rampEndX - 0.04, inc.ceilingY - linerInset, inc.floorY + linerInset, side * (halfW - linerInset), linerWallT),
+      darkLinerMat
+    );
+    exteriorLiner.add(linerCeil, linerFloor, linerInnerWall, linerOuterWall);
+    ductGroup.add(exteriorLiner);
+
+    // Dark slightly metallic F110 Compressor / Fan Face optical backing disc at rear end of intake duct
+    const fanFaceGroup = new THREE.Group();
+    fanFaceGroup.name = `intakeFanFace_${key}`;
+    fanFaceGroup.position.set(inc.diffuserEndX + 0.04, inc.centerY - 0.04, 0);
+    const fanRadius = F14_SPECS.engine.fanTipRadius + 0.02;
+    const fanBacking = new THREE.Mesh(
+      new THREE.CircleGeometry(fanRadius, 24),
+      fanDiscMat
+    );
+    fanBacking.rotation.y = Math.PI / 2;
+    fanFaceGroup.add(fanBacking);
+    // Subtle radial fan blades & central spinner cone for realistic F110 look inside the shadowed duct
+    const spinnerCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.11, 0.24, 14),
+      mats.titaniumDark
+    );
+    spinnerCone.rotation.z = -Math.PI / 2;
+    spinnerCone.position.x = 0.11;
+    fanFaceGroup.add(spinnerCone);
+    const bladeGeo = new THREE.BoxGeometry(0.02, fanRadius * 0.86, 0.045);
+    for (let b = 0; b < 16; b++) {
+      const blade = new THREE.Mesh(bladeGeo, mats.titaniumDark);
+      const ang = (b / 16) * Math.PI * 2;
+      blade.position.set(0.018, Math.sin(ang) * fanRadius * 0.48, Math.cos(ang) * fanRadius * 0.48);
+      blade.rotation.x = ang;
+      blade.rotation.y = 0.28;
+      fanFaceGroup.add(blade);
+    }
+    ductGroup.add(fanFaceGroup);
 
     // --- 3 Articulated Supersonic Compression Ramps (Exact Hinge Chain H0 -> H1 -> H2 -> H3) ---
     const makeRampPanel = (len, colorMat) => {
@@ -248,7 +307,7 @@ export function buildIntakesAssembly(mats) {
     const ramp3 = new THREE.Group();
     const r3Geo = new THREE.BoxGeometry(1.0, inc.rampThickness, inc.rampWidth);
     r3Geo.translate(-0.5, -inc.rampThickness * 0.5, 0);
-    const r3Mesh = new THREE.Mesh(r3Geo, mats.titaniumDark);
+    const r3Mesh = new THREE.Mesh(r3Geo, mats.intakeRamp);
     ramp3.add(r3Mesh);
     const r3Pin = new THREE.Mesh(
       new THREE.CylinderGeometry(0.032, 0.032, inc.rampWidth + 0.04, 14),
@@ -281,11 +340,18 @@ export function buildIntakesAssembly(mats) {
     const act2 = makeActuatorStrut();
     ductGroup.add(act1.group, act2.group);
 
-    // Upper Bypass / Bleed Door on top of intake
+    // Upper Bypass / Bleed Door on top of intake with closed dark recess shaft underneath (never a see-through hole)
+    const bleedShaft = new THREE.Mesh(
+      new THREE.BoxGeometry(inc.bleedDoorLen * 1.04, 0.06, inc.rampWidth * 0.90),
+      darkLinerMat
+    );
+    bleedShaft.position.set(inc.bleedDoorX - inc.bleedDoorLen * 0.5, inc.ceilingY + wt - 0.015, 0);
+    ductGroup.add(bleedShaft);
+
     const bleedDoor = new THREE.Group();
     bleedDoor.position.set(inc.bleedDoorX, inc.ceilingY + wt + 0.01, 0);
-    const bleedGeo = new THREE.BoxGeometry(inc.bleedDoorLen, 0.035, inc.rampWidth * 0.86);
-    bleedGeo.translate(-inc.bleedDoorLen * 0.5, 0.017, 0);
+    const bleedGeo = new THREE.BoxGeometry(inc.bleedDoorLen, 0.032, inc.rampWidth * 0.84);
+    bleedGeo.translate(-inc.bleedDoorLen * 0.5, 0.016, 0);
     bleedDoor.add(new THREE.Mesh(bleedGeo, mats.titaniumDark));
     ductGroup.add(bleedDoor);
 
@@ -314,6 +380,9 @@ export function buildIntakesAssembly(mats) {
       side,
       ductGroup,
       ductFrame: [ceiling, floor, lowerLip, innerWall],
+      exteriorLiner,
+      fanFaceGroup,
+      bleedShaft,
       outerWall,
       cutRim,
       diffuserClosed,
@@ -423,17 +492,25 @@ export function buildIntakesAssembly(mats) {
       const isExteriorGlb = externalHullActive && mode === 'exterior';
 
       if (isExteriorGlb) {
-        // GLB intake cowling already forms the exterior scoop; keep ramps & shockwaves clean inside!
+        // GLB cowling forms the exterior scoop; seal interior completely with light-tight dark anthracite liner,
+        // closed subsonic diffuser, F110 fan face disc, and closed bleed shaft so no sky is ever visible from below.
         for (const w of d.ductFrame) w.visible = false;
         d.outerWall.visible = false;
         d.cutRim.visible = false;
-        d.diffuserClosed.visible = false;
+        d.diffuserClosed.visible = true;
         d.diffuserOpen.visible = false;
+        d.exteriorLiner.visible = true;
+        d.fanFaceGroup.visible = true;
+        d.bleedShaft.visible = true;
         continue;
       }
 
-      for (const w of d.ductFrame) w.visible = true;
-      d.outerWall.visible = !isCut && !isSkeleton && !(externalHullActive && isXray);
+      const isUncutClosed = !isCut && !isSkeleton && !isXray;
+      for (const w of d.ductFrame) w.visible = !isUncutClosed || !externalHullActive;
+      d.exteriorLiner.visible = externalHullActive && isUncutClosed;
+      d.fanFaceGroup.visible = isUncutClosed;
+      d.bleedShaft.visible = !isSkeleton && !isXray;
+      d.outerWall.visible = !isCut && !isSkeleton && !(externalHullActive && isXray) && !(externalHullActive && isUncutClosed);
       d.cutRim.visible = isCut;
       d.diffuserClosed.visible = !isCut && !isSkeleton && !(externalHullActive && isXray);
       d.diffuserOpen.visible = isCut || isSkeleton || (externalHullActive && isXray);

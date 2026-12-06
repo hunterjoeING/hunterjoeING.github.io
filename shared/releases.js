@@ -51,6 +51,14 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.12.4", date: "2026-12-06", type: "patch", title: "Neues F-14D-Vorschaubild & aktualisierte Beschreibung für Bewaffnung und Raketenabschuss",
+      author: "Joe",
+      highlights: [
+        "Vorschaukarte und Beschreibung der F-14D Super Tomcat um Waffen-Loadouts, interaktiven Fox-3-Raketenabschuss und direkte Schwenkflügel-Steuerung ergänzt.",
+        "Neues 3D-Vorschaubild der F-14D im Kurvenflug von schräg unten mit CAP-2-2-2-Bewaffnung und versiegelten Lufteinläufen eingebunden.",
+      ],
+    },
+    {
       app: "arcade", version: "0.12.3", date: "2026-12-06", type: "patch", title: "Beschreibung der USS Nimitz um aktive Phalanx-CIWS-Raketenabwehr ergänzt",
       author: "Joe",
       highlights: [
@@ -585,6 +593,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "f14_tomcat", version: "0.5.0", date: "2026-12-06", type: "feature", title: "Waffen-Loadouts, interaktiver Fox-3-Raketenabschuss, M61A1 Vulcan & direktes Schwenkflügel-HUD",
+      author: "Joe",
+      highlights: [
+        "4 umschaltbare Bewaffnungs-Loadouts an den festen Rumpf- und Wing-Glove-Stationen (CAP 2-2-2, Heavy Intercept mit 6× AIM-54C Phoenix, Bombcat mit GBU & LANTIRN sowie Clean) – kollisionsfrei über 20°–75° Flügelpfeilung.",
+        "Interaktiver Raketenabschuss („Rakete abfeuern“ / Taste F) mit realistischem Tunnel-Ausstoß, Zündflamme, Rauchspur, Status-Callout und automatischem Nachladen.",
+        "Direkte Schwenkflügel-Steuerung (Schieberegler, 20°/45°/68°/75°-Schnellwahl & CADC-Auto) jetzt prominent im Haupt-HUD für Mobilgeräte und Desktop.",
+        "Lichtdicht versiegelte, matt-dunkelgraue Überschall-Lufteinläufe mit F110-Verdichterscheibe, gut sichtbaren AICS-Rampen sowie interner 6-läufiger M61A1-Vulcan-Bordkanone samt Munitionstrommel.",
+      ],
+    },
+    {
       app: "f14_tomcat", version: "0.4.0", date: "2026-12-05", type: "feature", title: "Ruhige Panorama-Landschaft mit statischen World-Space-Chunks & Höhenflug",
       author: "Joe", model: "Neon",
       highlights: [
@@ -621,6 +639,16 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.3.0", date: "2026-12-06", type: "feature", title: "Bewaffnete F-14Ds, präzise Katapult-Ausrichtung, lebendige Deck-Crew & verfeinerte Insel",
+      author: "Joe",
+      highlights: [
+        "Startende, fliegende und landende F-14D Tomcats tragen jetzt das CAP-2-2-2-Einsatz-Loadout (AIM-54, AIM-7, AIM-9 & Zusatztanks), während geparkte Deck-Maschinen im 75°-Oversweep mit leichtem Deck-Setup kollisionsfrei in ihren Boxen stehen.",
+        "Katapult-Schlitten rastet exakt am F-14-Bugfahrwerk mittig auf der Spur vor dem JBD ein; die große Bug-Nummer „68“ steht nun korrekt ausgerichtet in Fahrtrichtung.",
+        "Lebendige, kollisionsfreie Rainbow-Shirts-Deck-Crew außerhalb aller Gefahrenzonen mit duckender Katapult-Crew, winkenden Einwinkern, blickfolgenden Beobachtern und patrouillierenden Soldaten.",
+        "Schlankere, längere 70er-Jahre-Insel mit auskragender Brücke, abgeschrägter Pri-Fly-Verglasung, Laufgängen, Doppel-Mast-Radarsilhouette (SPS-48E & Gitter-SPS-49) und „68“ an der Stirnseite.",
       ],
     },
     {

@@ -8,6 +8,7 @@ import { buildEnginesAssembly } from './f14-engine.js';
 import { buildAirframeAssembly } from './f14-airframe.js';
 import { createGlbAirframeController } from './f14-glb-airframe.js';
 import { buildFlowAssembly } from './f14-flow.js';
+import { buildF14WeaponsAssembly, F14_LOADOUTS } from './f14-weapons.js';
 import { createF14Studio } from './f14-studio.js';
 import { createF14Audio } from './f14-audio.js';
 import { createF14World } from './f14-world.js';
@@ -37,10 +38,27 @@ function initTomcatApp() {
   aircraftRoot.name = 'f14dSuperTomcat';
   studio.scene.add(aircraftRoot);
 
+  let weaponToastTimer = null;
+  function showWeaponToast(msg) {
+    const el = $('f14-weapon-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    if (weaponToastTimer) clearTimeout(weaponToastTimer);
+    weaponToastTimer = setTimeout(() => {
+      el.classList.remove('is-visible');
+    }, 2400);
+  }
+
   const wingBox = buildWingBoxAssembly(mats);
   const intakes = buildIntakesAssembly(mats);
   const engines = buildEnginesAssembly(mats);
   const airframe = buildAirframeAssembly(mats);
+  const weapons = buildF14WeaponsAssembly({
+    loadout: 'cap222',
+    detailLevel: 'high',
+    onStatus: (msg) => showWeaponToast(msg)
+  });
   const isCompact = window.innerWidth <= 768;
   const flow = buildFlowAssembly(isCompact ? 1800 : 3200);
 
@@ -66,6 +84,7 @@ function initTomcatApp() {
     wingBox.group,
     intakes.group,
     engines.group,
+    weapons.group,
     flow.group
   );
 
@@ -114,6 +133,7 @@ function initTomcatApp() {
     showLabels: false,
     showInfoCard: true,
     activeCameraId: 'overview',
+    loadoutId: 'cap222',
     timeScale: 1.0,
     paused: false
   };
@@ -125,6 +145,7 @@ function initTomcatApp() {
     wingBox.setViewMode(state.viewMode);
     intakes.setViewMode(state.viewMode, state.dualCutaway);
     engines.setViewMode(state.viewMode, state.dualCutaway);
+    weapons.setViewMode(state.viewMode);
 
     document.querySelectorAll('[data-view-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.viewMode === state.viewMode);
@@ -251,14 +272,33 @@ function initTomcatApp() {
     if (flightSpeedSlider) flightSpeedSlider.value = state.mach.toFixed(2);
     if (altitudeSlider) altitudeSlider.value = String(Math.round(flightState.targetAltitude));
     if (throttleSlider) throttleSlider.value = String(Math.round(state.throttle));
-    if (sweepSlider) sweepSlider.value = String(Math.round(state.autoSweep ? state.currentSweepDeg : state.manualSweepDeg));
+    const sweepValRounded = Math.round(state.autoSweep ? state.currentSweepDeg : state.manualSweepDeg);
+    if (sweepSlider) sweepSlider.value = String(sweepValRounded);
+    const hudSweepSlider = $('f14-hud-sweep-slider');
+    if (hudSweepSlider) hudSweepSlider.value = String(sweepValRounded);
+    const hudSweepVal = $('f14-hud-sweep-val');
+    if (hudSweepVal) hudSweepVal.textContent = `${sweepValRounded}°`;
+
+    document.querySelectorAll('[data-sweep-quick]').forEach((btn) => {
+      const target = Number(btn.dataset.sweepQuick);
+      btn.classList.toggle('active', !state.autoSweep && Math.abs(state.manualSweepDeg - target) < 1);
+    });
 
     document.querySelectorAll('[data-flight-preset]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.flightPreset === state.presetId);
     });
     $('f14-btn-autosweep')?.classList.toggle('active', state.autoSweep);
+    $('f14-hud-btn-autosweep')?.classList.toggle('active', state.autoSweep);
     $('f14-btn-airbrake')?.classList.toggle('active', state.airbrake > 0.1);
     $('f14-btn-hook')?.classList.toggle('active', state.hookDown);
+
+    // Loadout preset buttons & summary
+    const loadoutSpec = F14_LOADOUTS[state.loadoutId] || F14_LOADOUTS.cap222;
+    document.querySelectorAll('[data-loadout-preset]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.loadoutPreset === state.loadoutId);
+    });
+    const summaryEl = $('f14-loadout-summary');
+    if (summaryEl) summaryEl.textContent = loadoutSpec.summary;
 
     const apBtn = $('f14-btn-autopilot');
     if (apBtn) {
@@ -287,6 +327,10 @@ function initTomcatApp() {
 
     const sweepModeTxt = state.autoSweep ? 'CADC Auto' : 'Manuell';
     setText('f14-sweep-val', `${tel.sweepDeg.toFixed(0)}° (${sweepModeTxt})`);
+    setText('f14-hud-sweep-val', `${tel.sweepDeg.toFixed(0)}°`);
+
+    const readyCount = weapons.getRemainingFireableCount();
+    setText('f14-loadout-count', state.loadoutId === 'clean' ? 'Clean' : `${readyCount} bereit`);
 
     // Telemetry grid
     setText('f14-tel-thrust', `${tel.totalThrustKN.toFixed(1).replace('.', ',')} kN`);
@@ -328,10 +372,13 @@ function initTomcatApp() {
       }
     }
 
-    // Keep sweep slider synced when CADC Auto is active
+    // Keep both sweep sliders synced when CADC Auto is active
     if (state.autoSweep) {
+      const rounded = String(Math.round(tel.sweepDeg));
       const sweepSlider = $('f14-sweep-slider');
-      if (sweepSlider) sweepSlider.value = String(Math.round(tel.sweepDeg));
+      if (sweepSlider) sweepSlider.value = rounded;
+      const hudSweepSlider = $('f14-hud-sweep-slider');
+      if (hudSweepSlider) hudSweepSlider.value = rounded;
     }
   }
 
@@ -456,15 +503,50 @@ function initTomcatApp() {
     syncControlsFromState();
   });
 
-  $('f14-sweep-slider')?.addEventListener('input', (e) => {
+  function setManualSweep(deg) {
     state.presetId = '';
     state.autoSweep = false;
-    state.manualSweepDeg = parseFloat(e.target.value);
+    state.manualSweepDeg = Math.max(20, Math.min(75, deg));
     syncControlsFromState();
+  }
+
+  function applyLoadout(loadoutId) {
+    state.loadoutId = weapons.setLoadout(loadoutId);
+    weapons.setViewMode(state.viewMode);
+    syncControlsFromState();
+  }
+
+  function triggerMissileLaunch() {
+    const res = weapons.fireNextMissile();
+    if (res && res.loadoutId !== state.loadoutId) {
+      state.loadoutId = res.loadoutId;
+      weapons.setViewMode(state.viewMode);
+    }
+    syncControlsFromState();
+  }
+
+  $('f14-sweep-slider')?.addEventListener('input', (e) => setManualSweep(parseFloat(e.target.value)));
+  $('f14-hud-sweep-slider')?.addEventListener('input', (e) => setManualSweep(parseFloat(e.target.value)));
+
+  document.querySelectorAll('[data-sweep-quick]').forEach((btn) => {
+    btn.addEventListener('click', () => setManualSweep(Number(btn.dataset.sweepQuick)));
   });
 
-  $('f14-btn-autosweep')?.addEventListener('click', () => {
+  const toggleAutoSweep = () => {
     state.autoSweep = !state.autoSweep;
+    syncControlsFromState();
+  };
+  $('f14-btn-autosweep')?.addEventListener('click', toggleAutoSweep);
+  $('f14-hud-btn-autosweep')?.addEventListener('click', toggleAutoSweep);
+
+  document.querySelectorAll('[data-loadout-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => applyLoadout(btn.dataset.loadoutPreset));
+  });
+
+  $('f14-btn-fire')?.addEventListener('click', triggerMissileLaunch);
+  $('f14-panel-fire')?.addEventListener('click', triggerMissileLaunch);
+  $('f14-panel-reload')?.addEventListener('click', () => {
+    weapons.reloadAll(true);
     syncControlsFromState();
   });
 
@@ -534,6 +616,8 @@ function initTomcatApp() {
     } else if (e.key >= '1' && e.key <= '5') {
       const preset = CAMERA_PRESETS[Number(e.key) - 1];
       if (preset) selectCameraPreset(preset.id, true);
+    } else if (e.key === 'f' || e.key === 'F') {
+      triggerMissileLaunch();
     } else if (e.key === 'r' || e.key === 'R') {
       selectCameraPreset('overview', true);
     } else if (e.key === 'Escape') {
@@ -565,9 +649,12 @@ function initTomcatApp() {
     studio,
     world,
     glbAirframe,
+    weapons,
     isGlbLoaded: () => glbAirframe.isLoaded(),
     applyFlightPreset,
     applyBiome,
+    applyLoadout,
+    fireMissile: triggerMissileLaunch,
     selectCameraPreset,
     setAutopilot: (enabled) => {
       flightState.autopilot = Boolean(enabled);
@@ -638,6 +725,7 @@ function initTomcatApp() {
     intakes.update(telemetry, simTime);
     engines.update(telemetry, simDt, simTime);
     airframe.update(telemetry, rawDt, simTime);
+    weapons.update(state.paused ? 0 : rawDt * Math.max(0.25, state.timeScale));
     flow.update(telemetry, simDt, simTime);
     audio.update(telemetry);
 

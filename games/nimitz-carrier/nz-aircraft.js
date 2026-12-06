@@ -4,15 +4,17 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DEG2RAD, NIMITZ_SPECS } from './nz-data.js';
+import { buildF14WeaponsAssembly } from '../f14-tomcat/f14-weapons.js';
 
 const F14_GLB_URL = '../f14-tomcat/assets/models/f14_tomcat.glb?v=0.2.0';
 const BASE_SWEEP_DEG = 20;
 
-// 3 static parked F-14D spots along starboard deck edge (100% clear of Cat 1–2, Elevators 1–2 taxiways & 9° angled deck!)
+// 3 static parked F-14D spots along starboard deck edge (75° oversweep; verified clear of Cat 1 wingspan z<=19,
+// Elevators 1–3, Island, 9° angled deck, and starboard deck edge with >= 2.4 m margin!)
 const PARKED_SPOTS = [
-  { x: 76.0, z: 25.5, rotY: -2.45 },
-  { x: -68.0, z: 26.2, rotY: -2.25 },
-  { x: -108.0, z: 25.2, rotY: -2.32 }
+  { x: 64.0,   z: 28.5, rotY: -2.70, loadout: 'deck_light' },
+  { x: -66.0,  z: 27.5, rotY: -2.60, loadout: 'tanks_only' },
+  { x: -116.0, z: 24.5, rotY: -2.75, loadout: 'deck_light' }
 ];
 
 /**
@@ -146,6 +148,10 @@ function createRiggedAircraftSlot(slotIdx, sharedMats) {
     rig.stabRight = modelClone.getObjectByName('StabilatorPivot_Right') || null;
     rig.hook = modelClone.getObjectByName('HookPivot') || null;
     root.add(modelClone);
+    // Mission CAP 2-2-2 low-poly loadout on all active launching/flying/landing F-14Ds
+    const weapons = buildF14WeaponsAssembly({ loadout: 'cap222', detailLevel: 'low' });
+    weapons.setViewMode('exterior');
+    root.add(weapons.group);
     fallbackGroup.visible = false;
   }
 
@@ -250,6 +256,9 @@ export function createNimitzAircraft(scene, { onLoaded } = {}) {
           if (wL) wL.rotation.y = +oversweepRad;
           holder.add(clone);
           holder.add(buildF14LandingGear(sharedMats.matStrut, sharedMats.matTire));
+          const parkedWeapons = buildF14WeaponsAssembly({ loadout: spot.loadout || 'tanks_only', detailLevel: 'low' });
+          parkedWeapons.setViewMode('exterior');
+          holder.add(parkedWeapons.group);
           holder.position.set(spot.x, deckY, spot.z);
           holder.rotation.y = spot.rotY;
           parkedAirWing.add(holder);

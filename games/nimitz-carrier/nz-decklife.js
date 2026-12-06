@@ -403,8 +403,8 @@ function buildSeahawkHelicopter(mats, rotorBlurTex, { spinning = true } = {}) {
 // ===========================================================================
 function buildCatapultShooter(mats) {
   const root = new THREE.Group();
-  // Standing beside Catapult 1 forward of F-14 cockpit (starboard side, clear of wingspan!)
-  root.position.set(61.5, DECK_Y, 14.8);
+  // Standing beside Catapult 1 forward of F-14 cockpit (z = 19.8 -> clear of 20° starboard wingtip at z = 19.0!)
+  root.position.set(64.5, DECK_Y, 19.8);
 
   const matGreenHelmet = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.42, metalness: 0.12 });
   const matRedStripe = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.1 });
@@ -583,48 +583,49 @@ function buildCatapultShooter(mats) {
 }
 
 // ===========================================================================
-// 4. INSTANCED "RAINBOW SHIRTS" DECK CREW (25 Figures in 6 Draw Calls!)
+// 4. INSTANCED "RAINBOW SHIRTS" DECK CREW (25 Lively Figures in 6 Draw Calls!)
+//    Safety-verified outside all No-Go Zones:
+//      - Cat 1 wingspan corridor (x in [38, 160], z in [-1.5, +19.5])
+//      - Cat 1 JBD hot exhaust cone (x in [22, 42], z in [2.0, 16.5])
+//      - Cat 2/3/4 tracks, 9° angled landing deck, and Elevator 1–4 pads
 // ===========================================================================
 const CREW_SPECS = [
-  // Yellow – Plane Directors (Einwinker):
-  //   1) Directly starboard of angled-deck rollout waving landed F-14 right onto Elevator 2!
-  //   2) Guiding fresh F-14 off Elevator 1 toward Catapult 1!
-  //   3) Guiding parked & aft deck jets!
-  { x: 10.5, z: 7.2, rotY: 2.35, role: 'yellow', anim: 'marshal_recovery' },
-  { x: 40.5, z: 25.5, rotY: 0.75, role: 'yellow', anim: 'marshal' },
-  { x: -12.0, z: 18.5, rotY: 1.55, role: 'yellow', anim: 'marshal' },
-  { x: -92.0, z: 23.5, rotY: 1.1, role: 'yellow', anim: 'marshal' },
+  // Yellow – Plane Directors (Einwinker waving both arms ahead of parked/taxiing jets)
+  { x: 14.0,  z: 15.5, rotY: 2.35, role: 'yellow', anim: 'marshal_recovery' },
+  { x: 48.0,  z: 24.8, rotY: 0.55, role: 'yellow', anim: 'marshal' },
+  { x: -50.0, z: 23.0, rotY: 1.55, role: 'yellow', anim: 'marshal' },
+  { x: -99.0, z: 22.8, rotY: 1.10, role: 'yellow', anim: 'marshal' },
 
-  // Green – Catapult & Arresting Gear Crew (around Cat 1, Cat 2 & Wires, clear of taxi paths!)
-  { x: 50.5, z: 14.8, rotY: 1.45, role: 'green', anim: 'cat_crew' },
-  { x: 74.0, z: 15.2, rotY: 1.55, role: 'green', anim: 'cat_crew' },
-  { x: 64.0, z: -13.2, rotY: -1.45, role: 'green', anim: 'idle' },
-  { x: 96.0, z: 15.6, rotY: 1.65, role: 'green', anim: 'idle' },
-  { x: -86.0, z: 19.5, rotY: 1.8, role: 'green', anim: 'idle' },
-  { x: -102.0, z: 20.5, rotY: 1.9, role: 'green', anim: 'idle' },
-  { x: -112.0, z: -26.8, rotY: -1.3, role: 'green', anim: 'idle' },
+  // Green – Catapult & Arresting Gear Crew (outside Cat 1 wingtip z>=20.4 & Cat 2 port wingtip; crouch & cover ears on AB!)
+  { x: 52.0,  z: 20.6, rotY: 1.55, role: 'green', anim: 'cat_crew' },
+  { x: 74.5,  z: 20.6, rotY: 1.60, role: 'green', anim: 'cat_crew' },
+  { x: 64.0,  z: -18.2, rotY: -1.45, role: 'green', anim: 'cat_crew' },
+  { x: 96.0,  z: 20.8, rotY: 1.65, role: 'green', anim: 'cat_crew' },
+  { x: -86.0, z: 19.5, rotY: 1.80, role: 'green', anim: 'idle' },
+  { x: -102.0, z: 20.5, rotY: 1.90, role: 'green', anim: 'idle' },
+  { x: -112.0, z: -26.8, rotY: -1.30, role: 'green', anim: 'idle' },
 
-  // Red – Ordnance & Crash/Firefighting Crew (near Island & Tilly Crash Crane)
-  { x: -11.5, z: 23.8, rotY: 2.2, role: 'red', anim: 'idle' },
-  { x: -19.5, z: 24.5, rotY: 1.7, role: 'red', anim: 'idle' },
-  { x: -29.0, z: 23.2, rotY: 2.0, role: 'red', anim: 'idle' },
-  { x: -52.0, z: 24.8, rotY: 1.4, role: 'red', anim: 'idle' },
+  // Red – Ordnance & Crash/Firefighting Crew (conversing pairs near Island & Tilly Crane)
+  { x: -11.5, z: 23.8, rotY: 2.85, role: 'red', anim: 'talk' },
+  { x: -13.2, z: 23.8, rotY: -0.25, role: 'red', anim: 'talk' },
+  { x: -29.0, z: 23.6, rotY: 2.00, role: 'red', anim: 'idle' },
+  { x: -52.0, z: 24.4, rotY: 1.40, role: 'red', anim: 'idle' },
 
-  // Purple ("Grapes") – Aviation Fuel Crew along deck edge manifolds
-  { x: 18.5, z: 31.8, rotY: 1.6, role: 'purple', anim: 'idle' },
-  { x: 24.5, z: 31.6, rotY: 1.2, role: 'purple', anim: 'idle' },
-  { x: -69.0, z: 31.4, rotY: 1.8, role: 'purple', anim: 'idle' },
-  { x: -75.5, z: 31.6, rotY: 1.5, role: 'purple', anim: 'idle' },
+  // Purple ("Grapes") – Aviation Fuel Crew along starboard deck edge manifolds
+  { x: 18.5,  z: 31.6, rotY: 0.15, role: 'purple', anim: 'talk' },
+  { x: 20.3,  z: 31.6, rotY: 3.05, role: 'purple', anim: 'talk' },
+  { x: -69.0, z: 31.8, rotY: 1.80, role: 'purple', anim: 'idle' },
+  { x: -75.5, z: 31.8, rotY: 1.50, role: 'purple', anim: 'idle' },
 
-  // Blue – Plane Handlers / Elevator & Tractor Crew
-  { x: 14.5, z: 31.2, rotY: -0.6, role: 'blue', anim: 'idle' },
-  { x: 21.0, z: 32.2, rotY: 0.2, role: 'blue', anim: 'idle' },
-  { x: 46.5, z: 31.8, rotY: -0.4, role: 'blue', anim: 'idle' },
+  // Blue & White – Patrolling Deck Handlers & Safety Observers on collision-free walkways
+  { x: 0.0,   z: 24.8, rotY: 0.0,  role: 'blue',   anim: 'patrol', ax: -14.0, az: 24.8, bx: 12.0,  bz: 24.8, speed: 1.05 },
+  { x: -38.0, z: 25.0, rotY: 0.0,  role: 'white',  anim: 'patrol', ax: -55.0, az: 25.0, bx: -22.0, bz: 25.0, speed: 0.92 },
+  { x: 30.0,  z: 30.8, rotY: 0.0,  role: 'blue',   anim: 'patrol', ax: 18.0,  az: 30.8, bx: 44.0,  bz: 30.8, speed: 0.88 },
 
-  // White – Safety & LSO Observers (aft-port LSO Platform + Cat 1 Safety)
+  // White – Safety & LSO Observers (aft-port LSO Platform + Cat 1 Safety outside wingtip!)
   { x: -151.5, z: -22.2, rotY: -2.95, role: 'white', anim: 'lso' },
   { x: -154.5, z: -21.8, rotY: -2.95, role: 'white', anim: 'lso' },
-  { x: 47.0, z: 16.5, rotY: 0.8, role: 'white', anim: 'idle' }
+  { x: 47.0,   z: 21.0,  rotY: 1.25,  role: 'white', anim: 'idle' }
 ];
 
 const ROLE_COLORS = {
@@ -659,96 +660,157 @@ function buildInstancedDeckCrew() {
     group.add(im);
   }
 
-  const dummy = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
-    const c = CREW_SPECS[i];
-    const col = ROLE_COLORS[c.role] || ROLE_COLORS.white;
-
-    // Legs
-    dummy.position.set(c.x, DECK_Y + 0.43, c.z);
-    dummy.rotation.set(0, c.rotY, 0);
-    dummy.updateMatrix();
-    instLegs.setMatrixAt(i, dummy.matrix);
-
-    // Torso (colored jersey)
-    dummy.position.set(c.x, DECK_Y + 1.20, c.z);
-    dummy.updateMatrix();
-    instTorso.setMatrixAt(i, dummy.matrix);
+    const col = ROLE_COLORS[CREW_SPECS[i].role] || ROLE_COLORS.white;
     instTorso.setColorAt(i, col);
-
-    // Head
-    dummy.position.set(c.x, DECK_Y + 1.70, c.z);
-    dummy.updateMatrix();
-    instHead.setMatrixAt(i, dummy.matrix);
-
-    // Cranial Helmet + Ear Defenders (matching role color)
-    dummy.position.set(c.x, DECK_Y + 1.82, c.z);
-    dummy.updateMatrix();
-    instHelmet.setMatrixAt(i, dummy.matrix);
     instHelmet.setColorAt(i, col);
-
-    // Arms (initial color)
     instArmL.setColorAt(i, col);
     instArmR.setColorAt(i, col);
   }
-
   instTorso.instanceColor.needsUpdate = true;
   instHelmet.instanceColor.needsUpdate = true;
   instArmL.instanceColor.needsUpdate = true;
   instArmR.instanceColor.needsUpdate = true;
 
-  const armObj = new THREE.Object3D();
-  function updateArms(elapsed, machinery) {
+  const obj = new THREE.Object3D();
+  const cat1 = NIMITZ_SPECS.catapults[0];
+
+  function updateCrew(elapsed, machinery) {
     const marshalActive = Boolean(machinery?.marshalActive);
-    const catBusy = Boolean(machinery?.shooterPhase && machinery.shooterPhase !== 'idle');
+    const sPhase = machinery?.shooterPhase || 'idle';
+    const catHighPower = sPhase === 'runup' || sPhase === 'salute' || sPhase === 'launch_pose' || sPhase === 'fire';
+    const catBusy = sPhase !== 'idle';
+    const shuttleX = (machinery?.catShuttleX ?? cat1.startX) + (NIMITZ_SPECS.f14.noseGearOffsetX || 5.3);
 
     for (let i = 0; i < count; i++) {
       const c = CREW_SPECS[i];
-      const cosY = Math.cos(c.rotY);
-      const sinY = Math.sin(c.rotY);
-      const phase = elapsed * 4.5 + i * 1.1;
+      let px = c.x;
+      let pz = c.z;
+      let yaw = c.rotY;
+      let legScaleY = 1.0;
+      let crouchDrop = 0.0;
+      let torsoPitch = 0.0;
+      let swayZ = Math.sin(elapsed * 1.35 + i * 1.7) * 0.035;
+      let bobY = Math.sin(elapsed * 2.2 + i * 1.3) * 0.016;
+      let headYaw = yaw;
+      let swingL = Math.sin(elapsed * 1.5 + i) * 0.08;
+      let swingR = -Math.sin(elapsed * 1.5 + i) * 0.08;
+      let armRaiseY = 0.0;
 
-      const isMarshalRec = c.anim === 'marshal_recovery';
-      const isMarshal = c.anim === 'marshal' || (isMarshalRec && marshalActive);
-      const isCatCrew = c.anim === 'cat_crew' && catBusy;
-      const isLso = c.anim === 'lso';
-
-      let swingL = Math.sin(elapsed * 1.4 + i) * 0.06;
-      let swingR = -Math.sin(elapsed * 1.4 + i) * 0.06;
-      let armY = 1.18;
-
-      if (isMarshal) {
-        const freq = isMarshalRec ? elapsed * 7.2 : phase;
-        swingL = Math.sin(freq) * 0.58 + 2.15;
-        swingR = -Math.sin(freq) * 0.58 + 2.15;
-        armY = 1.56;
-      } else if (isCatCrew) {
-        swingL = 1.45 + Math.sin(elapsed * 5.2 + i) * 0.22;
-        swingR = 1.25 - Math.sin(elapsed * 5.2 + i) * 0.18;
-        armY = 1.42;
-      } else if (isLso) {
+      if (c.anim === 'patrol') {
+        // Smooth ping-pong patrol along safe deck corridor
+        const dist = Math.hypot(c.bx - c.ax, c.bz - c.az);
+        const cycle = (elapsed * c.speed) / Math.max(1, dist);
+        const frac = cycle % 2.0;
+        const goingForward = frac < 1.0;
+        const u = goingForward ? frac : 2.0 - frac;
+        px = c.ax + (c.bx - c.ax) * u;
+        pz = c.az + (c.bz - c.az) * u;
+        yaw = Math.atan2(-(c.bz - c.az) * (goingForward ? 1 : -1), (c.bx - c.ax) * (goingForward ? 1 : -1));
+        headYaw = yaw;
+        const stride = elapsed * 5.8 + i * 2.1;
+        bobY = Math.abs(Math.sin(stride)) * 0.055;
+        swayZ = Math.sin(stride) * 0.04;
+        swingL = Math.sin(stride) * 0.55;
+        swingR = -Math.sin(stride) * 0.55;
+      } else if (c.anim === 'marshal' || (c.anim === 'marshal_recovery' && marshalActive)) {
+        // Plane Directors actively waving both arms (marshalling motion)
+        const freq = c.anim === 'marshal_recovery' ? elapsed * 7.2 : elapsed * 4.6 + i * 1.1;
+        swingL = Math.sin(freq) * 0.62 + 2.22;
+        swingR = -Math.sin(freq) * 0.62 + 2.22;
+        armRaiseY = 0.36;
+        bobY = Math.abs(Math.sin(freq * 0.5)) * 0.035;
+      } else if (c.anim === 'cat_crew') {
+        // Catapult/Tech Crew: crouch low & turn away covering ear defenders during AB run-up & launch!
+        if (catHighPower) {
+          crouchDrop = 0.42;
+          legScaleY = 0.58;
+          torsoPitch = 0.42;
+          swingL = 2.65;
+          swingR = 2.65;
+          armRaiseY = 0.24;
+          yaw = c.rotY + 0.55; // Turn slightly away from jet blast
+          headYaw = yaw;
+        } else if (catBusy) {
+          // Attentive ready check crouch
+          crouchDrop = 0.14;
+          legScaleY = 0.85;
+          torsoPitch = 0.15;
+          swingL = 1.35 + Math.sin(elapsed * 4.2 + i) * 0.25;
+          swingR = 1.15 - Math.sin(elapsed * 4.2 + i) * 0.20;
+          armRaiseY = 0.22;
+        }
+      } else if (c.anim === 'talk') {
+        // Animated two-person conversation with alternating hand gestures
+        const talkWave = Math.sin(elapsed * 3.4 + i * 2.4);
+        swingL = 0.45 + Math.max(0, talkWave) * 0.65;
+        swingR = 0.35 + Math.max(0, -talkWave) * 0.65;
+        armRaiseY = 0.10;
+        headYaw = yaw + Math.sin(elapsed * 1.9 + i) * 0.18;
+      } else if (c.anim === 'lso') {
         swingL = 0.35;
-        swingR = 0.85 + Math.sin(elapsed * 2.1) * 0.18;
+        swingR = 0.85 + Math.sin(elapsed * 2.2) * 0.22;
+        headYaw = yaw + Math.sin(elapsed * 1.2) * 0.15;
+      } else {
+        // Idle observers: lively breathing + head smoothly tracks launching F-14D on Cat 1!
+        const toJetYaw = Math.atan2(-(cat1.z - pz), shuttleX - px);
+        const diff = Math.atan2(Math.sin(toJetYaw - yaw), Math.cos(toJetYaw - yaw));
+        const trackAmt = catBusy ? 0.72 : 0.22;
+        headYaw = yaw + Math.max(-0.95, Math.min(0.95, diff * trackAmt));
       }
 
-      // Left arm shoulder offset in local (-Z = -0.30)
-      armObj.position.set(c.x - sinY * 0.30, DECK_Y + armY, c.z - cosY * 0.30);
-      armObj.rotation.set(0, c.rotY, swingL);
-      armObj.updateMatrix();
-      instArmL.setMatrixAt(i, armObj.matrix);
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
 
-      // Right arm shoulder offset in local (+Z = +0.30)
-      armObj.position.set(c.x + sinY * 0.30, DECK_Y + armY, c.z + cosY * 0.30);
-      armObj.rotation.set(0, c.rotY, -swingR);
-      armObj.updateMatrix();
-      instArmR.setMatrixAt(i, armObj.matrix);
+      // Legs
+      obj.position.set(px, DECK_Y + 0.43 * legScaleY, pz);
+      obj.rotation.set(0, yaw, 0);
+      obj.scale.set(1, legScaleY, 1);
+      obj.updateMatrix();
+      instLegs.setMatrixAt(i, obj.matrix);
+
+      // Torso
+      const torsoY = DECK_Y + 1.20 - crouchDrop + bobY;
+      obj.position.set(px, torsoY, pz);
+      obj.rotation.set(swayZ, yaw, torsoPitch);
+      obj.scale.set(1, 1, 1);
+      obj.updateMatrix();
+      instTorso.setMatrixAt(i, obj.matrix);
+
+      // Head & Cranial Helmet (independent yaw for jet-tracking & conversation!)
+      const headY = DECK_Y + 1.70 - crouchDrop + bobY;
+      obj.position.set(px, headY, pz);
+      obj.rotation.set(0, headYaw, torsoPitch * 0.5);
+      obj.updateMatrix();
+      instHead.setMatrixAt(i, obj.matrix);
+
+      obj.position.set(px, headY + 0.12, pz);
+      obj.updateMatrix();
+      instHelmet.setMatrixAt(i, obj.matrix);
+
+      // Left & Right Arms
+      const armY = DECK_Y + 1.18 - crouchDrop + bobY + armRaiseY;
+      obj.position.set(px - sinY * 0.30, armY, pz - cosY * 0.30);
+      obj.rotation.set(0, yaw, swingL);
+      obj.updateMatrix();
+      instArmL.setMatrixAt(i, obj.matrix);
+
+      obj.position.set(px + sinY * 0.30, armY, pz + cosY * 0.30);
+      obj.rotation.set(0, yaw, -swingR);
+      obj.updateMatrix();
+      instArmR.setMatrixAt(i, obj.matrix);
     }
+
+    instLegs.instanceMatrix.needsUpdate = true;
+    instTorso.instanceMatrix.needsUpdate = true;
+    instHead.instanceMatrix.needsUpdate = true;
+    instHelmet.instanceMatrix.needsUpdate = true;
     instArmL.instanceMatrix.needsUpdate = true;
     instArmR.instanceMatrix.needsUpdate = true;
   }
 
-  updateArms(0, null);
-  return { group, update: updateArms };
+  updateCrew(0, null);
+  return { group, update: updateCrew };
 }
 
 // ===========================================================================

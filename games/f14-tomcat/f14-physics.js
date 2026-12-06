@@ -170,7 +170,8 @@ export const HOTSPOT_SPECS = Object.freeze([
   { id: 'combustor', num: '7', label: 'Ringbrennkammer & Coaxial-Wellen', pos: [-4.82, 0.12, 1.88], camera: 'engine' },
   { id: 'afterburner', num: '8', label: 'Nachbrenner & Flammenhalter', pos: [-6.65, 0.08, 1.90], camera: 'engine' },
   { id: 'nozzle', num: '9', label: 'Schubdüsen-Lamellen', pos: [-8.25, -0.10, 1.85], camera: 'nozzle' },
-  { id: 'tail', num: '10', label: 'Doppel-Leitwerk & Beaver Tail', pos: [-7.40, 2.05, 1.60], camera: 'nozzle' }
+  { id: 'tail', num: '10', label: 'Doppel-Leitwerk & Beaver Tail', pos: [-7.40, 2.05, 1.60], camera: 'nozzle' },
+  { id: 'vulcan', num: '11', label: 'M61A1 Vulcan & Bewaffnung', pos: [5.65, 0.16, -0.58], camera: 'overview' }
 ]);
 
 /**

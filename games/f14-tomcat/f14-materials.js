@@ -275,18 +275,33 @@ export function createF14Materials() {
       roughness: 0.88,
       metalness: 0.06
     }),
-    // Intake interior aluminum duct lining
+    // Intake interior dark anthracite duct lining (light-tight, DoubleSide)
     intakeInterior: new THREE.MeshStandardMaterial({
-      color: 0x9aa4b2,
-      roughness: 0.46,
-      metalness: 0.52,
+      color: 0x262c36,
+      roughness: 0.82,
+      metalness: 0.18,
       side: THREE.DoubleSide
     }),
-    // Supersonic intake ramps (machined titanium)
+    // Deep matte anthracite liner for light-tight exterior intake interior & bleed shafts
+    intakeDarkLiner: new THREE.MeshStandardMaterial({
+      color: 0x1a1f27,
+      roughness: 0.88,
+      metalness: 0.12,
+      side: THREE.DoubleSide
+    }),
+    // Dark slightly metallic F110 compressor/fan face backing disc inside intake duct
+    intakeFanDisc: new THREE.MeshStandardMaterial({
+      color: 0x2a323e,
+      roughness: 0.42,
+      metalness: 0.72,
+      side: THREE.DoubleSide
+    }),
+    // Supersonic AICS intake ramps (lighter machined grey-titanium so clearly visible in shadow)
     intakeRamp: new THREE.MeshStandardMaterial({
-      color: 0xadb6c2,
-      roughness: 0.30,
-      metalness: 0.82
+      color: 0x8692a2,
+      roughness: 0.36,
+      metalness: 0.70,
+      side: THREE.DoubleSide
     }),
     // F110 Engine cold fan blades & titanium compressor rotors
     fanTitanium: new THREE.MeshStandardMaterial({

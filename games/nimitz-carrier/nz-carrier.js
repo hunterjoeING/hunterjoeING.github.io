@@ -172,12 +172,14 @@ function createFlightDeckTextures() {
     drawAngledLine(ws, -13.5, ws, 13.5, idx === 2 ? 'rgba(250, 204, 21, 0.65)' : 'rgba(226, 232, 240, 0.42)', 3.2);
   });
 
-  // 3. Catapult Tracks (Cat 1–4)
+  // 3. Catapult Tracks (Cat 1–4) aligned to exact shuttle & nose-gear stroke
+  const noseOff = NIMITZ_SPECS.f14.noseGearOffsetX || 5.3;
   for (const cat of NIMITZ_SPECS.catapults) {
     const dx = Math.cos(cat.headingRad);
     const dz = -Math.sin(cat.headingRad);
-    const [ax, ay] = worldToCanvas(cat.startX, cat.z, w, h);
-    const [bx, by] = worldToCanvas(cat.startX + dx * cat.strokeM, cat.z + dz * cat.strokeM, w, h);
+    const trackLen = cat.strokeM + noseOff;
+    const [ax, ay] = worldToCanvas(cat.startX + dx * (noseOff - 1.5), cat.z + dz * (noseOff - 1.5), w, h);
+    const [bx, by] = worldToCanvas(cat.startX + dx * (trackLen + 1.0), cat.z + dz * (trackLen + 1.0), w, h);
 
     ctx.save();
     ctx.strokeStyle = '#141921';
@@ -197,11 +199,11 @@ function createFlightDeckTextures() {
     ctx.restore();
   }
 
-  // 4. Crisp Bow Hull Number "68"
+  // 4. Crisp Bow Hull Number "68" (oriented upright when viewing stern-to-bow along +X!)
   const [n68x, n68y] = worldToCanvas(151, 1.0, w, h);
   ctx.save();
   ctx.translate(n68x, n68y);
-  ctx.rotate(-Math.PI / 2);
+  ctx.rotate(Math.PI / 2);
   ctx.font = '900 112px "Outfit", "Arial Black", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -869,61 +871,96 @@ export function buildNimitzCarrier(scene) {
   root.add(deckMesh);
 
   // =========================================================================
-  // 4. DETAILED ISLAND SUPERSTRUCTURE + LATTICE MAST + 3 RADARS + "TILLY" CRANE
+  // 4. DETAILED ISLAND SUPERSTRUCTURE (Slimmer, Longer 1970s Functional Nimitz Profile,
+  //    Cantilevered Bridge & Canted-Glass Pri-Fly, Catwalks/Vents/Sponsons, Dual Radar Masts & Bow-Face "68")
   // =========================================================================
   const islandGroup = new THREE.Group();
   islandGroup.position.set(NIMITZ_SPECS.island.centerX, deckY, NIMITZ_SPECS.island.centerZ);
 
-  // Tier 1: Lower Flight-Deck Ops & Ready Rooms
-  const islBase = new THREE.Mesh(new THREE.BoxGeometry(36, 10.5, 10.4), matHazeGray);
-  islBase.position.set(0, 5.25, 0);
+  // Tier 1: Narrower, Longer Lower Flight-Deck Ops & Ready-Room Base (42 m × 10.6 m × 8.2 m)
+  const islBase = new THREE.Mesh(new THREE.BoxGeometry(42.0, 10.6, 8.2), matHazeGray);
+  islBase.position.set(0, 5.3, 0);
   islBase.castShadow = true;
   islBase.receiveShadow = true;
   islandGroup.add(islBase);
 
-  // Tier 2: Navigation Bridge & Flag Bridge
-  const islMid = new THREE.Mesh(new THREE.BoxGeometry(27, 9.2, 9.4), matHazeGray);
-  islMid.position.set(2.2, 15.1, 0);
+  // Side Sponsons, Intake/Exhaust Louver Grilles & Base Catwalk to break up flat walls
+  for (const gx of [-14.0, -6.0, 4.0, 12.0]) {
+    const grilleP = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 0.25), matDarkSteel);
+    grilleP.position.set(gx, 4.4, -4.16);
+    const grilleS = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 0.25), matDarkSteel);
+    grilleS.position.set(gx, 4.4, 4.16);
+    islandGroup.add(grilleP, grilleS);
+  }
+  const stbdSponson = new THREE.Mesh(new THREE.BoxGeometry(28.0, 2.6, 2.2), matHazeMid);
+  stbdSponson.position.set(-2.0, 7.6, 4.9);
+  const portWalkway = new THREE.Mesh(new THREE.BoxGeometry(42.6, 0.32, 1.35), matHazeLight);
+  portWalkway.position.set(0, 10.4, -4.55);
+  const portWalkRail = new THREE.Mesh(new THREE.BoxGeometry(42.6, 0.85, 0.14), matHazeMid);
+  portWalkRail.position.set(0, 10.95, -5.18);
+  islandGroup.add(stbdSponson, portWalkway, portWalkRail);
+
+  // Tier 2: Cantilevered Forward Flag Bridge & Navigation Bridge overhanging narrow base
+  const islMid = new THREE.Mesh(new THREE.BoxGeometry(29.0, 8.8, 9.6), matHazeGray);
+  islMid.position.set(5.4, 15.0, -0.35);
   islMid.castShadow = true;
   islMid.receiveShadow = true;
   islandGroup.add(islMid);
 
-  // Wrap-around Observation Balconies & Railings on Bridge & Flag Bridge
-  for (const by of [10.6, 14.8, 19.6]) {
-    const balc = new THREE.Mesh(new THREE.BoxGeometry(29.2, 0.35, 11.4), matHazeLight);
-    balc.position.set(2.2, by, 0);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(29.4, 0.75, 11.6), matHazeMid);
-    rail.position.set(2.2, by + 0.52, 0);
+  // Wrap-around Observation Balconies & Railings on Bridge Levels
+  for (const by of [10.8, 14.8, 19.3]) {
+    const balc = new THREE.Mesh(new THREE.BoxGeometry(31.2, 0.30, 11.2), matHazeLight);
+    balc.position.set(5.4, by, -0.35);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(31.4, 0.72, 11.4), matHazeMid);
+    rail.position.set(5.4, by + 0.48, -0.35);
     islandGroup.add(balc, rail);
   }
 
-  // Pri-Fly Control Tower overhanging flight deck (-Z side)
-  const priFly = new THREE.Mesh(new THREE.BoxGeometry(14.5, 4.4, 11.8), matHazeMid);
-  priFly.position.set(-2.2, 16.0, -1.3);
-  priFly.castShadow = true;
-  islandGroup.add(priFly);
+  // Aft-Upper Pri-Fly Control Tower (cantilevered over flight deck -Z side with outward-canted anti-glare windows!)
+  const priFlyGroup = new THREE.Group();
+  priFlyGroup.position.set(-8.6, 17.8, -1.75);
+  const priFlyBase = new THREE.Mesh(new THREE.BoxGeometry(13.2, 2.0, 10.6), matHazeMid);
+  priFlyBase.position.set(0, -1.3, 0);
+  priFlyBase.castShadow = true;
+  const priFlyRoof = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.55, 11.6), matHazeLight);
+  priFlyRoof.position.set(0, 1.85, -0.25);
+  // Outward-canted glass panels (tilted outward at top to eliminate flight-deck reflections)
+  const priFlyGlassPort = new THREE.Mesh(new THREE.BoxGeometry(13.4, 2.35, 0.18), matGlass);
+  priFlyGlassPort.position.set(0, 0.65, -5.45);
+  priFlyGlassPort.rotation.x = 0.24;
+  const priFlyGlassAft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 10.6), matGlass);
+  priFlyGlassAft.position.set(-6.75, 0.65, 0);
+  priFlyGlassAft.rotation.z = 0.22;
+  const priFlyGlassFwd = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 10.6), matGlass);
+  priFlyGlassFwd.position.set(6.75, 0.65, 0);
+  priFlyGlassFwd.rotation.z = -0.22;
+  const priFlyCore = new THREE.Mesh(new THREE.BoxGeometry(12.2, 2.1, 9.6), matDarkSteel);
+  priFlyCore.position.set(0, 0.65, 0);
+  priFlyGroup.add(priFlyBase, priFlyRoof, priFlyCore, priFlyGlassPort, priFlyGlassAft, priFlyGlassFwd);
+  islandGroup.add(priFlyGroup);
 
-  // Crisp Dark Reflective Window Bands (Bridge + Flag Bridge + Pri-Fly)
-  const bridgeWin = new THREE.Mesh(new THREE.BoxGeometry(25.8, 2.0, 9.8), matGlass);
-  bridgeWin.position.set(2.6, 17.6, 0);
-  const flagWin = new THREE.Mesh(new THREE.BoxGeometry(23.5, 1.5, 9.8), matGlass);
-  flagWin.position.set(2.8, 13.1, 0);
-  const priFlyWin = new THREE.Mesh(new THREE.BoxGeometry(13.8, 2.2, 12.2), matGlass);
-  priFlyWin.position.set(-2.2, 16.3, -1.3);
-  islandGroup.add(bridgeWin, flagWin, priFlyWin);
+  // Crisp Dark Reflective Window Bands on Forward Navigation & Flag Bridge
+  const bridgeWin = new THREE.Mesh(new THREE.BoxGeometry(27.2, 1.9, 10.0), matGlass);
+  bridgeWin.position.set(6.4, 17.4, -0.35);
+  const flagWin = new THREE.Mesh(new THREE.BoxGeometry(24.8, 1.45, 10.0), matGlass);
+  flagWin.position.set(6.6, 13.0, -0.35);
+  islandGroup.add(bridgeWin, flagWin);
 
-  // Tier 3: Upper Communications Deck
-  const islTop = new THREE.Mesh(new THREE.BoxGeometry(17, 4.2, 7.6), matHazeGray);
-  islTop.position.set(1.2, 21.8, 0);
+  // Tier 3: Upper Signal & Communications Deck + Aft Mast Support Structure
+  const islTop = new THREE.Mesh(new THREE.BoxGeometry(16.5, 4.0, 7.2), matHazeGray);
+  islTop.position.set(5.2, 21.4, 0);
   islTop.castShadow = true;
-  islandGroup.add(islTop);
+  const aftDeckhouse = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.2, 6.8), matHazeGray);
+  aftDeckhouse.position.set(-13.2, 13.2, 0.4);
+  aftDeckhouse.castShadow = true;
+  islandGroup.add(islTop, aftDeckhouse);
 
-  // Open 4-Leg Steel Lattice Mast + Platforms
+  // Forward Main 4-Leg Steel Lattice Mast + Platforms (carries tilted AN/SPS-48E 3D Radar)
   const mastGroup = new THREE.Group();
-  mastGroup.position.set(4.5, 23.8, 0);
+  mastGroup.position.set(7.6, 23.4, 0);
   for (const [lx, lz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 21, 6), matHazeMid);
-    leg.position.set(lx * 0.65, 10.5, lz * 0.65);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.27, 21.5, 6), matHazeMid);
+    leg.position.set(lx * 0.65, 10.75, lz * 0.65);
     leg.rotation.z = lx * 0.045;
     leg.rotation.x = -lz * 0.045;
     mastGroup.add(leg);
@@ -934,57 +971,85 @@ export function buildNimitzCarrier(scene) {
     mastGroup.add(plat);
   }
   const mastSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 8, 6), matDarkSteel);
-  mastSpire.position.y = 24.5;
+  mastSpire.position.y = 24.8;
   mastGroup.add(mastSpire);
   islandGroup.add(mastGroup);
 
-  // Secondary Aft Radar Mast
-  const aftMast = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.88, 13.5, 8), matHazeMid);
-  aftMast.position.set(-10.2, 22.0, 0);
-  islandGroup.add(aftMast);
+  // Separate Distinct Aft Radar Mast Tower (4-Leg Truss carrying wide AN/SPS-49 Lattice Search Radar)
+  const aftMastGroup = new THREE.Group();
+  aftMastGroup.position.set(-13.6, 15.8, 0.4);
+  for (const [lx, lz] of [[-0.95, -0.95], [0.95, -0.95], [-0.95, 0.95], [0.95, 0.95]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 14.5, 6), matHazeMid);
+    leg.position.set(lx * 0.68, 7.25, lz * 0.68);
+    leg.rotation.z = lx * 0.038;
+    leg.rotation.x = -lz * 0.038;
+    aftMastGroup.add(leg);
+  }
+  const aftPlat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 3.4), matHazeLight);
+  aftPlat.position.y = 14.4;
+  aftMastGroup.add(aftPlat);
+  islandGroup.add(aftMastGroup);
 
-  // 3 Slowly Rotating Radars (AN/SPS-48E 3D, AN/SPS-49 Search, SPN-43 Navigation)
+  // 3 Slowly Rotating Radars:
+  // 1) Forward Iconic Large Rectangular Tilted 3D Radar Panel (AN/SPS-48E)
   const radar48 = new THREE.Group();
-  radar48.position.set(4.5, 36.8, 0);
-  const dish48 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.6, 5.2), matSteel);
-  dish48.rotation.z = -0.22;
-  radar48.add(dish48);
+  radar48.position.set(7.6, 36.6, 0);
+  const dish48Back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.9, 5.6), matSteel);
+  dish48Back.rotation.z = -0.26;
+  const dish48Face = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.4, 5.1), matHazeLight);
+  dish48Face.position.set(0.32, 0.08, 0);
+  dish48Face.rotation.z = -0.26;
+  radar48.add(dish48Back, dish48Face);
   islandGroup.add(radar48);
 
+  // 2) Separate Aft Wide Open-Lattice Search Radar (AN/SPS-49)
   const radar49 = new THREE.Group();
-  radar49.position.set(-10.2, 29.5, 0);
-  const dish49 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.0, 7.6), matSteel);
-  radar49.add(dish49);
+  radar49.position.set(-13.6, 32.0, 0.4);
+  const sps49FrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 8.6), matSteel);
+  sps49FrameTop.position.y = 1.55;
+  const sps49FrameBot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 8.6), matSteel);
+  sps49FrameBot.position.y = -1.55;
+  const sps49FrameMid = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 8.6), matHazeLight);
+  radar49.add(sps49FrameTop, sps49FrameBot, sps49FrameMid);
+  for (let b = -4; b <= 4; b++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.20, 3.1, 0.14), matSteel);
+    bar.position.z = b * 1.05;
+    radar49.add(bar);
+  }
+  const sps49Feed = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 0.25), matDarkSteel);
+  sps49Feed.position.x = 0.75;
+  radar49.add(sps49Feed);
   islandGroup.add(radar49);
 
+  // 3) SPN-43 Navigation Radar atop main mast
   const radarNav = new THREE.Group();
-  radarNav.position.set(4.5, 41.8, 0);
-  const dishNav = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.75, 4.2), matWhite);
+  radarNav.position.set(7.6, 41.8, 0);
+  const dishNav = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.75, 4.4), matWhite);
   radarNav.add(dishNav);
   islandGroup.add(radarNav);
 
   // White Spherical SATCOM Radomes + Thin Whip Antennas
-  const radomeSpots = [[12.2, 21.6, 1.8, 1.65], [-5.2, 25.0, 0, 1.35], [12.5, 11.8, -3.2, 1.05]];
+  const radomeSpots = [[14.8, 21.2, 1.4, 1.55], [-2.5, 24.4, 0.4, 1.30], [16.2, 11.4, -2.6, 1.00]];
   for (const [rx, ry, rz, rr] of radomeSpots) {
     const rd = new THREE.Mesh(new THREE.SphereGeometry(rr, 14, 10), matWhite);
     rd.position.set(rx, ry, rz);
     islandGroup.add(rd);
   }
-  for (const [wx, wz] of [[15.5, 4.2], [15.5, -4.2], [-15.5, 4.2], [-15.5, -4.2]]) {
+  for (const [wx, wz] of [[18.5, 3.4], [18.5, -3.4], [-18.5, 3.4], [-18.5, -3.4]]) {
     const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 13.5, 5), matDarkSteel);
     whip.position.set(wx, 17.5, wz);
     whip.rotation.x = wz > 0 ? 0.16 : -0.16;
     islandGroup.add(whip);
   }
 
-  // Crisp Large White "68" Boards on BOTH Starboard & Port sides + Bow Face of Island
+  // Crisp Large White "68" ONLY on the Forward Bow Face of the Island below the Bridge (never doubled on flight-deck side!)
   const numCanvas = document.createElement('canvas');
   numCanvas.width = 256;
   numCanvas.height = 128;
   const nctx = numCanvas.getContext('2d');
   nctx.fillStyle = '#6f7a87';
   nctx.fillRect(0, 0, 256, 128);
-  nctx.font = '900 102px "Outfit", "Arial Black", sans-serif';
+  nctx.font = '900 104px "Outfit", "Arial Black", sans-serif';
   nctx.textAlign = 'center';
   nctx.textBaseline = 'middle';
   nctx.lineWidth = 6;
@@ -996,15 +1061,10 @@ export function buildNimitzCarrier(scene) {
   numTex.colorSpace = THREE.SRGBColorSpace;
   const numMat = new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.55 });
 
-  const numBow = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 4.5), numMat);
-  numBow.position.set(18.08, 6.2, 0);
+  const numBow = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.2), numMat);
+  numBow.position.set(21.08, 6.8, 0);
   numBow.rotation.y = Math.PI / 2;
-  const numStbd = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 5.8), numMat);
-  numStbd.position.set(2.0, 6.2, 5.26);
-  const numPort = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 5.8), numMat);
-  numPort.position.set(2.0, 6.2, -5.26);
-  numPort.rotation.y = Math.PI;
-  islandGroup.add(numBow, numStbd, numPort);
+  islandGroup.add(numBow);
 
   root.add(islandGroup);
 
@@ -1110,8 +1170,9 @@ export function buildNimitzCarrier(scene) {
   }
 
   const cat1 = NIMITZ_SPECS.catapults[0];
+  const noseGearOff = NIMITZ_SPECS.f14.noseGearOffsetX || 5.3;
   const catShuttle = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 1.1), matYellow);
-  catShuttle.position.set(cat1.startX, deckY + 0.18, cat1.z);
+  catShuttle.position.set(cat1.startX + noseGearOff, deckY + 0.18, cat1.z);
   root.add(catShuttle);
 
   // =========================================================================
@@ -1325,8 +1386,8 @@ export function buildNimitzCarrier(scene) {
     }
 
     const shuttleX = machinery.catShuttleX ?? cat1.startX;
-    catShuttle.position.x = shuttleX;
-    catPistonBlock.position.x = shuttleX;
+    catShuttle.position.x = shuttleX + noseGearOff;
+    catPistonBlock.position.x = shuttleX + noseGearOff;
 
     const pistonLen = Math.max(0.5, shuttleX - cat1.startX);
     const steamOp = Math.min(0.95, (machinery.steamIntensity || 0) * 0.9 + (pistonLen > 1 ? 0.35 : 0.08));

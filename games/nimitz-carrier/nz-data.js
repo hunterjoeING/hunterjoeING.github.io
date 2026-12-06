@@ -108,12 +108,12 @@ export const NIMITZ_SPECS = Object.freeze({
     }
   ]),
 
-  // Island Superstructure (Starboard +Z)
+  // Island Superstructure (Starboard +Z, slimmer beam & longer longitudinal profile)
   island: {
     centerX: -38.0,
-    centerZ: 31.0,
-    lengthM: 38.0,
-    widthM: 11.5,
+    centerZ: 31.6,
+    lengthM: 42.0,
+    widthM: 9.2,
     baseY: 20.0,
     bridgeHeightM: 22.0,
     mastTopY: 62.0
@@ -185,6 +185,7 @@ export const NIMITZ_SPECS = Object.freeze({
   // F-14D carrier stance offsets (f14_tomcat.glb is 1:1 in meters!)
   f14: {
     gearHeightM: 2.18,         // Fuselage center Y above deck when on landing gear
+    noseGearOffsetX: 5.30,     // Nose gear launch bar X offset relative to F-14 origin (locks to Cat shuttle!)
     hookHingeLocalX: -6.675,
     hookHingeLocalY: -0.458,
     hookLengthM: 2.35,

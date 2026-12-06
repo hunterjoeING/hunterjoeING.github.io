@@ -989,3 +989,197 @@ html[data-theme="dark"] .f14-biome-btn.active small {
 .f14-world-slider-row .f14-val-readout {
   font-size: 11px;
 }
+
+/* =========================================================================
+   MAIN-HUD WING-SWEEP CONTROL, MISSILE LAUNCH BUTTON & STATUS TOAST
+   ========================================================================= */
+.f14-quick-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  max-width: 100%;
+}
+
+.f14-sweep-hud {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .f14-sweep-hud {
+  background: rgba(15, 23, 42, 0.84);
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+
+.f14-sweep-hud-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.f14-sweep-hud-slider {
+  width: 96px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  margin: 0;
+}
+
+.f14-sweep-hud-val {
+  min-width: 30px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #2563eb;
+  text-align: right;
+}
+
+html[data-theme="dark"] .f14-sweep-hud-val {
+  color: #60a5fa;
+}
+
+.f14-sweep-presets {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.f14-sweep-qbtn {
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.f14-sweep-qbtn:hover {
+  border-color: #2563eb;
+}
+
+.f14-sweep-qbtn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.f14-fire-btn {
+  padding: 7px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(234, 88, 12, 0.55);
+  background: linear-gradient(135deg, #ea580c, #dc2626);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.34);
+  transition: transform 0.12s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  white-space: nowrap;
+}
+
+.f14-fire-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px rgba(220, 38, 38, 0.45);
+}
+
+.f14-fire-btn:active {
+  transform: scale(0.96);
+}
+
+.f14-weapon-toast {
+  position: absolute;
+  left: 50%;
+  top: 108px;
+  transform: translate(-50%, -8px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(249, 115, 22, 0.55);
+  color: #ffedd5;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 25;
+  white-space: nowrap;
+}
+
+.f14-weapon-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.f14-loadout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.f14-weapons-section .f14-mini-toggle-row {
+  grid-template-columns: 1.5fr 1fr;
+}
+
+.f14-panel-fire-btn {
+  background: rgba(234, 88, 12, 0.16);
+  border-color: rgba(234, 88, 12, 0.55);
+  color: #c2410c;
+}
+
+html[data-theme="dark"] .f14-panel-fire-btn {
+  color: #fdba74;
+}
+
+@media (max-width: 640px) {
+  .f14-quick-hud {
+    gap: 5px;
+    width: 100%;
+    padding: 0 4px;
+  }
+  .f14-sweep-hud {
+    flex: 1 1 auto;
+    padding: 4px 7px;
+    gap: 5px;
+    justify-content: space-between;
+  }
+  .f14-sweep-hud-label {
+    display: none;
+  }
+  .f14-sweep-hud-slider {
+    width: 68px;
+    min-width: 54px;
+    flex: 1 1 54px;
+  }
+  .f14-sweep-qbtn {
+    padding: 3px 5px;
+    font-size: 10px;
+  }
+  .f14-fire-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+  .f14-weapon-toast {
+    top: 86px;
+    font-size: 11px;
+    padding: 5px 11px;
+  }
+}
