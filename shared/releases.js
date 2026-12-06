@@ -563,6 +563,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "f14_tomcat", version: "0.4.0", date: "2026-12-05", type: "feature", title: "Ruhige Panorama-Landschaft mit statischen World-Space-Chunks & Höhenflug",
+      author: "Joe", model: "Neon",
+      highlights: [
+        "Statische, recycelbare 9×9-World-Space-Terrain-Chunks (25,2 × 25,2 km) mit identischen Rand-Normalen, Kanten-Skirts und gestaffeltem Nachladen komplett ohne Wabbeln, Vertex-Swimming oder Aufploppen.",
+        "Deutlich weiter horizontaler Maßstab mit breiten Fjord-Becken, organischen Buchten, Küsteninseln, gestaffelten Gebirgszügen sowie höherer Standard-Flughöhe (380 m, Regler 80–1.200 m) und ruhigem Panorama-Autopilot.",
+        "Neuer GLSL-Geländeshader mit weichen Übergängen (Ufer, Nadelwald, alpine Matten, geschichteter Fels, Schnee nach Höhe/Neigung/Sonnenausrichtung), ziehenden Wolkenschatten und zweistufigem Nebel (Talnebel + bläulicher Ferndunst).",
+        "Aufgelockerte Wolkenschicht auf Gipfelniveau teils unterhalb der Flughöhe, tiefenabhängiges Wasser mit ruhiger Fresnel-Spiegelung und Uferschaum sowie optimierte Tiefenpuffer-Präzision ohne Z-Fighting.",
+      ],
+    },
+    {
       app: "f14_tomcat", version: "0.3.0", date: "2026-12-05", type: "feature", title: "Endlose 3D-Fjord- & Alpen-Landschaft mit Tiefflug-Autopilot",
       author: "Joe",
       highlights: [

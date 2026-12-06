@@ -256,29 +256,96 @@ test('Local f14_tomcat.glb exists, stays mobile-friendly (< 5 MB), and contains 
   assert.ok(Math.abs(wl[2] + F14_SPECS.wingBox.halfSpan) < 1e-3, `WingPivot_Left Z mismatch: ${wl[2]}`);
 });
 
-test('Endless fjord topography carves water corridor below sea level and forms high alpine ridges across all 3 biomes', async () => {
-  const { BIOME_PRESETS, corridorCenterZ, sampleTerrainHeight } = await import('../f14-terrain-math.js');
+test('Endless fjord topography carves wide water basins below sea level and forms grand alpine ranges across all 3 biomes', async () => {
+  const { BIOME_PRESETS, corridorCenterZ, sampleTerrainHeight, sampleTerrainNormal } = await import('../f14-terrain-math.js');
 
   for (const biomeId of ['alpine', 'canyon', 'nordic']) {
     const preset = BIOME_PRESETS[biomeId];
     assert.ok(preset && preset.label && preset.sunDir.length === 3, `Invalid biome preset: ${biomeId}`);
 
     let maxPeak = -Infinity;
-    for (let x = 0; x <= 6000; x += 250) {
+    for (let x = 0; x <= 12000; x += 500) {
       const cz = corridorCenterZ(x);
       const centerH = sampleTerrainHeight(x, cz, biomeId);
       assert.ok(centerH < 0, `${biomeId} corridor centerline at x=${x} should be below sea level, got ${centerH.toFixed(1)}`);
 
-      // Flanking mountains 650 m to either side of corridor center
-      const flankL = sampleTerrainHeight(x, cz - 650, biomeId);
-      const flankR = sampleTerrainHeight(x, cz + 650, biomeId);
+      // Flanking mountain ranges 1800 m to either side of wide fjord basin
+      const flankL = sampleTerrainHeight(x, cz - 1800, biomeId);
+      const flankR = sampleTerrainHeight(x, cz + 1800, biomeId);
       maxPeak = Math.max(maxPeak, flankL, flankR);
+
+      // World-space terrain normal must be unit-length and upward-facing
+      const n = sampleTerrainNormal(x, cz + 1800, biomeId);
+      const len = Math.hypot(n[0], n[1], n[2]);
+      assert.ok(Math.abs(len - 1.0) < 1e-6 && n[1] > 0, `Invalid normal at (${x}, ${cz + 1800})`);
     }
-    assert.ok(maxPeak > 180, `${biomeId} mountain flanks too flat: maxPeak=${maxPeak.toFixed(1)}m`);
+    assert.ok(maxPeak > 240, `${biomeId} mountain flanks too flat: maxPeak=${maxPeak.toFixed(1)}m`);
   }
 });
 
-test('Terrain-following autopilot flies 60s at Mach 1.6 through winding fjord with banking and zero terrain collisions', async () => {
+test('Static world-space terrain chunks share bit-identical borders/normals and recycle seamlessly on flight', async () => {
+  const { CHUNK_CONFIG } = await import('../f14-terrain-math.js');
+  const { createF14World } = await import('../f14-world.js');
+
+  const scene = new THREE.Scene();
+  const aircraftRoot = new THREE.Group();
+  scene.add(aircraftRoot);
+
+  const world = createF14World(scene, aircraftRoot);
+  const tel = computeTomcatTelemetry({ mach: 1.6, throttle: 120, autoSweep: true, manualSweepDeg: 68 });
+  const flight = {
+    biomeId: 'alpine',
+    autopilot: true,
+    worldX: 0,
+    worldZ: 0,
+    altitude: 380,
+    targetAltitude: 380,
+    heading: 0,
+    rollRad: 0,
+    pitchRad: 0
+  };
+
+  // Frame 1 populates all 9x9 = 81 static chunks synchronously
+  world.update(tel, flight, 0.016, 0);
+  const stats0 = world.getChunkStats();
+  assert.equal(stats0.activeCount, CHUNK_CONFIG.gridCount * CHUNK_CONFIG.gridCount);
+  assert.equal(stats0.pendingCount, 0);
+
+  // Verify two adjacent chunks share identical world heights & normals along their seam
+  const chunkGroup = world.group.getObjectByName('f14StaticTerrainChunks');
+  assert.ok(chunkGroup, 'Missing f14StaticTerrainChunks group');
+  const row = CHUNK_CONFIG.segments + 1;
+  const chunkAt = (ox, oz) => chunkGroup.children.find(
+    (m) => m.visible && Math.abs(m.position.x - ox) < 1e-3 && Math.abs(m.position.z - oz) < 1e-3
+  );
+  const c0 = chunkAt(0, 0);
+  const cE = chunkAt(CHUNK_CONFIG.chunkSize, 0);
+  assert.ok(c0 && cE, 'Expected adjacent chunks at (0,0) and (chunkSize,0)');
+
+  const pos0 = c0.geometry.attributes.position;
+  const posE = cE.geometry.attributes.position;
+  const norm0 = c0.geometry.attributes.normal;
+  const normE = cE.geometry.attributes.normal;
+  for (let iz = 0; iz <= CHUNK_CONFIG.segments; iz++) {
+    const idx0 = iz * row + CHUNK_CONFIG.segments; // East edge of c0
+    const idxE = iz * row + 0;                     // West edge of cE
+    assert.ok(Math.abs(pos0.getY(idx0) - posE.getY(idxE)) < 1e-5, `Seam height mismatch at iz=${iz}`);
+    assert.ok(Math.abs(norm0.getX(idx0) - normE.getX(idxE)) < 1e-5, `Seam normal.x mismatch at iz=${iz}`);
+    assert.ok(Math.abs(norm0.getY(idx0) - normE.getY(idxE)) < 1e-5, `Seam normal.y mismatch at iz=${iz}`);
+    assert.ok(Math.abs(norm0.getZ(idx0) - normE.getZ(idxE)) < 1e-5, `Seam normal.z mismatch at iz=${iz}`);
+  }
+
+  // Advance across a chunk boundary and confirm staggered recycling completes cleanly
+  flight.worldX += CHUNK_CONFIG.chunkSize + 200;
+  for (let step = 0; step < 8; step++) {
+    world.update(tel, flight, 0.016, (step + 1) * 0.016);
+  }
+  const stats1 = world.getChunkStats();
+  assert.equal(stats1.activeCount, CHUNK_CONFIG.gridCount * CHUNK_CONFIG.gridCount);
+  assert.equal(stats1.pendingCount, 0);
+});
+
+test('Panoramic autopilot flies 60s at Mach 1.6 through wide fjord with gentle banking and zero terrain collisions', async () => {
   const { corridorCenterZ, computeAutopilotStep, sampleTerrainHeight } = await import('../f14-terrain-math.js');
 
   const flight = {
@@ -286,8 +353,8 @@ test('Terrain-following autopilot flies 60s at Mach 1.6 through winding fjord wi
     autopilot: true,
     worldX: 0,
     worldZ: corridorCenterZ(0),
-    altitude: 95,
-    targetAltitude: 95,
+    altitude: 380,
+    targetAltitude: 380,
     heading: 0,
     rollRad: 0,
     pitchRad: 0
@@ -299,10 +366,10 @@ test('Terrain-following autopilot flies 60s at Mach 1.6 through winding fjord wi
     computeAutopilotStep(flight, 1.6, dt);
     const ground = sampleTerrainHeight(flight.worldX, flight.worldZ, 'alpine');
     assert.ok(Number.isFinite(flight.worldX) && Number.isFinite(flight.altitude), 'Non-finite autopilot state');
-    assert.ok(flight.altitude >= Math.max(18, ground + 20), `Terrain clearance violated at step ${i}: alt=${flight.altitude.toFixed(1)}, ground=${ground.toFixed(1)}`);
+    assert.ok(flight.altitude >= Math.max(25, ground + 25), `Terrain clearance violated at step ${i}: alt=${flight.altitude.toFixed(1)}, ground=${ground.toFixed(1)}`);
     maxAbsRoll = Math.max(maxAbsRoll, Math.abs(flight.rollRad));
   }
 
   assert.ok(flight.worldX > 20000, `Expected >20 km forward flight in 60s at Mach 1.6, got ${flight.worldX.toFixed(0)}m`);
-  assert.ok(maxAbsRoll > 0.05 && maxAbsRoll <= 0.6, `Expected realistic banking in fjord bends, got maxAbsRoll=${maxAbsRoll.toFixed(3)} rad`);
+  assert.ok(maxAbsRoll > 0.03 && maxAbsRoll <= 0.40, `Expected calm panoramic banking in wide fjord bends, got maxAbsRoll=${maxAbsRoll.toFixed(3)} rad`);
 });

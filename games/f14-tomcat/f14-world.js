@@ -1,26 +1,34 @@
 // Grumman F-14D Super Tomcat – Endless Floating-Origin 3D World
-// 7-Level GPU Geometry Clipmap Terrain, Animated Fjord Water, Atmospheric Sky Dome,
-// Instanced Procedural Clouds & Dynamic Wingtip Contrails (60 FPS WebGL2/GLSL).
+// Static Recyclable World-Space Terrain Chunks (9x9, Zero Vertex Swimming),
+// High-Altitude GLSL Biome/Strata/Cloud-Shadow/Two-Stage-Fog Shaders,
+// Depth-Aware Fjord Water, Summit-Level Cloud Layer & Wingtip Contrails (60 FPS).
 
 import * as THREE from 'three';
 import { computeWingKinematics } from './f14-specs.js';
-import { BIOME_PRESETS, getBiomePreset } from './f14-terrain-math.js';
+import {
+  BIOME_PRESETS,
+  CHUNK_CONFIG,
+  getBiomePreset,
+  sampleTerrainHeight
+} from './f14-terrain-math.js';
 
 // =========================================================================
-// SHARED GLSL NOISE, TOPOGRAPHY & HEIGHT-FOG (Mirrors f14-terrain-math.js)
+// SHARED GLSL NOISE, SKY, CLOUD SHADOWS & TWO-STAGE ATMOSPHERIC FOG
 // =========================================================================
-const GLSL_TERRAIN_COMMON = /* glsl */ `
+const GLSL_ATMOSPHERE_COMMON = /* glsl */ `
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform vec3 uSkyZenith;
 uniform vec3 uSkyHorizon;
 uniform vec3 uSkyGlow;
-uniform vec3 uFogColor;
-uniform float uFogDensity;
-uniform float uFogHeightFalloff;
-uniform float uHeightScale;
-uniform float uCorridorWidthScale;
-uniform float uTerraceStrength;
+uniform vec3 uValleyFogColor;
+uniform float uValleyFogDensity;
+uniform float uValleyFogHeight;
+uniform vec3 uHazeColor;
+uniform float uFogStart;
+uniform float uFogEnd;
+uniform float uCloudShadowStrength;
+uniform float uTime;
 
 float hash2(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -39,222 +47,272 @@ float noise2D(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-float fbm4(vec2 p) {
+float fbm3(vec2 p) {
   float val = 0.0;
-  float amp = 0.5;
+  float amp = 0.52;
   mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     val += amp * noise2D(p);
     p = rot * p * 2.02 + vec2(13.7, -7.3);
-    amp *= 0.5;
+    amp *= 0.48;
   }
   return val;
 }
 
-float ridged4(vec2 p) {
-  float sum = 0.0;
-  float amp = 0.54;
-  float weight = 1.0;
-  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 4; i++) {
-    float n = 1.0 - abs(noise2D(p) * 2.0 - 1.0);
-    n = n * n * weight;
-    weight = clamp(n * 1.65, 0.15, 1.0);
-    sum += n * amp;
-    p = rot * p * 2.07 + vec2(19.3, 11.1);
-    amp *= 0.48;
-  }
-  return sum;
-}
-
-float corridorCenterZ(float x) {
-  return 480.0 * sin(x * 0.00042)
-       + 210.0 * sin(x * 0.00105 + 1.35)
-       +  85.0 * cos(x * 0.00205 - 0.65);
-}
-
-float corridorHalfWidth(float x) {
-  float base = 185.0 + 58.0 * sin(x * 0.00073 + 0.8) + 28.0 * cos(x * 0.0016 - 0.4);
-  return base * uCorridorWidthScale;
-}
-
-float sampleTerrainHeight(vec2 xz) {
-  vec2 w = xz * 0.00055;
-  float warpX = (fbm4(w + vec2(3.1, 1.7)) - 0.5) * 1.15;
-  float warpZ = (fbm4(w + vec2(-4.3, 6.2)) - 0.5) * 1.15;
-
-  float ridges = ridged4(w * 1.35 + vec2(warpX, warpZ) * 0.45);
-  float baseFbm = fbm4(w * 0.85 + vec2(-warpZ, warpX) * 0.3);
-  float crags = ridged4(xz * 0.0024) * 42.0;
-
-  float rawH = (ridges * ridges * 760.0 + baseFbm * 210.0 + crags - 38.0) * uHeightScale;
-
-  if (uTerraceStrength > 0.001 && rawH > 12.0) {
-    float stepH = 46.0;
-    float t = rawH / stepH;
-    float ft = floor(t);
-    float fr = fract(t);
-    float terraced = (ft + smoothstep(0.18, 0.82, fr)) * stepH;
-    rawH = mix(rawH, terraced, uTerraceStrength);
-  }
-
-  float centerZ = corridorCenterZ(xz.x);
-  float halfW = corridorHalfWidth(xz.x);
-  float dist = abs(xz.y - centerZ);
-
-  float wallMask = smoothstep(halfW * 0.46, halfW * 1.95, dist);
-  float shoulderBoost = smoothstep(halfW * 0.72, halfW * 1.45, dist)
-                      * (1.0 - smoothstep(halfW * 2.1, halfW * 4.5, dist));
-
-  float fjordFloor = -24.0;
-  float h = fjordFloor + (rawH + shoulderBoost * 155.0 * uHeightScale - fjordFloor) * wallMask;
-
-  if (dist > halfW * 0.35 && dist < halfW * 0.75) {
-    float shoreRough = (noise2D(xz * 0.008) - 0.5) * 14.0;
-    h += shoreRough * smoothstep(halfW * 0.35, halfW * 0.68, dist);
-  }
-  return h;
+// Smooth drifting world-space cloud shadow coverage [0..1]
+float evalCloudShadow(vec2 worldXZ, float t) {
+  vec2 drift = vec2(t * 14.0, t * 5.5);
+  vec2 uv = (worldXZ + drift) * 0.00027;
+  float n1 = noise2D(uv);
+  float n2 = noise2D(uv * 2.15 + vec2(9.2, -4.7));
+  float cov = n1 * 0.68 + n2 * 0.32;
+  return smoothstep(0.50, 0.78, cov);
 }
 
 vec3 evalSkyColor(vec3 dir) {
   vec3 d = normalize(dir);
   float elev = clamp(d.y, -0.08, 1.0);
-  float horizonT = pow(1.0 - max(elev, 0.0), 3.2);
+  float horizonT = pow(1.0 - max(elev, 0.0), 3.1);
   vec3 col = mix(uSkyZenith, uSkyHorizon, horizonT);
 
   float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
-  float mieGlow = pow(sunDot, 5.0) * 0.45 + pow(sunDot, 36.0) * 0.65;
+  float mieGlow = pow(sunDot, 5.0) * 0.42 + pow(sunDot, 36.0) * 0.62;
   col += uSkyGlow * mieGlow * (0.45 + 0.55 * horizonT);
   return col;
 }
 
-vec3 applyAtmosphericFog(vec3 color, float dist, float worldY, vec3 viewDir) {
-  float heightAtten = exp(-max(0.0, worldY) * uFogHeightFalloff);
-  float valleyFog = 1.0 - exp(-dist * uFogDensity * (0.38 + 0.92 * heightAtten));
-  float horizonFade = smoothstep(4200.0, 11400.0, dist);
-  float fogAmt = clamp(max(valleyFog, horizonFade), 0.0, 1.0);
-
+// Two-stage atmospheric fog:
+// Stage 1: Bright misty valley fog pooling in fjord basins & low hollows
+// Stage 2: Bluish aerial-perspective haze blending seamlessly into horizon sky
+vec3 applyTwoStageFog(vec3 color, float dist, float worldY, vec3 viewDir) {
   float sunAmt = max(dot(viewDir, normalize(uSunDir)), 0.0);
-  vec3 scatterCol = mix(uFogColor, uSkyGlow, pow(sunAmt, 4.0) * 0.55);
-  vec3 horizonCol = evalSkyColor(vec3(viewDir.x, max(0.015, viewDir.y), viewDir.z));
-  vec3 targetFog = mix(scatterCol, horizonCol, horizonFade * 0.85);
-  return mix(color, targetFog, fogAmt);
+
+  // Stage 1: Low-altitude valley mist
+  float heightFactor = exp(-max(0.0, worldY) / max(30.0, uValleyFogHeight));
+  float valleyMist = (1.0 - exp(-dist * uValleyFogDensity)) * heightFactor * 0.72;
+  vec3 mistCol = mix(uValleyFogColor, uSkyGlow, pow(sunAmt, 4.0) * 0.35);
+  vec3 col = mix(color, mistCol, clamp(valleyMist, 0.0, 0.76));
+
+  // Stage 2: Far bluish atmospheric haze -> full horizon fade before outer chunk edge
+  float farHaze = smoothstep(uFogStart * 0.45, uFogEnd, dist);
+  float horizonLock = smoothstep(uFogStart, uFogEnd, dist);
+  vec3 horizonSky = evalSkyColor(vec3(viewDir.x, max(0.012, viewDir.y), viewDir.z));
+  vec3 aerialCol = mix(uHazeColor, horizonSky, 0.35 + 0.65 * horizonLock);
+  aerialCol = mix(aerialCol, uSkyGlow, pow(sunAmt, 5.0) * 0.25 * (1.0 - horizonLock * 0.5));
+
+  float hazeMix = clamp(max(farHaze * 0.62, horizonLock), 0.0, 1.0);
+  return mix(col, aerialCol, hazeMix);
+}
+`;
+
+// Exact mirror of f14-terrain-math.js sampleTerrainHeight for pixel-accurate water depth & shoreline foam
+const GLSL_WATER_DEPTH_FUNC = /* glsl */ `
+uniform float uHeightScale;
+uniform float uCorridorWidthScale;
+uniform float uTerraceStrength;
+uniform float uIslandStrength;
+
+float ridged3(vec2 p) {
+  float sum = 0.0;
+  float amp = 0.56;
+  float weight = 1.0;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 3; i++) {
+    float raw = noise2D(p) * 2.0 - 1.0;
+    float n = max(0.0, 1.0 - sqrt(raw * raw + 0.018));
+    n = n * n * weight;
+    weight = clamp(n * 1.45, 0.22, 1.0);
+    sum += n * amp;
+    p = rot * p * 2.04 + vec2(19.3, 11.1);
+    amp *= 0.46;
+  }
+  return sum;
+}
+
+float corridorCenterZ(float x) {
+  return 1450.0 * sin(x * 0.000145)
+       +  620.0 * sin(x * 0.00033 + 1.25)
+       +  240.0 * cos(x * 0.00068 - 0.55);
+}
+
+float corridorHalfWidth(float x) {
+  float base = 580.0 + 210.0 * sin(x * 0.00026 + 0.7) + 115.0 * cos(x * 0.00058 - 0.4);
+  return base * uCorridorWidthScale;
+}
+
+float sampleTerrainHeight(vec2 xz) {
+  vec2 w = xz * 0.00022;
+  float warpX = (fbm3(w + vec2(3.1, 1.7)) - 0.5) * 1.25;
+  float warpZ = (fbm3(w + vec2(-4.3, 6.2)) - 0.5) * 1.25;
+
+  float massifEnv = smoothstep(0.18, 0.82, fbm3(w * 0.72 + vec2(warpX, warpZ) * 0.25));
+  float ridges = ridged3(w * 1.45 + vec2(warpX, warpZ) * 0.45);
+  float ridgeLift = pow(max(0.0, ridges), 1.32);
+  float foothills = fbm3(w * 1.05 + vec2(-warpZ, warpX) * 0.28);
+
+  float rawH = (
+    ridgeLift * (480.0 + 540.0 * massifEnv) +
+    foothills * (185.0 + 140.0 * massifEnv) -
+    55.0
+  ) * uHeightScale;
+
+  if (uTerraceStrength > 0.001 && rawH > 18.0) {
+    float stepH = 64.0;
+    float t = rawH / stepH;
+    float ft = floor(t);
+    float fr = fract(t);
+    float terraced = (ft + smoothstep(0.20, 0.80, fr)) * stepH;
+    rawH = mix(rawH, terraced, uTerraceStrength);
+  }
+
+  float centerZ = corridorCenterZ(xz.x);
+  float halfW = corridorHalfWidth(xz.x);
+  float coastWarp = (fbm3(xz * 0.00032 + vec2(1.9, -3.4)) - 0.5) * 440.0;
+  float rawDist = abs(xz.y - centerZ);
+  float dist = max(0.0, rawDist + coastWarp * smoothstep(halfW * 0.18, halfW * 0.65, rawDist));
+
+  float wallMask = smoothstep(halfW * 0.44, halfW * 1.65, dist);
+  float rangeBoost = smoothstep(halfW * 0.78, halfW * 1.75, dist)
+                   * (1.0 - smoothstep(halfW * 2.8, halfW * 5.8, dist));
+
+  float fjordFloor = -30.0;
+  float h = fjordFloor + (rawH + rangeBoost * 210.0 * uHeightScale - fjordFloor) * wallMask;
+
+  if (uIslandStrength > 0.01 && rawDist > halfW * 0.22 && rawDist < halfW * 0.82) {
+    float islandNoise = noise2D(xz * 0.00078 + vec2(5.4, -2.9));
+    float islandShape = smoothstep(0.57, 0.84, islandNoise);
+    float basinBand = smoothstep(halfW * 0.22, halfW * 0.40, rawDist)
+                    * (1.0 - smoothstep(halfW * 0.62, halfW * 0.82, rawDist));
+    h += islandShape * basinBand * 135.0 * uIslandStrength * uHeightScale;
+  }
+  return h;
 }
 `;
 
 // =========================================================================
-// 1. CLIPMAP GEOMETRY BUILDER (Center Tile + Hollow Concentric LOD Rings)
+// 1. STATIC CHUNK SHARED INDEX BUFFER (Top Grid + 4-Edge Skirts)
 // =========================================================================
-function buildClipmapRingGeometry(gridN, cellSize, isHollow) {
-  const half = gridN / 2;
-  // Shrink inner cutout by 2 cells so snapped child ring ALWAYS overlaps parent ring (zero gaps!)
-  const innerHalf = Math.max(0, gridN / 4 - 2);
-  const positions = [];
-  const uvs = [];
-  const indices = [];
+function buildSharedChunkIndices(N) {
+  const row = N + 1;
+  const topVertCount = row * row;
+  // Top grid triangles (N*N*2) + 4 skirt strips (4*N*2)
+  const indices = new Uint16Array((N * N + 4 * N) * 6);
+  let ptr = 0;
 
-  const vertMap = new Int32Array((gridN + 1) * (gridN + 1)).fill(-1);
-  let nextIdx = 0;
-
-  function getOrAddVertex(ix, iz) {
-    const key = iz * (gridN + 1) + ix;
-    if (vertMap[key] !== -1) return vertMap[key];
-    const x = (ix - half) * cellSize;
-    const z = (iz - half) * cellSize;
-    positions.push(x, 0, z);
-    uvs.push(ix / gridN, iz / gridN);
-    vertMap[key] = nextIdx;
-    return nextIdx++;
-  }
-
-  for (let iz = 0; iz < gridN; iz++) {
-    for (let ix = 0; ix < gridN; ix++) {
-      if (
-        isHollow &&
-        ix >= half - innerHalf &&
-        ix < half + innerHalf &&
-        iz >= half - innerHalf &&
-        iz < half + innerHalf
-      ) {
-        continue;
-      }
-      const a = getOrAddVertex(ix, iz);
-      const b = getOrAddVertex(ix + 1, iz);
-      const c = getOrAddVertex(ix, iz + 1);
-      const d = getOrAddVertex(ix + 1, iz + 1);
-      indices.push(a, c, b);
-      indices.push(b, c, d);
+  // Top terrain surface (CCW winding -> +Y upward normal)
+  for (let iz = 0; iz < N; iz++) {
+    for (let ix = 0; ix < N; ix++) {
+      const a = iz * row + ix;
+      const b = a + 1;
+      const c = a + row;
+      const d = c + 1;
+      indices[ptr++] = a;
+      indices[ptr++] = c;
+      indices[ptr++] = b;
+      indices[ptr++] = b;
+      indices[ptr++] = c;
+      indices[ptr++] = d;
     }
   }
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  // Generous bounding sphere so frustum culling never clips displaced peaks
-  const maxR = half * cellSize * 1.55 + 1400;
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 300, 0), maxR);
-  return geo;
+  // Skirt 0: North edge (iz = 0, ix = 0..N)
+  const skirtN = topVertCount;
+  for (let ix = 0; ix < N; ix++) {
+    const a = ix;
+    const b = ix + 1;
+    const sa = skirtN + ix;
+    const sb = skirtN + ix + 1;
+    indices[ptr++] = a;
+    indices[ptr++] = b;
+    indices[ptr++] = sa;
+    indices[ptr++] = b;
+    indices[ptr++] = sb;
+    indices[ptr++] = sa;
+  }
+
+  // Skirt 1: South edge (iz = N, ix = 0..N)
+  const skirtS = skirtN + row;
+  const southRow = N * row;
+  for (let ix = 0; ix < N; ix++) {
+    const a = southRow + ix;
+    const b = a + 1;
+    const sa = skirtS + ix;
+    const sb = skirtS + ix + 1;
+    indices[ptr++] = a;
+    indices[ptr++] = sa;
+    indices[ptr++] = b;
+    indices[ptr++] = b;
+    indices[ptr++] = sa;
+    indices[ptr++] = sb;
+  }
+
+  // Skirt 2: West edge (ix = 0, iz = 0..N)
+  const skirtW = skirtS + row;
+  for (let iz = 0; iz < N; iz++) {
+    const a = iz * row;
+    const b = (iz + 1) * row;
+    const sa = skirtW + iz;
+    const sb = skirtW + iz + 1;
+    indices[ptr++] = a;
+    indices[ptr++] = sa;
+    indices[ptr++] = b;
+    indices[ptr++] = b;
+    indices[ptr++] = sa;
+    indices[ptr++] = sb;
+  }
+
+  // Skirt 3: East edge (ix = N, iz = 0..N)
+  const skirtE = skirtW + row;
+  for (let iz = 0; iz < N; iz++) {
+    const a = iz * row + N;
+    const b = (iz + 1) * row + N;
+    const sa = skirtE + iz;
+    const sb = skirtE + iz + 1;
+    indices[ptr++] = a;
+    indices[ptr++] = b;
+    indices[ptr++] = sa;
+    indices[ptr++] = b;
+    indices[ptr++] = sb;
+    indices[ptr++] = sa;
+  }
+
+  return new THREE.BufferAttribute(indices, 1);
 }
 
 // =========================================================================
-// 2. TERRAIN CLIPMAP SHADERS (GPU Vertex Displacement + Slope/Height Splat)
+// 2. STATIC TERRAIN CHUNK SHADERS (Zero Vertex Noise, Rich Fragment Splat)
 // =========================================================================
 const TERRAIN_VERT = /* glsl */ `
-${GLSL_TERRAIN_COMMON}
-
-uniform vec2 uRingWorldOffset;
-uniform float uCellSize;
-uniform float uRingHalfExtent;
-uniform float uIsOuterRing;
+attribute vec2 aWorldXZ;
 
 varying vec2 vWorldXZ;
 varying float vWorldY;
-varying vec3 vNormal;
+varying vec3 vWorldNormal;
+varying vec3 vSceneNormal;
 varying vec3 vViewVec;
-varying float vDist;
 
 void main() {
-  vec2 localXZ = position.xz;
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vec4 worldScenePos = modelMatrix * vec4(position, 1.0);
 
-  // Smoothly morph odd vertices near outer ring border onto coarser neighbor grid to eliminate T-junction cracks
-  float edgeDist = max(abs(localXZ.x), abs(localXZ.y)) / max(1.0, uRingHalfExtent);
-  float morph = smoothstep(0.76, 0.99, edgeDist) * uIsOuterRing;
-  vec2 coarseXZ = floor(localXZ / (uCellSize * 2.0) + 0.5) * (uCellSize * 2.0);
-  vec2 morphedLocalXZ = mix(localXZ, coarseXZ, morph);
-
-  vec2 worldXZ = morphedLocalXZ + uRingWorldOffset;
-  float h = sampleTerrainHeight(worldXZ);
-
-  // Finite-difference terrain normal in world space
-  float eps = max(3.2, uCellSize * 0.65);
-  float hL = sampleTerrainHeight(worldXZ - vec2(eps, 0.0));
-  float hR = sampleTerrainHeight(worldXZ + vec2(eps, 0.0));
-  float hD = sampleTerrainHeight(worldXZ - vec2(0.0, eps));
-  float hU = sampleTerrainHeight(worldXZ + vec2(0.0, eps));
-  vec3 worldNorm = normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
-
-  vec3 displaced = vec3(morphedLocalXZ.x, h, morphedLocalXZ.y);
-  vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
-  vec4 worldScenePos = modelMatrix * vec4(displaced, 1.0);
-
-  vWorldXZ = worldXZ;
-  vWorldY = h;
-  vNormal = normalize(mat3(modelMatrix) * worldNorm);
+  vWorldXZ = aWorldXZ;
+  vWorldY = position.y;
+  vWorldNormal = normalize(normal);
+  vSceneNormal = normalize(mat3(modelMatrix) * normal);
   vViewVec = worldScenePos.xyz - cameraPosition;
-  vDist = length(vViewVec);
 
   gl_Position = projectionMatrix * mvPos;
 }
 `;
 
 const TERRAIN_FRAG = /* glsl */ `
-${GLSL_TERRAIN_COMMON}
+${GLSL_ATMOSPHERE_COMMON}
 
+uniform vec3 uWorldSunDir;
 uniform float uSnowLine;
 uniform float uForestLine;
 uniform vec3 uColShore;
-uniform vec3 uColGrass;
+uniform vec3 uColMeadow;
 uniform vec3 uColForest;
 uniform vec3 uColRock;
 uniform vec3 uColRockAccent;
@@ -262,77 +320,92 @@ uniform vec3 uColSnow;
 
 varying vec2 vWorldXZ;
 varying float vWorldY;
-varying vec3 vNormal;
+varying vec3 vWorldNormal;
+varying vec3 vSceneNormal;
 varying vec3 vViewVec;
-varying float vDist;
 
 void main() {
-  vec3 N = normalize(vNormal);
+  vec3 N = normalize(vSceneNormal);
+  vec3 WN = normalize(vWorldNormal);
   float fragDist = length(vViewVec);
   vec3 viewDir = vViewVec / max(0.001, fragDist);
   vec3 L = normalize(uSunDir);
 
-  // Distance-faded procedural micro-detail noise so terrain stays razor-sharp in low-level flight
-  float microFade = 1.0 - smoothstep(180.0, 2200.0, fragDist);
-  float micro1 = noise2D(vWorldXZ * 0.095);
-  float micro2 = noise2D(vWorldXZ * 0.32 + vec2(17.3, -9.1));
+  // Distance-attenuated micro-detail (crisp up close, zero aliasing/shimmer at high altitude & horizon)
+  float microFade = 1.0 - smoothstep(450.0, 4800.0, fragDist);
+  float micro1 = noise2D(vWorldXZ * 0.045);
+  float micro2 = noise2D(vWorldXZ * 0.16 + vec2(17.3, -9.1));
   float microDetail = (micro1 * 0.65 + micro2 * 0.35) - 0.5;
 
-  // Perturb normal slightly with micro-detail & geological strata
-  float strataWave = sin(vWorldY * 0.24 + micro1 * 4.5 + fbm4(vWorldXZ * 0.004) * 9.0);
-  vec3 detailN = normalize(N + vec3(microDetail * 0.24, strataWave * 0.08, (micro2 - 0.5) * 0.24) * microFade);
+  // Geological strata & subtle normal perturbation
+  float strataNoise = fbm3(vWorldXZ * 0.0018);
+  float strataWave = sin(vWorldY * 0.15 + strataNoise * 10.5 + micro1 * 2.4);
+  vec3 detailN = normalize(N + vec3(microDetail * 0.18, strataWave * 0.055, (micro2 - 0.5) * 0.18) * microFade);
 
-  float slope = 1.0 - clamp(detailN.y, 0.0, 1.0);
+  float slope = 1.0 - clamp(WN.y, 0.0, 1.0);
+  float detailSlope = 1.0 - clamp(detailN.y, 0.0, 1.0);
+  float effSlope = mix(slope, detailSlope, 0.45 * microFade);
   float h = vWorldY;
 
-  // 1. Stratified Granite / Sandstone Rock Base
+  // 1. Stratified Granite / Sandstone Rock on Steep Flanks & High Massifs
   float strataBand = 0.5 + 0.5 * strataWave;
-  vec3 rockCol = mix(uColRock, uColRockAccent, strataBand * 0.58 + micro1 * 0.25);
-  rockCol *= 0.84 + 0.32 * microDetail * microFade;
+  float strataFine = 0.5 + 0.5 * sin(vWorldY * 0.42 + strataNoise * 18.0);
+  vec3 rockCol = mix(uColRock, uColRockAccent, strataBand * 0.56 + strataFine * 0.18 + micro1 * 0.14);
+  rockCol *= 0.88 + 0.24 * microDetail * microFade;
 
-  // 2. Valley Forest & Alpine Meadows (flat/moderate slopes below forest line)
-  float vegNoise = fbm4(vWorldXZ * 0.0065);
-  vec3 vegCol = mix(uColForest, uColGrass, smoothstep(0.30, 0.72, vegNoise + microDetail * 0.25));
-  float vegMask = smoothstep(4.0, 24.0, h)
-                * (1.0 - smoothstep(uForestLine - 40.0, uForestLine + 70.0, h + (vegNoise - 0.5) * 60.0))
-                * (1.0 - smoothstep(0.18, 0.46, slope));
+  // 2. Dark Conifer Forest on Lower-to-Mid Slopes
+  float vegNoise = fbm3(vWorldXZ * 0.0024);
+  float canopyGrain = (noise2D(vWorldXZ * 0.11) - 0.5) * 0.18 * microFade;
+  vec3 forestCol = uColForest * (0.86 + 0.34 * vegNoise + canopyGrain);
+
+  // 3. Alpine Meadows & Tundra Benches (above/mixed with forest on gentler terrain)
+  vec3 meadowCol = uColMeadow * (0.84 + 0.32 * vegNoise + 0.16 * microDetail * microFade);
+  float meadowElev = smoothstep(uForestLine - 75.0, uForestLine + 45.0, h + (vegNoise - 0.5) * 55.0);
+  vec3 vegCol = mix(forestCol, meadowCol, clamp(meadowElev * 0.85 + smoothstep(0.55, 0.82, vegNoise) * 0.35, 0.0, 1.0));
+
+  float vegMask = smoothstep(10.0, 34.0, h)
+                * (1.0 - smoothstep(uForestLine + 25.0, uForestLine + 145.0, h + (vegNoise - 0.5) * 70.0))
+                * (1.0 - smoothstep(0.16, 0.40, effSlope));
 
   vec3 albedo = mix(rockCol, vegCol, vegMask);
 
-  // 3. Sunlit Snowfields on High Peaks & Ridges
-  float snowNoise = (vegNoise - 0.5) * 70.0 + microDetail * 24.0;
-  float snowMask = smoothstep(uSnowLine - 35.0, uSnowLine + 50.0, h + snowNoise)
-                 * (1.0 - smoothstep(0.36, 0.64, slope));
+  // 4. Snowfields Driven by Altitude, Slope AND Sun Aspect (shaded slopes hold snow lower!)
+  float sunFacing = clamp(dot(WN, normalize(uWorldSunDir)), -1.0, 1.0);
+  float aspectShift = (0.32 - sunFacing) * 75.0; // Shaded/lee slopes carry snow ~75 m lower
+  float snowNoise = (vegNoise - 0.5) * 85.0 + microDetail * 22.0 * microFade;
+  float snowMask = smoothstep(uSnowLine - 55.0, uSnowLine + 70.0, h + aspectShift + snowNoise)
+                 * (1.0 - smoothstep(0.32, 0.56, effSlope));
   albedo = mix(albedo, uColSnow, snowMask);
 
-  // 4. Wet Shoreline / Rocky Coastal Strip near y = 0
-  float shoreMask = 1.0 - smoothstep(1.5, 13.0 + micro1 * 6.0, h);
-  albedo = mix(albedo, uColShore, shoreMask * 0.84);
+  // 5. Wet Shoreline / Scree & Shingle Strip near Sea Level
+  float shoreMask = 1.0 - smoothstep(1.5, 16.0 + micro1 * 7.0, h);
+  albedo = mix(albedo, uColShore, shoreMask * 0.86);
 
-  // Lighting: Golden-Hour Direct Sun + Cool Sky Hemisphere + Valley AO + Wet/Snow Specular
+  // Lighting: Direct Sun + Drifting Cloud Shadows + Sky Hemisphere + Valley AO
   float ndl = max(dot(detailN, L), 0.0);
+  float cloudShadow = evalCloudShadow(vWorldXZ, uTime) * uCloudShadowStrength;
+  float sunVis = 1.0 - cloudShadow;
   float skyFill = 0.5 + 0.5 * detailN.y;
-  float valleyAO = clamp(0.40 + 0.60 * smoothstep(-10.0, 190.0, h), 0.40, 1.0);
+  float valleyAO = clamp(0.46 + 0.54 * smoothstep(-10.0, 260.0, h), 0.46, 1.0);
 
-  vec3 directLight = uSunColor * (ndl * 1.65);
-  vec3 ambientLight = mix(uSkyZenith * 0.65, uSkyHorizon * 0.32, 0.30) * (0.42 + 0.58 * skyFill);
-  vec3 lit = albedo * (directLight + ambientLight * 1.05) * valleyAO;
+  vec3 directLight = uSunColor * (ndl * 1.58 * sunVis);
+  vec3 ambientLight = mix(uSkyZenith * 0.68, uSkyHorizon * 0.34, 0.32) * (0.44 + 0.56 * skyFill);
+  vec3 lit = albedo * (directLight + ambientLight * 1.06) * valleyAO;
 
-  // Specular highlight on wet coastal rock & crisp sunlit snow
+  // Subtle specular sheen on wet shoreline & sunlit alpine snow
   vec3 H = normalize(L - viewDir);
-  float specPow = mix(18.0, 72.0, shoreMask);
-  float specAmt = (shoreMask * 0.42 + snowMask * 0.20) * pow(max(dot(detailN, H), 0.0), specPow);
-  lit += uSunColor * specAmt * ndl;
+  float specPow = mix(22.0, 64.0, shoreMask);
+  float specAmt = (shoreMask * 0.34 + snowMask * 0.16) * pow(max(dot(detailN, H), 0.0), specPow);
+  lit += uSunColor * specAmt * ndl * sunVis;
 
-  // Height-dependent atmospheric distance fog (seamlessly blends into sky horizon)
-  vec3 finalCol = applyAtmosphericFog(lit, fragDist, h, viewDir);
-
+  // Two-stage atmospheric fog (valley mist + far bluish haze -> full horizon fade)
+  vec3 finalCol = applyTwoStageFog(lit, fragDist, h, viewDir);
   gl_FragColor = vec4(finalCol, 1.0);
 }
 `;
 
 // =========================================================================
-// 3. ANIMATED FJORD WATER SHADERS (Fresnel + Sun Sparkle + Shoreline Foam)
+// 3. DEPTH-AWARE FJORD WATER SHADERS (Fresnel + Calm Sun Glint + Foam)
 // =========================================================================
 const WATER_VERT = /* glsl */ `
 uniform vec2 uWorldOrigin;
@@ -348,9 +421,9 @@ void main() {
 `;
 
 const WATER_FRAG = /* glsl */ `
-${GLSL_TERRAIN_COMMON}
+${GLSL_ATMOSPHERE_COMMON}
+${GLSL_WATER_DEPTH_FUNC}
 
-uniform float uTime;
 uniform vec3 uWaterDeep;
 uniform vec3 uWaterShallow;
 uniform vec3 uWaterFoam;
@@ -363,53 +436,58 @@ void main() {
   vec3 viewDir = vViewVec / max(0.001, fragDist);
   vec3 L = normalize(uSunDir);
 
-  // Multi-directional world-space animated ripples (distance-faded to avoid moire)
-  float rippleFade = 1.0 - smoothstep(220.0, 4800.0, fragDist);
-  vec2 p1 = vWorldXZ * 0.065 + vec2(uTime * 0.48, uTime * 0.22);
-  vec2 p2 = vWorldXZ * 0.155 - vec2(uTime * 0.34, -uTime * 0.38);
-  vec2 p3 = vWorldXZ * 0.36 + vec2(-uTime * 0.58, uTime * 0.46);
+  // Calm, wide-scale world-space water ripples (smoothly distance-faded -> zero moire)
+  float rippleFade = 1.0 - smoothstep(350.0, 5600.0, fragDist);
+  vec2 p1 = vWorldXZ * 0.028 + vec2(uTime * 0.32, uTime * 0.16);
+  vec2 p2 = vWorldXZ * 0.072 - vec2(uTime * 0.24, -uTime * 0.28);
+  vec2 p3 = vWorldXZ * 0.17 + vec2(-uTime * 0.36, uTime * 0.26);
 
   float w1 = noise2D(p1) - 0.5;
   float w2 = noise2D(p2) - 0.5;
   float w3 = noise2D(p3) - 0.5;
 
-  float nx = (w1 * 0.55 + w2 * 0.30 + w3 * 0.15) * 0.22 * rippleFade;
-  float nz = (noise2D(p1 + 7.1) - 0.5) * 0.14 * rippleFade + (w2 - w3) * 0.08 * rippleFade;
+  float nx = (w1 * 0.58 + w2 * 0.30 + w3 * 0.12) * 0.14 * rippleFade;
+  float nz = (noise2D(p1 + 7.1) - 0.5) * 0.10 * rippleFade + (w2 - w3) * 0.06 * rippleFade;
   vec3 N = normalize(vec3(nx, 1.0, nz));
 
-  // Sample exact terrain depth underneath for shallow turquoise tint + coastal foam/gischt
+  // Exact water depth from mirrored terrain function
   float terrainH = sampleTerrainHeight(vWorldXZ);
   float waterDepth = max(0.0, -terrainH);
-  float shallowT = exp(-waterDepth * 0.095);
+  float shallowT = exp(-waterDepth * 0.075);
 
-  // Fresnel sky reflection
+  // Physical Fresnel sky reflection
   float ndv = max(dot(N, -viewDir), 0.0);
-  float fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 4.2);
+  float fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 4.5);
 
   vec3 reflDir = reflect(viewDir, N);
   reflDir.y = max(0.02, reflDir.y);
   vec3 skyRefl = evalSkyColor(reflDir);
 
-  vec3 baseWater = mix(uWaterDeep, uWaterShallow, shallowT * 0.80);
+  // Drifting cloud shadows subtly darken water & calm sun glint
+  float cloudShadow = evalCloudShadow(vWorldXZ, uTime) * uCloudShadowStrength;
+  float sunVis = 1.0 - cloudShadow * 0.85;
+
+  vec3 baseWater = mix(uWaterDeep, uWaterShallow, shallowT * 0.82) * (0.78 + 0.22 * sunVis);
   vec3 col = mix(baseWater, skyRefl, clamp(fresnel * 0.86, 0.08, 0.88));
 
-  // Dual-lobe sun specular sparkle across ripples
+  // Calm dual-lobe golden sun highlights (broad sheen + crisp glints)
   vec3 H = normalize(L - viewDir);
   float ndh = max(dot(N, H), 0.0);
-  float specTight = pow(ndh, 360.0) * 3.2;
-  float specBroad = pow(ndh, 42.0) * 0.36;
-  col += uSunColor * (specTight + specBroad);
+  float specTight = pow(ndh, 240.0) * 1.9;
+  float specBroad = pow(ndh, 34.0) * 0.28;
+  col += uSunColor * (specTight + specBroad) * sunVis;
 
-  // Animated shoreline foam / gischt hugging fjord cliffs & islets
-  float foamNoise = noise2D(vWorldXZ * 0.18 + vec2(uTime * 0.35, -uTime * 0.25));
-  float shoreWave = 0.5 + 0.5 * sin(waterDepth * 1.15 - uTime * 2.4 + foamNoise * 5.0);
-  float foamBand = (1.0 - smoothstep(0.0, 10.5, waterDepth)) * (0.45 + 0.55 * shoreWave * foamNoise);
-  float surfEdge = 1.0 - smoothstep(0.0, 2.6, waterDepth);
-  float foamAmt = clamp((foamBand * 0.82 + surfEdge * 0.72) * (1.0 - smoothstep(1400.0, 5200.0, fragDist)), 0.0, 0.92);
-  col = mix(col, uWaterFoam * (0.76 + 0.24 * max(L.y, 0.2)), foamAmt);
+  // Subtle animated shoreline foam hugging fjord coasts & islands
+  float foamNoise = noise2D(vWorldXZ * 0.095 + vec2(uTime * 0.22, -uTime * 0.18));
+  float shoreWave = 0.5 + 0.5 * sin(waterDepth * 0.95 - uTime * 1.8 + foamNoise * 4.5);
+  float foamBand = (1.0 - smoothstep(0.0, 12.5, waterDepth)) * (0.38 + 0.62 * shoreWave * foamNoise);
+  float surfEdge = 1.0 - smoothstep(0.0, 3.2, waterDepth);
+  float foamDistFade = 1.0 - smoothstep(2200.0, 6800.0, fragDist);
+  float foamAmt = clamp((foamBand * 0.68 + surfEdge * 0.62) * foamDistFade, 0.0, 0.82);
+  col = mix(col, uWaterFoam * (0.76 + 0.24 * max(L.y, 0.2)) * (0.72 + 0.28 * sunVis), foamAmt);
 
-  // Atmospheric height-fog at sea level (y = 0)
-  vec3 finalCol = applyAtmosphericFog(col, fragDist, 0.0, viewDir);
+  // Two-stage atmospheric fog at sea level (y = 0)
+  vec3 finalCol = applyTwoStageFog(col, fragDist, 0.0, viewDir);
   gl_FragColor = vec4(finalCol, 1.0);
 }
 `;
@@ -458,12 +536,11 @@ void main() {
   vec3 L = normalize(uSunDir);
 
   float elev = clamp(d.y, -0.15, 1.0);
-  float horizonT = pow(1.0 - max(elev, 0.0), 3.0);
+  float horizonT = pow(1.0 - max(elev, 0.0), 3.1);
   vec3 col = mix(uSkyZenith, uSkyHorizon, horizonT);
 
-  // Subtle below-horizon mist band
   if (d.y < 0.0) {
-    col = mix(uSkyHorizon, uSkyHorizon * 0.65, smoothstep(0.0, -0.18, d.y));
+    col = mix(uSkyHorizon, uSkyHorizon * 0.68, smoothstep(0.0, -0.18, d.y));
   }
 
   // Mie scattering halo & crisp solar disc
@@ -475,11 +552,11 @@ void main() {
 
   // Faint high-altitude cirrus wisps
   if (d.y > 0.03) {
-    vec2 skyUV = d.xz / (d.y + 0.18) * 1.35 + vec2(uTime * 0.004, 0.0);
+    vec2 skyUV = d.xz / (d.y + 0.18) * 1.35 + vec2(uTime * 0.003, 0.0);
     float cirrus = noise2D(skyUV * 2.2) * 0.6 + noise2D(skyUV * 5.4) * 0.4;
     float cirrusMask = smoothstep(0.62, 0.86, cirrus) * smoothstep(0.03, 0.25, d.y) * (1.0 - smoothstep(0.55, 0.92, d.y));
     vec3 cirrusCol = mix(uSkyHorizon, uSkyGlow, 0.55 + 0.45 * pow(sunDot, 3.0));
-    col = mix(col, cirrusCol, cirrusMask * 0.24);
+    col = mix(col, cirrusCol, cirrusMask * 0.22);
   }
 
   gl_FragColor = vec4(col, 1.0);
@@ -487,7 +564,7 @@ void main() {
 `;
 
 // =========================================================================
-// 5. INSTANCED PROCEDURAL CLOUD BILLBOARD SHADERS (Soft-Fade, Zero Pop-in)
+// 5. SUMMIT-LEVEL PROCEDURAL CLOUD LAYER (Partially Below Flight Altitude)
 // =========================================================================
 const CLOUD_VERT = /* glsl */ `
 attribute vec4 aCloudOffset; // xyz = base torus offset, w = scale
@@ -496,6 +573,7 @@ attribute float aCloudSeed;
 uniform vec2 uWorldOrigin;
 uniform float uJetAltitude;
 uniform float uWrapSize;
+uniform float uTime;
 
 varying vec2 vUv;
 varying float vSeed;
@@ -507,9 +585,10 @@ void main() {
   vUv = uv;
   vSeed = aCloudSeed;
 
-  // Endless world-space torus wrapping around the jet so clouds stream smoothly past
+  // Gentle wind drift matching terrain cloud shadows + endless torus wrap
+  vec2 drift = vec2(-uTime * 14.0, -uTime * 5.5);
   float halfWrap = uWrapSize * 0.5;
-  vec2 relXZ = mod(aCloudOffset.xz - uWorldOrigin + halfWrap, uWrapSize) - halfWrap;
+  vec2 relXZ = mod(aCloudOffset.xz + drift - uWorldOrigin + halfWrap, uWrapSize) - halfWrap;
   float localY = aCloudOffset.y - uJetAltitude;
 
   vec3 centerLocal = vec3(relXZ.x, localY, relXZ.y);
@@ -520,8 +599,8 @@ void main() {
   vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   float sc = aCloudOffset.w;
   vec3 billboardPos = centerWorld.xyz
-    + camRight * position.x * sc * 1.65
-    + camUp * position.y * sc * 0.82;
+    + camRight * position.x * sc * 1.95
+    + camUp * position.y * sc * 0.72;
 
   vec3 toCloud = centerWorld.xyz - cameraPosition;
   vDist = length(toCloud);
@@ -536,7 +615,7 @@ const CLOUD_FRAG = /* glsl */ `
 uniform vec3 uSunDir;
 uniform vec3 uCloudLit;
 uniform vec3 uCloudShadow;
-uniform vec3 uFogColor;
+uniform vec3 uHazeColor;
 uniform vec3 uSkyGlow;
 uniform float uCloudOpacity;
 uniform float uWrapSize;
@@ -566,27 +645,27 @@ float noise2D(vec2 p) {
 
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
-  float r = length(p * vec2(0.95, 1.15));
+  float r = length(p * vec2(0.92, 1.18));
   if (r > 1.0) discard;
 
-  // Soft multi-lobe cumulus puff silhouette
-  vec2 np = vUv * 3.4 + vec2(vSeed * 17.3, vSeed * 9.1);
+  // Soft multi-lobe alpine cumulus silhouette
+  vec2 np = vUv * 3.2 + vec2(vSeed * 17.3, vSeed * 9.1);
   float n = noise2D(np) * 0.62 + noise2D(np * 2.15 + 4.2) * 0.38;
-  float shape = smoothstep(0.98, 0.22, r + (0.5 - n) * 0.42);
+  float shape = smoothstep(0.98, 0.24, r + (0.5 - n) * 0.42);
   if (shape < 0.01) discard;
 
-  // Soft top-lit & sun silver-lining shading
+  // Top-lit & warm sun silver-lining shading
   float sunAlign = max(dot(vViewDir, normalize(uSunDir)), 0.0);
-  float topLit = smoothstep(-0.65, 0.65, p.y + (n - 0.5) * 0.35);
+  float topLit = smoothstep(-0.62, 0.62, p.y + (n - 0.5) * 0.35);
   vec3 col = mix(uCloudShadow, uCloudLit, topLit);
-  col += uSkyGlow * pow(sunAlign, 4.0) * (0.28 + 0.35 * (1.0 - shape));
+  col += uSkyGlow * pow(sunAlign, 4.0) * (0.26 + 0.34 * (1.0 - shape));
 
-  // Smooth distance fade at wrap boundary & near-camera depth fade (zero popping)
+  // Smooth distance fade at wrap boundary & generous near-camera fade (never veils camera!)
   float halfWrap = uWrapSize * 0.5;
-  float farFade = 1.0 - smoothstep(halfWrap * 0.45, halfWrap * 0.92, vDist);
-  float nearFade = smoothstep(42.0, 155.0, vDist);
-  float fogMix = smoothstep(900.0, halfWrap * 0.95, vDist);
-  col = mix(col, uFogColor, fogMix * 0.55);
+  float farFade = 1.0 - smoothstep(halfWrap * 0.45, halfWrap * 0.90, vDist);
+  float nearFade = smoothstep(420.0, 950.0, vDist);
+  float fogMix = smoothstep(2200.0, halfWrap * 0.92, vDist);
+  col = mix(col, uHazeColor, fogMix * 0.55);
 
   float alpha = shape * uCloudOpacity * farFade * nearFade;
   if (alpha < 0.008) discard;
@@ -623,7 +702,7 @@ function createContrailRibbon(segments = 44) {
     side: THREE.DoubleSide,
     uniforms: {
       uColor: { value: new THREE.Color(0xf8fafc) },
-      uIntensity: { value: 0.38 }
+      uIntensity: { value: 0.34 }
     },
     vertexShader: /* glsl */ `
       attribute float aAlpha;
@@ -673,14 +752,12 @@ function createContrailRibbon(segments = 44) {
       mesh.visible = intensity > 0.015;
       if (!mesh.visible) return;
 
-      // Shift trail points backward along -X with subtle turbulent expansion
       for (let i = segments - 1; i > 0; i--) {
         points[i].copy(points[i - 1]);
         points[i].x -= advectX * dt;
       }
       points[0].copy(tipWorldPos);
 
-      // Build ribbon quad strip
       for (let i = 0; i < segments; i++) {
         const t = i / (segments - 1);
         const halfW = 0.045 + t * 0.42;
@@ -711,24 +788,31 @@ export function createF14World(scene, aircraftRoot) {
   scene.add(worldRoot);
 
   let currentBiome = getBiomePreset('alpine');
+  const baseSunDir = new THREE.Vector3(...currentBiome.sunDir).normalize();
+  const upAxis = new THREE.Vector3(0, 1, 0);
 
-  // Shared uniform factory (cloned per ring so each ring has its own snapped offset)
   const sharedUniforms = {
-    uSunDir: { value: new THREE.Vector3(...currentBiome.sunDir).normalize() },
+    uSunDir: { value: baseSunDir.clone() },
+    uWorldSunDir: { value: baseSunDir.clone() },
     uSunColor: { value: new THREE.Vector3(...currentBiome.sunColor) },
     uSkyZenith: { value: new THREE.Vector3(...currentBiome.skyZenith) },
     uSkyHorizon: { value: new THREE.Vector3(...currentBiome.skyHorizon) },
     uSkyGlow: { value: new THREE.Vector3(...currentBiome.skyGlow) },
-    uFogColor: { value: new THREE.Vector3(...currentBiome.fogColor) },
-    uFogDensity: { value: currentBiome.fogDensity },
-    uFogHeightFalloff: { value: currentBiome.fogHeightFalloff },
+    uValleyFogColor: { value: new THREE.Vector3(...currentBiome.valleyFogColor) },
+    uValleyFogDensity: { value: currentBiome.valleyFogDensity },
+    uValleyFogHeight: { value: currentBiome.valleyFogHeight },
+    uHazeColor: { value: new THREE.Vector3(...currentBiome.hazeColor) },
+    uFogStart: { value: currentBiome.fogStart },
+    uFogEnd: { value: currentBiome.fogEnd },
+    uCloudShadowStrength: { value: currentBiome.cloudShadowStrength },
     uHeightScale: { value: currentBiome.heightScale },
     uCorridorWidthScale: { value: currentBiome.corridorWidthScale },
     uTerraceStrength: { value: currentBiome.terraceStrength },
+    uIslandStrength: { value: currentBiome.islandStrength },
     uSnowLine: { value: currentBiome.snowLine },
     uForestLine: { value: currentBiome.forestLine },
     uColShore: { value: new THREE.Vector3(...currentBiome.colShore) },
-    uColGrass: { value: new THREE.Vector3(...currentBiome.colGrass) },
+    uColMeadow: { value: new THREE.Vector3(...currentBiome.colMeadow) },
     uColForest: { value: new THREE.Vector3(...currentBiome.colForest) },
     uColRock: { value: new THREE.Vector3(...currentBiome.colRock) },
     uColRockAccent: { value: new THREE.Vector3(...currentBiome.colRockAccent) },
@@ -741,13 +825,13 @@ export function createF14World(scene, aircraftRoot) {
     uCloudOpacity: { value: currentBiome.cloudOpacity },
     uTime: { value: 0 },
     uWorldOrigin: { value: new THREE.Vector2(0, 0) },
-    uJetAltitude: { value: 115.0 }
+    uJetAltitude: { value: 380.0 }
   };
 
   // -------------------------------------------------------------------------
   // A. Atmospheric Sky Dome
   // -------------------------------------------------------------------------
-  const skyGeo = new THREE.SphereGeometry(14800, 32, 20);
+  const skyGeo = new THREE.SphereGeometry(18200, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -769,50 +853,278 @@ export function createF14World(scene, aircraftRoot) {
   worldRoot.add(skyMesh);
 
   // -------------------------------------------------------------------------
-  // B. 7-Level Grid-Snapped GPU Clipmap Terrain (24.6 km × 24.6 km, ~24k verts)
+  // B. Static Recyclable World-Space Terrain Chunks (9x9 Grid, Zero Wobble)
   // -------------------------------------------------------------------------
-  const GRID_N = 64;
-  const CLIPMAP_LEVELS = 7;
-  const BASE_CELL = 6.0;
-  const terrainRings = [];
+  const { gridCount, chunkSize, segments, skirtDepth, maxBuildsPerFrame } = CHUNK_CONFIG;
+  const gridRadius = Math.floor(gridCount / 2); // 4 -> [-4..+4]
+  const totalChunks = gridCount * gridCount;    // 81 static chunks
+  const row = segments + 1;                     // 49
+  const topVertCount = row * row;               // 2401
+  const totalVerts = topVertCount + 4 * row;    // 2597 (top + 4 edge skirts)
+  const step = chunkSize / segments;            // ~58.333 m
 
-  for (let lvl = 0; lvl < CLIPMAP_LEVELS; lvl++) {
-    const cellSize = BASE_CELL * Math.pow(2, lvl);
-    const halfExtent = (GRID_N / 2) * cellSize;
-    const isHollow = lvl > 0;
-    const geo = buildClipmapRingGeometry(GRID_N, cellSize, isHollow);
+  const sharedIndexAttr = buildSharedChunkIndices(segments);
+  const terrainMat = new THREE.ShaderMaterial({
+    uniforms: { ...sharedUniforms },
+    vertexShader: TERRAIN_VERT,
+    fragmentShader: TERRAIN_FRAG
+  });
 
-    const ringOffsetUniform = { value: new THREE.Vector2(0, 0) };
-    const mat = new THREE.ShaderMaterial({
-      polygonOffset: lvl > 0,
-      polygonOffsetFactor: lvl * 1.5,
-      polygonOffsetUnits: lvl * 2.0,
-      uniforms: {
-        ...sharedUniforms,
-        uRingWorldOffset: ringOffsetUniform,
-        uCellSize: { value: cellSize },
-        uRingHalfExtent: { value: halfExtent },
-        uIsOuterRing: { value: lvl < CLIPMAP_LEVELS - 1 ? 1.0 : 0.0 }
-      },
-      vertexShader: TERRAIN_VERT,
-      fragmentShader: TERRAIN_FRAG
-    });
+  // Reusable halo height scratch buffer ((segments + 3) x (segments + 3)) -> zero GC per chunk build!
+  const haloStride = segments + 3;
+  const haloHeights = new Float32Array(haloStride * haloStride);
 
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    worldRoot.add(mesh);
-    terrainRings.push({ mesh, cellSize, snapStep: cellSize * 2.0, ringOffsetUniform });
+  const chunkGroup = new THREE.Group();
+  chunkGroup.name = 'f14StaticTerrainChunks';
+  worldRoot.add(chunkGroup);
+
+  const chunkPool = [];
+  const freePool = [];
+  const activeChunks = new Map(); // key "cx,cz" -> chunk
+  const pendingQueue = [];        // { cx, cz, key, distSq }
+  const pendingKeys = new Set();
+
+  for (let i = 0; i < totalChunks; i++) {
+    const positions = new Float32Array(totalVerts * 3);
+    const normals = new Float32Array(totalVerts * 3);
+    const worldXZ = new Float32Array(totalVerts * 2);
+
+    const geo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(positions, 3);
+    const normAttr = new THREE.BufferAttribute(normals, 3);
+    const xzAttr = new THREE.BufferAttribute(worldXZ, 2);
+    geo.setAttribute('position', posAttr);
+    geo.setAttribute('normal', normAttr);
+    geo.setAttribute('aWorldXZ', xzAttr);
+    geo.setIndex(sharedIndexAttr);
+    // Generous static bounding sphere covering chunkSize + peaks
+    geo.boundingSphere = new THREE.Sphere(
+      new THREE.Vector3(chunkSize * 0.5, 350, chunkSize * 0.5),
+      chunkSize * 0.85 + 900
+    );
+
+    const mesh = new THREE.Mesh(geo, terrainMat);
+    mesh.visible = false;
+    chunkGroup.add(mesh);
+
+    const chunk = {
+      mesh,
+      geo,
+      positions,
+      normals,
+      worldXZ,
+      posAttr,
+      normAttr,
+      xzAttr,
+      cx: 0,
+      cz: 0,
+      originX: 0,
+      originZ: 0,
+      key: null,
+      biomeId: null
+    };
+    chunkPool.push(chunk);
+    freePool.push(chunk);
+  }
+
+  function populateChunkGeometry(chunk, cx, cz, biomeId) {
+    const baseGridX = cx * segments;
+    const baseGridZ = cz * segments;
+    const originX = cx * chunkSize;
+    const originZ = cz * chunkSize;
+
+    // 1. Sample 1-cell halo so border normals match adjacent chunks bit-for-bit
+    for (let hz = 0; hz < haloStride; hz++) {
+      const gz = baseGridZ + (hz - 1);
+      const wz = gz * step;
+      const rowOff = hz * haloStride;
+      for (let hx = 0; hx < haloStride; hx++) {
+        const gx = baseGridX + (hx - 1);
+        const wx = gx * step;
+        haloHeights[rowOff + hx] = sampleTerrainHeight(wx, wz, biomeId);
+      }
+    }
+
+    const pos = chunk.positions;
+    const norm = chunk.normals;
+    const xz = chunk.worldXZ;
+    const twoStep = 2.0 * step;
+
+    // 2. Write top surface vertices (exact shared world coordinates at chunk borders!)
+    for (let iz = 0; iz <= segments; iz++) {
+      const hz = iz + 1;
+      const lz = iz * step;
+      const wz = (baseGridZ + iz) * step;
+      for (let ix = 0; ix <= segments; ix++) {
+        const hx = ix + 1;
+        const lx = ix * step;
+        const wx = (baseGridX + ix) * step;
+
+        const h = haloHeights[hz * haloStride + hx];
+        const hL = haloHeights[hz * haloStride + (hx - 1)];
+        const hR = haloHeights[hz * haloStride + (hx + 1)];
+        const hD = haloHeights[(hz - 1) * haloStride + hx];
+        const hU = haloHeights[(hz + 1) * haloStride + hx];
+
+        const nx = hL - hR;
+        const ny = twoStep;
+        const nz = hD - hU;
+        const invLen = 1.0 / Math.hypot(nx, ny, nz);
+
+        const vIdx = iz * row + ix;
+        const p3 = vIdx * 3;
+        const p2 = vIdx * 2;
+
+        pos[p3 + 0] = lx;
+        pos[p3 + 1] = h;
+        pos[p3 + 2] = lz;
+
+        norm[p3 + 0] = nx * invLen;
+        norm[p3 + 1] = ny * invLen;
+        norm[p3 + 2] = nz * invLen;
+
+        xz[p2 + 0] = wx;
+        xz[p2 + 1] = wz;
+      }
+    }
+
+    // 3. Write 4-edge skirts (copies exact border normal & worldXZ, drops Y by skirtDepth)
+    function writeSkirtVertex(dstIdx, srcIdx) {
+      const d3 = dstIdx * 3;
+      const s3 = srcIdx * 3;
+      const d2 = dstIdx * 2;
+      const s2 = srcIdx * 2;
+      pos[d3 + 0] = pos[s3 + 0];
+      pos[d3 + 1] = pos[s3 + 1] - skirtDepth;
+      pos[d3 + 2] = pos[s3 + 2];
+      norm[d3 + 0] = norm[s3 + 0];
+      norm[d3 + 1] = norm[s3 + 1];
+      norm[d3 + 2] = norm[s3 + 2];
+      xz[d2 + 0] = xz[s2 + 0];
+      xz[d2 + 1] = xz[s2 + 1];
+    }
+
+    const skirtN = topVertCount;
+    const skirtS = skirtN + row;
+    const skirtW = skirtS + row;
+    const skirtE = skirtW + row;
+    for (let i = 0; i <= segments; i++) {
+      writeSkirtVertex(skirtN + i, i);                   // iz = 0, ix = i
+      writeSkirtVertex(skirtS + i, segments * row + i);  // iz = N, ix = i
+      writeSkirtVertex(skirtW + i, i * row);             // ix = 0, iz = i
+      writeSkirtVertex(skirtE + i, i * row + segments);  // ix = N, iz = i
+    }
+
+    chunk.posAttr.needsUpdate = true;
+    chunk.normAttr.needsUpdate = true;
+    chunk.xzAttr.needsUpdate = true;
+
+    chunk.cx = cx;
+    chunk.cz = cz;
+    chunk.originX = originX;
+    chunk.originZ = originZ;
+    chunk.key = `${cx},${cz}`;
+    chunk.biomeId = biomeId;
+    chunk.mesh.visible = true;
+  }
+
+  let lastCenterCX = null;
+  let lastCenterCZ = null;
+  let forceRebuildAll = true;
+
+  function syncChunkWindow(wx, wz, alt, syncImmediate = false) {
+    const centerCX = Math.floor(wx / chunkSize);
+    const centerCZ = Math.floor(wz / chunkSize);
+
+    if (forceRebuildAll || centerCX !== lastCenterCX || centerCZ !== lastCenterCZ) {
+      if (forceRebuildAll) {
+        // Release all chunks back to freePool when switching biome or initializing
+        for (const chunk of activeChunks.values()) {
+          chunk.mesh.visible = false;
+          chunk.key = null;
+          freePool.push(chunk);
+        }
+        activeChunks.clear();
+        pendingQueue.length = 0;
+        pendingKeys.clear();
+        forceRebuildAll = false;
+      } else {
+        // Recycle any active chunk outside the 9x9 window around (centerCX, centerCZ)
+        for (const [key, chunk] of activeChunks.entries()) {
+          if (
+            Math.abs(chunk.cx - centerCX) > gridRadius ||
+            Math.abs(chunk.cz - centerCZ) > gridRadius
+          ) {
+            activeChunks.delete(key);
+            chunk.mesh.visible = false;
+            chunk.key = null;
+            freePool.push(chunk);
+          }
+        }
+        // Drop stale pending entries that fell outside the new window
+        if (pendingQueue.length > 0) {
+          for (let i = pendingQueue.length - 1; i >= 0; i--) {
+            const item = pendingQueue[i];
+            if (
+              Math.abs(item.cx - centerCX) > gridRadius ||
+              Math.abs(item.cz - centerCZ) > gridRadius
+            ) {
+              pendingKeys.delete(item.key);
+              pendingQueue.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      // Enqueue any missing chunks inside [-gridRadius .. +gridRadius]
+      for (let dz = -gridRadius; dz <= gridRadius; dz++) {
+        for (let dx = -gridRadius; dx <= gridRadius; dx++) {
+          const cx = centerCX + dx;
+          const cz = centerCZ + dz;
+          const key = `${cx},${cz}`;
+          if (!activeChunks.has(key) && !pendingKeys.has(key)) {
+            pendingKeys.add(key);
+            pendingQueue.push({ cx, cz, key, distSq: dx * dx + dz * dz });
+          }
+        }
+      }
+
+      // Build closest chunks first (outer ring chunks spawn completely hidden in horizon fog)
+      pendingQueue.sort((a, b) => a.distSq - b.distSq);
+      lastCenterCX = centerCX;
+      lastCenterCZ = centerCZ;
+    }
+
+    // Staggered per-frame chunk generation (or synchronous on init / biome change)
+    const budget = syncImmediate ? pendingQueue.length : maxBuildsPerFrame;
+    let built = 0;
+    while (built < budget && pendingQueue.length > 0 && freePool.length > 0) {
+      const next = pendingQueue.shift();
+      pendingKeys.delete(next.key);
+      if (activeChunks.has(next.key)) continue;
+
+      const chunk = freePool.pop();
+      populateChunkGeometry(chunk, next.cx, next.cz, currentBiome.id);
+      activeChunks.set(next.key, chunk);
+      built++;
+    }
+
+    // Pure floating-origin translation on static chunks (ZERO vertex modification!)
+    for (const chunk of activeChunks.values()) {
+      chunk.mesh.position.set(chunk.originX - wx, -alt, chunk.originZ - wz);
+    }
   }
 
   // -------------------------------------------------------------------------
-  // C. Animated Water Plane at Sea Level (y = 0)
+  // C. Depth-Aware Animated Water Plane at Sea Level (y = 0)
   // -------------------------------------------------------------------------
   const waterGeo = new THREE.PlaneGeometry(26000, 26000, 1, 1);
   waterGeo.rotateX(-Math.PI / 2);
   const waterMat = new THREE.ShaderMaterial({
-    uniforms: {
-      ...sharedUniforms
-    },
+    polygonOffset: true,
+    polygonOffsetFactor: 1.0,
+    polygonOffsetUnits: 2.0,
+    uniforms: { ...sharedUniforms },
     vertexShader: WATER_VERT,
     fragmentShader: WATER_FRAG
   });
@@ -821,10 +1133,10 @@ export function createF14World(scene, aircraftRoot) {
   worldRoot.add(waterMesh);
 
   // -------------------------------------------------------------------------
-  // D. Instanced Procedural Cloud Layer (Soft-Shaded Billboards, Torus-Wrapped)
+  // D. Summit-Level Procedural Cloud Layer (Partially Below Flight Altitude!)
   // -------------------------------------------------------------------------
-  const CLOUD_WRAP = 5600.0;
-  const CLUSTER_COUNT = 28;
+  const CLOUD_WRAP = 10000.0;
+  const CLUSTER_COUNT = 44;
   const PUFFS_PER_CLUSTER = 6;
   const TOTAL_CLOUDS = CLUSTER_COUNT * PUFFS_PER_CLUSTER;
 
@@ -837,7 +1149,6 @@ export function createF14World(scene, aircraftRoot) {
   const cloudOffsets = new Float32Array(TOTAL_CLOUDS * 4);
   const cloudSeeds = new Float32Array(TOTAL_CLOUDS);
 
-  // Deterministic pseudo-random layout for cloud clusters
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -848,15 +1159,16 @@ export function createF14World(scene, aircraftRoot) {
   for (let c = 0; c < CLUSTER_COUNT; c++) {
     const cx = (rand() - 0.5) * CLOUD_WRAP;
     const cz = (rand() - 0.5) * CLOUD_WRAP;
-    const cy = 270 + rand() * 390;
-    const clusterRadius = 110 + rand() * 140;
+    // Summit-level clouds (220 m - 500 m): scattered below & around the 380 m cruise altitude
+    const cy = 220 + rand() * 280;
+    const clusterRadius = 150 + rand() * 190;
     for (let p = 0; p < PUFFS_PER_CLUSTER; p++) {
       const ang = rand() * Math.PI * 2;
       const rad = Math.sqrt(rand()) * clusterRadius;
       cloudOffsets[cIdx * 4 + 0] = cx + Math.cos(ang) * rad;
-      cloudOffsets[cIdx * 4 + 1] = cy + (rand() - 0.5) * 48;
+      cloudOffsets[cIdx * 4 + 1] = cy + (rand() - 0.5) * 38;
       cloudOffsets[cIdx * 4 + 2] = cz + Math.sin(ang) * rad;
-      cloudOffsets[cIdx * 4 + 3] = 140 + rand() * 160;
+      cloudOffsets[cIdx * 4 + 3] = 120 + rand() * 115;
       cloudSeeds[cIdx] = rand();
       cIdx++;
     }
@@ -873,11 +1185,12 @@ export function createF14World(scene, aircraftRoot) {
       uSunDir: sharedUniforms.uSunDir,
       uCloudLit: sharedUniforms.uCloudLit,
       uCloudShadow: sharedUniforms.uCloudShadow,
-      uFogColor: sharedUniforms.uFogColor,
+      uHazeColor: sharedUniforms.uHazeColor,
       uSkyGlow: sharedUniforms.uSkyGlow,
       uCloudOpacity: sharedUniforms.uCloudOpacity,
       uWorldOrigin: sharedUniforms.uWorldOrigin,
       uJetAltitude: sharedUniforms.uJetAltitude,
+      uTime: sharedUniforms.uTime,
       uWrapSize: { value: CLOUD_WRAP }
     },
     vertexShader: CLOUD_VERT,
@@ -904,27 +1217,32 @@ export function createF14World(scene, aircraftRoot) {
   // -------------------------------------------------------------------------
   // BIOME SWITCHING
   // -------------------------------------------------------------------------
-  const baseSunDir = new THREE.Vector3(...currentBiome.sunDir).normalize();
-  const upAxis = new THREE.Vector3(0, 1, 0);
-
   function setBiome(biomeId) {
-    currentBiome = getBiomePreset(biomeId);
+    const nextBiome = getBiomePreset(biomeId);
+    const biomeChanged = nextBiome.id !== currentBiome.id;
+    currentBiome = nextBiome;
     baseSunDir.set(...currentBiome.sunDir).normalize();
     sharedUniforms.uSunDir.value.copy(baseSunDir);
+    sharedUniforms.uWorldSunDir.value.copy(baseSunDir);
     sharedUniforms.uSunColor.value.set(...currentBiome.sunColor);
     sharedUniforms.uSkyZenith.value.set(...currentBiome.skyZenith);
     sharedUniforms.uSkyHorizon.value.set(...currentBiome.skyHorizon);
     sharedUniforms.uSkyGlow.value.set(...currentBiome.skyGlow);
-    sharedUniforms.uFogColor.value.set(...currentBiome.fogColor);
-    sharedUniforms.uFogDensity.value = currentBiome.fogDensity;
-    sharedUniforms.uFogHeightFalloff.value = currentBiome.fogHeightFalloff;
+    sharedUniforms.uValleyFogColor.value.set(...currentBiome.valleyFogColor);
+    sharedUniforms.uValleyFogDensity.value = currentBiome.valleyFogDensity;
+    sharedUniforms.uValleyFogHeight.value = currentBiome.valleyFogHeight;
+    sharedUniforms.uHazeColor.value.set(...currentBiome.hazeColor);
+    sharedUniforms.uFogStart.value = currentBiome.fogStart;
+    sharedUniforms.uFogEnd.value = currentBiome.fogEnd;
+    sharedUniforms.uCloudShadowStrength.value = currentBiome.cloudShadowStrength;
     sharedUniforms.uHeightScale.value = currentBiome.heightScale;
     sharedUniforms.uCorridorWidthScale.value = currentBiome.corridorWidthScale;
     sharedUniforms.uTerraceStrength.value = currentBiome.terraceStrength;
+    sharedUniforms.uIslandStrength.value = currentBiome.islandStrength;
     sharedUniforms.uSnowLine.value = currentBiome.snowLine;
     sharedUniforms.uForestLine.value = currentBiome.forestLine;
     sharedUniforms.uColShore.value.set(...currentBiome.colShore);
-    sharedUniforms.uColGrass.value.set(...currentBiome.colGrass);
+    sharedUniforms.uColMeadow.value.set(...currentBiome.colMeadow);
     sharedUniforms.uColForest.value.set(...currentBiome.colForest);
     sharedUniforms.uColRock.value.set(...currentBiome.colRock);
     sharedUniforms.uColRockAccent.value.set(...currentBiome.colRockAccent);
@@ -935,6 +1253,14 @@ export function createF14World(scene, aircraftRoot) {
     sharedUniforms.uCloudLit.value.set(...currentBiome.cloudLit);
     sharedUniforms.uCloudShadow.value.set(...currentBiome.cloudShadow);
     sharedUniforms.uCloudOpacity.value = currentBiome.cloudOpacity;
+
+    if (biomeChanged || activeChunks.size === 0) {
+      forceRebuildAll = true;
+      const wx = sharedUniforms.uWorldOrigin.value.x;
+      const wz = sharedUniforms.uWorldOrigin.value.y;
+      const alt = sharedUniforms.uJetAltitude.value;
+      syncChunkWindow(wx, wz, alt, true);
+    }
     return currentBiome;
   }
 
@@ -950,28 +1276,21 @@ export function createF14World(scene, aircraftRoot) {
     sharedUniforms.uWorldOrigin.value.set(wx, wz);
     sharedUniforms.uJetAltitude.value = alt;
 
-    // Rotate the endless world around Y by flight heading so the F-14 nose (+X)
-    // always tracks cleanly down the winding fjord corridor, and keep sun aligned
+    // Rotate endless world around Y by flight heading so F-14 nose (+X) tracks smoothly
     worldRoot.rotation.y = flightState.heading;
     sharedUniforms.uSunDir.value.copy(baseSunDir).applyAxisAngle(upAxis, flightState.heading);
 
-    // Snap each clipmap ring to its own integer world grid multiple (zero vertex swimming!)
-    for (let i = 0; i < terrainRings.length; i++) {
-      const r = terrainRings[i];
-      const snapX = Math.floor(wx / r.snapStep) * r.snapStep;
-      const snapZ = Math.floor(wz / r.snapStep) * r.snapStep;
-      r.ringOffsetUniform.value.set(snapX, snapZ);
-      r.mesh.position.set(snapX - wx, -alt, snapZ - wz);
-    }
+    // Sync static world-space chunks (synchronous on first frame, staggered 2/frame during flight)
+    syncChunkWindow(wx, wz, alt, activeChunks.size === 0);
 
     // Water stays at exact sea level y = 0 in world coordinates
     waterMesh.position.set(0, -alt, 0);
 
-    // Update dynamic wingtip contrails locked to the live swept wingtips
+    // Update dynamic wingtip contrails locked to live swept wingtips
     const sweepDeg = telemetry.sweepDeg;
     const wingL = computeWingKinematics(-1, sweepDeg);
     const wingR = computeWingKinematics(+1, sweepDeg);
-    const tipSpan = 7.05; // Outer wingtip along wing span
+    const tipSpan = 7.05;
     const sweepRad = (sweepDeg * Math.PI) / 180;
     const dxTip = -Math.sin(sweepRad) * tipSpan;
     const dzTip = Math.cos(sweepRad) * tipSpan;
@@ -985,8 +1304,8 @@ export function createF14World(scene, aircraftRoot) {
 
     const speedMs = Math.max(0, telemetry.mach * 310.0);
     const speedFactor = Math.max(0, Math.min(1, (telemetry.mach - 0.22) / 1.15));
-    const bankBoost = Math.min(0.45, Math.abs(flightState.rollRad) * 0.95);
-    const contrailIntensity = telemetry.mach < 0.15 ? 0 : (0.16 + 0.28 * speedFactor + bankBoost);
+    const bankBoost = Math.min(0.42, Math.abs(flightState.rollRad) * 0.85);
+    const contrailIntensity = telemetry.mach < 0.15 ? 0 : (0.14 + 0.24 * speedFactor + bankBoost);
 
     if (dt > 0) {
       contrailLeft.update(tipWorldL, Math.max(35, speedMs * 0.42), dt, contrailIntensity);
@@ -999,6 +1318,14 @@ export function createF14World(scene, aircraftRoot) {
     setBiome,
     getBiome: () => currentBiome,
     getSunDirScene: () => sharedUniforms.uSunDir.value,
+    getChunkStats: () => ({
+      gridCount,
+      chunkSize,
+      segments,
+      activeCount: activeChunks.size,
+      pendingCount: pendingQueue.length,
+      freeCount: freePool.length
+    }),
     update,
     BIOME_PRESETS
   };

@@ -36,15 +36,15 @@ export function createF14Studio(canvas, viewport) {
   scene.environment = envTex;
   scene.environmentIntensity = 0.86;
 
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.25, 16000);
+  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 2.0, 20000);
   camera.position.set(...defaultPreset.position);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.target.set(...defaultPreset.target);
-  controls.minDistance = 2.4;
-  controls.maxDistance = 42.0;
+  controls.minDistance = 3.6;
+  controls.maxDistance = 44.0;
   controls.maxPolarAngle = Math.PI * 0.92;
 
   // 3-Point Atmospheric Flight Lighting Rig (driven dynamically by Biome Preset)
@@ -156,7 +156,7 @@ export function createF14Studio(canvas, viewport) {
   }
 
   function setDynamicFovOffset(deg) {
-    targetFovOffset = Math.max(0, Math.min(11, deg));
+    targetFovOffset = Math.max(0, Math.min(5.0, deg));
   }
 
   function resize() {
@@ -204,7 +204,7 @@ export function createF14Studio(canvas, viewport) {
     const dist = camera.position.distanceTo(controls.target);
     const distScale = Math.max(0, Math.min(1, (dist - 8.5) / 6.5));
     const desiredOffset = targetFovOffset * distScale;
-    const nextOffset = currentFovOffset + (desiredOffset - currentFovOffset) * Math.min(1, dt * 4.5);
+    const nextOffset = currentFovOffset + (desiredOffset - currentFovOffset) * Math.min(1, dt * 3.0);
     if (Math.abs(nextOffset - currentFovOffset) > 0.015) {
       currentFovOffset = nextOffset;
       camera.fov = baseFov + currentFovOffset;

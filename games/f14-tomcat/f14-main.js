@@ -77,8 +77,8 @@ function initTomcatApp() {
     autopilot: true,
     worldX: 0,
     worldZ: corridorCenterZ(0),
-    altitude: 115,
-    targetAltitude: 115,
+    altitude: 380,
+    targetAltitude: 380,
     heading: 0,
     rollRad: 0,
     pitchRad: 0,
@@ -624,11 +624,11 @@ function initTomcatApp() {
     const stepInfo = computeAutopilotStep(flightState, telemetry.mach, simDt);
     flightState.groundHeight = stepInfo.groundHeight;
 
-    // Smooth local banking, pitch & micro-buffet (attenuated during close-up mechanical inspection)
-    const inspectDamp = state.activeCameraId === 'overview' ? 1.0 : 0.25;
-    const flightFactor = Math.min(1, telemetry.mach / 0.35);
-    const buffetRoll = Math.sin(simTime * 2.1) * 0.012 * flightFactor * inspectDamp;
-    const buffetPitch = Math.cos(simTime * 1.65) * 0.007 * flightFactor * inspectDamp;
+    // Smooth local banking, pitch & subtle micro-buffet (attenuated during close-up mechanical inspection)
+    const inspectDamp = state.activeCameraId === 'overview' ? 1.0 : 0.20;
+    const flightFactor = Math.min(1, telemetry.mach / 0.40);
+    const buffetRoll = Math.sin(simTime * 1.45) * 0.0045 * flightFactor * inspectDamp;
+    const buffetPitch = Math.cos(simTime * 1.15) * 0.0028 * flightFactor * inspectDamp;
     aircraftRoot.rotation.x = flightState.rollRad * inspectDamp + buffetRoll;
     aircraftRoot.rotation.z = flightState.pitchRad * inspectDamp + buffetPitch;
 
@@ -641,10 +641,10 @@ function initTomcatApp() {
     flow.update(telemetry, simDt, simTime);
     audio.update(telemetry);
 
-    // Update endless GPU terrain, fjord water, clouds, contrails & dynamic sun/FOV
+    // Update static world-space terrain chunks, fjord water, clouds, contrails & dynamic sun/FOV
     world.update(telemetry, flightState, simDt, simTime);
     studio.updateSunDirection(world.getSunDirScene());
-    studio.setDynamicFovOffset(Math.max(0, Math.min(9.5, (telemetry.mach - 0.35) * 4.5)));
+    studio.setDynamicFovOffset(Math.max(0, Math.min(4.5, (telemetry.mach - 0.45) * 2.4)));
 
     studio.updateCamera(rawDt);
     updateLabels();
