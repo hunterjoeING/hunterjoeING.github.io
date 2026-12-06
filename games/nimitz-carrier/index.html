@@ -26,14 +26,14 @@
   }
   </script>
   <link rel="stylesheet" href="../../shared/arcade.css" />
-  <link rel="stylesheet" href="./styles.css?v=0.3.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.6.0" />
 </head>
 <body>
   <header class="arcade-topbar nz-topbar">
     <div class="topbar-left">
       <a class="back-hub-btn" href="../../explainers.html" aria-label="Zurück zu den 3D-Technik-Explainer-Modellen">← 3D-Explainer</a>
       <h1 class="topbar-title">⚓ USS Nimitz (CVN-68) · 3D</h1>
-      <button type="button" class="nz-version-pill" id="nz-version-btn" title="Änderungen dieser Version anzeigen">v0.5.0</button>
+      <button type="button" class="nz-version-pill" id="nz-version-btn" title="Änderungen dieser Version anzeigen">v0.6.0</button>
     </div>
     <div class="topbar-right">
       <button type="button" class="icon-btn" id="btn-arcade-theme" title="Hell-/Dunkel-Modus wechseln">☀️</button>
@@ -149,6 +149,7 @@
           <div class="nz-ciws-switch" role="group" aria-label="CIWS Steuermodus">
             <button type="button" class="nz-ciws-subbtn active" data-ciws-sub="auto">🤖 Autonom</button>
             <button type="button" class="nz-ciws-subbtn" data-ciws-sub="manual">🎮 Manuell</button>
+            <button type="button" class="nz-ciws-cam-reset" id="nz-ciws-cam-reset" title="Kamera auf 3/4-Startperspektive zurücksetzen" aria-label="Kamera zurücksetzen">↺</button>
           </div>
           <div class="nz-ciws-strip">
             <div class="nz-ciws-box"><span>WELLE</span><b id="nz-ciws-wave">1</b></div>
@@ -172,10 +173,13 @@
           <button type="button" class="nz-hud-btn nz-hud-btn-primary nz-ciws-restart" id="nz-ciws-restart" hidden>↺ Neue Abwehr starten</button>
         </div>
 
-        <!-- Mobile Multi-Touch FIRE Trigger (bottom-right, also usable in Manual mode) -->
+        <!-- Brief Touch Aim/Fire Hint Toast (Manual mode on touch devices) -->
+        <div class="nz-ciws-touch-hint" id="nz-ciws-touch-hint" aria-live="polite">Wischen zum Zielen · Rechts feuern</div>
+
+        <!-- Mobile Multi-Touch FIRE Trigger (bottom-right, Manual mode on touch/compact viewports) -->
         <button type="button" class="nz-ciws-fire-btn" id="nz-ciws-fire-btn" aria-label="Phalanx CIWS Feuern">
-          <span>🔥</span>
-          <b>FEUER</b>
+          <span id="nz-ciws-fire-icon">🔥</span>
+          <b id="nz-ciws-fire-label">FEUER</b>
         </button>
 
         <div class="nz-ciws-keys" id="nz-ciws-keys">
@@ -294,6 +298,6 @@
   <script src="../../shared/update-banner.js?v=0.4.0"></script>
   <script src="../../shared/arcade.js"></script>
   <script src="../../shared/burger-menu.js"></script>
-  <script type="module" src="./nz-main.js?v=0.3.0"></script>
+  <script type="module" src="./nz-main.js?v=0.6.0"></script>
 </body>
 </html>

@@ -669,6 +669,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "nimitz_carrier", version: "0.6.0", date: "2026-12-06", type: "feature", title: "Freie CIWS-Autonom-Kamera (OrbitControls) & mobiles Trackpad-Zielen mit Multi-Touch-Feuerbutton",
+      author: "Joe",
+      highlights: [
+        "Freie, stufenlose Kamera im CIWS-Autonom-Modus: Ausgehend von der 3/4-Startperspektive lässt sich das Phalanx-Geschütz per Maus/Touch frei umkreisen und stufenlos vom Gatling-Laufbündel bis zur Träger-Gesamtübersicht zoomen (inkl. Wasseroberflächen-Limit und ↺-Kamera-Reset).",
+        "Relatives Trackpad-Zielen auf Touch-Geräten im CIWS-Manuell-Modus: Wischen irgendwo auf dem Spielfeld bewegt das Fadenkreuz relativ zur Daumenbewegung ohne Sprung unter den Finger, sodass das Sichtfeld auf anfliegende Raketen komplett frei bleibt.",
+        "Dedizierter, halbtransparenter FEUER-Button unten rechts mit strikter Multi-Touch-Trennung (pointerId) für gleichzeitiges Zielen und Feuern, aktivem Feuer-/Überhitzungs-Status sowie kurzem Bedienhinweis beim Wechsel.",
+        "Saubere Modus-Übergänge zwischen Autonom, Manuell, Technik-Explainer und Flugmodus ohne hängende Feuer- oder Pointer-Zustände.",
+      ],
+    },
+    {
       app: "nimitz_carrier", version: "0.5.0", date: "2026-12-06", type: "feature", title: "Android-Chrome-Fix, Hero-3/4-CIWS-Kamera, hydraulischer Fangseil-Rückzug & ruhigerer Flugbetrieb",
       author: "Joe",
       highlights: [

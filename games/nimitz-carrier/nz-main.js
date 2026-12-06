@@ -279,6 +279,95 @@ function initNimitzApp() {
     camera.lookAt(ac.x + ch * 32, ac.y + 1.2, ac.z - sh * 32);
   }
 
+  let hasSeenTouchPointer = false;
+  let ciwsTouchHintTimer = null;
+  const _ciwsCamDir = new THREE.Vector3();
+
+  function isCiwsTouchUI() {
+    if (hasSeenTouchPointer) return true;
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const narrow = (window.innerWidth || 1280) <= 960;
+    return coarse || narrow || ((navigator.maxTouchPoints || 0) > 0 && narrow);
+  }
+
+  function hideCiwsTouchHint() {
+    if (ciwsTouchHintTimer !== null) {
+      clearTimeout(ciwsTouchHintTimer);
+      ciwsTouchHintTimer = null;
+    }
+    $('nz-ciws-touch-hint')?.classList.remove('is-visible');
+  }
+
+  function showCiwsTouchHint() {
+    hideCiwsTouchHint();
+    if (state.mode !== 'ciws' || state.ciwsSubMode !== 'manual' || !isCiwsTouchUI()) return;
+    const hintEl = $('nz-ciws-touch-hint');
+    if (!hintEl) return;
+    hintEl.classList.add('is-visible');
+    ciwsTouchHintTimer = setTimeout(() => {
+      hintEl.classList.remove('is-visible');
+      ciwsTouchHintTimer = null;
+    }, 2600);
+  }
+
+  function configureOrbitLimits(kind) {
+    if (kind === 'ciws_auto') {
+      controls.minDistance = 3.2;
+      controls.maxDistance = 850;
+      controls.maxPolarAngle = Math.PI * 0.62;
+    } else {
+      controls.minDistance = 16;
+      controls.maxDistance = 850;
+      controls.maxPolarAngle = Math.PI * 0.485;
+    }
+  }
+
+  function updateCiwsAutoOceanFloor() {
+    const dist = Math.max(0.5, camera.position.distanceTo(controls.target));
+    const minCamY = 3.0;
+    const cosLimit = Math.max(-0.98, Math.min(0.98, (minCamY - controls.target.y) / dist));
+    const safeMaxPolar = Math.acos(cosLimit);
+    controls.maxPolarAngle = Math.max(Math.PI * 0.485, Math.min(Math.PI * 0.62, safeMaxPolar));
+  }
+
+  function resetCiwsAutoCamera(animate = true) {
+    const pose = ciws.getDefaultCameraPose(camera);
+    if (animate) {
+      flyTo(pose.position, pose.target, 0.65);
+    } else {
+      flight = null;
+      camera.position.set(...pose.position);
+      controls.target.set(...pose.target);
+      updateCiwsAutoOceanFloor();
+      controls.update();
+    }
+  }
+
+  let ciwsTouchAimId = null;
+  let ciwsTouchLastX = 0;
+  let ciwsTouchLastY = 0;
+  let ciwsFirePtrId = null;
+  let ciwsMouseFire = false;
+  let ciwsBtnFire = false;
+  let ciwsSpaceFire = false;
+
+  function syncCiwsFire() {
+    const held = state.mode === 'ciws' && state.ciwsSubMode === 'manual' && (ciwsMouseFire || ciwsBtnFire || ciwsSpaceFire);
+    ciws.setManualFire(held);
+    $('nz-ciws-fire-btn')?.classList.toggle('is-firing', held);
+  }
+
+  function resetCiwsInputState() {
+    ciwsMouseFire = false;
+    ciwsBtnFire = false;
+    ciwsSpaceFire = false;
+    ciwsTouchAimId = null;
+    ciwsFirePtrId = null;
+    ciws.setManualFire(false);
+    $('nz-ciws-fire-btn')?.classList.remove('is-firing', 'is-overheated', 'is-reloading');
+    hideCiwsTouchHint();
+  }
+
   function syncCiwsSubModeUI(subMode) {
     state.ciwsSubMode = subMode;
     document.querySelectorAll('[data-ciws-sub]').forEach((btn) => {
@@ -286,12 +375,35 @@ function initNimitzApp() {
     });
     const isManual = state.mode === 'ciws' && subMode === 'manual';
     viewport.classList.toggle('ciws-manual', isManual);
-    $('nz-ciws-fire-btn')?.classList.toggle('is-visible', isManual);
+    $('nz-ciws-fire-btn')?.classList.toggle('is-visible', isManual && isCiwsTouchUI());
     const keysEl = $('nz-ciws-keys');
     if (keysEl) {
       keysEl.innerHTML = isManual
         ? '<b>Maus</b> Zielen · <b>Linksklick / Leertaste</b> Feuer halten · <b>R</b> Neustart · Auf <b>⊕ Vorhaltepunkt</b> zielen'
-        : '🤖 <b>Autonomer Ku-Band-Radar-Modus</b> – Phalanx erfasst &amp; bekämpft Raketen vollautomatisch · <b>R</b> Neustart';
+        : '🤖 <b>Autonom</b> – <b>Ziehen</b> Drehen · <b>Mausrad</b> Zoom · <b>↺</b> Kamera-Reset · <b>R</b> Neustart';
+    }
+  }
+
+  function switchCiwsSubMode(targetSub) {
+    const sub = targetSub === 'manual' ? 'manual' : 'auto';
+    if (state.mode !== 'ciws') return;
+    resetCiwsInputState();
+    flight = null;
+
+    if (sub === 'manual') {
+      controls.enabled = false;
+      ciws.syncCameraFromCurrent(camera);
+      ciws.setSubMode('manual');
+      syncCiwsSubModeUI('manual');
+      showCiwsTouchHint();
+    } else {
+      ciws.setSubMode('auto');
+      camera.getWorldDirection(_ciwsCamDir);
+      controls.target.copy(camera.position).addScaledVector(_ciwsCamDir, 12);
+      configureOrbitLimits('ciws_auto');
+      controls.enabled = true;
+      syncCiwsSubModeUI('auto');
+      resetCiwsAutoCamera(true);
     }
   }
 
@@ -302,7 +414,6 @@ function initNimitzApp() {
     const isPlay = newMode === 'play';
     const isCiws = newMode === 'ciws';
 
-    controls.enabled = isExplainer;
     flight = null;
     viewport.classList.toggle('mode-ciws', isCiws);
     viewport.classList.toggle('mode-play', isPlay);
@@ -322,12 +433,15 @@ function initNimitzApp() {
     }
 
     if (prevMode === 'ciws' && !isCiws) {
+      resetCiwsInputState();
       ciws.setActive(false);
       viewport.classList.remove('ciws-manual');
-      $('nz-ciws-fire-btn')?.classList.remove('is-visible', 'is-firing');
+      $('nz-ciws-fire-btn')?.classList.remove('is-visible', 'is-firing', 'is-overheated', 'is-reloading');
     }
 
     if (isPlay) {
+      configureOrbitLimits('explainer');
+      controls.enabled = false;
       setXray(0);
       flightSim.resetApproach();
       touchInput.pitch = 0;
@@ -337,13 +451,24 @@ function initNimitzApp() {
       if (tSlider) tSlider.value = '72';
       snapChaseCamera();
     } else if (isCiws) {
+      resetCiwsInputState();
       setXray(0);
       resize();
       const targetSub = ciwsSubMode || state.ciwsSubMode || 'auto';
       syncCiwsSubModeUI(targetSub);
       ciws.setActive(true, targetSub);
-      ciws.updateCamera(camera, 0.016, true);
+      if (targetSub === 'auto') {
+        configureOrbitLimits('ciws_auto');
+        controls.enabled = true;
+        resetCiwsAutoCamera(false);
+      } else {
+        controls.enabled = false;
+        ciws.updateCamera(camera, 0.016, true);
+        showCiwsTouchHint();
+      }
     } else {
+      configureOrbitLimits('explainer');
+      controls.enabled = true;
       resize();
       selectCameraPreset(state.activeCameraId, true);
     }
@@ -581,43 +706,47 @@ function initNimitzApp() {
     touchInput.throttleSet = parseFloat(e.target.value) / 100;
   });
 
-  // CIWS Mode Controls (Sub-mode toggle, Restart, Desktop Mouse Aim/Fire, Mobile Multi-Touch Drag + FIRE)
+  // CIWS Mode Controls (Sub-mode toggle, Camera Reset, Restart, Desktop Mouse Aim/Fire, Mobile Multi-Touch Trackpad + FIRE)
   document.querySelectorAll('[data-ciws-sub]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const sub = btn.dataset.ciwsSub === 'manual' ? 'manual' : 'auto';
-      syncCiwsSubModeUI(sub);
-      ciws.setSubMode(sub);
+      switchCiwsSubMode(btn.dataset.ciwsSub);
     });
+  });
+
+  $('nz-ciws-cam-reset')?.addEventListener('click', () => {
+    if (state.mode === 'ciws' && state.ciwsSubMode === 'auto') {
+      resetCiwsAutoCamera(true);
+    }
   });
 
   $('nz-ciws-restart')?.addEventListener('click', () => {
     ciws.resetCombat(state.ciwsSubMode);
   });
 
-  let ciwsTouchAimId = null;
-  let ciwsTouchLastX = 0;
-  let ciwsTouchLastY = 0;
-  let ciwsMouseFire = false;
-  let ciwsBtnFire = false;
-  let ciwsSpaceFire = false;
-
-  function syncCiwsFire() {
-    const held = state.mode === 'ciws' && state.ciwsSubMode === 'manual' && (ciwsMouseFire || ciwsBtnFire || ciwsSpaceFire);
-    ciws.setManualFire(held);
-    $('nz-ciws-fire-btn')?.classList.toggle('is-firing', held);
-  }
-
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' && !hasSeenTouchPointer) {
+      hasSeenTouchPointer = true;
+      if (state.mode === 'ciws') syncCiwsSubModeUI(state.ciwsSubMode);
+    }
     if (state.mode !== 'ciws' || state.ciwsSubMode !== 'manual') return;
     if (e.pointerType === 'mouse') {
       if (e.button === 0) {
         ciwsMouseFire = true;
         syncCiwsFire();
       }
-    } else if (ciwsTouchAimId === null) {
+      return;
+    }
+    // Touch / Pen: relative trackpad aiming — never jump reticle to touch point,
+    // and never hijack the fire button's pointerId.
+    if (e.pointerId === ciwsFirePtrId) return;
+    hideCiwsTouchHint();
+    if (ciwsTouchAimId === null) {
       ciwsTouchAimId = e.pointerId;
       ciwsTouchLastX = e.clientX;
       ciwsTouchLastY = e.clientY;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_) {}
     }
   });
 
@@ -630,12 +759,15 @@ function initNimitzApp() {
         const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
         ciws.setManualAimFromNormalized(nx, ny);
       }
-    } else if (e.pointerId === ciwsTouchAimId) {
+    } else if (e.pointerId === ciwsTouchAimId && e.pointerId !== ciwsFirePtrId) {
       const dx = e.clientX - ciwsTouchLastX;
       const dy = e.clientY - ciwsTouchLastY;
       ciwsTouchLastX = e.clientX;
       ciwsTouchLastY = e.clientY;
-      ciws.addManualAimDelta(-dx * 0.0042, -dy * 0.0036);
+      // Fine precision for small thumb adjustments + mild velocity boost on fast swipes
+      const moveDist = Math.hypot(dx, dy);
+      const accel = 1 + Math.min(0.85, Math.max(0, (moveDist - 6) * 0.032));
+      ciws.addManualAimDelta(-dx * 0.0030 * accel, -dy * 0.0024 * accel);
     }
   });
 
@@ -649,34 +781,44 @@ function initNimitzApp() {
       ciwsTouchAimId = null;
     }
   };
+  canvas.addEventListener('lostpointercapture', (e) => {
+    if (e.pointerId === ciwsTouchAimId) {
+      ciwsTouchAimId = null;
+    }
+  });
   window.addEventListener('pointerup', endCanvasPointer);
   window.addEventListener('pointercancel', endCanvasPointer);
   window.addEventListener('blur', () => {
-    ciwsMouseFire = false;
-    ciwsBtnFire = false;
-    ciwsSpaceFire = false;
-    ciwsTouchAimId = null;
-    syncCiwsFire();
+    resetCiwsInputState();
   });
 
   const ciwsFireBtn = $('nz-ciws-fire-btn');
   if (ciwsFireBtn) {
-    let firePtrId = null;
     ciwsFireBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       e.stopPropagation();
-      firePtrId = e.pointerId;
-      ciwsFireBtn.setPointerCapture(e.pointerId);
+      if (e.pointerType !== 'mouse' && !hasSeenTouchPointer) {
+        hasSeenTouchPointer = true;
+      }
+      if (state.mode !== 'ciws' || state.ciwsSubMode !== 'manual') return;
+      if (e.pointerId === ciwsTouchAimId) return;
+      hideCiwsTouchHint();
+      ciwsFirePtrId = e.pointerId;
+      try {
+        ciwsFireBtn.setPointerCapture(e.pointerId);
+      } catch (_) {}
       ciwsBtnFire = true;
       syncCiwsFire();
     });
     const endFireBtn = (e) => {
-      if (e.pointerId !== firePtrId) return;
-      firePtrId = null;
+      if (e.pointerId !== ciwsFirePtrId) return;
+      ciwsFirePtrId = null;
       ciwsBtnFire = false;
       syncCiwsFire();
     };
     ciwsFireBtn.addEventListener('pointerup', endFireBtn);
     ciwsFireBtn.addEventListener('pointercancel', endFireBtn);
+    ciwsFireBtn.addEventListener('lostpointercapture', endFireBtn);
   }
 
   // Keyboard Controls (Explainer shortcuts + Play Mode flight + CIWS fire/restart)
@@ -831,6 +973,26 @@ function initNimitzApp() {
       }
     }
 
+    const fireBtnEl = $('nz-ciws-fire-btn');
+    if (fireBtnEl) {
+      fireBtnEl.classList.toggle('is-overheated', Boolean(hud.overheated));
+      fireBtnEl.classList.toggle('is-reloading', !hud.overheated && Boolean(hud.reloading));
+      const fireLbl = $('nz-ciws-fire-label');
+      const fireIcon = $('nz-ciws-fire-icon');
+      if (fireLbl && fireIcon) {
+        if (hud.overheated) {
+          fireIcon.textContent = '🌡️';
+          fireLbl.textContent = 'HITZE';
+        } else if (hud.reloading) {
+          fireIcon.textContent = '🔄';
+          fireLbl.textContent = 'LADEN';
+        } else {
+          fireIcon.textContent = '🔥';
+          fireLbl.textContent = 'FEUER';
+        }
+      }
+    }
+
     // Crisp Military FLIR/Radar SVG Reticle, Lead Indicators & Off-Screen Edge Arrows
     const svg = $('nz-ciws-svg');
     if (!svg) return;
@@ -838,24 +1000,26 @@ function initNimitzApp() {
     const h = viewport.clientHeight || 1;
     const parts = [];
 
-    // 1. Gun Aim Reticle (projected along active turret barrels)
+    // 1. Gun Aim Reticle (projected along active turret barrels; hide if behind free orbit camera)
     ciwsProjA.set(hud.aimPointWorld.x, hud.aimPointWorld.y, hud.aimPointWorld.z).project(camera);
-    const rx = (ciwsProjA.x * 0.5 + 0.5) * w;
-    const ry = (-ciwsProjA.y * 0.5 + 0.5) * h;
-    const retCol = hud.overheated ? '#f87171' : (hud.firing ? '#fbbf24' : '#4ade80');
-    const rRadius = hud.firing ? 23 : 19;
+    if (ciwsProjA.z > -1 && ciwsProjA.z < 1) {
+      const rx = (ciwsProjA.x * 0.5 + 0.5) * w;
+      const ry = (-ciwsProjA.y * 0.5 + 0.5) * h;
+      const retCol = hud.overheated ? '#f87171' : (hud.firing ? '#fbbf24' : '#4ade80');
+      const rRadius = hud.firing ? 23 : 19;
 
-    parts.push(
-      `<g transform="translate(${rx.toFixed(1)},${ry.toFixed(1)})" stroke="${retCol}" fill="none" stroke-width="1.6">`,
-      `<circle r="${rRadius}" stroke-dasharray="10 6" opacity="0.92"/>`,
-      `<line x1="-30" y1="0" x2="-11" y2="0"/><line x1="11" y1="0" x2="30" y2="0"/>`,
-      `<line x1="0" y1="-30" x2="0" y2="-11"/><line x1="0" y1="11" x2="0" y2="30"/>`,
-      `<circle r="2.2" fill="${retCol}" stroke="none"/>`,
-      hud.hitMarker
-        ? `<g stroke="#fef08a" stroke-width="2.4"><line x1="-11" y1="-11" x2="-4" y2="-4"/><line x1="11" y1="-11" x2="4" y2="-4"/><line x1="-11" y1="11" x2="-4" y2="4"/><line x1="11" y1="11" x2="4" y2="4"/></g>`
-        : '',
-      `</g>`
-    );
+      parts.push(
+        `<g transform="translate(${rx.toFixed(1)},${ry.toFixed(1)})" stroke="${retCol}" fill="none" stroke-width="1.6">`,
+        `<circle r="${rRadius}" stroke-dasharray="10 6" opacity="0.92"/>`,
+        `<line x1="-30" y1="0" x2="-11" y2="0"/><line x1="11" y1="0" x2="30" y2="0"/>`,
+        `<line x1="0" y1="-30" x2="0" y2="-11"/><line x1="0" y1="11" x2="0" y2="30"/>`,
+        `<circle r="2.2" fill="${retCol}" stroke="none"/>`,
+        hud.hitMarker
+          ? `<g stroke="#fef08a" stroke-width="2.4"><line x1="-11" y1="-11" x2="-4" y2="-4"/><line x1="11" y1="-11" x2="4" y2="-4"/><line x1="-11" y1="11" x2="-4" y2="4"/><line x1="11" y1="11" x2="4" y2="4"/></g>`
+          : '',
+        `</g>`
+      );
+    }
 
     // 2. Tracked Missiles, Automatic Lead Indicator Circles & Off-Screen Edge Arrows
     const pad = 34;
@@ -947,6 +1111,9 @@ function initNimitzApp() {
     }
     if (bloomPass) {
       bloomPass.setSize(w, h);
+    }
+    if (state.mode === 'ciws') {
+      $('nz-ciws-fire-btn')?.classList.toggle('is-visible', state.ciwsSubMode === 'manual' && isCiwsTouchUI());
     }
   }
   window.addEventListener('resize', resize);
@@ -1040,7 +1207,11 @@ function initNimitzApp() {
     renderer,
     scene,
     camera,
+    controls,
+    state,
     setMode,
+    switchCiwsSubMode,
+    resetCiwsAutoCamera,
     selectCameraPreset,
     setXray,
     deckOps,
@@ -1089,7 +1260,24 @@ function initNimitzApp() {
       carrier.update(idleFrame.machinery, elapsed, 0);
       deckLife.update(rawDt, elapsed, idleFrame.machinery);
       aircraft.update(idleFrame.aircraft, idleFrame.machinery, 0, elapsed);
-      ciws.updateCamera(camera, rawDt, false);
+
+      if (state.ciwsSubMode === 'auto') {
+        if (flight) {
+          flight.t += rawDt;
+          const u = Math.min(1, flight.t / flight.duration);
+          const ease = 1 - Math.pow(1 - u, 3);
+          camera.position.lerpVectors(flight.startPos, flight.endPos, ease);
+          controls.target.lerpVectors(flight.startTarget, flight.endTarget, ease);
+          if (u >= 1) flight = null;
+        }
+        updateCiwsAutoOceanFloor();
+        controls.update();
+        if (camera.position.y < 3.0) {
+          camera.position.y = 3.0;
+        }
+      } else {
+        ciws.updateCamera(camera, rawDt, false);
+      }
       updateCiwsHUD();
     } else {
       // Playable Flight & Carrier Deck Mode!

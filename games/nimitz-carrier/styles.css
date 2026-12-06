@@ -1034,8 +1034,13 @@ html[data-theme="dark"] .nz-status-pill {
   transform: translateY(-1px);
 }
 
+.nz-viewport.ciws-manual,
 .nz-viewport.ciws-manual #nz-canvas {
   cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .nz-ciws-hud {
@@ -1046,6 +1051,7 @@ html[data-theme="dark"] .nz-status-pill {
   z-index: 19;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .nz-ciws-hud.is-visible {
@@ -1090,6 +1096,7 @@ html[data-theme="dark"] .nz-status-pill {
 
 .nz-ciws-switch {
   display: inline-flex;
+  align-items: center;
   gap: 3px;
   padding: 3px;
   border-radius: 10px;
@@ -1115,6 +1122,38 @@ html[data-theme="dark"] .nz-status-pill {
 .nz-ciws-subbtn.active {
   background: #10b981;
   color: #04130f;
+}
+
+.nz-ciws-cam-reset {
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  width: 28px;
+  height: 26px;
+  margin-left: 2px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.nz-ciws-cam-reset:hover {
+  background: rgba(16, 185, 129, 0.32);
+  color: #ffffff;
+}
+
+.nz-ciws-cam-reset:active {
+  transform: scale(0.92);
+}
+
+.nz-viewport.ciws-manual .nz-ciws-cam-reset {
+  display: none;
 }
 
 .nz-ciws-strip {
@@ -1250,15 +1289,42 @@ html[data-theme="dark"] .nz-status-pill {
   margin-top: 2px;
 }
 
+.nz-ciws-touch-hint {
+  position: absolute;
+  left: 16px;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 134px);
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(6, 16, 14, 0.82);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  color: #d1fae5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+.nz-ciws-touch-hint.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .nz-ciws-fire-btn {
   position: absolute;
-  right: 22px;
-  bottom: 24px;
-  width: 90px;
-  height: 90px;
+  right: max(18px, env(safe-area-inset-right, 18px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: 88px;
+  height: 88px;
   border-radius: 999px;
   border: 2px solid rgba(251, 191, 36, 0.85);
-  background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.92), rgba(153, 27, 27, 0.92));
+  background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.78), rgba(153, 27, 27, 0.78));
   color: #fff;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: none;
@@ -1266,10 +1332,16 @@ html[data-theme="dark"] .nz-status-pill {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.48), inset 0 0 16px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.42), inset 0 0 16px rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
   pointer-events: auto;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
 .nz-ciws-fire-btn.is-visible {
@@ -1279,17 +1351,33 @@ html[data-theme="dark"] .nz-status-pill {
 .nz-ciws-fire-btn span {
   font-size: 20px;
   line-height: 1;
+  pointer-events: none;
 }
 
 .nz-ciws-fire-btn b {
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.08em;
+  pointer-events: none;
 }
 
 .nz-ciws-fire-btn.is-firing {
-  transform: scale(0.95);
+  transform: scale(0.93);
   border-color: #fef08a;
-  box-shadow: 0 0 28px rgba(251, 191, 36, 0.85);
+  background: radial-gradient(circle at 35% 30%, rgba(249, 115, 22, 0.94), rgba(185, 28, 28, 0.94));
+  box-shadow: 0 0 30px rgba(251, 191, 36, 0.9), inset 0 0 18px rgba(254, 240, 138, 0.35);
+}
+
+.nz-ciws-fire-btn.is-overheated {
+  border-color: rgba(248, 113, 113, 0.85);
+  background: radial-gradient(circle at 35% 30%, rgba(127, 29, 29, 0.8), rgba(69, 10, 10, 0.82));
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.48);
+  color: #fecaca;
+}
+
+.nz-ciws-fire-btn.is-reloading {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: radial-gradient(circle at 35% 30%, rgba(120, 53, 15, 0.78), rgba(69, 26, 3, 0.8));
+  color: #fde68a;
 }
 
 .nz-ciws-keys {
@@ -1338,6 +1426,12 @@ html[data-theme="dark"] .nz-status-pill {
   }
   .nz-ciws-banner-sub {
     font-size: 10px;
+  }
+  .nz-ciws-fire-btn {
+    width: 82px;
+    height: 82px;
+    right: max(14px, env(safe-area-inset-right, 14px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
   .nz-ciws-keys {
     display: none;

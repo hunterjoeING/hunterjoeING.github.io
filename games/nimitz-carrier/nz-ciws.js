@@ -1922,6 +1922,57 @@ export function createNimitzCIWS(scene, audio) {
     camera.lookAt(camLookSmooth);
   }
 
+  function getDefaultCameraPose(camera) {
+    const t = primaryTurret;
+    const yaw = t.spec.baseYawRad;
+    const pitch = 0.10;
+
+    aimAnglesToDir(yaw, pitch, _tmpV1);
+    const fx = Math.cos(yaw);
+    const fz = -Math.sin(yaw);
+    const rx = -fz;
+    const rz = fx;
+
+    const aspect = camera.aspect || 1.6;
+    const portraitT = clamp((1.15 - aspect) / 0.65, 0, 1);
+    const tanHalfVFov = Math.tan(((camera.fov || 46) * 0.5) * DEG2RAD);
+    const tanHalfHFov = tanHalfVFov * aspect;
+
+    const backDist = 8.4 + portraitT * 5.0;
+    const rightDist = (0.48 - portraitT * 0.12) * backDist * tanHalfHFov;
+    const heightUp = 4.35 + portraitT * 1.15;
+    const lookUpBias = 5.8 + portraitT * 2.4;
+
+    const base = t.root.position;
+    const pos = new THREE.Vector3(
+      base.x - fx * backDist + rx * rightDist,
+      base.y + heightUp - Math.sin(pitch) * 1.15,
+      base.z - fz * backDist + rz * rightDist
+    );
+    const farLook = _tmpV3.set(
+      base.x + _tmpV1.x * 135,
+      base.y + lookUpBias + _tmpV1.y * 135,
+      base.z + _tmpV1.z * 135
+    );
+    // Place OrbitControls pivot along the exact same 3/4 view ray at gun-deck depth
+    // so initial framing is 100% identical while orbiting & zooming naturally around the Phalanx mount.
+    const viewDir = _tmpV4.copy(farLook).sub(pos).normalize();
+    const orbitPivotDist = backDist * 1.15;
+    const target = pos.clone().addScaledVector(viewDir, orbitPivotDist);
+
+    return {
+      position: [pos.x, pos.y, pos.z],
+      target: [target.x, target.y, target.z]
+    };
+  }
+
+  function syncCameraFromCurrent(camera) {
+    camPosSmooth.copy(camera.position);
+    camera.getWorldDirection(_tmpV1);
+    camLookSmooth.copy(camera.position).addScaledVector(_tmpV1, 135);
+    camInitialized = true;
+  }
+
   /**
    * Returns lightweight HUD snapshot + projected world points for reticle & missile/lead overlays.
    */
@@ -1981,6 +2032,14 @@ export function createNimitzCIWS(scene, audio) {
     combat.manualPitch = clamp(combat.manualPitch + dPitch, MIN_PITCH_RAD, 1.15);
   }
 
+  function getManualAim() {
+    return {
+      yawOffset: combat.manualYawOffset,
+      pitch: combat.manualPitch,
+      fireHeld: combat.manualFireHeld
+    };
+  }
+
   function setManualFire(held) {
     combat.manualFireHeld = Boolean(held);
   }
@@ -1993,9 +2052,12 @@ export function createNimitzCIWS(scene, audio) {
     resetCombat,
     update,
     updateCamera,
+    getDefaultCameraPose,
+    syncCameraFromCurrent,
     getHudState,
     setManualAimFromNormalized,
     addManualAimDelta,
+    getManualAim,
     setManualFire
   };
 }
