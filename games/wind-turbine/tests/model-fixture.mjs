@@ -1,5 +1,5 @@
 import './importmap.mjs';
-const { createWindTurbineModel } = await import('../wt-model.js?v=0.2.0');
+const { createWindTurbineModel } = await import('../wt-model.js?v=0.3.0');
 
 export function build() {
   const previous = globalThis.document;

@@ -1,21 +1,21 @@
-import { brakeStatus } from './wt-brake-control.js?v=0.2.0';
-import { createPowerCurve } from './wt-power-curve.js?v=0.2.0';
-import { createYawController, DEG, applyYaw } from './wt-yaw.js?v=0.2.0';
+import { brakeStatus } from './wt-brake-control.js?v=0.3.0';
+import { createPowerCurve } from './wt-power-curve.js?v=0.3.0';
+import { createYawController, DEG, applyYaw } from './wt-yaw.js?v=0.3.0';
 import * as THREE from 'three';
-import { COAST_VIEW, fitOverview, frameTourContent } from './wt-camera.js?v=0.2.0';
-import { froudePanel, updateFroudePanel } from './wt-froude-panel.js?v=0.2.0';
-import { createAccidentControls } from './wt-accident-controls.js?v=0.2.0';
+import { COAST_VIEW, fitOverview, frameTourContent } from './wt-camera.js?v=0.3.0';
+import { froudePanel, updateFroudePanel } from './wt-froude-panel.js?v=0.3.0';
+import { createAccidentControls } from './wt-accident-controls.js?v=0.3.0';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createStudio } from './wt-studio.js?v=0.2.0';
-import { createGraphicsSettings } from './wt-settings.js?v=0.2.0';
-import { createWindParticles } from './wt-wind-particles.js?v=0.2.0';
+import { createStudio } from './wt-studio.js?v=0.3.0';
+import { createGraphicsSettings } from './wt-settings.js?v=0.3.0';
+import { createWindParticles } from './wt-wind-particles.js?v=0.3.0';
 import {
   TURBINE_SPECS,
   TURBINE_PARTS,
   TURBINE_TOUR_STEPS,
   computeTurbineTelemetry
-} from './wt-data.js?v=0.2.0';
-import { createWindTurbineModel } from './wt-model.js?v=0.2.0';
+} from './wt-data.js?v=0.3.0';
+import { createWindTurbineModel } from './wt-model.js?v=0.3.0';
 
 const DEFAULT_CAMERA = {
   normal: COAST_VIEW,

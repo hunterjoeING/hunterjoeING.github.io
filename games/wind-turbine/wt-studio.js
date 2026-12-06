@@ -1,40 +1,43 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createLandscape } from './wt-landscape.js?v=0.2.0';
-import { createMeasurements } from './wt-measurements.js?v=0.2.0';
-import { grassEnabled } from './wt-quality.js?v=0.2.0';
-import { windBudget, MAX_PARTICLES } from './wt-airflow.js?v=0.2.0';
-import { createWindRenderer } from './wt-ao.js?v=0.2.0';
+import { createLandscape } from './wt-landscape.js?v=0.3.0';
+import { createMeasurements } from './wt-measurements.js?v=0.3.0';
+import { grassEnabled } from './wt-quality.js?v=0.3.0';
+import { windBudget, MAX_PARTICLES } from './wt-airflow.js?v=0.3.0';
+import { createWindRenderer } from './wt-ao.js?v=0.3.0';
 
 export function createStudio(canvas, camera, turbine, wind) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.96;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 0.55;
   room.dispose();
   pmrem.dispose();
 
-  const fill = new THREE.HemisphereLight(0xf1f5f9, 0x334155);
+  const weak = windBudget(window.navigator) < MAX_PARTICLES;
+  const fill = new THREE.HemisphereLight(0xdce8f5, 0x24303e);
   const key = new THREE.DirectionalLight(0xffffff);
-  key.position.set(13, 17, 15);
-  key.target.position.set(0, -1.8, 1);
+  // Schräg von oben/seitlich für klaren Hell-Dunkel-Verlauf und sauberes Self-Shadowing
+  key.position.set(18, 22, 9);
+  key.target.position.set(0, -1.8, 0.8);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 14, bottom: -20, near: 8, far: 64 });
+  const shadowSize = weak ? 1024 : 2048;
+  key.shadow.mapSize.set(shadowSize, shadowSize);
+  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 14, bottom: -20, near: 6, far: 68 });
   key.shadow.camera.updateProjectionMatrix();
-  key.shadow.bias = -0.00035;
-  key.shadow.normalBias = 0.015;
-  const rim = new THREE.DirectionalLight(0xf97316);
-  rim.position.set(-12, 6, -10);
+  key.shadow.bias = -0.00025;
+  key.shadow.normalBias = 0.022;
+  const rim = new THREE.DirectionalLight(0xe2e8f0);
+  rim.position.set(-14, 7, -11);
   scene.add(fill, key, key.target, rim, turbine.root, wind.mesh);
 
-  const weak = windBudget(window.navigator) < MAX_PARTICLES;
   const coast = createLandscape(scene, { key, fill }, weak, window.innerWidth<=768);
   const measurements = createMeasurements(document);
   scene.add(measurements.group);
@@ -45,7 +48,7 @@ export function createStudio(canvas, camera, turbine, wind) {
     lastTheme = theme;
     const dark = theme === 'dark';
     coast.setTheme(dark);
-    rim.intensity = dark ? 1.0 : 0.6;
+    rim.intensity = dark ? 0.62 : 0.34;
     turbine.applyTheme(theme);
     wind.applyTheme(dark);
   }

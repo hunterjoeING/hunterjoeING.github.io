@@ -17,7 +17,9 @@ const mouth = .994, slices = 32;
 const stations = [...new Set([...sections.map(s => s[0]), ...Array.from({ length: 33 },
   (_, i) => mouth * Math.cos(i * Math.PI / 32))])].sort((a, b) => a - b);
 
-function profile(z, side, theta) {
+const zMin = sections[0][0], zMax = sections[sections.length - 1][0];
+
+export function nacelleProfile(z, side, theta) {
   let i = 1;
   while (sections[i][0] < z && i < sections.length - 1) i++;
   const lo = sections[i - 1], hi = sections[i];
@@ -38,11 +40,13 @@ export function createNacelle(group, mats, register, covers) {
   const trim = mats.cutEdge.clone();
   trim.transparent = true; trim.opacity = 0;
   for (const side of [-1, 1]) {
-    const vertices = [], indices = [];
+    const vertices = [], uvs = [], indices = [];
     const face = (a, b, c) => side > 0 ? indices.push(a, b, c) : indices.push(a, c, b);
     for (const [row, z] of stations.entries()) {
+      const u = (z - zMin) / (zMax - zMin);
       for (let j = 0; j <= slices; j++) {
-        vertices.push(...profile(z, side, j * Math.PI / slices).toArray());
+        vertices.push(...nacelleProfile(z, side, j * Math.PI / slices).toArray());
+        uvs.push(u, j / slices);
         if (!row || !j) continue;
         const d = row * (slices + 1) + j, a = d - slices - 2;
         face(a, d - 1, d); face(a, d, a + 1);
@@ -52,8 +56,9 @@ export function createNacelle(group, mats, register, covers) {
     for (let j = 1; j < slices; j++) face(0, j, j + 1);
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
     geo.setIndex(indices); geo.computeVertexNormals();
-    const mat = mats.compositeWhite.clone(); mat.side = T.DoubleSide;
+    const mat = (mats.nacelleShell || mats.compositeWhite).clone(); mat.side = T.DoubleSide;
     const shell = new T.Mesh(geo, mat);
     shell.name = side > 0 ? 'Gondelhaube rechts' : 'Gondelhaube links';
     group.add(shell); register(shell);
@@ -62,7 +67,7 @@ export function createNacelle(group, mats, register, covers) {
   const edges = [0, Math.PI].map(theta => {
     const path = new T.CurvePath();
     for (let i = 1; i < stations.length; i++) path.add(new T.LineCurve3(
-      profile(stations[i - 1], 1, theta), profile(stations[i], 1, theta)));
+      nacelleProfile(stations[i - 1], 1, theta), nacelleProfile(stations[i], 1, theta)));
     const mesh = new T.Mesh(new T.TubeGeometry(path, 90, .024, 5, false), trim);
     group.add(mesh); return mesh;
   });

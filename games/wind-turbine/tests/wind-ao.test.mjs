@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import './importmap.mjs';
 const T = await import('three');
-const { createWindRenderer } = await import('../wt-ao.js?v=0.2.0');
+const { createWindRenderer } = await import('../wt-ao.js?v=0.3.0');
 
 function fixture({ width = 1200, cores = 8, memory = 8, search = '', capable = true } = {}) {
   globalThis.window = { innerWidth: width, navigator: { hardwareConcurrency: cores, deviceMemory: memory },

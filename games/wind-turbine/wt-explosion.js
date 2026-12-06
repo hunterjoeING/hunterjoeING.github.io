@@ -1,6 +1,6 @@
-import { highestGround, terrainHeight } from './wt-terrain.js?v=0.2.0';
+import { highestGround, terrainHeight } from './wt-terrain.js?v=0.3.0';
 import * as THREE from 'three';
-import { ROTOR } from './wt-rotor.js?v=0.2.0';
+import { ROTOR } from './wt-rotor.js?v=0.3.0';
 
 const REV_SECONDS = 2.4, PEAK_RPM = 88, GRAVITY = 13.5;
 const QUIPS = [

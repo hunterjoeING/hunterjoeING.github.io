@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { html, imports } from './importmap.mjs';
-import { createGraphicsSettings, loadSettings } from '../wt-settings.js?v=0.2.0';
+import { createGraphicsSettings, loadSettings } from '../wt-settings.js?v=0.3.0';
 
 test('Invalid or blocked storage restores defaults; numerical density snaps to its bounds and step', () => {
   const defaults = { aoLevel: null, shadows: true, grass: null, density: 100 };
@@ -63,18 +63,18 @@ test('The settings menu applies live choices, persists them and samples FPS whil
 });
 
 test('Page, local module imports and import map select the same wind release', () => {
-  assert.match(html, /id="wt-version-btn"[^>]*>v0\.2\.0<\/button>/);
+  assert.match(html, /id="wt-version-btn"[^>]*>v0\.3\.0<\/button>/);
   assert.match(html, /id="wt-btn-reset"[^>]*>[^<]*<\/button>\s*<button[^>]*id="wt-btn-settings"/);
   assert.match(html, /id="wt-density" min="25" max="200" step="5" value="100"/);
-  assert.match(html, /href="\.\/styles\.css\?v=0\.2\.0"/);
-  assert.match(html, /src="\.\/wt-main\.js\?v=0\.2\.0"/);
-  assert.equal(imports['three/addons/postprocessing/GTAOPass.js'], './vendor/three-0.170.0-addons/postprocessing/GTAOPass.js?v=0.2.0');
+  assert.match(html, /href="\.\/styles\.css\?v=0\.3\.0"/);
+  assert.match(html, /src="\.\/wt-main\.js\?v=0\.3\.0"/);
+  assert.equal(imports['three/addons/postprocessing/GTAOPass.js'], './vendor/three-0.170.0-addons/postprocessing/GTAOPass.js?v=0.3.0');
   assert.equal(imports['three/addons/'], '../../shared/vendor/three-0.170.0/examples/jsm/');
   assert.ok(Object.values(imports).every(src => src.startsWith('.')));
   const dir = new URL('../', import.meta.url);
   for (const file of readdirSync(dir).filter(f => f.endsWith('.js'))) {
     for (const [, path] of readFileSync(new URL(file, dir), 'utf8').matchAll(/from '(\.\/[^']+)'/g)) {
-      assert.match(path, /\.js\?v=0\.2\.0$/);
+      assert.match(path, /\.js\?v=0\.3\.0$/);
     }
   }
 });

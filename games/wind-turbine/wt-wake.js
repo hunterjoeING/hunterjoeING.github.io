@@ -1,5 +1,5 @@
-import { TURBINE_SPECS } from './wt-data.js?v=0.2.0';
-import { ROTOR, RADIUS } from './wt-rotor.js?v=0.2.0';
+import { TURBINE_SPECS } from './wt-data.js?v=0.3.0';
+import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
 
 const TAU = 2*Math.PI, REACH = 4.5*RADIUS;
 

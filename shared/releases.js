@@ -311,6 +311,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "wind_turbine", version: "0.3.0", date: "2026-12-06", type: "feature", title: "RAL-7035-Optik, Kontur-Details & echtes Self-Shadowing",
+      author: "Joe",
+      highlights: [
+        "Realistisches RAL-7035-Lichtgrau mit klarer Material-Differenzierung zwischen GFK-Gondel, lackiertem Stahlturm und profilierten Rotorblättern.",
+        "Kontrastreicheres schräges Sonnenlicht mit echtem Self-Shadowing: Rotierende Rotorblätter werfen jetzt saubere Schatten über Gondel und Turm.",
+        "Neue mechanische Trennfugen an Spinner-Ringspalt, Azimut-Lagerring und dunklen Blattwurzel-Dichtringen.",
+        "Feine Gondel-Oberflächendetails mit GFK-Schalenfugen, Wartungsklappen, Seiten-/Heck-Lüftungsgittern, Dachgeländer, Wartungsluke und Kühler-Aufsatz – sauber integriert in alle Ansichtsmodi.",
+      ],
+    },
+    {
       app: "wind_turbine", version: "0.2.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [

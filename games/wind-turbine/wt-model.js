@@ -1,17 +1,18 @@
-import { addGridConduits } from './wt-grid-conduit.js?v=0.2.0';
-import { createBrake, createCoupling } from './wt-brake.js?v=0.2.0';
-import { createBrakeControl } from './wt-brake-control.js?v=0.2.0';
-import { createPowerCables } from './wt-power-cables.js?v=0.2.0';
-import { createNacelle } from './wt-nacelle.js?v=0.2.0';
+import { addGridConduits } from './wt-grid-conduit.js?v=0.3.0';
+import { createBrake, createCoupling } from './wt-brake.js?v=0.3.0';
+import { createBrakeControl } from './wt-brake-control.js?v=0.3.0';
+import { createPowerCables } from './wt-power-cables.js?v=0.3.0';
+import { createNacelle } from './wt-nacelle.js?v=0.3.0';
+import { createNacelleTextures, addNacelleDetails } from './wt-nacelle-details.js?v=0.3.0';
 import * as THREE from 'three';
-import { BASE_Y, terrainHeight } from './wt-terrain.js?v=0.2.0';
-import { createTurbineAccident } from './wt-explosion.js?v=0.2.0';
-import { TURBINE_PARTS } from './wt-data.js?v=0.2.0';
-import { ROTOR, bladeRings, spinnerRadius } from './wt-rotor.js?v=0.2.0';
+import { BASE_Y, terrainHeight } from './wt-terrain.js?v=0.3.0';
+import { createTurbineAccident } from './wt-explosion.js?v=0.3.0';
+import { TURBINE_PARTS } from './wt-data.js?v=0.3.0';
+import { ROTOR, bladeRings, spinnerRadius } from './wt-rotor.js?v=0.3.0';
 
-import { createGearbox, createBedplate, createYaw, sleeve } from './wt-gears.js?v=0.2.0';
-import { TOWER_HEIGHT, TOWER_TOP, TOWER_Y, towerRadius, TOWER_FLANGES } from './wt-tower.js?v=0.2.0';
-import { accessInspection, createAccess, createWindInstruments } from './wt-service.js?v=0.2.0';
+import { createGearbox, createBedplate, createYaw, sleeve } from './wt-gears.js?v=0.3.0';
+import { TOWER_HEIGHT, TOWER_TOP, TOWER_Y, towerRadius, TOWER_FLANGES } from './wt-tower.js?v=0.3.0';
+import { accessInspection, createAccess, createWindInstruments } from './wt-service.js?v=0.3.0';
 
 /**
  * Erzeugt ein realistisch profiliertes, verwundenes Rotorblatt (NACA-ähnliches Profil)
@@ -43,36 +44,54 @@ function createAirfoilBladeGeometry() {
 }
 
 /**
- * Erzeugt eine dezente Textur für die Rotorblätter mit roter Warnspitze.
+ * Erzeugt eine realistische RAL-7035-Lichtgrau-Textur für die Rotorblätter
+ * mit roter Luftfahrt-Warnspitze sowie abgesetzter Vorder- und Hinterkante.
  */
 function createBladeTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
+  // Helles Lichtgrau (minimal heller als die Gondel, damit sich das Blatt klar abhebt, ohne auszubrennen)
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#e2e8f0');
-  grad.addColorStop(0.7, '#f8fafc');
-  grad.addColorStop(1, '#ffffff');
+  grad.addColorStop(0, '#dde3e9');
+  grad.addColorStop(0.72, '#d9dfe6');
+  grad.addColorStop(1, '#c8d0d9');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 512);
 
+  // Dezenter Aerodynamik-Schattierungsverlauf über das Profil (Saug-/Druckseite)
+  const chordGrad = ctx.createLinearGradient(0, 0, 256, 0);
+  chordGrad.addColorStop(0.0, 'rgba(30, 41, 59, 0.14)');
+  chordGrad.addColorStop(0.12, 'rgba(255, 255, 255, 0.06)');
+  chordGrad.addColorStop(0.46, 'rgba(30, 41, 59, 0.04)');
+  chordGrad.addColorStop(0.50, 'rgba(20, 28, 38, 0.22)'); // Hinterkante (angle = π)
+  chordGrad.addColorStop(0.54, 'rgba(30, 41, 59, 0.04)');
+  chordGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0.06)');
+  chordGrad.addColorStop(1.0, 'rgba(30, 41, 59, 0.14)');
+  ctx.fillStyle = chordGrad;
+  ctx.fillRect(0, 0, 256, 512);
+
   // Rote Luftfahrt-Warnstreifen nahe der Spitze (v ~ 0.80 bis 1.0 -> y nahe 0 im Canvas wegen flipY)
-  ctx.fillStyle = '#dc2626';
+  ctx.fillStyle = '#c81e1e';
   ctx.fillRect(0, 0, 256, 46);
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#dce2e8';
   ctx.fillRect(0, 46, 256, 24);
-  ctx.fillStyle = '#dc2626';
+  ctx.fillStyle = '#c81e1e';
   ctx.fillRect(0, 70, 256, 32);
 
-  // Schmale graue Schutzkante am GFK-Profil.
-  ctx.fillStyle = 'rgba(73, 83, 92, 0.18)';
-  ctx.fillRect(0, 0, 4, 512);
-  ctx.fillRect(252, 0, 4, 512);
+  // Erosionsschutzkante an der Vorderkante (u ~ 0 & u ~ 1) und feine Hinterkanten-Linie (u ~ 0.5)
+  ctx.fillStyle = 'rgba(55, 65, 81, 0.34)';
+  ctx.fillRect(0, 0, 7, 512);
+  ctx.fillRect(249, 0, 7, 512);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.28)';
+  ctx.fillRect(126, 0, 4, 512);
 
-  // Dezente Wartungsmarkierungen
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-  ctx.fillRect(0, 446, 256, 4);
+  // Dezente Wurzel- & Wartungsmarkierungen
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.22)';
+  ctx.fillRect(0, 446, 256, 5);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.14)';
+  ctx.fillRect(0, 310, 256, 2);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -121,25 +140,45 @@ export function createWindTurbineModel() {
 
   const bladeTex = createBladeTexture();
   const metalTex = createBrushedMetalTexture('#c6c9cb');
+  const nacelleTex = createNacelleTextures();
 
-  // Materialien
+  // Materialien (RAL 7035 Lichtgrau, PBR-Differenzierung GFK vs. lackierter Stahl)
   const mats = {
     compositeWhite: new THREE.MeshStandardMaterial({
-      color: 0xf1f5f9,
-      roughness: 0.36,
-      metalness: 0.03
+      color: 0xd6dce2,
+      roughness: 0.34,
+      metalness: 0.04,
+      envMapIntensity: 0.65
     }),
     compositeCutaway: new THREE.MeshStandardMaterial({
-      color: 0xf1f5f9,
-      roughness: 0.36,
-      metalness: 0.03,
+      color: 0xd6dce2,
+      roughness: 0.34,
+      metalness: 0.04,
+      envMapIntensity: 0.65,
       transparent: true,
       opacity: 1
     }),
+    nacelleShell: new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: nacelleTex.map,
+      bumpMap: nacelleTex.bumpMap,
+      bumpScale: 0.018,
+      roughness: 1.0,
+      roughnessMap: nacelleTex.roughnessMap,
+      metalness: 0.04,
+      envMapIntensity: 0.65
+    }),
     bladeMat: new THREE.MeshStandardMaterial({
       map: bladeTex,
-      roughness: 0.31,
-      metalness: 0.02
+      roughness: 0.36,
+      metalness: 0.02,
+      envMapIntensity: 0.60
+    }),
+    sealDark: new THREE.MeshStandardMaterial({
+      color: 0x242b34,
+      roughness: 0.58,
+      metalness: 0.42,
+      envMapIntensity: 0.55
     }),
     steelDark: new THREE.MeshStandardMaterial({
       color: 0x525962,
@@ -192,16 +231,24 @@ export function createWindTurbineModel() {
       emissiveIntensity: 0.18
     }),
     towerMat: new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      roughness: 0.38,
-      metalness: 0.28
+      color: 0xc6ced6,
+      roughness: 0.60,
+      metalness: 0.20,
+      envMapIntensity: 0.52
     }),
     towerCutaway: new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      roughness: 0.38,
-      metalness: 0.28,
+      color: 0xc6ced6,
+      roughness: 0.60,
+      metalness: 0.20,
+      envMapIntensity: 0.52,
       transparent: true,
       opacity: 1
+    }),
+    towerFlangeMat: new THREE.MeshStandardMaterial({
+      color: 0x8d97a4,
+      roughness: 0.50,
+      metalness: 0.52,
+      envMapIntensity: 0.58
     }),
 
     substation: new THREE.MeshStandardMaterial({
@@ -263,6 +310,14 @@ export function createWindTurbineModel() {
     ring.position.set(0, 0.72, 0);
     holder.add(ring);
 
+    // Dunkler Blattwurzel-Dichtungsring (Pitch-Lager-Austritt am Spinner)
+    const pitchSeal = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.048, 10, 24), mats.sealDark.clone());
+    pitchSeal.name = 'Blattwurzel-Dichtring';
+    pitchSeal.rotation.x = Math.PI / 2;
+    pitchSeal.position.set(0, 0.855, 0);
+    holder.add(pitchSeal);
+    registerXrayShell(pitchSeal);
+
     const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.45, 16), mats.generatorRotor);
     motor.position.set(0.24, 0.45, 0.12);
     holder.add(motor);
@@ -292,6 +347,19 @@ export function createWindTurbineModel() {
   shellCutawayMeshes.push(spinnerFront);
   registerXrayShell(spinnerFront);
 
+  // Dunkler Spinner-Abschlussring am Übergang zur Gondel (Ringspalt-Gegenkante)
+  for (const [isFront, startAng] of [[false, Math.PI * 0.5], [true, -Math.PI * 0.5]]) {
+    const rimGeo = new THREE.CylinderGeometry(1.148, 1.158, 0.055, 28, 1, true, startAng, Math.PI);
+    const rim = new THREE.Mesh(rimGeo, mats.sealDark.clone());
+    rim.material.side = THREE.DoubleSide;
+    rim.name = isFront ? 'Spinner-Abschlussring vorn' : 'Spinner-Abschlussring hinten';
+    rim.rotation.x = Math.PI / 2;
+    rim.position.z = -0.642;
+    rotorSpinGroup.add(rim);
+    registerXrayShell(rim);
+    if (isFront) shellCutawayMeshes.push(rim);
+  }
+
   // 2. ROTORBLÄTTER (eigene Explosionsgruppe, folgt Rotation der Nabe!)
   const bladesGroup = registerPartGroup('blades', new THREE.Group());
   bladesGroup.position.set(0, ROTOR.y, ROTOR.z);
@@ -310,7 +378,8 @@ export function createWindTurbineModel() {
     const bladeMesh = new THREE.Mesh(bladeGeo, mats.bladeMat);
     pitchPivot.add(bladeMesh);
 
-    const rootCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.24, 18), mats.steelBright);
+    const rootCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.24, 18), mats.sealDark);
+    rootCollar.name = 'Blattwurzel-Flansch';
     rootCollar.position.y = 0.04;
     pitchPivot.add(rootCollar);
 
@@ -459,6 +528,8 @@ export function createWindTurbineModel() {
   beaconLightMesh.position.set(-0.54, 1.49, -2.7);
   nacelleGroup.add(beaconLightMesh);
 
+  addNacelleDetails(nacelleGroup, cooler, mats, registerXrayShell, shellCutawayMeshes);
+
   // =========================================================================
   // 9. ANEMOMETER & WINDFAHNE
   // =========================================================================
@@ -499,16 +570,41 @@ export function createWindTurbineModel() {
   shellCutawayMeshes.push(towerFront);
   registerXrayShell(towerFront);
 
+  // Dunkler Azimut-Lagerring / Kragen am Übergang Turmkopf ↔ Gondelunterseite
+  for (const [isFront, startAng, sweep] of [[false, Math.PI * 0.65, Math.PI * 1.15], [true, -Math.PI * 0.2, Math.PI * 0.85]]) {
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.035, 1.015, 0.34, 32, 1, true, startAng, sweep),
+      mats.sealDark.clone()
+    );
+    collar.material.side = THREE.DoubleSide;
+    collar.name = isFront ? 'Azimut-Lagerring vorn' : 'Azimut-Lagerring hinten';
+    collar.position.y = TOWER_TOP - 0.19;
+    towerGroup.add(collar);
+    registerXrayShell(collar);
+    if (isFront) shellCutawayMeshes.push(collar);
+
+    const lip = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.065, 1.045, 0.075, 32, 1, true, startAng, sweep),
+      mats.steelDark.clone()
+    );
+    lip.material.side = THREE.DoubleSide;
+    lip.name = isFront ? 'Azimut-Kragen vorn' : 'Azimut-Kragen hinten';
+    lip.position.y = TOWER_TOP - 0.34;
+    towerGroup.add(lip);
+    registerXrayShell(lip);
+    if (isFront) shellCutawayMeshes.push(lip);
+  }
+
   const towerFlange = new THREE.Mesh(sleeve(0.99, 0.70, 0.02), mats.steelBright);
   towerFlange.name = 'Turmkopfflansch';
   towerFlange.rotation.x = -Math.PI / 2;
   towerFlange.position.y = TOWER_TOP + .01;
   towerGroup.add(towerFlange);
 
-  // Flanschringe am Turm
+  // Flanschringe am Turm (leicht abgesetzte Stahlflansche zwischen den Turmsegmenten)
   TOWER_FLANGES.forEach(ry => {
     const rad = towerRadius(ry);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.04, 0.055, 10, 32), mats.steelBright);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad + 0.036, 0.052, 10, 32), mats.towerFlangeMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = ry;
     towerGroup.add(ring);

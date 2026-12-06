@@ -1,8 +1,8 @@
-import { waveFns } from './wt-sea.js?v=0.2.0';
+import { waveFns } from './wt-sea.js?v=0.3.0';
 import * as T from 'three';
-import { LAND_SIZE, GRID, terrainHeight, SEA_Y } from './wt-terrain.js?v=0.2.0';
-import { createMeadow, createRockShore, GRASS_FULL, GRASS_LOW, GRASS_NARROW } from './wt-meadow.js?v=0.2.0';
-import { weatherAt, settle } from './wt-weather.js?v=0.2.0';
+import { LAND_SIZE, GRID, terrainHeight, SEA_Y } from './wt-terrain.js?v=0.3.0';
+import { createMeadow, createRockShore, GRASS_FULL, GRASS_LOW, GRASS_NARROW } from './wt-meadow.js?v=0.3.0';
+import { weatherAt, settle } from './wt-weather.js?v=0.3.0';
 
 const noise = `
   float coastHash(vec2 p) { return fract(sin(mod(dot(p,vec2(127.1,311.7)), 6.2831853))*4375.5453); }
@@ -199,8 +199,8 @@ export function createLandscape(scene, lights, reduced, narrow = false) {
     landMat.color.copy(grass).multiplyScalar((dark ? .62 : 1) * (1 - .22 * focus));
     uniforms.uGrass.value.copy(landMat.color).multiplyScalar(dark ? 1.55 : 2.2);
     lights.key.color.lerpColors(warm, cold, .55 * w.cloud + .45 * w.storm);
-    lights.key.intensity = (dark ? 2 : 2.2) * (w.light + (1 - w.light) * focus * .85);
-    lights.fill.intensity = (dark ? .86 : 1.18) * (.91 + .09 * w.light);
+    lights.key.intensity = (dark ? 1.9 : 2.15) * (w.light + (1 - w.light) * focus * .85);
+    lights.fill.intensity = (dark ? .44 : .62) * (.90 + .10 * w.light);
   }
   function setReduced(low, portrait = narrow) {
     narrow = portrait;
