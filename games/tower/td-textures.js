@@ -2,6 +2,7 @@
 // Biome palettes (Citadel, Glacier, Foundry, Canyon), Masonry, Craters, Burn Patches & Contact AO.
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 let cache = null;
 
@@ -65,10 +66,10 @@ function makeTileTexture(baseHex, innerHex, borderHex, boltHex, accentHex = null
 
   addMicroNoise(ctx, s, s, 0.032, 4);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 function makeTileBumpTexture() {
@@ -85,9 +86,10 @@ function makeTileBumpTexture() {
   ctx.strokeRect(32, 32, s - 64, s - 64);
   addMicroNoise(ctx, s, s, 0.06, 4);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    isDataMap: true,
+    anisotropy: 4
+  });
 }
 
 function makePathTexture(baseRGB, groutHex, trimHex) {
@@ -117,12 +119,12 @@ function makePathTexture(baseRGB, groutHex, trimHex) {
   }
   addMicroNoise(ctx, s, s, 0.04, 4);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    anisotropy: 4
+  });
 }
 
 function makePathBumpTexture() {
@@ -145,11 +147,12 @@ function makePathBumpTexture() {
   }
   addMicroNoise(ctx, s, s, 0.08, 4);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    isDataMap: true,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    anisotropy: 4
+  });
 }
 
 function makeWallMasonryTexture() {
@@ -172,12 +175,12 @@ function makeWallMasonryTexture() {
     }
   }
   addMicroNoise(ctx, s, s, 0.04, 4);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    anisotropy: 4
+  });
 }
 
 function makeBrushedMetalTexture() {
@@ -202,12 +205,12 @@ function makeBrushedMetalTexture() {
   ctx.lineTo(s, s * 0.5);
   ctx.stroke();
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    anisotropy: 4
+  });
 }
 
 function makeGlowSpriteTexture() {
@@ -222,9 +225,7 @@ function makeGlowSpriteTexture() {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function makeContactAoTexture() {
@@ -239,9 +240,7 @@ function makeContactAoTexture() {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function makeCraterTexture(burning = false) {
@@ -278,9 +277,7 @@ function makeCraterTexture(burning = false) {
     ctx.stroke();
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 export function makeSkyTexture(topHex, midHex, horizonHex, withStars = false) {
@@ -313,9 +310,7 @@ export function makeSkyTexture(topHex, midHex, horizonHex, withStars = false) {
     }
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function makeMoatTexture(kind) {
@@ -378,12 +373,12 @@ function makeMoatTexture(kind) {
     }
   }
   addMicroNoise(ctx, s, s, 0.04, 4);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 3);
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [4, 3]
+  });
 }
 
 export function getTDTextures() {

@@ -2,6 +2,7 @@
 // Generated once at startup and reused across shared PBR materials.
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 let cache = null;
 
@@ -86,13 +87,13 @@ function makeAsphaltTexture() {
   ctx.fillRect(0, 0, w, 6);
   ctx.fillRect(0, h * 0.5, w, 6);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 5);
-  tex.anisotropy = 16;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.ClampToEdgeWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [1, 5],
+    anisotropy: 16
+  });
 }
 
 function makeAsphaltBump() {
@@ -105,12 +106,13 @@ function makeAsphaltBump() {
   ctx.fillStyle = '#383838';
   ctx.fillRect(0, 0, w, 5);
   ctx.fillRect(0, h * 0.5, w, 5);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 5);
-  tex.anisotropy = 16;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    isDataMap: true,
+    wrapS: THREE.ClampToEdgeWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [1, 5],
+    anisotropy: 16
+  });
 }
 
 function makeCatwalkTexture() {
@@ -138,13 +140,13 @@ function makeCatwalkTexture() {
   ctx.fillStyle = 'rgba(245, 158, 11, 0.55)';
   ctx.fillRect(0, 0, 14, s);
   addNoise(ctx, s, s, 0.05, 4);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 14);
-  tex.anisotropy = 16;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [1, 14],
+    anisotropy: 16
+  });
 }
 
 function makeCurbTexture() {
@@ -157,13 +159,13 @@ function makeCurbTexture() {
   }
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.fillRect(0, 0, 8, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 12);
-  tex.anisotropy = 8;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [1, 12],
+    anisotropy: 8
+  });
 }
 
 function makeBrushedMetalTexture() {
@@ -189,12 +191,12 @@ function makeBrushedMetalTexture() {
     ctx.fillRect(x, s * 0.5 + 14, 5, 5);
     ctx.fillRect(x, s - 20, 5, 5);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 16;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    anisotropy: 16
+  });
 }
 
 function makeBarrelTexture() {
@@ -240,10 +242,10 @@ function makeBarrelTexture() {
   }
 
   addNoise(ctx, w, h, 0.05, 4);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 function makeWaterTexture() {
@@ -259,12 +261,12 @@ function makeWaterTexture() {
     ctx.fillStyle = i % 2 === 0 ? 'rgba(125, 211, 252, 0.16)' : 'rgba(15, 23, 42, 0.24)';
     ctx.fillRect(x, y, rw, 3);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(10, 12);
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [10, 12]
+  });
 }
 
 function makeGateCurtainTexture() {
@@ -281,12 +283,12 @@ function makeGateCurtainTexture() {
     ctx.lineTo(s, y - 64);
     ctx.stroke();
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [2, 2]
+  });
 }
 
 function makeGlowSprite() {
@@ -300,9 +302,7 @@ function makeGlowSprite() {
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function makeZombieSkinTexture() {
@@ -336,11 +336,11 @@ function makeZombieSkinTexture() {
     ctx.stroke();
   }
   addNoise(ctx, s, s, 0.08, 3);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping
+  });
 }
 
 function makeZombieClothTexture() {
@@ -365,11 +365,11 @@ function makeZombieClothTexture() {
     ctx.fillStyle = k % 2 === 0 ? 'rgba(30, 10, 15, 0.28)' : 'rgba(15, 23, 42, 0.32)';
     ctx.fillRect(Math.random() * s, Math.random() * s, 14 + Math.random() * 28, 4 + Math.random() * 14);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping
+  });
 }
 
 export function getZBTextures() {

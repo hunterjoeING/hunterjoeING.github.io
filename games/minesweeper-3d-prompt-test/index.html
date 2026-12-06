@@ -730,6 +730,7 @@
 
   <script src="../../shared/arcade.js"></script>
   <script src="../../shared/vendor/three-r128/three.min.js"></script>
+  <script type="module" src="../../shared/webgl-recovery.js"></script>
   <script>
     (function () {
       // =========================================================================
@@ -780,6 +781,38 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       container.appendChild(renderer.domElement);
+
+      function _promptSafeDataTexture(canvas) {
+        if (window.ArcadeWebGLRecovery && typeof window.ArcadeWebGLRecovery.canvasToSafeDataTexture === 'function') {
+          return window.ArcadeWebGLRecovery.canvasToSafeDataTexture(THREE, canvas, {});
+        }
+        const w = canvas.width || 1, h = canvas.height || 1;
+        const ctx = canvas.getContext('2d');
+        const img = ctx ? ctx.getImageData(0, 0, w, h) : null;
+        const data = img ? new Uint8Array(img.data.buffer.slice(img.data.byteOffset, img.data.byteOffset + img.data.byteLength)) : new Uint8Array([255, 255, 255, 255]);
+        const tex = new THREE.DataTexture(data, img ? w : 1, img ? h : 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+        tex.flipY = true;
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.userData = { __safeDataTexture: true };
+        tex.needsUpdate = true;
+        return tex;
+      }
+      let _promptWebGLRecovery = null;
+      window.addEventListener('DOMContentLoaded', () => {
+        if (window.ArcadeWebGLRecovery && typeof window.ArcadeWebGLRecovery.attachWebGLRecovery === 'function') {
+          _promptWebGLRecovery = window.ArcadeWebGLRecovery.attachWebGLRecovery({
+            renderer,
+            scene,
+            camera,
+            getSize: () => ({ width: window.innerWidth, height: window.innerHeight, updateStyle: true }),
+            getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+            renderFrame: () => renderer.render(scene, camera)
+          });
+          window.__MS_PROMPT_DEBUG__ = { renderer, scene, camera, webglRecovery: _promptWebGLRecovery };
+        }
+      });
 
       // Lighting
       const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.72);
@@ -995,8 +1028,7 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(String(label), 64, 67);
 
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.needsUpdate = true;
+        const texture = _promptSafeDataTexture(canvas);
         const mat = new THREE.SpriteMaterial({
           map: texture,
           transparent: true,
@@ -1097,8 +1129,7 @@
           drawCross(9, '#ef4444');
         }
 
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.needsUpdate = true;
+        const texture = _promptSafeDataTexture(canvas);
         const mat = new THREE.SpriteMaterial({
           map: texture,
           transparent: true,
@@ -2147,6 +2178,7 @@
       // Render Loop with smooth interpolation of the cube pull-apart factor
       function animate() {
         requestAnimationFrame(animate);
+        if (document.hidden || _promptWebGLRecovery?.isPaused()) return;
 
         if (Math.abs(currentSpread - targetSpread) > 0.001) {
           currentSpread += (targetSpread - currentSpread) * 0.18;

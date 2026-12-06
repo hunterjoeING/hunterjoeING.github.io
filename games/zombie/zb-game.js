@@ -649,7 +649,12 @@ function step(dt) {
 
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  if (document.hidden || zbScene.isPaused()) {
+    last = now;
+    requestAnimationFrame(loop);
+    return;
+  }
+  const dt = zbScene.clampDelta((now - last) / 1000);
   last = now;
   step(dt);
   zbScene.syncAndRender(dt, {

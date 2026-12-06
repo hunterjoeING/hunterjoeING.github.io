@@ -8,6 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CAMERA_PRESETS } from './f14-physics.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 
 export function createF14Studio(canvas, viewport) {
   const defaultPreset = CAMERA_PRESETS[0];
@@ -232,61 +233,40 @@ export function createF14Studio(canvas, viewport) {
     }
   }
 
-  let contextLost = false;
-  const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'envMap'];
-
-  function markSceneResourcesDirty() {
-    scene.traverse((obj) => {
-      if (!obj.material) return;
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        if (!m) continue;
-        for (const key of TEX_KEYS) {
-          if (m[key]) m[key].needsUpdate = true;
-        }
-        if (m.uniforms) {
-          for (const u of Object.values(m.uniforms)) {
-            if (u && u.value && u.value.isTexture) u.value.needsUpdate = true;
-          }
-        }
-        m.needsUpdate = true;
-      }
-    });
-  }
+  const webglRecovery = attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({ width: Math.max(1, viewport.clientWidth), height: Math.max(1, viewport.clientHeight), updateStyle: false }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    onRebuildEnvironment: () => {
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.localClippingEnabled = true;
+      rebuildEnvironment();
+    },
+    onRebuildComposer: () => {
+      rebuildComposer();
+    },
+    onAfterRestore: () => {
+      syncTheme();
+      if (activeBiome) applyBiomeLighting(activeBiome);
+      resize();
+    },
+    renderFrame: () => {
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    }
+  });
 
   function recoverContext() {
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.localClippingEnabled = true;
-    if (keyLight.shadow.map) {
-      keyLight.shadow.map.dispose();
-      keyLight.shadow.map = null;
-    }
-    keyLight.shadow.needsUpdate = true;
-    renderer.shadowMap.needsUpdate = true;
-
-    rebuildEnvironment();
-    rebuildComposer();
-    markSceneResourcesDirty();
-    syncTheme();
-    if (activeBiome) applyBiomeLighting(activeBiome);
-    resize();
+    webglRecovery.recoverNow('manual');
   }
 
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    contextLost = true;
-  }, false);
-
-  canvas.addEventListener('webglcontextrestored', () => {
-    contextLost = false;
-    recoverContext();
-  }, false);
-
   function render() {
-    if (contextLost || !composer) return;
+    if (webglRecovery.isPaused() || !composer) return;
     composer.render();
   }
 
@@ -306,8 +286,11 @@ export function createF14Studio(canvas, viewport) {
     flyTo,
     updateCamera,
     render,
-    isContextLost: () => contextLost,
+    isPaused: () => webglRecovery.isPaused(),
+    isContextLost: () => webglRecovery.isContextLost(),
+    isInGracePeriod: () => webglRecovery.isInGracePeriod(),
+    clampDelta: (dt) => webglRecovery.clampDelta(dt),
     recoverContext,
-    markSceneResourcesDirty
+    webglRecovery
   };
 }

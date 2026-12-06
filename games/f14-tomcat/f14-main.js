@@ -685,35 +685,16 @@ function initTomcatApp() {
     weapons
   };
 
-  let isPageHidden = document.hidden;
-  let resumeGraceTimer = 0;
   let sweepVelDegPerSec = 0;
-
-  function handleVisibilityResume() {
-    isPageHidden = document.hidden;
-    if (!isPageHidden) {
-      lastTime = performance.now();
-      resumeGraceTimer = 3.0;
-      if (!studio.isContextLost()) {
-        studio.markSceneResourcesDirty();
-        studio.resize();
-      }
-    }
-  }
-  document.addEventListener('visibilitychange', handleVisibilityResume);
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted || !document.hidden) handleVisibilityResume();
-  });
 
   function tick(now) {
     requestAnimationFrame(tick);
-    if (isPageHidden || studio.isContextLost()) {
+    if (studio.isPaused()) {
       lastTime = now;
       return;
     }
-    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    const rawDt = Math.max(0.001, studio.clampDelta((now - lastTime) / 1000));
     lastTime = now;
-    if (resumeGraceTimer > 0) resumeGraceTimer = Math.max(0, resumeGraceTimer - rawDt);
 
     const simDt = state.paused ? 0 : rawDt * state.timeScale;
     simTime += simDt;

@@ -794,7 +794,11 @@ function initSolitaire3D() {
   let lastTime = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    if (document.hidden || scene.isPaused()) {
+      lastTime = now;
+      return;
+    }
+    const dt = scene.clampDelta((now - lastTime) / 1000);
     lastTime = now;
     scene.update(dt, now);
   }

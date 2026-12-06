@@ -1162,7 +1162,12 @@ function updateHUD(force = false) {
 
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  if (document.hidden || tdScene.isPaused()) {
+    last = now;
+    requestAnimationFrame(loop);
+    return;
+  }
+  const dt = tdScene.clampDelta((now - last) / 1000);
   last = now;
 
   const { changedStats, hudTickDirty } = sim.step(dt);

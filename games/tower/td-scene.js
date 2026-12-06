@@ -6,6 +6,7 @@ import { EffectComposer } from 'EffectComposer';
 import { RenderPass } from 'RenderPass';
 import { UnrealBloomPass } from 'UnrealBloomPass';
 import { OutputPass } from 'OutputPass';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 import { COLS, ROWS } from './td-data.js';
 import { getTDTextures } from './td-textures.js';
 import { TDDiorama } from './td-diorama.js';
@@ -98,7 +99,29 @@ export class TDScene {
     this._setupInput();
     this.applyTheme(this.isLight);
     this.resize();
+
+    this.webglRecovery = attachWebGLRecovery({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      getSize: () => ({
+        width: Math.max(1, this.stageEl?.clientWidth || window.innerWidth),
+        height: Math.max(1, this.stageEl?.clientHeight || window.innerHeight),
+        updateStyle: false
+      }),
+      getPixelRatio: () => Math.min(window.devicePixelRatio || 1, this.gfx.dprCap || 2),
+      onRebuildComposer: () => {
+        if (this.composer) {
+          this.composer.readBuffer.dispose();
+          this.composer.writeBuffer.dispose();
+        }
+        this.resize();
+      }
+    });
   }
+
+  isPaused() { return Boolean(this.webglRecovery?.isPaused()); }
+  clampDelta(dt) { return this.webglRecovery ? this.webglRecovery.clampDelta(dt) : Math.min(0.05, Math.max(0, dt)); }
 
   _setupLightsAndMaterials() {
     const tex = getTDTextures();

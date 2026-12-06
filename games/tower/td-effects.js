@@ -243,7 +243,13 @@ export class TDEffectsPool {
       sprite.renderOrder = 30;
       sprite.visible = false;
       this.root.add(sprite);
-      this.floatPool.push({ sprite, mat, canvas: c, ctx: cctx, tex: ftex, owner: null });
+      const slot = { sprite, mat, canvas: c, ctx: cctx, tex: ftex, owner: null };
+      ftex.userData = {
+        __redrawOnResume: () => {
+          if (slot.owner && slot.sprite.visible) this.drawFloatCanvas(slot, slot.owner);
+        }
+      };
+      this.floatPool.push(slot);
     }
   }
 

@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 
 import { GS_SPECS, ZONE_META } from './specs.js';
 import { GondolaKinematics } from './gs-kinematics.js';
@@ -59,8 +60,9 @@ function initGondolaStationApp() {
   const scene = new THREE.Scene();
 
   // Procedural Alpine PMREM Environment Maps (Day vs Blue Hour) for realistic glass, brushed steel & enamel reflections
-  function createAlpineEnvTexture(pmremGen, isNight) {
+  function createAlpineEnvRT(pmremGen, isNight) {
     const envScene = new THREE.Scene();
+    const skyGeo = new THREE.SphereGeometry(40, 24, 16);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       uniforms: {
@@ -98,28 +100,44 @@ function initGondolaStationApp() {
           gl_FragColor = vec4(col, 1.0);
         }`
     });
-    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), skyMat));
+    envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
+    let warmGeo = null;
+    let warmMat = null;
     // Warm architectural floodlight bounce panels in Blue Hour so dark glass & steel catch warm highlights
     if (isNight) {
-      const warmPanel = new THREE.Mesh(
-        new THREE.PlaneGeometry(14, 6),
-        new THREE.MeshBasicMaterial({ color: 0xffd28a, side: THREE.DoubleSide })
-      );
+      warmGeo = new THREE.PlaneGeometry(14, 6);
+      warmMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, side: THREE.DoubleSide });
+      const warmPanel = new THREE.Mesh(warmGeo, warmMat);
       warmPanel.position.set(0, -4, 18);
       warmPanel.lookAt(0, 0, 0);
       envScene.add(warmPanel);
     }
 
     const rt = pmremGen.fromScene(envScene, 0.035);
+    skyGeo.dispose();
     skyMat.dispose();
-    return rt.texture;
+    if (warmGeo) warmGeo.dispose();
+    if (warmMat) warmMat.dispose();
+    return rt;
   }
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envBlueHour = createAlpineEnvTexture(pmrem, true);
-  const envAlpineDay = createAlpineEnvTexture(pmrem, false);
-  scene.environment = envBlueHour;
+  let envRTBlueHour = null;
+  let envRTAlpineDay = null;
+  let envBlueHour = null;
+  let envAlpineDay = null;
+  function rebuildEnvironments(mode = 'blue_hour') {
+    if (envRTBlueHour) { envRTBlueHour.dispose(); envRTBlueHour = null; }
+    if (envRTAlpineDay) { envRTAlpineDay.dispose(); envRTAlpineDay = null; }
+    const pmremGen = new THREE.PMREMGenerator(renderer);
+    envRTBlueHour = createAlpineEnvRT(pmremGen, true);
+    envRTAlpineDay = createAlpineEnvRT(pmremGen, false);
+    envBlueHour = envRTBlueHour.texture;
+    envAlpineDay = envRTAlpineDay.texture;
+    pmremGen.dispose();
+    scene.environment = mode === 'alpine_day' ? envAlpineDay : envBlueHour;
+  }
+  rebuildEnvironments('blue_hour');
   scene.environmentIntensity = 0.72;
 
   // Visible Atmospheric Alpine Sky Dome (smooth twilight alpenglow vs crisp alpine blue gradient)
@@ -1054,21 +1072,52 @@ function initGondolaStationApp() {
   // Initial synchronous snapshot before first frame
   applySnapshotToScene(physics.getSnapshot(), 0.016);
 
+  let lastFrameTs = performance.now();
+  const webglRecovery = attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({
+      width: Math.max(1, viewport.clientWidth || window.innerWidth),
+      height: Math.max(1, viewport.clientHeight || window.innerHeight),
+      updateStyle: false
+    }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    onRebuildEnvironment: () => rebuildEnvironments(state.lightingMode),
+    onRebuildComposer: () => {
+      const w = Math.max(1, viewport.clientWidth || window.innerWidth);
+      const h = Math.max(1, viewport.clientHeight || window.innerHeight);
+      composer.readBuffer.dispose();
+      composer.writeBuffer.dispose();
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+    },
+    onResume: () => { lastFrameTs = performance.now(); },
+    renderFrame: () => composer.render()
+  });
+
   // Expose lightweight debug hook for automated visual verification
   window.__GONDOLA_APP__ = {
     state,
     physics,
     kinematics,
+    renderer,
+    scene,
+    camera,
+    webglRecovery,
     startTour,
     applyLightingMode,
     applyVisualModes,
     animateCameraTo
   };
 
-  let lastFrameTs = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
-    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
+    if (document.hidden || webglRecovery.isPaused()) {
+      lastFrameTs = now;
+      return;
+    }
+    const rawDt = webglRecovery.clampDelta(Math.max(0.001, (now - lastFrameTs) / 1000));
     lastFrameTs = now;
 
     // Smooth camera tween

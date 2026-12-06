@@ -2,6 +2,7 @@
 // Zero external image dependencies — authentic alpine glass-steel & Doppelmayr D-Line materials!
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -11,14 +12,14 @@ function makeCanvas(w, h) {
 }
 
 function toTexture(canvas, { repeatX = 1, repeatY = 1, srgb = true, anisotropy = 8 } = {}) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = anisotropy;
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
+    anisotropy,
+    isDataMap: !srgb,
+    colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
+  });
 }
 
 // Seeded pseudo-random for crisp deterministic noise

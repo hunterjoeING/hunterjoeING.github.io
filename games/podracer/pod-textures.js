@@ -2,6 +2,7 @@
 // Generates desert sand, stratified canyon rock, brushed metal & boost-pad chevron maps once.
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 let cachedTextures = null;
 
@@ -65,16 +66,19 @@ function buildSandTextures() {
   aCtx.putImageData(aImg, 0, 0);
   bCtx.putImageData(bImg, 0, 0);
 
-  const sandAlbedo = new THREE.CanvasTexture(albedoC);
-  sandAlbedo.wrapS = THREE.RepeatWrapping;
-  sandAlbedo.wrapT = THREE.RepeatWrapping;
-  sandAlbedo.colorSpace = THREE.SRGBColorSpace;
-  sandAlbedo.anisotropy = 16;
+  const sandAlbedo = canvasToSafeDataTexture(THREE, albedoC, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 16
+  });
 
-  const sandBump = new THREE.CanvasTexture(bumpC);
-  sandBump.wrapS = THREE.RepeatWrapping;
-  sandBump.wrapT = THREE.RepeatWrapping;
-  sandBump.anisotropy = 16;
+  const sandBump = canvasToSafeDataTexture(THREE, bumpC, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    isDataMap: true,
+    anisotropy: 16
+  });
 
   return { sandAlbedo, sandBump };
 }
@@ -117,15 +121,18 @@ function buildMetalTextures() {
     aCtx.fillRect(x, size - 12, 3, 3);
   }
 
-  const metalAlbedo = new THREE.CanvasTexture(albedoC);
-  metalAlbedo.wrapS = THREE.RepeatWrapping;
-  metalAlbedo.wrapT = THREE.RepeatWrapping;
-  metalAlbedo.colorSpace = THREE.SRGBColorSpace;
-  metalAlbedo.anisotropy = 4;
+  const metalAlbedo = canvasToSafeDataTexture(THREE, albedoC, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 
-  const metalRoughness = new THREE.CanvasTexture(roughC);
-  metalRoughness.wrapS = THREE.RepeatWrapping;
-  metalRoughness.wrapT = THREE.RepeatWrapping;
+  const metalRoughness = canvasToSafeDataTexture(THREE, roughC, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    isDataMap: true
+  });
 
   return { metalAlbedo, metalRoughness };
 }
@@ -165,10 +172,10 @@ function buildBoostPadTexture() {
     ctx.fill();
   }
 
-  const boostPadTex = new THREE.CanvasTexture(c);
-  boostPadTex.colorSpace = THREE.SRGBColorSpace;
-  boostPadTex.anisotropy = 4;
-  return boostPadTex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 export function getPodTextures() {

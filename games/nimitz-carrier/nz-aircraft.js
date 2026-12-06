@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DEG2RAD, NIMITZ_SPECS } from './nz-data.js';
 import { buildF14WeaponsAssembly } from '../f14-tomcat/f14-weapons.js';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 const F14_GLB_URL = '../f14-tomcat/assets/models/f14_tomcat.glb?v=0.2.0';
 const BASE_SWEEP_DEG = 20;
@@ -46,9 +47,7 @@ function createSteamSpriteTexture() {
     ctx.fill();
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 /**

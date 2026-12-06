@@ -2,6 +2,7 @@
 // Zero external image dependencies – 100% deterministic procedural PBR materials!
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { PB_SPECS } from './specs.js';
 
 function makeCanvas(w, h) {
@@ -17,14 +18,14 @@ function hash2D(x, y) {
 }
 
 function toTexture(canvas, { srgb = true, repeatX = 1, repeatY = 1, anisotropy = 8 } = {}) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = anisotropy;
-  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
+    anisotropy,
+    isDataMap: !srgb,
+    colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
+  });
 }
 
 // 1. PistenBully Carmine Red Body + Frost Edge + Optional "800 W" Livery

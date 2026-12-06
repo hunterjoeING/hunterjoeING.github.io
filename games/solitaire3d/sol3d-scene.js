@@ -2,6 +2,7 @@
 // Width-based auto-fit (94-96% viewport width), top-pinned framing, user zoom control, dynamic stacking, and matte Jumbo cards.
 
 import * as THREE from 'three';
+import { attachWebGLRecovery, canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import {
   createSolitaireAssets,
   createTableTexture,
@@ -155,9 +156,7 @@ function createGlowTexture(colorStr = 'rgba(255, 214, 110, 0.95)') {
   ctx.stroke();
   ctx.restore();
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function createSparkTexture() {
@@ -172,9 +171,7 @@ function createSparkTexture() {
   g.addColorStop(1, 'rgba(250, 180, 50, 0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 export class SolitaireScene {
@@ -244,7 +241,23 @@ export class SolitaireScene {
     this._buildSparksSystem();
 
     this.resize();
+
+    this.webglRecovery = attachWebGLRecovery({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      getSize: () => ({
+        width: Math.max(1, this.containerEl?.clientWidth || window.innerWidth),
+        height: Math.max(1, this.containerEl?.clientHeight || window.innerHeight),
+        updateStyle: false
+      }),
+      getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+      onAfterRestore: () => this.resize()
+    });
   }
+
+  isPaused() { return Boolean(this.webglRecovery?.isPaused()); }
+  clampDelta(dt) { return this.webglRecovery ? this.webglRecovery.clampDelta(dt) : Math.min(0.05, Math.max(0, dt)); }
 
   _buildLighting() {
     const hemi = new THREE.HemisphereLight(0xfffdf8, 0x16281f, 0.94);

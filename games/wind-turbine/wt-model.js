@@ -5,6 +5,7 @@ import { createPowerCables } from './wt-power-cables.js?v=0.3.0';
 import { createNacelle } from './wt-nacelle.js?v=0.3.0';
 import { createNacelleTextures, addNacelleDetails } from './wt-nacelle-details.js?v=0.3.0';
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { BASE_Y, terrainHeight } from './wt-terrain.js?v=0.3.0';
 import { createTurbineAccident } from './wt-explosion.js?v=0.3.0';
 import { TURBINE_PARTS } from './wt-data.js?v=0.3.0';
@@ -93,10 +94,10 @@ function createBladeTexture() {
   ctx.fillStyle = 'rgba(30, 41, 59, 0.14)';
   ctx.fillRect(0, 310, 256, 2);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 /**
@@ -114,10 +115,11 @@ function createBrushedMetalTexture(baseHex = '#94a3b8') {
     ctx.fillStyle = alpha > 0 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${-alpha})`;
     ctx.fillRect(0, y, 256, 1);
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    colorSpace: THREE.SRGBColorSpace
+  });
 }
 
 function tagPart(obj, partId) {

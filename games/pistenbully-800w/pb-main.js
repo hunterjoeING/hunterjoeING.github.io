@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 
 import { PB_SPECS } from './specs.js';
 import {
@@ -73,57 +74,65 @@ function initPistenBullyApp() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   // Build dedicated Alpine PMREM Environment Maps (Blue Hour Twilight vs. Alpine Sunny Day)
-  function buildAlpinePMREM(isNight) {
+  function buildAlpinePMREM(pmremGen, isNight) {
     const envScene = new THREE.Scene();
     envScene.background = new THREE.Color(isNight ? 0x0b1c3a : 0x8ec5f8);
 
-    // Upper sky dome light panel
-    const skyLight = new THREE.Mesh(
-      new THREE.SphereGeometry(20, 24, 16),
-      new THREE.MeshBasicMaterial({
-        color: isNight ? 0x16315e : 0x9bd2fc,
-        side: THREE.BackSide
-      })
-    );
-    envScene.add(skyLight);
+    const skyGeo = new THREE.SphereGeometry(20, 24, 16);
+    const skyMat = new THREE.MeshBasicMaterial({
+      color: isNight ? 0x16315e : 0x9bd2fc,
+      side: THREE.BackSide
+    });
+    envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    // Lower snow-bounce hemisphere
-    const snowBounce = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 36),
-      new THREE.MeshBasicMaterial({ color: isNight ? 0x2b4870 : 0xdcebf8, side: THREE.DoubleSide })
-    );
+    const bounceGeo = new THREE.PlaneGeometry(36, 36);
+    const bounceMat = new THREE.MeshBasicMaterial({ color: isNight ? 0x2b4870 : 0xdcebf8, side: THREE.DoubleSide });
+    const snowBounce = new THREE.Mesh(bounceGeo, bounceMat);
     snowBounce.rotation.x = -Math.PI / 2;
     snowBounce.position.y = -6;
     envScene.add(snowBounce);
 
-    // Crisp specular reflection strip (Alpenglow / Moonlit ridge in Blue Hour; bright alpine sun in Day)
-    const keyPanel = new THREE.Mesh(
-      new THREE.PlaneGeometry(isNight ? 14 : 10, isNight ? 5 : 10),
-      new THREE.MeshBasicMaterial({ color: isNight ? 0x8cc2ff : 0xfff8e6, side: THREE.DoubleSide })
-    );
+    const keyGeo = new THREE.PlaneGeometry(isNight ? 14 : 10, isNight ? 5 : 10);
+    const keyMat = new THREE.MeshBasicMaterial({ color: isNight ? 0x8cc2ff : 0xfff8e6, side: THREE.DoubleSide });
+    const keyPanel = new THREE.Mesh(keyGeo, keyMat);
     keyPanel.position.set(10, 9, 10);
     keyPanel.lookAt(0, 0, 0);
     envScene.add(keyPanel);
 
-    const warmPanel = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 3.5),
-      new THREE.MeshBasicMaterial({ color: isNight ? 0xd9805a : 0xe0f2fe, side: THREE.DoubleSide })
-    );
+    const warmGeo = new THREE.PlaneGeometry(16, 3.5);
+    const warmMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xd9805a : 0xe0f2fe, side: THREE.DoubleSide });
+    const warmPanel = new THREE.Mesh(warmGeo, warmMat);
     warmPanel.position.set(-11, 3, -9);
     warmPanel.lookAt(0, 0, 0);
     envScene.add(warmPanel);
 
-    const rt = pmrem.fromScene(envScene, 0.035);
-    return rt.texture;
+    const rt = pmremGen.fromScene(envScene, 0.035);
+    skyGeo.dispose(); skyMat.dispose();
+    bounceGeo.dispose(); bounceMat.dispose();
+    keyGeo.dispose(); keyMat.dispose();
+    warmGeo.dispose(); warmMat.dispose();
+    return rt;
   }
 
-  const envTexNight = buildAlpinePMREM(true);
-  const envTexDay = buildAlpinePMREM(false);
-  scene.environment = envTexNight;
+  let envRTNight = null;
+  let envRTDay = null;
+  let envTexNight = null;
+  let envTexDay = null;
+  function rebuildEnvironments(useNight = true) {
+    if (envRTNight) { envRTNight.dispose(); envRTNight = null; }
+    if (envRTDay) { envRTDay.dispose(); envRTDay = null; }
+    const pmremGen = new THREE.PMREMGenerator(renderer);
+    pmremGen.compileEquirectangularShader();
+    envRTNight = buildAlpinePMREM(pmremGen, true);
+    envRTDay = buildAlpinePMREM(pmremGen, false);
+    envTexNight = envRTNight.texture;
+    envTexDay = envRTDay.texture;
+    pmremGen.dispose();
+    scene.environment = useNight ? envTexNight : envTexDay;
+  }
+  rebuildEnvironments(true);
   scene.environmentIntensity = 0.72;
 
   const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 320);
@@ -955,12 +964,39 @@ function initPistenBullyApp() {
   let lastUiUpdate = 0;
   let elapsed = 0;
 
+  const webglRecovery = attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({
+      width: Math.max(1, viewport.clientWidth || window.innerWidth),
+      height: Math.max(1, viewport.clientHeight || window.innerHeight),
+      updateStyle: false
+    }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    onRebuildEnvironment: () => rebuildEnvironments(state.nightMode),
+    onRebuildComposer: () => {
+      const w = Math.max(1, viewport.clientWidth || window.innerWidth);
+      const h = Math.max(1, viewport.clientHeight || window.innerHeight);
+      composer.readBuffer.dispose();
+      composer.writeBuffer.dispose();
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+    },
+    onResume: () => { lastNow = performance.now(); },
+    renderFrame: () => composer.render()
+  });
+
   // =========================================================================
   // 10. MAIN 60 FPS REAL-TIME SIMULATION & RENDER LOOP
   // =========================================================================
   function animate(now) {
     requestAnimationFrame(animate);
-    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    if (document.hidden || webglRecovery.isPaused()) {
+      lastNow = now;
+      return;
+    }
+    const rawDt = webglRecovery.clampDelta(Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
 
     const simDt = state.paused ? 0 : rawDt * state.timeScale;

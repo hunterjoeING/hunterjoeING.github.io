@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { inGap, wrap } from './pod-course.js?v=0.2.0';
 const up = new THREE.Vector3(0, 1, 0);
 export class CableHarness {
@@ -100,7 +101,8 @@ export class GroundContacts {
     ctx.fillRect(0, 0, 64, 64);
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.rotateX(-Math.PI / 2);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c),
+    const contactMap = canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: contactMap,
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), 12);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;

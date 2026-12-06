@@ -15,6 +15,7 @@ import { createOutputPass } from './bb-output.js';
 import { BIG_BOY_SPECS } from './specs.js';
 import { antialiasBuffer, quality } from './bb-quality.js';
 import { followShadows, showShadowReceivers } from './bb-shadows.js';
+import { attachWebGLRecovery, canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 export function createStudio(canvas, viewport) {
   const defaultTarget = new THREE.Vector3(-3.8, 2.15, 0);
@@ -36,29 +37,39 @@ export function createStudio(canvas, viewport) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  // Long bands of sky between the horizon and the depot roof give the
-  // lacquer and vertical glass a reflection that moves as the viewer orbits.
-  const skylight = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const strip = new THREE.BoxGeometry(19, 3.6, .08);
-  const positions = strip.attributes.position;
-  const sky = new THREE.Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
-  for (let i = 0; i < positions.count; i++) {
-    const flux = positions.getY(i) > 0 ? 2.8 : .24;
-    sky.setXYZ(i, flux * .84, flux, flux * 1.16);
+  let envRT = null;
+  function rebuildEnvironment() {
+    if (envRT) {
+      envRT.dispose();
+      envRT = null;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    // Long bands of sky between the horizon and the depot roof give the
+    // lacquer and vertical glass a reflection that moves as the viewer orbits.
+    const skylight = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const strip = new THREE.BoxGeometry(19, 3.6, .08);
+    const positions = strip.attributes.position;
+    const sky = new THREE.Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
+    for (let i = 0; i < positions.count; i++) {
+      const flux = positions.getY(i) > 0 ? 2.8 : .24;
+      sky.setXYZ(i, flux * .84, flux, flux * 1.16);
+    }
+    strip.setAttribute('color', sky);
+    for (const side of [-1, 1]) {
+      const opening = new THREE.Mesh(strip, skylight);
+      opening.position.set(-2 * side, .8, 10.8 * side);
+      opening.rotation.z = .13 * side;
+      room.add(opening);
+    }
+    envRT = pmrem.fromScene(room, 0.04);
+    scene.environment = envRT.texture;
+    strip.dispose();
+    skylight.dispose();
+    room.dispose();
+    pmrem.dispose();
   }
-  strip.setAttribute('color', sky);
-  for (const side of [-1, 1]) {
-    const opening = new THREE.Mesh(strip, skylight);
-    opening.position.set(-2 * side, .8, 10.8 * side);
-    opening.rotation.z = .13 * side;
-    room.add(opening);
-  }
-  const envTex = pmrem.fromScene(room, 0.04).texture;
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = envTex;
+  rebuildEnvironment();
   scene.environmentIntensity = 0.85;
 
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 480);
@@ -183,9 +194,11 @@ export function createStudio(canvas, viewport) {
       ctx.fillStyle = halo;
       ctx.fillRect(x - 38, y - 38, 76, 76);
     }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
+    const tex = canvasToSafeDataTexture(THREE, c, {
+      colorSpace: THREE.SRGBColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.ClampToEdgeWrapping
+    });
     skies.set(key, tex);
     return tex;
   }
@@ -342,9 +355,38 @@ export function createStudio(canvas, viewport) {
     }
     scene.userData.shadowViewProjection = null;
   }
+  const webglRecovery = attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({
+      width: Math.max(1, viewport.clientWidth || window.innerWidth),
+      height: Math.max(1, viewport.clientHeight || window.innerHeight),
+      updateStyle: false
+    }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, quality.pixelRatio),
+    onRebuildEnvironment: rebuildEnvironment,
+    onRebuildComposer: () => {
+      composer.readBuffer.dispose();
+      composer.writeBuffer.dispose();
+      temporal.reset();
+      resizeSceneBuffer();
+    },
+    onAfterRestore: () => {
+      graphics.resetMeter?.();
+      renderer.shadowMap.needsUpdate = graphics.shadows;
+    }
+  });
+  graphics.setGraceCheck?.(webglRecovery.isInGracePeriod);
+
   return {
     scene, renderer, controls, camera, graphics, defaultPosition, defaultTarget,
     terrain:sand.ground, render, handleResize, syncThemeLighting, warmEffects, preflight, waitForEffects,
+    isPaused: webglRecovery.isPaused,
+    isContextLost: webglRecovery.isContextLost,
+    isInGracePeriod: webglRecovery.isInGracePeriod,
+    clampDelta: webglRecovery.clampDelta,
+    webglRecovery,
     get overview() { return overview; },
     leaveOverview() { overview = false; },
     enterOverview() { overview = true; }

@@ -1,5 +1,6 @@
 import { orientWind } from './wt-yaw.js?v=0.3.0';
 import * as T from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { ROTOR, RADIUS } from './wt-rotor.js?v=0.3.0';
 import { sampleSection } from './wt-airflow.js?v=0.3.0';
 import { axialInduction } from './wt-froude.js?v=0.3.0';
@@ -15,7 +16,7 @@ function makeLabel(text, doc) {
   ctx.fillStyle = '#f4f9ff'; ctx.font = 'bold 58px sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('v', 65, 42);
   ctx.font = 'bold 32px sans-serif'; ctx.fillText(text, 97, 58);
-  const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace;
+  const tex = canvasToSafeDataTexture(T, canvas, { colorSpace: T.SRGBColorSpace });
   const sprite = new T.Sprite(new T.SpriteMaterial({ map: tex, depthWrite: false, toneMapped: false, sizeAttenuation: false }));
   sprite.scale.set(.041, .023, 1);
   return sprite;

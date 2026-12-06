@@ -4,6 +4,7 @@
 // fuselage tunnel (Stations 3–6), fixed wing-glove pylons (Stations 1A/1B, 8A/8B), and fixed intake nacelles (2, 7).
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 export const F14_LOADOUTS = Object.freeze({
   cap222: {
@@ -577,8 +578,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
       sctx.arc(px, py, r, 0, Math.PI * 2);
       sctx.fill();
     }
-    smokeTex = new THREE.CanvasTexture(sc);
-    smokeTex.colorSpace = THREE.SRGBColorSpace;
+    smokeTex = canvasToSafeDataTexture(THREE, sc, { colorSpace: THREE.SRGBColorSpace });
 
     // 2. Radial incandescent glow halo for ignition flash & rocket plume
     const gc = document.createElement('canvas');
@@ -592,8 +592,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     gg.addColorStop(1, 'rgba(255,60,0,0)');
     gctx.fillStyle = gg;
     gctx.fillRect(0, 0, 128, 128);
-    glowTex = new THREE.CanvasTexture(gc);
-    glowTex.colorSpace = THREE.SRGBColorSpace;
+    glowTex = canvasToSafeDataTexture(THREE, gc, { colorSpace: THREE.SRGBColorSpace });
 
     // 3. Rotating camera-facing billboard Points pool
     const geo = new THREE.BufferGeometry();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import {
   DEFAULT_PROFILE,
   getEnginePartsForProfile,
@@ -130,10 +131,11 @@ function createMetalTexture(baseHex = '#94a3b8') {
     ctx.fillStyle = alpha > 0 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${-alpha})`;
     ctx.fillRect(0, y, 256, 1);
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    colorSpace: THREE.SRGBColorSpace
+  });
 }
 
 function tagPart(obj, partId) {

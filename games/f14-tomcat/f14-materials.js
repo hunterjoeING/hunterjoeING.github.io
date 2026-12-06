@@ -2,6 +2,7 @@
 // Works both in Browser (full Canvas PBR maps) and Node.js geometry tests (fallback flat PBR).
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -23,14 +24,14 @@ function makeCanvas(w, h) {
 }
 
 function makeTex(canvas, { rx = 1, ry = 1, srgb = false } = {}) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(rx, ry);
-  tex.anisotropy = 6;
-  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [rx, ry],
+    anisotropy: 6,
+    colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+    isDataMap: !srgb
+  });
 }
 
 /**

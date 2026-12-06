@@ -2,6 +2,7 @@
 // Ringspalt Spinner↔Gondel, Seiten-/Heck-Lüftungsgitter, Dachgeländer,
 // Wartungs-/Kranluke, Kühler-Aufsatz und Sensor-/Warnfeuer-Montagebasen.
 import * as T from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { nacelleProfile } from './wt-nacelle.js?v=0.3.0';
 
 function makeCanvas(size = 512) {
@@ -157,15 +158,20 @@ export function createNacelleTextures() {
   drawHatch(0.42, 0.57, 0.48, 0.64);
   drawHatch(0.66, 0.80, 0.48, 0.64);
 
-  const map = new T.CanvasTexture(col.canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
+  const map = canvasToSafeDataTexture(T, col.canvas, {
+    colorSpace: T.SRGBColorSpace,
+    anisotropy: 4
+  });
 
-  const bumpMap = new T.CanvasTexture(bmp.canvas);
-  bumpMap.anisotropy = 4;
+  const bumpMap = canvasToSafeDataTexture(T, bmp.canvas, {
+    isDataMap: true,
+    anisotropy: 4
+  });
 
-  const roughnessMap = new T.CanvasTexture(rgh.canvas);
-  roughnessMap.anisotropy = 4;
+  const roughnessMap = canvasToSafeDataTexture(T, rgh.canvas, {
+    isDataMap: true,
+    anisotropy: 4
+  });
 
   return { map, bumpMap, roughnessMap };
 }

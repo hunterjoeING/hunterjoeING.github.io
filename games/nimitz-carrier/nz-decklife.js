@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { DEG2RAD, NIMITZ_SPECS } from './nz-data.js';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 const EL_DIMS = NIMITZ_SPECS.elevatorDims;
 const HANGAR_FLOOR_Y = EL_DIMS.hangarFloorY; // 11.2
@@ -94,10 +95,10 @@ function createHangarFloorTexture() {
   ctx.fillText('BAY 2 · ELEV 2', 492, 42);
   ctx.fillText('BAY 1', 840, 42);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 function createRotorBlurTexture() {
@@ -144,9 +145,7 @@ function createRotorBlurTexture() {
     ctx.restore();
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function createDownwashSprayTexture() {
@@ -188,9 +187,7 @@ function createDownwashSprayTexture() {
     ctx.fill();
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 // ===========================================================================

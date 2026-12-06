@@ -159,6 +159,7 @@ export function createAO(renderer, scene, camera, composer, setAntialias, low) {
     pass.setSize(composer.readBuffer.width, composer.readBuffer.height);
   }
   select();
+  let graceCheck = () => false;
   function render(dt, adaptive = true, isolated = false) {
     if (isolated) {
       // The detail camera intentionally sees only the conveyor layer.
@@ -170,7 +171,7 @@ export function createAO(renderer, scene, camera, composer, setAntialias, low) {
     }
     // Start with the cheap pass during shader warm-up. Two seconds of measured
     // headroom enable automatic contact shadows; explicit choices always win.
-    if (adaptive && shadows && !low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden) {
+    if (adaptive && shadows && !low && !automaticTooSlow && preference === null && forcedLevel === null && !document.hidden && !graceCheck()) {
       seconds += dt;
       frames++;
       if (seconds >= 2) {
@@ -201,6 +202,8 @@ export function createAO(renderer, scene, camera, composer, setAntialias, low) {
     render,
     capable,
     forcedLevel,
+    setGraceCheck(fn) { graceCheck = typeof fn === 'function' ? fn : () => false; },
+    resetMeter() { seconds = 0; frames = 0; },
     get shadows() { return shadows; },
     get aoLevel() {
       return pass?.enabled ? pass.level : 0;

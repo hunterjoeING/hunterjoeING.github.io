@@ -125,7 +125,8 @@ class OverlayPass extends RenderPass {
   }
 }
 
-export function createWindRenderer(renderer, scene, camera, shadowLight) {
+export function createWindRenderer(renderer, scene, camera, shadowLight, options = {}) {
+  const isInGracePeriod = typeof options.isInGracePeriod === 'function' ? options.isInGracePeriod : () => false;
   const force = new URLSearchParams(window.location.search).get('ao');
   const forcedLevel = force === '1' ? 2 : force === '0' ? 0 : null;
   const hardware = window.navigator;
@@ -179,6 +180,15 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
     composer.setSize(width, height);
   }
 
+  function rebuildComposer() {
+    release();
+    updateAO();
+    if (!composer) return;
+    ratio = Math.min(window.devicePixelRatio || 1, 2);
+    composer.setPixelRatio(ratio);
+    composer.setSize(width, height);
+  }
+
   function setAoLevel(level) {
     if (preference === level) return;
     preference = level;
@@ -194,7 +204,7 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
   document.addEventListener('visibilitychange', meter.reset);
   function render(dt) {
     if (ratio !== Math.min(window.devicePixelRatio || 1, 2)) resize(width, height);
-    if (!dropped && !document.hidden && meter.sample(dt)) {
+    if (!dropped && !document.hidden && !isInGracePeriod() && meter.sample(dt)) {
       dropped = true;
       updateAO();
     }
@@ -210,5 +220,5 @@ export function createWindRenderer(renderer, scene, camera, shadowLight) {
     composer.render(dt);
     camera.layers.mask = mask;
   }
-  return { resize, render, setAoLevel, setShadows, forcedLevel, capable, get lowQuality() { return weak || dropped; }, get aoLevel() { return aoPass?.level ?? 0; } };
+  return { resize, render, rebuildComposer, resetMeter: meter.reset, setAoLevel, setShadows, forcedLevel, capable, get lowQuality() { return weak || dropped; }, get aoLevel() { return aoPass?.level ?? 0; } };
 }

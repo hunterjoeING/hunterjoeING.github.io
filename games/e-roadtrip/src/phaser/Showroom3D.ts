@@ -9,6 +9,10 @@ interface ThreeBridge {
   GLTFLoader: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   RoomEnvironment: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  canvasToSafeDataTexture?: (THREE: any, canvas: HTMLCanvasElement, options?: Record<string, unknown>) => any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  attachWebGLRecovery?: (options: Record<string, unknown>) => any;
 }
 
 declare global {
@@ -75,6 +79,10 @@ class Showroom3DHost {
   private glowTex: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private shadowTex: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private envRT: any = null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private webglRecovery: any = null;
 
   private readonly cache = new Map<string, LoadedCar>();
   private readonly loading = new Set<string>();
@@ -113,13 +121,28 @@ class Showroom3DHost {
     }
   }
 
+  private rebuildEnvironment(): void {
+    const bridge = window.ERoadtripThree;
+    if (!bridge?.THREE || !bridge.RoomEnvironment || !this.renderer || !this.scene) return;
+    if (this.envRT) {
+      this.envRT.dispose();
+      this.envRT = null;
+    }
+    const pmrem = new bridge.THREE.PMREMGenerator(this.renderer);
+    const room = new bridge.RoomEnvironment();
+    this.envRT = pmrem.fromScene(room, 0.04);
+    this.scene.environment = this.envRT.texture;
+    room.dispose?.();
+    pmrem.dispose();
+  }
+
   private ensureInit(): boolean {
     if (this.initialized) return true;
     if (this.initFailed || typeof window === 'undefined' || typeof document === 'undefined') return false;
     this.bindBridgeListener();
     const bridge = window.ERoadtripThree;
     if (!bridge?.THREE || !bridge.GLTFLoader) return false;
-    const { THREE, GLTFLoader, RoomEnvironment } = bridge;
+    const { THREE, GLTFLoader } = bridge;
 
     try {
       const canvas = document.createElement('canvas');
@@ -140,11 +163,7 @@ class Showroom3DHost {
       this.renderer.toneMappingExposure = 0.96;
 
       this.scene = new THREE.Scene();
-      if (RoomEnvironment) {
-        const pmrem = new THREE.PMREMGenerator(this.renderer);
-        this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        pmrem.dispose();
-      }
+      this.rebuildEnvironment();
 
       this.hemi = new THREE.HemisphereLight(0xf0f7ff, 0x2c3e50, 0.80);
       this.scene.add(this.hemi);
@@ -180,9 +199,25 @@ class Showroom3DHost {
         [1, 'rgba(10,18,28,0)']
       ]);
 
+      if (typeof bridge.attachWebGLRecovery === 'function') {
+        this.webglRecovery = bridge.attachWebGLRecovery({
+          renderer: this.renderer,
+          scene: this.scene,
+          camera: this.camera,
+          getSize: () => ({ width: SHOWROOM_WIDTH, height: SHOWROOM_HEIGHT, updateStyle: false }),
+          getPixelRatio: () => 1,
+          onRebuildEnvironment: () => this.rebuildEnvironment(),
+          onAfterRestore: () => this.notify()
+        });
+      }
+
       this.initialized = true;
       window.addEventListener('pagehide', () => {
-        try { this.renderer?.dispose?.(); } catch { /* ignore */ }
+        try {
+          this.webglRecovery?.dispose?.();
+          this.envRT?.dispose?.();
+          this.renderer?.dispose?.();
+        } catch { /* ignore */ }
       }, { once: true });
       return true;
     } catch {
@@ -207,7 +242,21 @@ class Showroom3DHost {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, size, size);
     }
-    const tex = new THREE.CanvasTexture(c);
+    const helper = window.ERoadtripThree?.canvasToSafeDataTexture;
+    if (typeof helper === 'function') {
+      return helper(THREE, c, { colorSpace: THREE.SRGBColorSpace });
+    }
+    const img = ctx?.getImageData(0, 0, size, size);
+    const pixels = img
+      ? new Uint8Array(img.data.buffer.slice(img.data.byteOffset, img.data.byteOffset + img.data.byteLength))
+      : new Uint8Array([255, 255, 255, 255]);
+    const tex = new THREE.DataTexture(pixels, img ? size : 1, img ? size : 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.flipY = true;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.userData = { __safeDataTexture: true };
     tex.needsUpdate = true;
     return tex;
   }
@@ -353,6 +402,7 @@ class Showroom3DHost {
       this.pendingPreloads.add(vehicle.id);
       return false;
     }
+    if (this.webglRecovery?.isContextLost?.()) return false;
     const car = this.cache.get(vehicle.id);
     if (!car) {
       this.preload(vehicle.id);

@@ -16,6 +16,7 @@ import { computeExplainerFrame, createDeckOpsController, createFlightSim, SEQUEN
 import { createNimitzAudio } from './nz-audio.js';
 import { createNimitzCIWS } from './nz-ciws.js';
 import { createNimitzDeckLife } from './nz-decklife.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1087,14 +1088,13 @@ function initNimitzApp() {
   }
 
   // =========================================================================
-  // 8. RESIZE, WEBGL CONTEXT RECOVERY & MAIN 60 FPS ANIMATION LOOP
+  // 8. RESIZE, SHARED WEBGL RECOVERY & MAIN 60 FPS ANIMATION LOOP
   // =========================================================================
-  let contextLost = false;
-  let isPageHidden = document.hidden;
-  let resumeGraceTimer = 0;
+  const clock = new THREE.Clock();
+  let elapsed = 0;
 
   function resize() {
-    if (contextLost) return;
+    if (webglRecovery && webglRecovery.isContextLost()) return;
     const w = Math.max(1, viewport.clientWidth);
     const h = Math.max(1, viewport.clientHeight);
     camera.aspect = w / h;
@@ -1116,81 +1116,48 @@ function initNimitzApp() {
       $('nz-ciws-fire-btn')?.classList.toggle('is-visible', state.ciwsSubMode === 'manual' && isCiwsTouchUI());
     }
   }
+
+  const webglRecovery = attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({ width: Math.max(1, viewport.clientWidth), height: Math.max(1, viewport.clientHeight), updateStyle: false }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    onPause: () => {
+      clock.stop();
+    },
+    onResume: () => {
+      clock.start();
+      clock.getDelta();
+    },
+    onRebuildEnvironment: () => {
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      rebuildEnvironment();
+    },
+    onRebuildComposer: () => {
+      rebuildComposer();
+    },
+    onAfterRestore: () => {
+      ocean.refreshShaders?.();
+      applyWeather(state.weatherId);
+      resize();
+      clock.getDelta();
+    },
+    renderFrame: () => {
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    }
+  });
+
   window.addEventListener('resize', resize);
   resize();
 
-  const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'envMap'];
-  function markSceneResourcesDirty() {
-    scene.traverse((obj) => {
-      if (!obj.material) return;
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        if (!m) continue;
-        for (const key of TEX_KEYS) {
-          if (m[key]) m[key].needsUpdate = true;
-        }
-        if (m.uniforms) {
-          for (const u of Object.values(m.uniforms)) {
-            if (u && u.value && u.value.isTexture) u.value.needsUpdate = true;
-          }
-        }
-        m.needsUpdate = true;
-      }
-    });
-  }
-
   function recoverWebGLContext() {
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    if (sunLight.shadow.map) {
-      sunLight.shadow.map.dispose();
-      sunLight.shadow.map = null;
-    }
-    sunLight.shadow.needsUpdate = true;
-    renderer.shadowMap.needsUpdate = true;
-
-    rebuildEnvironment();
-    rebuildComposer();
-    markSceneResourcesDirty();
-    applyWeather(state.weatherId);
-    resize();
-    clock.getDelta();
-    resumeGraceTimer = 3.0;
+    webglRecovery.recoverNow('manual');
   }
-
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    contextLost = true;
-  }, false);
-
-  canvas.addEventListener('webglcontextrestored', () => {
-    contextLost = false;
-    recoverWebGLContext();
-  }, false);
-
-  function handleVisibilityResume() {
-    isPageHidden = document.hidden;
-    if (isPageHidden) {
-      clock.stop();
-    } else {
-      clock.start();
-      clock.getDelta(); // Flush accumulated background delta so zero time-jump occurs
-      resumeGraceTimer = 3.0;
-      if (!contextLost) {
-        markSceneResourcesDirty();
-        resize();
-        renderer.shadowMap.needsUpdate = true;
-      }
-    }
-  }
-  document.addEventListener('visibilitychange', handleVisibilityResume);
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted || !document.hidden) {
-      handleVisibilityResume();
-    }
-  });
 
   // Version Modal (ArcadeTheme auto-initializes via shared/arcade.js)
   $('nz-version-btn')?.addEventListener('click', () => {
@@ -1216,19 +1183,17 @@ function initNimitzApp() {
     setXray,
     deckOps,
     ciws,
-    recoverWebGLContext
+    recoverWebGLContext,
+    webglRecovery
   };
 
-  const clock = new THREE.Clock();
-  let elapsed = 0;
   const chaseTargetPos = new THREE.Vector3();
   const chaseLookAt = new THREE.Vector3();
 
   function animate() {
     requestAnimationFrame(animate);
-    if (contextLost || isPageHidden) return;
-    const rawDt = Math.min(0.05, Math.max(0, clock.getDelta()));
-    if (resumeGraceTimer > 0) resumeGraceTimer = Math.max(0, resumeGraceTimer - rawDt);
+    if (webglRecovery.isPaused()) return;
+    const rawDt = webglRecovery.clampDelta(clock.getDelta());
     elapsed += rawDt;
 
     ocean.update(elapsed, camera.position);

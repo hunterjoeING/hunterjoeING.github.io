@@ -533,9 +533,9 @@ function init() {
   function animate(now) {
     requestAnimationFrame(animate);
     const seconds = (now - lastTime) / 1000;
-    const dt = Math.min(0.25, seconds);
     lastTime = now;
-    if (document.hidden) return;
+    if (document.hidden || studio.isPaused?.()) return;
+    const dt = studio.clampDelta ? studio.clampDelta(seconds) : Math.min(0.05, Math.max(0, seconds));
 
     if (camAnim) {
       camAnim.elapsed += dt;
@@ -575,7 +575,7 @@ function init() {
     accidentUI.frame();
     wind.update(dt, telemetry, pose, camera, appState.flowVisible && !accidentUI.active, appState.viewMode !== 'normal');
     studio.updateWeather(dt, telemetry.windSpeed, appState.froude || appState.viewMode !== 'normal', yaw.state.wind);
-    studio.render(seconds);
+    studio.render(dt);
     graphics.frame(now);
     updateLabels();
   }

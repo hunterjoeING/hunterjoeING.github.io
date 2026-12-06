@@ -178,11 +178,14 @@ class PodracerGame {
 
   loop(now) {
     requestAnimationFrame(this.loop);
-    if (document.hidden)
+    if (document.hidden || this.scene.isPaused()) {
+      this.previous = null;
       return;
-    const dt = this.previous == null ? 0 : Math.max(0, (now - this.previous) / 1000);
+    }
+    const rawDt = this.previous == null ? 0 : Math.max(0, (now - this.previous) / 1000);
+    const dt = this.scene.clampDelta(rawDt);
     this.previous = now;
-    if (dt > 0 && this.scene.policy.frame(dt))
+    if (dt > 0 && !this.scene.isInGracePeriod() && this.scene.policy.frame(dt))
       this.scene.applySettings();
     const halted = this.paused || this.settingsOpen || document.querySelector('dialog[open],.arcade-modal-backdrop,#abm-drawer.open');
     const step = halted ? 0 : dt;

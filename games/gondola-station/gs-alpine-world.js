@@ -3,6 +3,7 @@
 // & Grounded Alpine Piste Marker Poles
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { GS_SPECS } from './specs.js';
 
 function clamp(v, lo, hi) {
@@ -521,11 +522,10 @@ function createSpruceBranchTexture() {
   }
   drawSnowPillow(rootX, rootY + 34, tipX, tipY - 36, 15);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 function mergeIndexedGeometriesWithUV(geos) {

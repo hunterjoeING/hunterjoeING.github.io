@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 import { createLandscape } from './wt-landscape.js?v=0.3.0';
 import { createMeasurements } from './wt-measurements.js?v=0.3.0';
 import { grassEnabled } from './wt-quality.js?v=0.3.0';
@@ -15,11 +16,20 @@ export function createStudio(canvas, camera, turbine, wind) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  let envRT = null;
+  function rebuildEnvironment() {
+    if (envRT) {
+      envRT.dispose();
+      envRT = null;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+    envRT = pmrem.fromScene(room, 0.04);
+    scene.environment = envRT.texture;
+    room.dispose();
+    pmrem.dispose();
+  }
+  rebuildEnvironment();
   scene.environmentIntensity = 0.55;
-  room.dispose();
-  pmrem.dispose();
 
   const weak = windBudget(window.navigator) < MAX_PARTICLES;
   const fill = new THREE.HemisphereLight(0xdce8f5, 0x24303e);
@@ -55,7 +65,11 @@ export function createStudio(canvas, camera, turbine, wind) {
   syncTheme();
   window.addEventListener('arcade:theme-changed', syncTheme);
   new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const pipe = createWindRenderer(renderer, scene, camera, key);
+
+  let recovery = null;
+  const pipe = createWindRenderer(renderer, scene, camera, key, {
+    isInGracePeriod: () => Boolean(recovery?.isInGracePeriod())
+  });
   const resize = pipe.resize;
   let preference = null, low = weak;
   Object.defineProperty(pipe, 'grassEnabled', {get: () => grassEnabled(preference,pipe.lowQuality)});
@@ -72,5 +86,29 @@ export function createStudio(canvas, camera, turbine, wind) {
   pipe.setMeasurements = measurements.set;
   pipe.resizeLabels = height => measurements.resizeLabels(height, camera);
   pipe.updateWeather = coast.update;
+
+  recovery = attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({
+      width: Math.max(1, canvas.parentElement?.clientWidth || canvas.clientWidth || window.innerWidth),
+      height: Math.max(1, canvas.parentElement?.clientHeight || canvas.clientHeight || window.innerHeight),
+      updateStyle: false
+    }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    onRebuildEnvironment: rebuildEnvironment,
+    onRebuildComposer: () => pipe.rebuildComposer(),
+    onAfterRestore: () => pipe.resetMeter(),
+    renderFrame: () => pipe.render(0)
+  });
+
+  pipe.isPaused = recovery.isPaused;
+  pipe.isContextLost = recovery.isContextLost;
+  pipe.isInGracePeriod = recovery.isInGracePeriod;
+  pipe.clampDelta = recovery.clampDelta;
+  pipe.webglRecovery = recovery;
+  pipe.renderer = renderer;
+  pipe.scene = scene;
   return pipe;
 }

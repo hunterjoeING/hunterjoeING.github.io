@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { NIMITZ_SPECS, DEG2RAD, evalNimitzHullZ } from './nz-data.js';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 const GRAVITY = 9.81;
 const MUZZLE_SPEED = 980.0;        // m/s (authentic M61A1 ~1,050 m/s; crisp visible ballistic arc)
@@ -53,9 +54,7 @@ function createSoftSmokeTexture() {
     ctx.fill();
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 function createRadialGlowTexture() {
@@ -74,9 +73,7 @@ function createRadialGlowTexture() {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, c, { colorSpace: THREE.SRGBColorSpace });
 }
 
 const _tmpV1 = new THREE.Vector3();

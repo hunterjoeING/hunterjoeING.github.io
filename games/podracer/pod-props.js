@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { LENGTH, JUMP, halfWidth, random01, noise } from './pod-course.js?v=0.2.0';
 import { ravineBed } from './pod-canyon-geo.js?v=0.2.0';
 import { GATES } from './pod-race.js?v=0.2.0';
@@ -222,8 +223,7 @@ export function buildProps(track, rock) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, 384, 48);
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
+    const map = canvasToSafeDataTexture(THREE, canvas, { colorSpace: THREE.SRGBColorSpace });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), new THREE.MeshBasicMaterial({ map, color: 0xf9e6c7 }));
     track.trackToWorld(s - .45, 0, 8.2, plate.position, plate.quaternion);
     (s === 0 ? track.finishGate : track.group).add(plate);

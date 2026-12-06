@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { box, bar, mesh, plate, weld } from './bb-geometry.js';
 import { paintedBoards } from './bb-town-paint.js';
 import { bakePaint } from './bb-scenery-batch.js';
@@ -39,9 +40,7 @@ function signAtlas() {
     ctx.font = 'bold 22px Georgia, serif';
     ctx.fillText(sub[n], x + 256, y + 118, 464);
   }
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(T, c, { colorSpace: T.SRGBColorSpace });
 }
 function glowMap() {
   const n = 32,

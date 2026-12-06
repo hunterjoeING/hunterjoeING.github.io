@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 import { CanyonTrack, frame } from './pod-track.js?v=0.2.0';
 import { PodracerModel } from './pod-craft.js?v=0.2.0&r=6';
 import { CanyonRenderer } from './pod-ao.js?v=0.2.0';
@@ -24,14 +25,22 @@ export class PodScene {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     const capable = renderer.extensions.has('EXT_color_buffer_float');
-    if (capable) {
+    this._envRT = null;
+    this._rebuildEnvironment = () => {
+      if (!capable) return;
+      if (this._envRT) {
+        this._envRT.dispose();
+        this._envRT = null;
+      }
       const pmrem = new THREE.PMREMGenerator(renderer);
       const room = new RoomEnvironment();
-      scene.environment = pmrem.fromScene(room, .04).texture;
+      this._envRT = pmrem.fromScene(room, .04);
+      scene.environment = this._envRT.texture;
       scene.environmentIntensity = .32;
       pmrem.dispose();
       room.dispose();
-    }
+    };
+    this._rebuildEnvironment();
     this.camera = new THREE.PerspectiveCamera(54, 1, .22, 780);
     this.sky = new DesertSky(scene);
     this.sky.bindCamera(this.camera);
@@ -59,7 +68,33 @@ export class PodScene {
     this.applySettings();
     this.applyTheme(document.documentElement.dataset.theme === 'light');
     new ResizeObserver(() => this.resize()).observe(stage);
+
+    this.webglRecovery = attachWebGLRecovery({
+      renderer,
+      scene,
+      camera: this.camera,
+      getSize: () => ({
+        width: Math.max(1, this.stage.clientWidth || window.innerWidth),
+        height: Math.max(1, this.stage.clientHeight || window.innerHeight),
+        updateStyle: false
+      }),
+      getPixelRatio: () => Math.min(window.devicePixelRatio || 1, QUALITY[this.policy.quality].dpr),
+      onRebuildEnvironment: () => this._rebuildEnvironment(),
+      onRebuildComposer: () => {
+        const level = this.pipe.level;
+        this.pipe.level = -1;
+        this.pipe.configure(level);
+        this.resize();
+      },
+      onAfterRestore: () => {
+        this.policy.resetMeter();
+      }
+    });
   }
+
+  isPaused() { return Boolean(this.webglRecovery?.isPaused()); }
+  isInGracePeriod() { return Boolean(this.webglRecovery?.isInGracePeriod()); }
+  clampDelta(dt) { return this.webglRecovery ? this.webglRecovery.clampDelta(dt) : Math.min(0.05, Math.max(0, dt)); }
 
   applyTheme(day) { this.sky.theme(day); }
   applySettings() {

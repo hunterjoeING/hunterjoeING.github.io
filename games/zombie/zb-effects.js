@@ -123,7 +123,13 @@ export class ZBEffectsPool {
       sprite.renderOrder = 30;
       sprite.visible = false;
       this.root.add(sprite);
-      this.floatPool.push({ sprite, mat, canvas: c, ctx, tex: ftex, owner: null, glowTex: tex.glowSprite });
+      const slot = { sprite, mat, canvas: c, ctx, tex: ftex, owner: null, glowTex: tex.glowSprite };
+      ftex.userData = {
+        __redrawOnResume: () => {
+          if (slot.owner && slot.sprite.visible) this._drawFloatText(slot, slot.owner.text, slot.owner.color);
+        }
+      };
+      this.floatPool.push(slot);
     }
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 import {
   DEFAULT_ENGINE_CONFIG,
   DEFAULT_PROFILE,
@@ -80,9 +81,35 @@ function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
+  let envRT = null;
+  let envTex = null;
+  function rebuildEnvironment() {
+    const prevEnv = envTex;
+    if (envRT && typeof envRT.dispose === 'function') {
+      envRT.dispose();
+      envRT = null;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    envRT = pmrem.fromScene(room, 0.04);
+    envTex = envRT ? envRT.texture : null;
+    scene.environment = envTex;
+    if (typeof room.dispose === 'function') room.dispose();
+    if (typeof pmrem.dispose === 'function') pmrem.dispose();
+    if (prevEnv && envTex && prevEnv !== envTex && typeof scene.traverse === 'function') {
+      scene.traverse((obj) => {
+        if (!obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m && m.envMap === prevEnv) {
+            m.envMap = envTex;
+            m.needsUpdate = true;
+          }
+        }
+      });
+    }
+  }
+  rebuildEnvironment();
 
   const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 140);
   camera.position.set(...DEFAULT_CAMERA.cutaway.pos);
@@ -123,8 +150,27 @@ function init() {
 
   const engine = createCombustionEngineModel(activeProfile, scene.environment);
   scene.add(engine.root);
-  const engineRenderer = createEngineRenderer(renderer, scene, camera, keyLight);
+  let webglRecovery = null;
+  const engineRenderer = createEngineRenderer(renderer, scene, camera, keyLight, {
+    isInGracePeriod: () => Boolean(webglRecovery?.isInGracePeriod())
+  });
   const graphics = createGraphicsSettings(document, window, engineRenderer, engine);
+
+  webglRecovery = typeof attachWebGLRecovery === 'function' ? attachWebGLRecovery({
+    renderer,
+    scene,
+    camera,
+    getSize: () => ({
+      width: Math.max(1, viewport.clientWidth || window.innerWidth),
+      height: Math.max(1, viewport.clientHeight || window.innerHeight),
+      updateStyle: false
+    }),
+    getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    onRebuildEnvironment: rebuildEnvironment,
+    onRebuildComposer: () => engineRenderer.rebuildComposer?.(),
+    onAfterRestore: () => engineRenderer.resetMeter?.(),
+    renderFrame: () => engineRenderer.render(0)
+  }) : null;
 
   // =========================================================================
   // THEME SYNC (DARK / LIGHT)
@@ -1315,8 +1361,9 @@ function init() {
   function animate(now) {
     requestAnimationFrame(animate);
     const frameSeconds = (now - lastTime) / 1000;
-    const dt = Math.min(0.25, frameSeconds);
     lastTime = now;
+    if (document.hidden || webglRecovery?.isPaused()) return;
+    const dt = webglRecovery ? webglRecovery.clampDelta(frameSeconds) : Math.min(0.25, frameSeconds);
     if (tourPlayback) advanceTourPlayback(now);
 
     if (camAnim) {

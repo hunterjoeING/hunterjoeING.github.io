@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { NIMITZ_SPECS, angledToWorld, evalNimitzBowX, evalNimitzSternX, evalNimitzHullZ } from './nz-data.js';
 import { buildNimitzPropulsion } from './nz-propulsion.js';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 // Authentic CVN-68 asymmetric flight deck polygon in world (x, z)
 // Includes real recessed cutouts for all 4 deck-edge aircraft elevators so every elevator sits 100% flush with the deck outline!
@@ -231,9 +232,12 @@ function createFlightDeckTextures() {
   ctx.fillText('68', 0, 0);
   ctx.restore();
 
-  const colorTex = new THREE.CanvasTexture(canvas);
-  colorTex.colorSpace = THREE.SRGBColorSpace;
-  colorTex.anisotropy = 8;
+  const colorTex = canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 8,
+    maxMobileSize: 2048,
+    maxDesktopSize: 2048
+  });
 
   // 5. Procedural Non-Skid Bump/Roughness Map (1024×512)
   const bw = 1024;
@@ -249,8 +253,11 @@ function createFlightDeckTextures() {
     bctx.fillStyle = `rgb(${v},${v},${v})`;
     bctx.fillRect(Math.random() * bw, Math.random() * bh, 2, 2);
   }
-  const bumpTex = new THREE.CanvasTexture(bCanvas);
-  bumpTex.anisotropy = 4;
+  const bumpTex = canvasToSafeDataTexture(THREE, bCanvas, {
+    isDataMap: true,
+    anisotropy: 4,
+    maxMobileSize: 1024
+  });
 
   return { colorTex, bumpTex };
 }
@@ -440,11 +447,12 @@ export function buildNimitzCarrier(scene) {
     hctx.fillStyle = `rgba(62, 68, 76, ${(0.05 + Math.random() * 0.08).toFixed(2)})`;
     hctx.fillRect(sx, 256 - sh, 1.5 + Math.random() * 2.5, sh);
   }
-  const hullSideTex = new THREE.CanvasTexture(hullTexCanvas);
-  hullSideTex.colorSpace = THREE.SRGBColorSpace;
-  hullSideTex.wrapS = THREE.RepeatWrapping;
-  hullSideTex.wrapT = THREE.ClampToEdgeWrapping;
-  hullSideTex.repeat.set(5, 1);
+  const hullSideTex = canvasToSafeDataTexture(THREE, hullTexCanvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.ClampToEdgeWrapping,
+    repeat: [5, 1]
+  });
 
   const matHangarInterior = new THREE.MeshStandardMaterial({
     color: 0x222831,
@@ -1096,8 +1104,9 @@ export function buildNimitzCarrier(scene) {
   nctx.strokeText('68', 128, 68);
   nctx.fillStyle = '#ffffff';
   nctx.fillText('68', 128, 68);
-  const numTex = new THREE.CanvasTexture(numCanvas);
-  numTex.colorSpace = THREE.SRGBColorSpace;
+  const numTex = canvasToSafeDataTexture(THREE, numCanvas, {
+    colorSpace: THREE.SRGBColorSpace
+  });
   const numMat = new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.55 });
 
   const numBow = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.2), numMat);

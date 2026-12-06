@@ -51,6 +51,18 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade",
+      author: "Joe",
+      version: "0.12.5",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Globale Android-/Mobile-WebGL-Stabilität für alle 3D-Modelle",
+      highlights: [
+        "Neues gemeinsames WebGL-Recovery-Modul sichert prozedurale 3D-Texturen gegen das Leeren im Hintergrund auf Android Chrome ab.",
+        "Sauberes Pausieren, automatisches Wiederherstellen von Licht, Schatten und Effekten sowie eine 3-Sekunden-Schutzfrist nach Tab- und App-Wechseln in allen 3D-Spielen und Explainers."
+      ]
+    },
+    {
       app: "arcade", version: "0.12.4", date: "2026-12-06", type: "patch", title: "Neues F-14D-Vorschaubild & aktualisierte Beschreibung für Bewaffnung und Raketenabschuss",
       author: "Joe",
       highlights: [
@@ -311,6 +323,18 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "wind_turbine",
+      author: "Joe",
+      version: "0.3.1",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für 3D-Texturen und Schatten",
+      highlights: [
+        "Prozedurale Gondel-, Rotorblatt- und Metalltexturen bleiben nach dem Minimieren auf Android-Smartphones dauerhaft im Arbeitsspeicher erhalten.",
+        "Automatische Wiederherstellung von Umgebungslicht, Schatten und Kontaktschatten nach Tab- oder App-Wechsel ohne Qualitätsverlust."
+      ]
+    },
+    {
       app: "wind_turbine", version: "0.3.0", date: "2026-12-06", type: "feature", title: "RAL-7035-Optik, Kontur-Details & echtes Self-Shadowing",
       author: "Joe",
       highlights: [
@@ -371,6 +395,18 @@ const arcadeReleases = {
         "Windgeschwindigkeits-Regler (0–28 m/s) mit aktiver Pitch-Blattverstellung, verzahntem Getriebe und Sturmabschaltung",
         "Interaktive Live-Leistungskurve P(v) sowie geführte 6-Schritte-Tour von Wind bis Stromnetz",
       ],
+    },
+    {
+      app: "combustion_engine",
+      author: "Joe",
+      version: "0.7.1",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für 3D-Darstellung",
+      highlights: [
+        "Prozedurale Metalltexturen werden gegen das Leeren im mobilen Hintergrund abgesichert.",
+        "Vollständige Wiederherstellung von Umgebungslicht, Öl-Reflexion, Schatten und Post-Processing nach dem Zurückkehren aus anderen Apps."
+      ]
     },
     {
       app: "combustion_engine", version: "0.7.0", date: "2026-12-05", type: "feature", title: "Neuer 6-Zylinder-Boxermotor (180° Boxer-6)",
@@ -484,6 +520,18 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "big_boy",
+      author: "Joe",
+      version: "0.3.2",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für Beschriftungen, Himmel & Schatten",
+      highlights: [
+        "Lok-Beschriftungen, Kesseltexturen, Schilder und Himmelspanorama bleiben nach dem Minimieren auf Android vollständig erhalten.",
+        "Sauberes Wiederherstellen von Umgebungslicht, Schatten und Nachbearbeitung ohne automatische Qualitätsabsenkung beim App-Wechsel."
+      ]
+    },
+    {
       app: "big_boy", version: "0.3.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -522,6 +570,18 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "pistenbully_800w",
+      author: "Joe",
+      version: "0.2.1",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für 3D-Piste & Fahrzeugtexturen",
+      highlights: [
+        "Alle prozeduralen Fahrzeug-, Ketten- und Pistentexturen sind nun gegen schwarze Flächen nach dem Minimieren auf Android abgesichert.",
+        "Automatischer Wiederaufbau von Tag-/Nacht-Umgebungslicht, Schatten und Bloom-Effekt nach Tab- oder App-Wechsel."
+      ]
+    },
+    {
       app: "pistenbully_800w", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Neues 3D-Modell, Blaue-Stunde-Beleuchtung & Alpen-Panorama",
       author: "Joe", model: "Neon",
       highlights: [
@@ -547,6 +607,18 @@ const arcadeReleases = {
         "Schaltbarer 450-bar-Hydraulik-X-Ray (MAN D3876, Axialkolbenpumpen, pulsierende Hoch-/Niederdruck-Kreise), Fräsen-/Sinter-Längsschnitt („Schnee-Mikroskop“), 3D-Kraftvektoren, SNOWsat-Schneehöhen-Heatmap und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Sonnentag).",
         "Live-Diagnostik für Hangphysik, 400-kW-Leistungsverteilung und Bodendruck-Vergleich, Echtzeit-Telemetrie, optionales 6-Zylinder-Diesel-/Hydraulik-Audio sowie geführte 8-Stationen-Technik-Tour.",
       ],
+    },
+    {
+      app: "gondola_station",
+      author: "Joe",
+      version: "0.4.2",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für 3D-Station, Pistenplan & Bäume",
+      highlights: [
+        "Alle Stations-, Beschilderungs-, Pistenplan- und Fichtentexturen bleiben nach dem Minimieren auf Mobilgeräten zuverlässig sichtbar.",
+        "Automatisches Wiederherstellen von Tag-/Blaue-Stunde-Umgebungslicht, Schatten und Bloom nach Tab- oder App-Wechsel."
+      ]
     },
     {
       app: "gondola_station", version: "0.4.1", date: "2026-12-06", type: "patch", title: "Hellere Tageslicht-Innenbeleuchtung & freier Riesenrad-Schnitt",
@@ -601,6 +673,18 @@ const arcadeReleases = {
         "Schaltbare Schnittansichten für Dach/Glasfassade, Makro-Federklemmen-Schnitt (Tellerfederpaket, Kuppelrampe & 28-kN-Kraftpfeile), DirectDrive- & Hydraulik-X-Ray (900 kW / 400.000 Nm / 420 kN Seilspannung), Zonen-Overlay v(s) und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Tag).",
         "Interaktive Klemmfehler-Sicherheitsdemo mit Prüfstrecke & automatischer Bullwheel-Sicherheitsbremse, Gondel-Folgekamera, Super-Zeitlupe (0,02×) mit Einzelschritt, 3-Tab-Live-Diagnostik, optionalem Web-Audio sowie geführter 8-Stationen-Technik-Tour.",
       ],
+    },
+    {
+      app: "f14_tomcat",
+      author: "Joe",
+      version: "0.6.2",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für alle 3D-Texturen und Effekte",
+      highlights: [
+        "Prozedurale Flugzeug-, Rauch- und Glüheffekte bleiben nach dem Minimieren auf Android Chrome dauerhaft erhalten.",
+        "Umstellung auf das zentrale WebGL-Recovery-System für zuverlässiges Wiederherstellen von Licht, Schatten und Bloom ohne schwarze Flächen."
+      ]
     },
     {
       app: "f14_tomcat", version: "0.6.1", date: "2026-12-06", type: "patch", title: "Vollständig blickdichte Außenhaut & versiegeltes Lufteinlauf-Plenum",
@@ -675,6 +759,18 @@ const arcadeReleases = {
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
       ],
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
+      version: "0.7.1",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Kein schwarzes Flugdeck nach Minimieren auf Android Chrome",
+      highlights: [
+        "Flugdeck-, Rumpf-, Nummerierungs- und Partikeltexturen werden direkt im Arbeitsspeicher gesichert und bleiben nach App-Wechseln auf Android jederzeit sichtbar.",
+        "Zentrale WebGL-Wiederherstellung erneuert Umgebungslicht, Schatten, Ozean-Shader und Bloom sauber ohne Detailverlust."
+      ]
     },
     {
       app: "nimitz_carrier", version: "0.7.0", date: "2026-12-06", type: "feature", title: "Rumpf-verankerte CIWS-Sponsons, bündige Deckrand-Aufzüge & 3D-Bugwelle mit Gischt",
@@ -787,6 +883,18 @@ const arcadeReleases = {
       highlights: [
         "Der Start des Web-Projekts HunterJoe Arcade",
       ],
+    },
+    {
+      app: "eroadtrip",
+      author: "Joe",
+      version: "0.9.1",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität im 3D-Autohaus",
+      highlights: [
+        "Die 3D-Fahrzeugvorschau im Autohaus sowie in Auto & Abo stellt Umgebungslicht und Texturen nach Tab- oder App-Wechseln auf Mobilgeräten automatisch wieder her.",
+        "Schatten- und Lichttexturen im 3D-Showroom sind gegen das Leeren im Hintergrund abgesichert."
+      ]
     },
     {
       app: "eroadtrip", version: "0.9.0", date: "2026-12-05", type: "feature", title: "Neue 3D-Automodelle im Autohaus und im Verkehr",
@@ -913,6 +1021,18 @@ const arcadeReleases = {
     },
 
     {
+      app: "podracer",
+      author: "Joe",
+      version: "0.2.2",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für Canyon-Texturen & Effekte",
+      highlights: [
+        "Sand-, Metall-, Boost-Pad- und Tor-Texturen bleiben nach dem Minimieren auf Android vollständig erhalten.",
+        "Saubere WebGL-Wiederherstellung mit 3-Sekunden-Schutzfrist verhindert ungewollte Qualitätsabsenkungen beim Zurückkehren ins Rennen."
+      ]
+    },
+    {
       app: "podracer", version: "0.2.1", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -954,6 +1074,18 @@ const arcadeReleases = {
       banner: false, highlights: ["3D-Rennen durch einen Wüsten-Canyon mit Boost-Pads und Hindernissen"],
     },
     {
+      app: "solitaire3d",
+      author: "Joe",
+      version: "0.1.4",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für Karten- und Tischtexturen",
+      highlights: [
+        "Alle 52 Spielkarten, Kartenrücken, Ablagefelder und Tischoberflächen bleiben nach dem Minimieren auf Android scharf und richtig ausgerichtet.",
+        "Sauberes Pausieren und automatisches Wiederherstellen von Licht und Schatten nach Tab- oder App-Wechseln."
+      ]
+    },
+    {
       app: "solitaire3d", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -983,6 +1115,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Spider Solitär mit vier Farben auf einem 3D-Kartentisch"],
     },
     {
+      app: "minesweeper_3d_prompt_test",
+      author: "Joe",
+      version: "0.1.4",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für Zahlen- und Flaggen-Sprites",
+      highlights: [
+        "Zahlen- und Flaggen-Symbole auf den 3D-Würfeln bleiben nach dem Minimieren auf Android Chrome sichtbar.",
+        "Automatische WebGL-Wiederherstellung nach Tab- oder App-Wechseln."
+      ]
+    },
+    {
       app: "minesweeper_3d_prompt_test", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1009,6 +1153,18 @@ const arcadeReleases = {
       app: "minesweeper_3d_prompt_test", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Minesweeper auf einem frei drehbaren und auffächerbaren 3D-Würfel"],
+    },
+    {
+      app: "minesweeper",
+      author: "Joe",
+      version: "0.1.4",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für 3D-Würfel, Zahlen & Flaggen",
+      highlights: [
+        "Zahlen-, Minen-, Flaggen- und Kanten-Texturen bleiben nach dem Minimieren auf Android Chrome dauerhaft erhalten.",
+        "Vollständige WebGL-Wiederherstellung inklusive Schatten und saubere Pausierung im Hintergrund."
+      ]
     },
     {
       app: "minesweeper", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1067,6 +1223,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Landespiel mit Rampe, Stickstoffdüsen und Gyro-Hilfe"],
     },
     {
+      app: "zombie",
+      author: "Joe",
+      version: "0.1.4",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für Brücke, Tore & Figuren",
+      highlights: [
+        "Straßen-, Brücken-, Fässer- und Figurentexturen bleiben nach dem Minimieren auf Android zuverlässig sichtbar; Tor-Beschriftungen und Kampftexte werden sauber neu gezeichnet.",
+        "Automatische Wiederherstellung von Schatten und Bloom-Effekt nach Tab- oder App-Wechseln."
+      ]
+    },
+    {
       app: "zombie", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1094,6 +1262,18 @@ const arcadeReleases = {
       app: "zombie", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
+    },
+    {
+      app: "tower",
+      author: "Joe",
+      version: "0.4.1",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Android- & Tab-Wechsel-Stabilität für alle 4 Biome & Effekte",
+      highlights: [
+        "Alle prozeduralen Kachel-, Pfad-, Mauer-, Himmel- und Krater-Texturen bleiben nach dem Minimieren auf Android erhalten; schwebende Kampftexte werden beim Zurückkehren sauber neu gezeichnet.",
+        "Automatische Wiederherstellung von Schatten und Bloom-Effekt nach Tab- oder App-Wechseln."
+      ]
     },
     {
       app: "tower", version: "0.4.0", date: "2026-12-05", type: "feature", title: "Turmdrehgeschwindigkeit & Energie-Generatoren",

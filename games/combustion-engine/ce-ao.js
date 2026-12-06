@@ -124,7 +124,8 @@ class OverlayPass extends RenderPass {
   }
 }
 
-export function createEngineRenderer(renderer, scene, camera, shadowLight) {
+export function createEngineRenderer(renderer, scene, camera, shadowLight, options = {}) {
+  const isInGracePeriod = typeof options.isInGracePeriod === 'function' ? options.isInGracePeriod : () => false;
   const force = new URLSearchParams(window.location.search).get('ao');
   const forcedLevel = force === '1' ? 2 : force === '0' ? 0 : null;
   const hardware = window.navigator;
@@ -178,6 +179,15 @@ export function createEngineRenderer(renderer, scene, camera, shadowLight) {
     composer.setSize(width, height);
   }
 
+  function rebuildComposer() {
+    release();
+    updateAO();
+    if (!composer) return;
+    ratio = Math.min(window.devicePixelRatio || 1, 2);
+    composer.setPixelRatio(ratio);
+    composer.setSize(width, height);
+  }
+
   function setAoLevel(level) {
     if (preference === level) return;
     preference = level;
@@ -199,7 +209,7 @@ export function createEngineRenderer(renderer, scene, camera, shadowLight) {
   document.addEventListener('visibilitychange', resetMeter);
   function render(dt) {
     if (ratio !== Math.min(window.devicePixelRatio || 1, 2)) resize(width, height);
-    if (composer && forcedLevel === null && preference === null && !document.hidden && !resumed) {
+    if (composer && forcedLevel === null && preference === null && !document.hidden && !resumed && !isInGracePeriod()) {
       elapsed += dt;
       frames++;
       if (elapsed >= 1) {
@@ -224,5 +234,5 @@ export function createEngineRenderer(renderer, scene, camera, shadowLight) {
     composer.render(dt);
     camera.layers.mask = mask;
   }
-  return { resize, render, setAoLevel, setShadows, forcedLevel, capable, get aoLevel() { return aoPass?.level ?? 0; } };
+  return { resize, render, rebuildComposer, resetMeter, setAoLevel, setShadows, forcedLevel, capable, get aoLevel() { return aoPass?.level ?? 0; } };
 }

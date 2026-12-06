@@ -359,7 +359,12 @@ function initBigBoyApp() {
   // =========================================================================
   function animate(now) {
     requestAnimationFrame(animate);
-    const wallDt = document.hidden ? 0 : Math.max(0, (now - lastNow) / 1000);
+    if (document.hidden || studio.isPaused?.()) {
+      lastNow = now;
+      return;
+    }
+    const rawDt = Math.max(0, (now - lastNow) / 1000);
+    const wallDt = studio.clampDelta ? studio.clampDelta(rawDt) : Math.min(0.05, rawDt);
     const cameraDt = Math.min(.35, wallDt);
     lastNow = now;
 

@@ -1,13 +1,15 @@
 import * as T from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 export function signMaterial(width, height, paint) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   paint(canvas.getContext('2d'));
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  texture.anisotropy = 4;
+  const texture = canvasToSafeDataTexture(T, canvas, {
+    colorSpace: T.SRGBColorSpace,
+    anisotropy: 4
+  });
   return new T.MeshStandardMaterial({ map: texture, alphaTest: .32, roughness: .72, polygonOffset: true, polygonOffsetFactor: -1 });
 }
 export function tenderLettering() {

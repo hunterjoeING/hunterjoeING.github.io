@@ -3,6 +3,7 @@
 // and 10 Animated Carving Piste Skiers/Snowboarders with Carving Snow Spray
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { evalTerrainY, evalPisteCenterZ } from './gs-alpine-world.js';
 
 function clamp(v, lo, hi) {
@@ -146,11 +147,10 @@ function createPistenplanTexture() {
   ctx.font = 'bold 14px sans-serif';
   ctx.fillText('FUNITEL OFFEN · 6,0 m/s · TALABFAHRT 50 PRÄPARIERT · -4 °C', 42, 302);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 4
+  });
 }
 
 function createSnowSprayTexture() {
@@ -165,10 +165,9 @@ function createSnowSprayTexture() {
   g.addColorStop(1, 'rgba(210, 230, 250, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace
+  });
 }
 
 // =========================================================================

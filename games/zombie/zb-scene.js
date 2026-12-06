@@ -6,6 +6,7 @@ import { EffectComposer } from 'EffectComposer';
 import { RenderPass } from 'RenderPass';
 import { UnrealBloomPass } from 'UnrealBloomPass';
 import { OutputPass } from 'OutputPass';
+import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 import { getZBTextures } from './zb-textures.js';
 import {
   getSharedAssets,
@@ -75,7 +76,37 @@ export class ZBScene {
 
     this.applyTheme(window.ArcadeTheme ? window.ArcadeTheme.isLight() : false);
     this.resize();
+
+    this.webglRecovery = attachWebGLRecovery({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      getSize: () => ({
+        width: Math.max(1, this.stageEl?.clientWidth || window.innerWidth),
+        height: Math.max(1, this.stageEl?.clientHeight || window.innerHeight),
+        updateStyle: false
+      }),
+      getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+      onRebuildComposer: () => {
+        if (this.composer) {
+          this.composer.readBuffer.dispose();
+          this.composer.writeBuffer.dispose();
+        }
+        this.resize();
+      },
+      onAfterRestore: () => {
+        if (this.models?.gatePool?.items) {
+          for (const g of this.models.gatePool.items) {
+            g.lastText = '';
+            g.lastGood = null;
+          }
+        }
+      }
+    });
   }
+
+  isPaused() { return Boolean(this.webglRecovery?.isPaused()); }
+  clampDelta(dt) { return this.webglRecovery ? this.webglRecovery.clampDelta(dt) : Math.min(0.05, Math.max(0, dt)); }
 
   _setupLights() {
     this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.78);

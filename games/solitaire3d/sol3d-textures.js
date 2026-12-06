@@ -2,6 +2,7 @@
 // Generates 52 crisp 768x1075 high-contrast cards with oversized Jumbo header indices & simplified bold center symbols.
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { SUITS, RANK_LABELS } from './sol3d-logic.js';
 
 export const TABLE_SURFACES = [
@@ -333,14 +334,13 @@ function createCardFaceTexture(card, maxAnisotropy) {
     drawSuitPip(ctx, card.suit, w * 0.5, h * 0.5, 320, inkColor);
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: maxAnisotropy,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    generateMipmaps: true
+  });
 }
 
 function createCardBackTexture(maxAnisotropy) {
@@ -424,14 +424,13 @@ function createCardBackTexture(maxAnisotropy) {
   ctx.fill();
   ctx.restore();
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: maxAnisotropy,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    generateMipmaps: true
+  });
 }
 
 export function createTableTexture(surfaceType = 'filz', colorHex = '#134d34', maxAnisotropy = 4) {
@@ -522,13 +521,12 @@ export function createTableTexture(surfaceType = 'filz', colorHex = '#134d34', m
     }
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: maxAnisotropy,
+    wrapS: THREE.ClampToEdgeWrapping,
+    wrapT: THREE.ClampToEdgeWrapping
+  });
 }
 
 export function createTableBumpTexture(surfaceType = 'filz') {
@@ -578,12 +576,12 @@ export function createTableBumpTexture(surfaceType = 'filz') {
     }
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    isDataMap: true,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [4, 4]
+  });
 }
 
 function createWoodTexture(maxAnisotropy) {
@@ -639,11 +637,10 @@ function createSlotDecalTexture(kind, maxAnisotropy) {
   }
   ctx.restore();
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: maxAnisotropy
+  });
 }
 
 export function createSolitaireAssets(maxAnisotropy = 4, surfaceType = DEFAULT_TABLE_SURFACE, colorHex = DEFAULT_TABLE_COLOR) {

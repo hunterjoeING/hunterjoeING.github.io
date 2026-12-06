@@ -2,6 +2,7 @@
 // Generates genuine Albedo, Roughness, Metalness & Bump maps via Offscreen/HTML Canvas – zero external assets.
 
 import * as THREE from 'three';
+import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 import { quality } from './bb-quality.js';
 
 function makeCanvas(w, h) {
@@ -24,14 +25,14 @@ function mulberry32(seed) {
 }
 
 function configureTexture(canvas, { repeatX = 1, repeatY = 1, srgb = false } = {}) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = quality.low ? 2 : 8;
-  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.needsUpdate = true;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
+    anisotropy: quality.low ? 2 : 8,
+    isDataMap: !srgb,
+    colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
+  });
 }
 
 /**
@@ -288,10 +289,10 @@ export function createCabDecalTexture() {
   ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
   ctx.fillText('UNION PACIFIC', 256, 200);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace,
+    anisotropy: 8
+  });
 }
 
 /**
@@ -311,9 +312,9 @@ export function createNumberboardTexture() {
   ctx.textBaseline = 'middle';
   ctx.fillText('X4014', 128, 52, 228);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace
+  });
 }
 
 /**
@@ -337,9 +338,9 @@ export function createChalkBigBoyTexture() {
   ctx.strokeText('Big Boy', 1.5, 1.5);
   ctx.restore();
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace
+  });
 }
 
 /**
@@ -432,7 +433,7 @@ export function createSoftPuffTexture(mode = 'smoke') {
     }
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return canvasToSafeDataTexture(THREE, canvas, {
+    colorSpace: THREE.SRGBColorSpace
+  });
 }
