@@ -93,6 +93,144 @@ function createRakedWallGeometry(xTopFront, xBotFront, xRear, yTop, yBot, zPos, 
   return geo;
 }
 
+// Exact upper intake roof cutout stations extracted from f14_tomcat.glb (starboard world coords; mirrored for port).
+// The GLB roof spans z in [0.994, 1.566] with a ~10.1° outboard upward roll across the 4 upper ramp/bleed bays.
+const GLB_ROOF_Z_IN = 0.994;
+const GLB_ROOF_Z_OUT = 1.566;
+const GLB_ROOF_KNOTS = [
+  { x: 3.615, yIn: 0.494, yOut: 0.598 },
+  { x: 3.293, yIn: 0.532, yOut: 0.635 },
+  { x: 2.907, yIn: 0.564, yOut: 0.666 },
+  { x: 2.827, yIn: 0.569, yOut: 0.672 },
+  { x: 2.732, yIn: 0.576, yOut: 0.679 },
+  { x: 2.115, yIn: 0.615, yOut: 0.717 },
+  { x: 2.017, yIn: 0.621, yOut: 0.723 },
+  { x: 1.862, yIn: 0.630, yOut: 0.732 },
+  { x: 1.695, yIn: 0.636, yOut: 0.737 },
+  { x: 1.626, yIn: 0.638, yOut: 0.740 },
+  { x: 1.085, yIn: 0.659, yOut: 0.759 },
+  { x: 0.917, yIn: 0.661, yOut: 0.761 }
+];
+
+function evalGlbIntakeRoofY(x, zMag) {
+  const zFrac = (zMag - GLB_ROOF_Z_IN) / (GLB_ROOF_Z_OUT - GLB_ROOF_Z_IN);
+  let yIn;
+  let yOut;
+  if (x >= GLB_ROOF_KNOTS[0].x) {
+    yIn = GLB_ROOF_KNOTS[0].yIn;
+    yOut = GLB_ROOF_KNOTS[0].yOut;
+  } else if (x <= GLB_ROOF_KNOTS[GLB_ROOF_KNOTS.length - 1].x) {
+    const last = GLB_ROOF_KNOTS[GLB_ROOF_KNOTS.length - 1];
+    yIn = last.yIn;
+    yOut = last.yOut;
+  } else {
+    for (let i = 0; i < GLB_ROOF_KNOTS.length - 1; i++) {
+      const a = GLB_ROOF_KNOTS[i];
+      const b = GLB_ROOF_KNOTS[i + 1];
+      if (x <= a.x && x >= b.x) {
+        const t = (a.x - x) / Math.max(1e-6, a.x - b.x);
+        yIn = a.yIn + (b.yIn - a.yIn) * t;
+        yOut = a.yOut + (b.yOut - a.yOut) * t;
+        break;
+      }
+    }
+  }
+  return yIn + (yOut - yIn) * zFrac;
+}
+
+/**
+ * Builds a single-sided upward-facing surface strip from front-to-rear stations
+ * { x, yIn, zIn, yOut, zOut } in starboard world coords, mirrored into ductGroup local space.
+ */
+function createRoofStripGeometry(stations, side, nacelleZ) {
+  const positions = [];
+  const indices = [];
+  for (let i = 0; i < stations.length; i++) {
+    const s = stations[i];
+    positions.push(
+      s.x, s.yIn, side * (s.zIn - nacelleZ),
+      s.x, s.yOut, side * (s.zOut - nacelleZ)
+    );
+  }
+  for (let i = 0; i < stations.length - 1; i++) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    if (side > 0) {
+      indices.push(a, c, b, b, c, d);
+    } else {
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds a flat fan-triangulated 3D polygon from ordered vertices [x, y, zMag]
+ * (starboard world coords), mirrored into ductGroup local space.
+ */
+function createPolygonGeometry(pts, side, nacelleZ) {
+  const positions = [];
+  const indices = [];
+  for (const [x, y, zMag] of pts) {
+    positions.push(x, y, side * (zMag - nacelleZ));
+  }
+  for (let i = 1; i < pts.length - 1; i++) {
+    indices.push(0, i, i + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds a flush white/light-grey roof panel over x stations [x0, x1, ...] for z in [zIn, zOut].
+ */
+function buildRoofPanelMesh(xStations, zIn, zOut, side, nacelleZ, mat, yOffset = 0) {
+  const stations = xStations.map((x) => ({
+    x,
+    yIn: evalGlbIntakeRoofY(x, zIn) + yOffset,
+    zIn,
+    yOut: evalGlbIntakeRoofY(x, zOut) + yOffset,
+    zOut
+  }));
+  const mesh = new THREE.Mesh(createRoofStripGeometry(stations, side, nacelleZ), mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * Builds a flush white/light-grey bypass louver bay with narrow dark transverse bleed slits.
+ */
+function buildBypassLouverBay(group, xFront, xRear, slotCount, side, nacelleZ, skinMat) {
+  const borderZ = 0.036;
+  const innerZIn = GLB_ROOF_Z_IN + borderZ;
+  const innerZOut = GLB_ROOF_Z_OUT - borderZ;
+  const spanX = xFront - xRear;
+
+  // Solid side border rails flush with GLB roof edges
+  group.add(buildRoofPanelMesh([xFront, xRear], GLB_ROOF_Z_IN, innerZIn, side, nacelleZ, skinMat));
+  group.add(buildRoofPanelMesh([xFront, xRear], innerZOut, GLB_ROOF_Z_OUT, side, nacelleZ, skinMat));
+
+  // Alternating flush white slats and crisp fine dark bleed-air louver slits (~0.016 m each)
+  const slotWidth = Math.min(0.016, (spanX / (slotCount * 3.4)));
+  const slatWidth = (spanX - slotCount * slotWidth) / (slotCount + 1);
+  let cursorX = xFront;
+  for (let i = 0; i <= slotCount; i++) {
+    const nextX = i === slotCount ? xRear : cursorX - slatWidth;
+    group.add(buildRoofPanelMesh([cursorX, nextX], innerZIn, innerZOut, side, nacelleZ, skinMat));
+    cursorX = nextX - slotWidth;
+  }
+}
+
 /**
  * Builds both supersonic Air Inlet Control (AIC) ducts with 3 articulated ramps,
  * coupled hydraulic struts, bleed doors, and oblique shockwave visualizers.
@@ -224,64 +362,89 @@ export function buildIntakesAssembly(mats) {
     const diffuserOpen = new THREE.Mesh(createDiffuserGeometry(side, true), mats.intakeInterior);
     ductGroup.add(diffuserClosed, diffuserOpen);
 
-    // Light-tight opaque dark-anthracite intake cavity & upper bleed-bay plenum for Exterior GLB mode
-    // Seals the entire underside of the GLB upper intake louver/ramp bay (x = 0.80..3.42, z = ±[1.00..1.80])
-    // and inner supersonic scoop cavity strictly inside the white GLB outer walls (zero poke-through, zero sky bleed!)
+    // Flush exterior upper intake roof closure + strictly inset light-tight dark interior tunnel for GLB exterior mode.
+    // All dark backing/liner geometry stays strictly inside the white GLB cowling (>= 0.05 m clearance to outer skin & front lip)
+    // so there is zero clipping, zero Z-fighting, and zero sky bleed from any camera angle.
     const exteriorLiner = new THREE.Group();
     exteriorLiner.name = `intakeExteriorLiner_${key}`;
-    const linerInset = 0.058;
-    const linerW = inc.ductWidth - linerInset * 2;
-    const linerWallT = 0.018;
-    const scoopTopFrontX = inc.lipTopX - 0.06;
-    const scoopBotFrontX = inc.lipBotX - 0.06;
-    const scoopRearX = inc.rampEndX - 0.04;
+    const topSkinMat = mats.intakeTopSkin || mats.navyGreyUpper;
 
-    // 1. Solid closed upper plenum / backing box tucked strictly below GLB white top skin & inside side walls
-    //    Seals all 3 rectangular GLB upper louver/bleed openings completely from above with zero exterior protrusion!
-    const plenumShape = new THREE.Shape();
-    plenumShape.moveTo(0.80, 0.24);
-    plenumShape.lineTo(3.40, 0.24);
-    plenumShape.lineTo(3.40, 0.355);
-    plenumShape.lineTo(2.40, 0.440);
-    plenumShape.lineTo(1.20, 0.495);
-    plenumShape.lineTo(0.80, 0.495);
-    plenumShape.closePath();
-    const plenumWidthZ = 0.78; // spans world z = [1.01 .. 1.79] on starboard (strictly inside white GLB cowl!)
-    const plenumGeo = new THREE.ExtrudeGeometry(plenumShape, { depth: plenumWidthZ, bevelEnabled: false });
-    // Center plenum at world z = side * 1.40 -> local z = -side * 0.04
-    plenumGeo.translate(0, 0, -plenumWidthZ * 0.5 - side * 0.04);
-    const upperPlenumBox = new THREE.Mesh(plenumGeo, darkLinerMat);
+    // 1. Flush white/light-grey exterior roof closures across the 4 GLB upper ramp/bleed bays (z in [0.994, 1.566])
+    //    Bays 1 & 2 are smooth flush panels; Bays 3 & 4 feature authentic fine recessed dark bypass louver slats.
+    const topCoverGroup = new THREE.Group();
+    topCoverGroup.name = `intakeTopCover_${key}`;
+    topCoverGroup.add(buildRoofPanelMesh([3.615, 3.293, 2.907], GLB_ROOF_Z_IN, GLB_ROOF_Z_OUT, side, inc.nacelleZ, topSkinMat));
+    topCoverGroup.add(buildRoofPanelMesh([2.827, 2.732, 2.115], GLB_ROOF_Z_IN, GLB_ROOF_Z_OUT, side, inc.nacelleZ, topSkinMat));
+    buildBypassLouverBay(topCoverGroup, 2.017, 1.695, 4, side, inc.nacelleZ, topSkinMat);
+    buildBypassLouverBay(topCoverGroup, 1.626, 1.240, 5, side, inc.nacelleZ, topSkinMat);
+    topCoverGroup.add(buildRoofPanelMesh([1.240, 1.085, 0.917], GLB_ROOF_Z_IN, GLB_ROOF_Z_OUT, side, inc.nacelleZ, topSkinMat));
+    exteriorLiner.add(topCoverGroup);
+
+    // 2. Strictly recessed dark-anthracite upper plenum ceiling (0.065 m below GLB top skin, >= 0.05 m inside side walls)
+    //    Backs all fine bypass louver slits and forms the continuous shadowed roof of the inner intake duct.
+    const plenumOffsetY = -0.065;
+    const upperBackingStations = [
+      { x: 3.03, yIn: 0.435, zIn: 1.01, yOut: 0.545, zOut: 1.55 },
+      { x: 2.90, yIn: evalGlbIntakeRoofY(2.90, 1.01) + plenumOffsetY, zIn: 1.01, yOut: evalGlbIntakeRoofY(2.90, 1.55) + plenumOffsetY, zOut: 1.55 },
+      { x: 2.00, yIn: evalGlbIntakeRoofY(2.00, 1.01) + plenumOffsetY, zIn: 1.01, yOut: evalGlbIntakeRoofY(2.00, 1.55) + plenumOffsetY, zOut: 1.55 },
+      { x: 0.90, yIn: evalGlbIntakeRoofY(0.90, 1.01) + plenumOffsetY, zIn: 1.01, yOut: evalGlbIntakeRoofY(0.90, 1.55) + plenumOffsetY, zOut: 1.55 },
+      { x: 0.04, yIn: 0.595, zIn: 1.07, yOut: 0.690, zOut: 1.72 }
+    ];
+    const upperPlenumBox = new THREE.Mesh(
+      createRoofStripGeometry(upperBackingStations, side, inc.nacelleZ),
+      darkLinerMat
+    );
     upperPlenumBox.name = `intakeUpperPlenum_${key}`;
     exteriorLiner.add(upperPlenumBox);
 
-    // 2. Inset opaque duct ceiling, floor, inner wall & outer wall strictly inside GLB scoop
-    const fullTopLen = scoopTopFrontX - scoopRearX;
-    const fullTopMidX = (scoopTopFrontX + scoopRearX) * 0.5;
-    const fullBotLen = scoopBotFrontX - scoopRearX;
-    const fullBotMidX = (scoopBotFrontX + scoopRearX) * 0.5;
-
-    const linerCeil = new THREE.Mesh(
-      new THREE.BoxGeometry(fullTopLen, linerWallT, linerW + linerWallT * 2),
-      darkLinerMat
-    );
-    linerCeil.position.set(fullTopMidX, inc.ceilingY - linerInset, 0);
-
+    // 3. Strictly inset dark raked interior intake tunnel (stays >= 0.06 m behind GLB raked mouth & >= 0.05 m inside walls)
+    const tunnelFloorStations = [
+      { x: 1.05, yIn: -0.49, zIn: 1.16, yOut: -0.40, zOut: 1.70 },
+      { x: 0.04, yIn: -0.57, zIn: 1.10, yOut: -0.56, zOut: 1.76 }
+    ];
     const linerFloor = new THREE.Mesh(
-      new THREE.BoxGeometry(fullBotLen, linerWallT, linerW + linerWallT * 2),
+      createRoofStripGeometry(tunnelFloorStations, side, inc.nacelleZ),
       darkLinerMat
     );
-    linerFloor.position.set(fullBotMidX, inc.floorY + linerInset, 0);
 
     const linerInnerWall = new THREE.Mesh(
-      createRakedWallGeometry(scoopTopFrontX, scoopBotFrontX, scoopRearX, inc.ceilingY - linerInset, inc.floorY + linerInset, -side * (halfW - linerInset), linerWallT),
-      darkLinerMat
-    );
-    const linerOuterWall = new THREE.Mesh(
-      createRakedWallGeometry(scoopTopFrontX, scoopBotFrontX, scoopRearX, inc.ceilingY - linerInset, inc.floorY + linerInset, side * (halfW - linerInset), linerWallT),
+      createPolygonGeometry([
+        [3.03, 0.435, 1.01],
+        [1.12, -0.30, 1.13],
+        [1.05, -0.49, 1.16],
+        [0.04, -0.57, 1.10],
+        [0.04, 0.595, 1.07],
+        [0.90, evalGlbIntakeRoofY(0.90, 1.01) + plenumOffsetY, 1.01],
+        [2.90, evalGlbIntakeRoofY(2.90, 1.01) + plenumOffsetY, 1.01]
+      ], side, inc.nacelleZ),
       darkLinerMat
     );
 
-    exteriorLiner.add(linerCeil, linerFloor, linerInnerWall, linerOuterWall);
+    const linerOuterWall = new THREE.Mesh(
+      createPolygonGeometry([
+        [3.03, 0.545, 1.55],
+        [1.12, -0.18, 1.71],
+        [1.05, -0.40, 1.70],
+        [0.04, -0.56, 1.76],
+        [0.04, 0.690, 1.72],
+        [0.90, evalGlbIntakeRoofY(0.90, 1.55) + plenumOffsetY, 1.55],
+        [2.90, evalGlbIntakeRoofY(2.90, 1.55) + plenumOffsetY, 1.55]
+      ], side, inc.nacelleZ),
+      darkLinerMat
+    );
+
+    // Rear upper transition bulkhead at x = 0.05 closing the space above diffuserClosed (y = 0.21) up to tunnel ceiling
+    const rearUpperBulkhead = new THREE.Mesh(
+      createPolygonGeometry([
+        [0.05, 0.19, 1.07],
+        [0.05, 0.19, 1.76],
+        [0.05, 0.690, 1.72],
+        [0.05, 0.595, 1.07]
+      ], side, inc.nacelleZ),
+      darkLinerMat
+    );
+
+    exteriorLiner.add(linerFloor, linerInnerWall, linerOuterWall, rearUpperBulkhead);
     ductGroup.add(exteriorLiner);
 
     // Dark slightly metallic F110 Compressor / Fan Face optical backing disc at rear end of intake duct
@@ -437,11 +600,11 @@ export function buildIntakesAssembly(mats) {
   const NEG_Y_AXIS = new THREE.Vector3(0, -1, 0);
   const tmpVec = new THREE.Vector3();
 
-  function applyActuator(act, topPt, botPt) {
+  function applyActuator(act, topPt, botPt, allowVisible = true) {
     const startY = Math.min(topPt.y, inc.ceilingY);
     tmpVec.set(botPt.x - topPt.x, botPt.y - startY, 0);
     const len = tmpVec.length();
-    act.group.visible = len > 0.02;
+    act.group.visible = allowVisible && len > 0.02;
     if (!act.group.visible) return;
     tmpVec.divideScalar(len);
     act.group.position.set(topPt.x, startY, 0);
@@ -449,6 +612,13 @@ export function buildIntakesAssembly(mats) {
     const cylLen = Math.min(0.16, len * 0.56);
     for (const r of act.rods) r.scale.y = len;
     for (const c of act.cyls) c.scale.y = cylLen;
+  }
+
+  function isClosedGlbDuct(d) {
+    if (!externalHullActive) return false;
+    if (lastViewMode === 'exterior') return true;
+    if (lastViewMode === 'cutaway' && !(d.side > 0 || lastDualCutaway)) return true;
+    return false;
   }
 
   function update(telemetry, elapsedTime) {
@@ -464,6 +634,8 @@ export function buildIntakesAssembly(mats) {
     normalShockMat.uniforms.uTime.value = elapsedTime;
 
     for (const d of [ducts.right, ducts.left]) {
+      const hideInteriorForExterior = isClosedGlbDuct(d);
+
       // Ramp 1 anchored at H0, pitched downward by +angle1Rad (since extending along -X, +Z rot pitches -X down!)
       d.ramp1.position.set(r.h0.x, r.h0.y, 0);
       d.ramp1.rotation.z = r.angle1Rad;
@@ -477,16 +649,15 @@ export function buildIntakesAssembly(mats) {
       d.ramp3.rotation.z = -r.angle3Rad;
       d.r3Mesh.scale.x = r.ramp3Len;
 
-      // Coupled hydraulic struts
-      applyActuator(d.act1, r.act1Top, r.act1Bot);
-      applyActuator(d.act2, r.act2Top, r.act2Bot);
+      // Coupled hydraulic struts (kept hidden inside closed GLB exterior intakes)
+      applyActuator(d.act1, r.act1Top, r.act1Bot, !hideInteriorForExterior);
+      applyActuator(d.act2, r.act2Top, r.act2Bot, !hideInteriorForExterior);
 
       // Upper bleed door opens upward when supersonic
       d.bleedDoor.rotation.z = -r.bleedDoorAngleRad;
 
       // Oblique shockwaves anchored at H0 and H1, reaching exactly to the intake floor!
-      // Hidden in closed GLB exterior mode so nothing pokes through the sealed upper plenum.
-      const hideInteriorForExterior = externalHullActive && lastViewMode === 'exterior';
+      // Hidden in closed GLB exterior mode so nothing pokes through the sealed intake tunnel.
       d.shockGroup.visible = !hideInteriorForExterior && shockStrength > 0.01;
       if (d.shockGroup.visible) {
         const beta1 = telemetry.shockAngle1Rad;
@@ -524,11 +695,10 @@ export function buildIntakesAssembly(mats) {
       const isCut = (mode === 'cutaway') && (d.side > 0 || dualCutaway);
       const isSkeleton = mode === 'skeleton';
       const isXray = mode === 'xray';
-      const isExteriorGlb = externalHullActive && mode === 'exterior';
 
-      if (isExteriorGlb) {
-        // GLB cowling forms the exterior scoop; seal interior & upper bleed-bay completely with opaque
-        // dark-anthracite plenum/liner, closed diffuser & F110 fan face disc (zero sky bleed from ANY angle!)
+      if (isClosedGlbDuct(d)) {
+        // GLB cowling forms the exterior scoop; seal upper bays flush in matching white/light-grey paint
+        // with fine dark bypass louvers & strictly inset dark inner tunnel + F110 fan face disc.
         for (const w of d.ductFrame) w.visible = false;
         d.outerWall.visible = false;
         d.cutRim.visible = false;

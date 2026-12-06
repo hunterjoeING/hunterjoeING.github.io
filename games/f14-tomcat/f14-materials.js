@@ -288,7 +288,20 @@ export function createF14Materials() {
       color: 0x1a1f27,
       roughness: 0.88,
       metalness: 0.12,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1
+    }),
+    // Flush exterior upper intake door skin calibrated to GLB F14_Livery_topbottom1 white/light-grey tactical paint
+    intakeTopSkin: new THREE.MeshStandardMaterial({
+      color: new THREE.Color()
+        .setRGB(170 / 255, 170 / 255, 180 / 255, THREE.SRGBColorSpace)
+        .multiply(new THREE.Color(0.80, 0.84, 0.88)),
+      roughness: 0.60,
+      metalness: 0.16,
+      envMapIntensity: 0.85,
+      side: THREE.FrontSide
     }),
     // Dark slightly metallic F110 compressor/fan face backing disc inside intake duct
     intakeFanDisc: new THREE.MeshStandardMaterial({

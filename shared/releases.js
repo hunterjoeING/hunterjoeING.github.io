@@ -677,6 +677,19 @@ const arcadeReleases = {
     {
       app: "f14_tomcat",
       author: "Joe",
+      version: "0.6.3",
+      date: "2026-12-06",
+      type: "patch",
+      title: "Clipping-Fix an den Lufteinläufen & saubere weiße Außenhaut",
+      highlights: [
+        "Die dunkle Lufteinlauf-Innenkammer und der raked Innenkanal sitzen jetzt strikt eingerückt innerhalb der weißen Einlauf-Verkleidung – ohne Überstand vorne oder an den Flanken und ohne Z-Fighting.",
+        "Die Oberseiten beider Lufteinläufe sind in der Außenansicht bündig in der regulären weißen/hellgrauen Rumpffarbe mit feinen Bypass-Lamellen geschlossen, ohne Durchblick auf den Himmel.",
+        "Interne Hydraulik-Stellstangen bleiben in der Außenansicht und auf der geschlossenen Seite im Technik-Schnitt zuverlässig ausgeblendet."
+      ]
+    },
+    {
+      app: "f14_tomcat",
+      author: "Joe",
       version: "0.6.2",
       date: "2026-12-06",
       type: "patch",

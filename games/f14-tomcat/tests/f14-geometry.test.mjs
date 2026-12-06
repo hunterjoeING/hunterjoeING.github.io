@@ -373,3 +373,69 @@ test('Panoramic autopilot flies 60s at Mach 1.6 through wide fjord with gentle b
   assert.ok(flight.worldX > 20000, `Expected >20 km forward flight in 60s at Mach 1.6, got ${flight.worldX.toFixed(0)}m`);
   assert.ok(maxAbsRoll > 0.03 && maxAbsRoll <= 0.40, `Expected calm panoramic banking in wide fjord bends, got maxAbsRoll=${maxAbsRoll.toFixed(3)} rad`);
 });
+
+test('Exterior GLB intake dark liner stays strictly recessed inside cowling and keeps cutaway internals hidden', () => {
+  const mats = createF14Materials();
+  const intakes = buildIntakesAssembly(mats);
+  intakes.setExternalHullActive(true);
+  intakes.setViewMode('exterior', false);
+
+  const tel = computeTomcatTelemetry(FLIGHT_PRESETS.maxmach);
+  intakes.update(tel, 1.0);
+
+  for (const key of ['right', 'left']) {
+    const d = intakes.ducts[key];
+    assert.equal(d.exteriorLiner.visible, true, `${key} exteriorLiner must be visible in exterior mode`);
+    assert.equal(d.act1.group.visible, false, `${key} act1 must remain hidden in exterior mode after update()`);
+    assert.equal(d.act2.group.visible, false, `${key} act2 must remain hidden in exterior mode after update()`);
+    assert.equal(d.ramp1.visible, false, `${key} ramp1 must remain hidden in exterior mode`);
+    assert.equal(d.shockGroup.visible, false, `${key} shockGroup must remain hidden in exterior mode`);
+
+    // Verify all dark inner tunnel/plenum vertices stay strictly behind the GLB front lip (x <= 3.04)
+    // and strictly inside the outer/inner cowling Z envelope (|z| in [0.99, 1.77]).
+    for (const child of d.exteriorLiner.children) {
+      if (child.name && child.name.startsWith('intakeTopCover_')) continue;
+      if (!child.isMesh || !child.geometry?.attributes?.position) continue;
+      const posAttr = child.geometry.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const wx = posAttr.getX(i);
+        const wy = posAttr.getY(i);
+        const wz = posAttr.getZ(i) + d.side * F14_SPECS.intake.nacelleZ;
+        const absZ = Math.abs(wz);
+        assert.ok(wx <= 3.04, `Dark intake liner protrudes past GLB front lip: x=${wx.toFixed(3)} (${key})`);
+        assert.ok(absZ >= 1.00 && absZ <= 1.77, `Dark intake liner breaches GLB side wall envelope: |z|=${absZ.toFixed(3)} at x=${wx.toFixed(3)} (${key})`);
+        if (wx >= 0.90) {
+          // Exact convex GLB white roof profile along z=0.994..1.566 (tilted +0.178 m/m outboard):
+          // dark liner ceiling must stay strictly below white upper skin with >= 0.05 m clearance
+          const knots = [[3.615, 0.494], [2.907, 0.564], [2.115, 0.615], [1.695, 0.636], [0.917, 0.661]];
+          let roofYIn = 0.661;
+          for (let k = 0; k < knots.length - 1; k++) {
+            const [xA, yA] = knots[k];
+            const [xB, yB] = knots[k + 1];
+            if (wx <= xA && wx >= xB) {
+              roofYIn = yA + ((xA - wx) / (xA - xB)) * (yB - yA);
+              break;
+            }
+          }
+          const roofExactY = roofYIn + (absZ - 0.994) * 0.178;
+          assert.ok(wy <= roofExactY - 0.05, `Dark liner clips GLB white top skin: y=${wy.toFixed(3)} vs roof=${roofExactY.toFixed(3)} at x=${wx.toFixed(3)}, |z|=${absZ.toFixed(3)}`);
+        }
+      }
+    }
+  }
+
+  // Verify cutaway toggles open on starboard while port stays cleanly closed, and switching back restores exterior
+  intakes.setViewMode('cutaway', false);
+  intakes.update(tel, 1.5);
+  assert.equal(intakes.ducts.right.exteriorLiner.visible, false);
+  assert.equal(intakes.ducts.right.ramp1.visible, true);
+  assert.equal(intakes.ducts.right.act1.group.visible, true);
+  assert.equal(intakes.ducts.left.exteriorLiner.visible, true);
+  assert.equal(intakes.ducts.left.act1.group.visible, false);
+
+  intakes.setViewMode('exterior', false);
+  intakes.update(tel, 2.0);
+  assert.equal(intakes.ducts.right.exteriorLiner.visible, true);
+  assert.equal(intakes.ducts.right.act1.group.visible, false);
+});
+
