@@ -19,14 +19,14 @@
       icon: '⚓',
       title: 'USS Nimitz (CVN-68)',
       fullTitle: 'USS Nimitz (CVN-68) – 3D-Technik-Explainer & Trägerlandung',
-      subtitle: '333 m Flugzeugträger · C-13 Dampfkatapult & Mk-7 Fangseile',
-      desc: 'Erlebe die Technik des Atom-Flugzeugträgers im 1:1-Maßstab mit F-14D Super Tomcat: 9°-Winkeldeck, X-Ray-Unterdeck mit C-13-Dampfzylindern & Mk-7-Hydraulik, Custom-Ozean mit Kielwasser sowie spielbarer Endanflug mit IFLOLS Meatball.',
+      subtitle: '333 m Flugzeugträger · Katapult, Fangseile & Phalanx-CIWS-Raketenabwehr',
+      desc: 'Erlebe den Atom-Flugzeugträger im 1:1-Maßstab mit F-14D Super Tomcat: 9°-Winkeldeck, X-Ray-Unterdeck mit A4W-Reaktoren, C-13-Katapult & Mk-7-Fangseilen, spielbare Trägerlandung mit IFLOLS Meatball sowie aktive Mk-15-Phalanx-CIWS-Raketenabwehr (Radar-Automatik & manuelles Zielen).',
       preview: './shared/explainer-previews/nimitz-carrier.webp?v=0.2.0',
       previewAlt: '3D-Ansicht der USS Nimitz (CVN-68) auf hoher See mit Clipper-Bug, Haze-Grey-Rumpf, 9°-Winkeldeck, F-14D Super Tomcat und Kielwasser',
       accent: '#0284c7',
       glow: 'rgba(2, 132, 199, 0.34)',
-      specs: ['332,8 m · 100.020 t', 'X-Ray C-13 & Mk 7', 'Selbst landen & starten'],
-      chips: ['9°-Winkeldeck', 'Dampfkatapult C-13', 'IFLOLS Meatball', 'Spiel-Modus'],
+      specs: ['332,8 m · 100.020 t', 'X-Ray Reaktor & C-13', 'Landen & CIWS-Abwehr'],
+      chips: ['9°-Winkeldeck', 'Dampfkatapult C-13', 'Phalanx-CIWS-Abwehr', 'Spiel-Modus'],
       cta: '3D-Träger starten →'
     },
     {

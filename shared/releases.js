@@ -51,6 +51,13 @@ const arcadeReleases = {
   },
   releases: [
     {
+      app: "arcade", version: "0.12.3", date: "2026-12-06", type: "patch", title: "Beschreibung der USS Nimitz um aktive Phalanx-CIWS-Raketenabwehr ergänzt",
+      author: "Joe",
+      highlights: [
+        "Kachel- und Übersichtstext der USS Nimitz (CVN-68) nennen jetzt auch die aktive Mk-15-Phalanx-CIWS-Raketenabwehr (Radar-Automatik & manuelles Zielen).",
+      ],
+    },
+    {
       app: "arcade", version: "0.12.2", date: "2026-12-06", type: "patch", title: "Aktualisierte 3D-Vorschaubilder für Nimitz, F-14D & Galzigbahn",
       author: "Joe",
       highlights: [
@@ -614,6 +621,13 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.2.1", date: "2026-12-06", type: "patch", title: "Beschreibung um aktive Phalanx-CIWS-Raketenabwehr ergänzt",
+      author: "Joe",
+      highlights: [
+        "Seitenbeschreibung um die aktive Mk-15-Phalanx-CIWS-Raketenabwehr ergänzt.",
       ],
     },
     {
