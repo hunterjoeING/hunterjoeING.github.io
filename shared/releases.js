@@ -517,6 +517,16 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "gondola_station", version: "0.4.0", date: "2026-12-05", type: "feature", title: "Echter Alpen-Maßstab, Alpha-Cutout-Fichten, Warteschlange & Pisten-Skifahrer",
+      author: "Joe",
+      highlights: [
+        "Nahe Bergstation und schwebende Fangnetze entfernt: Die 4 Förderseile laufen jetzt steil über 3 immer weiter entfernte Stützen (Stütze 1–3) und 13 umlaufende 24er-Kabinen bis hinter einen verschneiten Alpengrat im Distanznebel.",
+        "Komplett neu gebaute Gebirgsfichten ohne Kegel-Geometrie: prozedurale 512×512-Ast-Karten mit feinen Nadeln, Alpha-Ausschnitten und weichen Schneehauben in natürlichen Waldrand-Gruppen bei freiem Vorplatz.",
+        "Belebter Talstations-Vorplatz mit Zickzack-Absperrschleusen, Pistenplan-Infotafel, 32 animierten, schrittweise vorrückenden Skifahrern & Snowboardern in der Warteschlange sowie wartenden Fahrgästen im beleuchteten EG.",
+        "Animierte Talabfahrt neben der Seilbahntrasse mit 10 Skifahrern und Snowboardern in flüssigen Carving-Schwüngen, Kurvenlage (Banking), exakter Gelände-Anpassung und weißem Schneestaub (Spray).",
+      ],
+    },
+    {
       app: "gondola_station", version: "0.3.0", date: "2026-12-05", type: "feature", title: "Alpen-Realismus-Upgrade: Moderne Bergstation, Stütze 2 & GLSL-Terrain",
       author: "Joe",
       highlights: [

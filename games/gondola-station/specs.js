@@ -8,7 +8,7 @@
 //   -Z : Left  / Incoming Funitel track (centerline Z = -3.90 m, twin ropes at -2.95 m & -4.85 m)
 
 export const GS_SPECS = Object.freeze({
-  version: '0.3.0',
+  version: '0.4.0',
 
   // --- Elevation & Architectural Dimensions (meters) ---
   floors: Object.freeze({
@@ -83,22 +83,28 @@ export const GS_SPECS = Object.freeze({
     checkEndX: 14.10,
     portalDeflectorX: 15.00,
 
-    // Funitel Line Towers (Stütze 1: 4×12 = 48 Sheaves, Stütze 2: 4×8 = 32 Sheaves) & Mountain Line
+    // Funitel Line Towers (Stütze 1: 4×12 = 48, Stütze 2 & 3: 4×8 = 32 Sheaves) & Long Alpine Mountain Line
     tower1X: 36.0,
     tower1GroundY: 5.4,
     tower1SheaveY: 15.65,
     tower1RollersPerRope: 12, // 12-roller rocking sheave battery under EACH of the 4 parallel ropes (48 total!)
-    tower2X: 53.5,
-    tower2GroundY: 13.8,
-    tower2SheaveY: 22.15,
+    tower2X: 80.0,
+    tower2GroundY: 22.0,
+    tower2SheaveY: 32.2,
     tower2RollersPerRope: 8,  // 8-roller rocking sheave battery under EACH of the 4 parallel ropes (32 total!)
-    mountainTopY: 26.8,
-    catenarySagM: 0.62
+    tower3X: 130.0,
+    tower3GroundY: 43.2,
+    tower3SheaveY: 53.5,
+    tower3RollersPerRope: 8,  // 8-roller rocking sheave battery on distant upper alpine slope
+    ridgeCrestX: 170.0,       // Snowy mountain ridge crest where haul ropes vanish into alpine distance fog
+    ridgeCrestY: 66.5,        // Rope crest elevation clearing the mountain ridge
+    mountainTopY: 62.5,       // Hidden upper turnaround behind the ridge crest (occluded from valley!)
+    catenarySagM: 0.72
   }),
 
   // --- 24er Galzigbahn Funitel Panorama Cabin & 4× Spring Grips (2×2 Doppelklemme) ---
   cabin: Object.freeze({
-    count: 10,                // 10 simultaneously circulating 24er Funitel panorama cabins
+    count: 13,                // 13 simultaneously circulating 24er Funitel panorama cabins over the long alpine line
     capacityPersons: 24,      // Authentic Galzigbahn 24-passenger Funitel cabin!
     gripsPerCabin: 4,         // 4 spring grips per cabin (2 per parallel rope -> 4 × 28 kN = 112 kN!)
     bodyWidthZ: 1.88,         // Wide wind-stable Funitel body (±0.94 m -> 0.34 m clear of both Ferris wheels!)

@@ -13,7 +13,7 @@ test('Cycle time matches exact integer multiple of Ferris wheel arm headway', ()
     Math.abs(kin.totalCycleTime - expected) < 1e-4,
     `Expected cycle time ${expected.toFixed(6)}, got ${kin.totalCycleTime.toFixed(6)}`
   );
-  assert.ok(kin.xTop > 52 && kin.xTop < 120, `xTop=${kin.xTop} out of realistic mountain span`);
+  assert.ok(kin.xTop > 175 && kin.xTop < 260, `xTop=${kin.xTop} out of realistic alpine mountain span`);
 });
 
 test('Closed loop is C0/C1 continuous with zero jumps or teleports across all transitions', () => {

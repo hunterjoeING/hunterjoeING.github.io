@@ -12,7 +12,8 @@ import { GS_SPECS, ZONE_META } from './specs.js';
 import { GondolaKinematics } from './gs-kinematics.js';
 import { GondolaPhysics } from './gs-physics.js';
 import { createStationMaterials } from './gs-textures.js';
-import { buildAlpineEnvironment, buildStationArchitecture } from './gs-model-station.js';
+import { buildAlpineEnvironment, buildStationArchitecture, evalTerrainY } from './gs-model-station.js';
+import { buildAlpineCrowdAndSkiers } from './gs-crowd-and-skiers.js';
 import {
   buildFerrisWheels,
   buildBullwheelDirectDrive,
@@ -162,17 +163,17 @@ function initGondolaStationApp() {
         gl_FragColor = vec4(col, 1.0);
       }`
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(520, 32, 20), skyDomeMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(760, 32, 20), skyDomeMat);
   scene.add(skyDome);
 
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 620);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 860);
   camera.position.copy(DEFAULT_CAM_POS);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.068;
   controls.minDistance = 1.35;
-  controls.maxDistance = 135.0;
+  controls.maxDistance = 175.0;
   controls.maxPolarAngle = Math.PI * 0.492;
   controls.target.copy(DEFAULT_CAM_TARGET);
   controls.update();
@@ -186,10 +187,10 @@ function initGondolaStationApp() {
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 4;
-  sunLight.shadow.camera.far = 175;
+  sunLight.shadow.camera.far = 220;
   sunLight.shadow.camera.left = -36;
-  sunLight.shadow.camera.right = 88;
-  sunLight.shadow.camera.top = 46;
+  sunLight.shadow.camera.right = 110;
+  sunLight.shadow.camera.top = 56;
   sunLight.shadow.camera.bottom = -28;
   sunLight.shadow.bias = -0.00045;
   scene.add(sunLight);
@@ -210,7 +211,7 @@ function initGondolaStationApp() {
   addStationLight(-3.5, 7.6, 0.0, 0xfff0d4, 30, 26);     // Giant Vertical Ferris Wheels spotlight
   addStationLight(4.4, 11.4, 0.0, 0xe0f2fe, 32, 26);     // OG Bullwheel & DirectDrive hall
   addStationLight(11.8, 11.4, 2.8, 0xfff5e0, 22, 16);    // Attach Ramp & Check Zone inspection light
-  addStationLight(19.2, 2.6, 0.0, 0xffd28a, 14, 18);     // Forecourt exterior warm entrance glow
+  addStationLight(21.5, 3.8, 0.0, 0xffd28a, 18, 22);     // Forecourt queue & turnstile warm floodlight
 
   // Selective Bloom Post-Processing (High threshold > 1.38 so snow & glass glare stay crisp while LEDs & arrows glow!)
   const composer = new EffectComposer(renderer);
@@ -235,6 +236,9 @@ function initGondolaStationApp() {
   const station = buildStationArchitecture(mats, kinematics);
   scene.add(station.root);
   if (alpine.bergSheaves) station.towerSheaves.push(...alpine.bergSheaves);
+
+  const crowd = buildAlpineCrowdAndSkiers(mats);
+  scene.add(crowd.root);
 
   const ferris = buildFerrisWheels(mats);
   scene.add(ferris.group);
@@ -310,7 +314,7 @@ function initGondolaStationApp() {
       scene.environment = envBlueHour;
       scene.environmentIntensity = 0.72;
       scene.background = new THREE.Color(0x0a162c);
-      scene.fog = new THREE.FogExp2(0x0d1e3b, 0.0042);
+      scene.fog = new THREE.FogExp2(0x0d1e3b, 0.0036);
 
       skyDomeMat.uniforms.uZenith.value.setHex(0x050e22);
       skyDomeMat.uniforms.uMidSky.value.setHex(0x11284e);
@@ -348,7 +352,7 @@ function initGondolaStationApp() {
       scene.environment = envAlpineDay;
       scene.environmentIntensity = 0.96;
       scene.background = new THREE.Color(0x88c0f4);
-      scene.fog = new THREE.FogExp2(0xc4dff8, 0.0028);
+      scene.fog = new THREE.FogExp2(0xc4dff8, 0.0024);
 
       skyDomeMat.uniforms.uZenith.value.setHex(0x1a5fb8);
       skyDomeMat.uniforms.uMidSky.value.setHex(0x5da4e8);
@@ -834,11 +838,11 @@ function initGondolaStationApp() {
     for (const p of ferris.wheels.up.pivots) p.rotation.z = upTheta;
     for (const arm of ferris.wheels.up.arms) arm.rotation.z = -upTheta;
 
-    // 2. Coaxial Twin Bullwheels + DirectDrive Rotor + Rotating Magnetic Flux Field + Mountain Return Wheel
+    // 2. Coaxial Twin Bullwheels + DirectDrive Rotor + Rotating Magnetic Flux Field
     drive.bullwheelPivot.rotation.y = bullwheelTheta;
     drive.rotorGroup.rotation.y = bullwheelTheta;
     drive.magFieldGroup.rotation.y = bullwheelTheta * 4.0;
-    alpine.returnWheel.rotation.y = bullwheelTheta;
+    if (alpine.returnWheel) alpine.returnWheel.rotation.y = bullwheelTheta;
 
     // 3. Hydraulic Tension Carriage & Chrome Piston Rods + Pressure Accumulators
     const offsetM = snap.tensionCarriageOffsetM;
@@ -956,14 +960,17 @@ function initGondolaStationApp() {
     if (Math.abs(snap.dynamicSagOffsetM - lastRopeSag) > 0.04) {
       lastRopeSag = snap.dynamicSagOffsetM;
       const oldIn = station.ropeMesh.geometry;
-      station.ropeMesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(station.buildInnerRopePoints(lastRopeSag), true), 300, 0.044, 8, true);
+      station.ropeMesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(station.buildInnerRopePoints(lastRopeSag), true), 420, 0.044, 8, true);
       oldIn.dispose();
       const oldOut = station.outerRopeMesh.geometry;
-      station.outerRopeMesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(station.buildOuterRopePoints(lastRopeSag), true), 320, 0.044, 8, true);
+      station.outerRopeMesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(station.buildOuterRopePoints(lastRopeSag), true), 440, 0.044, 8, true);
       oldOut.dispose();
     }
 
-    // 11. Follow-Cam ("Eine Gondel komplett begleiten" -> tracks Cabin #01 smoothly!)
+    // 10b. Animate Forecourt Queue, Indoor Waiting Passengers & Carving Piste Skiers + Spray
+    crowd.update(simDt, state.lightingMode === 'blue_hour');
+
+    // 11. Follow-Cam ("Eine Gondel komplett begleiten" -> tracks Cabin #01 smoothly up the long alpine slope & back!)
     if (state.followCabin) {
       const c0 = snap.cabins[0];
       followTargetVec.set(c0.x, c0.y - 1.45, c0.z);
@@ -975,7 +982,9 @@ function initGondolaStationApp() {
       } else if (c0.zone === 'attach' || c0.zone === 'check') {
         followPosVec.set(c0.x - 1.8, c0.y + 0.65, c0.z + 4.8);
       } else {
-        followPosVec.set(c0.x - 5.0, c0.y + 1.5, c0.z + outSign * 8.2);
+        followPosVec.set(c0.x - 6.2, c0.y + 2.2, c0.z + outSign * 9.5);
+        const minCamY = evalTerrainY(followPosVec.x, followPosVec.z) + 3.4;
+        if (followPosVec.y < minCamY) followPosVec.y = minCamY;
       }
       camera.position.lerp(followPosVec, 0.065);
       controls.target.lerp(followTargetVec, 0.12);
