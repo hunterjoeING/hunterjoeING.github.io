@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(derzeit keine aktiven Locks)*
+🔒 in Arbeit: `games/f14-tomcat/` (Terrain-Chunks, Welt, Autopilot, Studio) · Joe / Antigravity · `main` · 2026-12-05
 
 ---
 
