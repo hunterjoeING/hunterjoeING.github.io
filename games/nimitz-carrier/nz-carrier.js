@@ -519,10 +519,22 @@ export function buildNimitzCarrier(scene) {
    * Builds a clean, watertight lofted hull band between yLevels[] (ascending Y),
    * with smooth outward normals, stern transom cap, and optional keel/top caps.
    */
-  function buildLoftedHullBand(yLevels, { capBottom = false, capTop = false } = {}) {
-    const tStops = [
+  function buildLoftedHullBand(yLevels, { capBottom = false, capTop = false, starboardCutouts = null } = {}) {
+    const baseTStops = [
       0.0, 0.04, 0.09, 0.16, 0.25, 0.36, 0.48, 0.60, 0.70, 0.78, 0.84, 0.89, 0.93, 0.96, 0.985, 1.0
     ];
+    // Insert exact longitudinal t-stops for any starboard hangar doorway cutouts
+    const tSet = new Set(baseTStops);
+    if (starboardCutouts && starboardCutouts.length > 0) {
+      const yMid = 14.5;
+      const xStern = evalSternX(yMid);
+      const xBow = evalBowX(yMid);
+      for (const cut of starboardCutouts) {
+        tSet.add(clamp01((cut.x0 - xStern) / (xBow - xStern)));
+        tSet.add(clamp01((cut.x1 - xStern) / (xBow - xStern)));
+      }
+    }
+    const tStops = Array.from(tSet).sort((a, b) => a - b);
     const nT = tStops.length;
     const nY = yLevels.length;
     const yMin = yLevels[0];
@@ -549,7 +561,21 @@ export function buildNimitzCarrier(scene) {
       }
     }
     for (let iy = 0; iy < nY - 1; iy++) {
+      const yQuadMid = (yLevels[iy] + yLevels[iy + 1]) * 0.5;
       for (let it = 0; it < nT - 1; it++) {
+        if (starboardCutouts) {
+          const p0 = evalHullXZ(tStops[it], yQuadMid);
+          const p1 = evalHullXZ(tStops[it + 1], yQuadMid);
+          const xQuadMid = (p0.x + p1.x) * 0.5;
+          let inCutout = false;
+          for (const cut of starboardCutouts) {
+            if (xQuadMid > cut.x0 && xQuadMid < cut.x1 && yQuadMid > cut.y0 && yQuadMid < cut.y1) {
+              inCutout = true;
+              break;
+            }
+          }
+          if (inCutout) continue;
+        }
         const a = stbdOffset + iy * nT + it;
         const b = a + 1;
         const c = a + nT + 1;
@@ -678,7 +704,13 @@ export function buildNimitzCarrier(scene) {
     metalness: 0.14
   });
   const upperHull = new THREE.Mesh(
-    buildLoftedHullBand([2.7, 6.0, 10.8, 12.6, 14.5, 16.4, 18.0, 19.35], { capTop: true }),
+    buildLoftedHullBand([2.7, 6.0, 11.2, 13.0, 15.0, 17.0, 18.4, 19.35], {
+      capTop: true,
+      starboardCutouts: [
+        { x0: 23.0, x1: 45.0, y0: 11.2, y1: 18.4 },   // Starboard Hangar Bay 1 doorway (Elevator 1)
+        { x0: -9.0, x1: 13.0, y0: 11.2, y1: 18.4 }    // Starboard Hangar Bay 2 doorway (Elevator 2)
+      ]
+    }),
     matUpperHull
   );
   upperHull.castShadow = true;
@@ -783,45 +815,48 @@ export function buildNimitzCarrier(scene) {
     hullDetails.add(crown);
   }
 
-  // 2B. Clean Rectangular Hangar Bay Openings (strictly aligned to the 4 elevator shafts, ZERO orange blobs!)
+  // 2B. Clean Rectangular Hangar Bay Openings (Elev 1 & 2 are physically open into the illuminated hangar deck!)
   for (const el of NIMITZ_SPECS.elevators) {
-    const wallZ = el.side * 20.52;
+    const isOpenAnimated = el.id === 'elev1' || el.id === 'elev2';
+    const wallZ = el.side * 22.8;
     const bayGroup = new THREE.Group();
-    bayGroup.position.set(el.x, 11.1, wallZ);
+    bayGroup.position.set(el.x, 14.8, wallZ);
 
-    // Dark recessed interior backing
-    const recess = new THREE.Mesh(new THREE.BoxGeometry(19.6, 7.2, 0.45), matHangarInterior);
-    bayGroup.add(recess);
+    if (!isOpenAnimated) {
+      // Dark recessed interior backing for static Elev 3 & 4
+      const recess = new THREE.Mesh(new THREE.BoxGeometry(21.6, 7.2, 0.45), matHangarInterior);
+      bayGroup.add(recess);
+    }
 
     // Subtle thin recessed overhead fluorescent strip inside the hangar opening
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.32, 0.52), matHangarStrip);
-    strip.position.set(0, 3.05, el.side * 0.06);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.28, 0.52), matHangarStrip);
+    strip.position.set(0, 3.25, el.side * 0.08);
     bayGroup.add(strip);
 
-    // Crisp structural steel door frame (header + left/right jambs + rolling blast door lip)
-    const header = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.95, 1.25), matDarkSteel);
+    // Crisp structural steel door frame (22.0 m wide × 7.4 m clear height: y = 11.2 .. 18.6)
+    const header = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.95, 1.35), matDarkSteel);
     header.position.set(0, 3.95, el.side * 0.25);
-    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 7.6, 1.1), matHazeMid);
-    jambL.position.set(-10.2, 0, el.side * 0.2);
-    const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.95, 7.6, 1.1), matHazeMid);
-    jambR.position.set(10.2, 0, el.side * 0.2);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.55, 1.15), matDarkSteel);
-    sill.position.set(0, -3.75, el.side * 0.2);
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(1.05, 7.6, 1.35), matHazeMid);
+    jambL.position.set(-11.4, 0, el.side * 0.2);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(1.05, 7.6, 1.35), matHazeMid);
+    jambR.position.set(11.4, 0, el.side * 0.2);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.45, 1.35), matDarkSteel);
+    sill.position.set(0, -3.72, el.side * 0.2);
     bayGroup.add(header, jambL, jambR, sill);
 
     hullDetails.add(bayGroup);
   }
 
-  // 2C. Segmented Wrap-Around Catwalks (clean gaps at the 4 aircraft elevator shafts!)
+  // 2C. Segmented Wrap-Around Catwalks (clean gaps around all 4 24 m aircraft elevator shafts!)
   const catwalkSegments = [
-    // Starboard catwalks (between & outside Elevators 1, 2, 3)
-    { x0: 46, x1: 82, z: 35.6, side: 1 },
-    { x0: 14, x1: 22, z: 35.6, side: 1 },
-    { x0: -74, x1: -10, z: 35.6, side: 1 },
-    { x0: -116, x1: -98, z: 35.6, side: 1 },
-    // Port catwalks (clear of Elevator 4 at x = -112)
+    // Starboard catwalks (clear of Elev 1 [22..46], Elev 2 [-10..14], Elev 3 [-98..-74])
+    { x0: 47, x1: 82, z: 35.6, side: 1 },
+    { x0: 15, x1: 21, z: 35.6, side: 1 },
+    { x0: -73, x1: -11, z: 35.6, side: 1 },
+    { x0: -116, x1: -99, z: 35.6, side: 1 },
+    // Port catwalks (clear of Elevator 4 at x = -112 [-124..-100])
     { x0: -98, x1: 84, z: -38.8, side: -1 },
-    { x0: -158, x1: -124, z: -26.5, side: -1 }
+    { x0: -158, x1: -125, z: -26.5, side: -1 }
   ];
   for (const seg of catwalkSegments) {
     const len = seg.x1 - seg.x0;
@@ -1089,37 +1124,38 @@ export function buildNimitzCarrier(scene) {
   // =========================================================================
   // 5. FOUR STRUCTURALLY SUPPORTED DECK-EDGE AIRCRAFT ELEVATORS
   // =========================================================================
+  const elDims = NIMITZ_SPECS.elevatorDims;
   for (const el of NIMITZ_SPECS.elevators) {
     if (el.id === 'elev1' || el.id === 'elev2') continue; // Animated Starboard Elevators 1 & 2 are built by nz-decklife.js
-    const ez = el.z + el.side * 3.2;
-    // Main platform
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(21.0, 1.15, 15.2), matDarkSteel);
+    const ez = el.z + el.side * (elDims.depthZ * 0.5);
+    // Main platform (24.0 m × 22.4 m, flush outside flight deck edge)
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX, 1.15, elDims.depthZ), matDarkSteel);
     plat.position.set(el.x, deckY - 0.58, ez);
     plat.castShadow = true;
     plat.receiveShadow = true;
     root.add(plat);
 
     // Visible under-platform steel truss & angled support beams (no floating plates!)
-    const underFrame = new THREE.Mesh(new THREE.BoxGeometry(19.2, 1.4, 13.4), matHazeMid);
+    const underFrame = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX - 2.0, 1.4, elDims.depthZ - 2.2), matHazeMid);
     underFrame.position.set(el.x, deckY - 1.75, ez - el.side * 0.8);
     root.add(underFrame);
 
-    for (const dx of [-8.2, 8.2]) {
+    for (const dx of [-10.4, 10.4]) {
       // Diagonal hydraulic lift truss back to hull
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(1.1, 10.5, 1.2), matHazeMid);
-      brace.position.set(el.x + dx, deckY - 5.2, ez - el.side * 5.8);
-      brace.rotation.x = el.side * 0.72;
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(1.1, 13.5, 1.2), matHazeMid);
+      brace.position.set(el.x + dx, deckY - 5.6, ez - el.side * 8.2);
+      brace.rotation.x = el.side * 0.82;
       root.add(brace);
 
       // Vertical hull guide rails
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.85, 12.5, 0.95), matDarkSteel);
-      rail.position.set(el.x + dx, deckY - 6.8, el.side * 24.4);
+      rail.position.set(el.x + dx, deckY - 6.8, el.side * 25.0);
       root.add(rail);
     }
 
     // Yellow safety border bar
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(21.2, 0.24, 0.48), matYellow);
-    bar.position.set(el.x, deckY + 0.1, ez + el.side * 7.45);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(elDims.lengthX + 0.2, 0.24, 0.48), matYellow);
+    bar.position.set(el.x, deckY + 0.12, ez + el.side * (elDims.depthZ * 0.5 - 0.28));
     root.add(bar);
   }
 

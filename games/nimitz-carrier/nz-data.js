@@ -119,12 +119,23 @@ export const NIMITZ_SPECS = Object.freeze({
     mastTopY: 62.0
   },
 
-  // 4 Deck-Edge Aircraft Elevators (21.3 m × 15.8 m)
+  // 4 Deck-Edge Aircraft Elevators (24.0 m × 22.4 m; inner edge at z = ±35.65 m, clear of 35.5 m flight deck!)
+  elevatorDims: Object.freeze({
+    lengthX: 24.0,
+    depthZ: 22.4,
+    deckEdgeZ: 35.5,
+    innerEdgeZ: 35.65,
+    centerZ: 46.85,        // [35.65 .. 58.05]
+    jetCenterZ: 46.44,     // F-14D (+9.96 nose / -9.14 tail) -> [37.30 .. 56.40], >= 1.80 m clear of flight deck!
+    hangarFloorY: 11.2,
+    doorWidthX: 22.0,
+    doorHeightY: 7.4
+  }),
   elevators: Object.freeze([
-    { id: 'elev1', label: 'Aufzug 1 (Steuerbord Vorne)', x: 34.0, z: 37.5, side: 1 },
-    { id: 'elev2', label: 'Aufzug 2 (Steuerbord Mitte)', x: 2.0, z: 37.5, side: 1 },
-    { id: 'elev3', label: 'Aufzug 3 (Steuerbord Achtern)', x: -86.0, z: 37.5, side: 1 },
-    { id: 'elev4', label: 'Aufzug 4 (Backbord Achtern)', x: -112.0, z: -36.5, side: -1 }
+    { id: 'elev1', label: 'Aufzug 1 (Steuerbord Vorne)', x: 34.0, z: 35.65, side: 1 },
+    { id: 'elev2', label: 'Aufzug 2 (Steuerbord Mitte)', x: 2.0, z: 35.65, side: 1 },
+    { id: 'elev3', label: 'Aufzug 3 (Steuerbord Achtern)', x: -86.0, z: 35.65, side: 1 },
+    { id: 'elev4', label: 'Aufzug 4 (Backbord Achtern)', x: -112.0, z: -38.65, side: -1 }
   ]),
 
   // IFLOLS ("Meatball") Optical Landing System on Port Sponson
@@ -412,8 +423,8 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'ciws',
     key: '8',
     label: 'CIWS Abwehr',
-    position: [130, 23.4, 38.5],
-    target: [118, 20.6, 27.8],
+    position: [124.2, 22.0, 31.2],
+    target: [118.4, 20.4, 27.9],
     ctaMode: 'ciws',
     ctaLabel: '🎯 Jetzt selbst abwehren →',
     infoBadge: 'Mk 15 Phalanx CIWS · 20 mm Vulcan · 4.500/min',
@@ -430,18 +441,18 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'hangar',
     key: '9',
     label: 'Hangar & Aufzug',
-    position: [54, 27.5, 96],
-    target: [2, 16.0, 14],
-    autoXray: 0.45,
+    position: [36, 22.5, 92],
+    target: [6, 15.2, 24],
+    autoXray: 0.35,
     ctaAction: 'elevator',
     ctaLabel: '⬆️⬇️ Aufzug fahren',
     infoBadge: '4 Seitenaufzüge · ~47 t · >60 Luftfahrzeuge',
     infoTitle: 'Hangardeck & Flugzeugaufzüge',
-    infoText: 'Direkt unter dem Flugdeck erstreckt sich das beleuchtete Hangardeck (3 gepanzerte Bays mit Brandschutztoren) – verbunden über vier hydraulische Deckrand-Aufzüge.',
+    infoText: 'Direkt unter dem Flugdeck erstreckt sich das beleuchtete Hangardeck (3 gepanzerte Bays mit Brandschutztoren) – verbunden über vier hydraulische Deckrand-Aufzüge mit Deckschlepper-Betrieb.',
     infoBullets: [
-      '4 Seitenaufzüge mit je ~47 t Tragkraft (Platz für 2 Kampfjets gleichzeitig)',
-      'Hangarkapazität & Air Wing: Platz für über 60 Luftfahrzeuge inkl. Wartungsbays',
-      'Gepanzerte Brandschutztore trennen Bay 1–3 zur Schadensbegrenzung',
+      '4 Seitenaufzüge (24 × 22,4 m) mit voller F-14D-Clearance im 75°-Oversweep',
+      'Deckschlepper (Tow Tractor) zieht gelandete Jets tief ins beleuchtete Hangardeck',
+      'Gepanzerte Hangartore öffnen synchron vor jeder Ein- und Ausfahrt',
       'Blinkende Warnlichter & bewegliche Führungsstreben sichern jede Aufzugsfahrt'
     ]
   }

@@ -593,6 +593,14 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "f14_tomcat", version: "0.5.1", date: "2026-12-06", type: "patch", title: "Geschlossene Außenansicht als Startzustand",
+      author: "Joe",
+      highlights: [
+        "F-14D Super Tomcat startet nun standardmäßig vollständig geschlossen mit intakter Außenhaut und geschlossenem Cockpit.",
+        "Technik-Schnitt (Cutaway) und Röntgenansicht werden erst aktiviert, wenn der Nutzer sie explizit einschaltet.",
+      ],
+    },
+    {
       app: "f14_tomcat", version: "0.5.0", date: "2026-12-06", type: "feature", title: "Waffen-Loadouts, interaktiver Fox-3-Raketenabschuss, M61A1 Vulcan & direktes Schwenkflügel-HUD",
       author: "Joe",
       highlights: [
@@ -639,6 +647,16 @@ const arcadeReleases = {
         "Interaktive 3D-Technik-Simulation der Grumman F-14D Super Tomcat mit Ti-6Al-4V-Titan-Zentralkasten, gekoppelten Hydraulik-Spindelantrieben (20°–75° Schwenkflügel), variablen Überschall-Lufteinläufen (3 Rampen mit schrägen Verdichtungsstößen) und komprimierbaren Dichtkissen.",
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
+      ],
+    },
+    {
+      app: "nimitz_carrier", version: "0.4.0", date: "2026-12-06", type: "feature", title: "Kollisionsfreie Aufzüge, Hangar-Schlepper-Ablauf & aufgewertete Phalanx-CIWS-VFX",
+      author: "Joe",
+      highlights: [
+        "Vergrößerte, exakt ausgerichtete Deckrand-Aufzüge (24 × 22,4 m) mit voller F-14D-Clearance im 75°-Oversweep, echten offenen Rumpf-Hangartoren und null Clipping am Oberdeck.",
+        "Realistischer Hangardeck-Ablauf ohne Verschwinden: Ein animierter gelber Deckschlepper (Tow Tractor) zieht gelandete Jets über die geöffneten Hangartore tief ins beleuchtete Hangardeck und zurück auf Aufzug 1.",
+        "Detailreiches Mk-15-Phalanx-CIWS-Modell mit markanter, rotierender 6-läufiger 20-mm-M61A1-Vulcan-Gatling, Munitionstrommel und deutlich näherer Action-Kameraperspektive.",
+        "Komplett überarbeitete weiche Partikel-Effekte für Geschützrauch, Raketen-Rauchschweif, dichte Leuchtspursalven, pulsierendes Mündungsfeuer und überzeugende Abfang-Explosionen.",
       ],
     },
     {

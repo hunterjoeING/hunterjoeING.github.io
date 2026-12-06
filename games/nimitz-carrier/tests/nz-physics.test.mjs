@@ -67,8 +67,8 @@ test('arresting explainer sequence catches Wire 3, releases, taxis clear, and de
   assert.equal(cleared.aircraft.visible, false);
 });
 
-test('createDeckOpsController runs 3 seamless F-14D jets with 5-phase Shooter, 75° oversweep, and Elev 1/2 sync (zero popping)', () => {
-  const ops = createDeckOpsController({ initialCycleTime: 12.2 });
+test('createDeckOpsController runs 3 seamless F-14D jets with 5-phase Shooter, 75° oversweep, full elevator clearance & hangar tow rollout', () => {
+  const ops = createDeckOpsController({ initialCycleTime: 18.4 });
   const f0 = ops.getFrame();
   assert.equal(f0.aircraftList.length, 3);
   assert.equal(f0.deckOps.phase, 'active');
@@ -79,54 +79,75 @@ test('createDeckOpsController runs 3 seamless F-14D jets with 5-phase Shooter, 7
   assert.equal(f0.machinery.shooterPhase, 'hookup');
 
   // Step through Shooter 5-phase sequence: hookup -> runup -> salute -> launch_pose -> fire
-  const fRunup = ops.step(2.0); // t = 14.2
+  const fRunup = ops.step(2.0); // t = 20.4
   assert.equal(fRunup.machinery.shooterPhase, 'runup');
   assert.ok(fRunup.machinery.jbdAngleRad > 0.5);
   assert.ok(fRunup.machinery.steamIntensity > 0.25);
 
-  const fSalute = ops.step(2.0); // t = 16.2
+  const fSalute = ops.step(2.0); // t = 22.4
   assert.equal(fSalute.machinery.shooterPhase, 'salute');
 
-  const fPose = ops.step(1.0); // t = 17.2
+  const fPose = ops.step(1.0); // t = 23.4
   assert.equal(fPose.machinery.shooterPhase, 'launch_pose');
 
-  const fFire = ops.step(1.2); // t = 18.4 (mid catapult stroke)
+  const fFire = ops.step(1.2); // t = 24.6 (mid catapult stroke)
   assert.equal(fFire.machinery.shooterPhase, 'fire');
   assert.ok(fFire.machinery.catPistonProgress > 0.1);
   assert.ok(fFire.telemetry.speedKt > 40);
 
-  // Trigger arresting sequence -> verify Wire 3 catch, 75° oversweep, taxi to Elev 2, descent to hangar
+  // Trigger arresting sequence -> verify Wire 3 catch, 75° oversweep, taxi to Elev 2, descent, & hangar tow rollout
   const fApp = ops.triggerSequence('arresting');
   assert.equal(fApp.sequenceId, 'arresting');
   assert.equal(fApp.jets[0].stage, 'final_approach');
 
-  const fWire = ops.step(5.0); // t = 40.2 -> Wire 3 catch
+  const fWire = ops.step(5.0); // t = 45.7 -> Wire 3 catch
   assert.equal(fWire.machinery.caughtWireIndex, 2);
   assert.ok(fWire.machinery.hydraulicStroke > 0.1);
 
-  const fOversweep = ops.step(4.0); // t = 44.2 -> 75° oversweep!
+  const fOversweep = ops.step(4.0); // t = 49.7 -> 75° oversweep!
   assert.ok(fOversweep.jets[0].aircraft.sweepDeg >= 72, `Expected 75° oversweep, got ${fOversweep.jets[0].aircraft.sweepDeg}`);
 
-  const fTaxiElev2 = ops.step(4.5); // t = 48.7 -> Yellow Shirt marshaling onto Elevator 2
+  const fTaxiElev2 = ops.step(4.5); // t = 54.2 -> Yellow Shirt marshaling onto Elevator 2
   assert.equal(fTaxiElev2.jets[0].stage, 'taxi_to_elev2');
   assert.equal(fTaxiElev2.machinery.marshalActive, true);
   assert.ok(fTaxiElev2.machinery.elev2T > 0.5);
 
-  const fElevDown = ops.step(6.5); // t = 55.2 -> lowering into hangar deck!
+  const fElevDown = ops.step(7.2); // t = 61.4 -> lowering cleanly into hangar deck!
   assert.equal(fElevDown.jets[0].stage, 'elev2_down');
   assert.ok(fElevDown.jets[0].aircraft.y < NIMITZ_SPECS.hull.deckY);
-  assert.ok(fElevDown.machinery.elev2T < 0.2);
+  assert.ok(fElevDown.machinery.elev2T < 0.35);
 
-  // Verify across full 60s cycle that no two jets ever occupy Cat 1 or Angled Deck simultaneously
+  // Verify Tow Tractor pushes F-14D off Elevator 2 deep into illuminated Hangar Bay 2 (z -> 0) while platform stays parked!
+  const fRollout = ops.step(4.8); // t = 66.2
+  assert.equal(fRollout.jets[0].stage, 'hangar_rollout_elev2');
+  assert.equal(fRollout.machinery.elev2T, 0);
+  assert.equal(fRollout.machinery.elev2DoorOpen, 1.0);
+  assert.ok(fRollout.machinery.hangarTug && fRollout.machinery.hangarTug.active, 'Expected active hangar tow tractor');
+  assert.ok(fRollout.jets[0].aircraft.z < 30.0, `Expected jet rolling deep into hangar, got z=${fRollout.jets[0].aircraft.z}`);
+
+  const fParked = ops.step(2.8); // t = 69.0 -> parked cleanly at Bay 2 maintenance spot (z = 0)
+  assert.equal(fParked.jets[0].stage, 'hangar_parked');
+  assert.equal(fParked.jets[0].aircraft.z, 0.0);
+
+  // Verify across full 72s cycle: no overlap on Cat 1/Wires, zero despawning, and strict elevator clearance!
+  const elDims = NIMITZ_SPECS.elevatorDims;
+  const platOuterZ = elDims.innerEdgeZ + elDims.depthZ; // 58.05
   const scan = createDeckOpsController({ initialCycleTime: 0 });
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 144; i++) {
     const fr = scan.step(0.5);
     const onCat = fr.jets.filter((j) => j.stage.startsWith('cat_')).length;
     const onWire = fr.jets.filter((j) => j.stage === 'touchdown' || j.stage === 'arresting').length;
     assert.ok(onCat <= 1, `Multiple jets on Cat 1 at t=${fr.t}`);
     assert.ok(onWire <= 1, `Multiple jets on arresting wires at t=${fr.t}`);
-    for (const ac of fr.aircraftList) {
-      assert.equal(ac.visible, true);
+    for (const j of fr.jets) {
+      assert.equal(j.aircraft.visible, true);
+      if (j.stage === 'elev1_up' || j.stage === 'elev2_down' || j.stage === 'elev1_align' || j.stage === 'elev2_hold_top') {
+        assert.equal(j.aircraft.sweepDeg, 75, `Expected 75° oversweep on elevator during ${j.stage}`);
+        const tailZ = j.aircraft.z - 9.14;
+        const noseZ = j.aircraft.z + 9.96;
+        assert.ok(tailZ >= elDims.deckEdgeZ + 1.5, `Tail clips upper deck during ${j.stage}: tailZ=${tailZ}`);
+        assert.ok(noseZ <= platOuterZ - 1.2, `Nose overhangs outer edge during ${j.stage}: noseZ=${noseZ}`);
+      }
     }
   }
 });

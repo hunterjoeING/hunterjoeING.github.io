@@ -420,7 +420,11 @@ function initNimitzApp() {
   $('nz-info-cta')?.addEventListener('click', () => {
     const btn = $('nz-info-cta');
     if (btn?.dataset.ctaAction === 'elevator') {
-      deckLife.triggerElevator();
+      if (state.mode === 'explainer') {
+        deckOps.triggerSequence('elevator');
+      } else {
+        deckLife.triggerElevator();
+      }
       return;
     }
     const targetMode = btn?.dataset.ctaMode || 'ciws';
@@ -428,9 +432,13 @@ function initNimitzApp() {
   });
 
   $('nz-btn-elevator')?.addEventListener('click', () => {
-    deckLife.triggerElevator();
-    if (state.mode === 'explainer' && state.xray < 0.35) {
-      setXray(0.45);
+    if (state.mode === 'explainer') {
+      deckOps.triggerSequence('elevator');
+    } else {
+      deckLife.triggerElevator();
+    }
+    if (state.mode === 'explainer' && state.xray < 0.30) {
+      setXray(0.35);
     }
   });
 

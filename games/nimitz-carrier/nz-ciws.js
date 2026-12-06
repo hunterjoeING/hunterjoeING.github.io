@@ -5,19 +5,79 @@ import * as THREE from 'three';
 import { NIMITZ_SPECS, DEG2RAD } from './nz-data.js';
 
 const GRAVITY = 9.81;
-const MUZZLE_SPEED = 940.0;        // m/s (authentic M61A1 ~1,050 m/s; 940 gives visible ballistic arc)
-const ROUNDS_PER_SEC = 75.0;       // 4,500 rpm
+const MUZZLE_SPEED = 980.0;        // m/s (authentic M61A1 ~1,050 m/s; crisp visible ballistic arc)
+const ROUNDS_PER_SEC = 92.0;       // Dense rapid-fire visual stream (4,500+ rpm feel)
 const MAX_AMMO = 1550;             // Standard Mk 15 Block 1B drum
 const RELOAD_DURATION = 2.2;       // seconds
 const MIN_PITCH_RAD = -25 * DEG2RAD;
 const MAX_PITCH_RAD = 85 * DEG2RAD;
 
-const MAX_TRACERS = 280;
-const MAX_PUFFS = 340;
-const MAX_SPARKS = 180;
+const MAX_TRACERS = 440;
+const MAX_PUFFS = 620;
+const MAX_FIREBALLS = 140;
+const MAX_SPARKS = 240;
 const MAX_SPLASHES = 96;
 const MAX_MISSILES = 14;
 const MAX_FLASHES = 8;
+
+const WIND_VEL_X = -6.5;
+const WIND_VEL_Z = 3.8;
+
+function createSoftSmokeTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  // Multi-lobe organic soft-edged smoke cloud (zero hard circle border)
+  const lobes = [
+    [64, 64, 52, 0.42],
+    [47, 56, 36, 0.34],
+    [82, 60, 35, 0.32],
+    [58, 80, 34, 0.30],
+    [70, 46, 32, 0.28],
+    [44, 72, 26, 0.22],
+    [80, 76, 26, 0.22]
+  ];
+  for (const [px, py, r, alpha] of lobes) {
+    const g = ctx.createRadialGradient(px, py, r * 0.06, px, py, r);
+    g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+    g.addColorStop(0.45, `rgba(255, 255, 255, ${(alpha * 0.52).toFixed(3)})`);
+    g.addColorStop(0.80, `rgba(255, 255, 255, ${(alpha * 0.14).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createRadialGlowTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  g.addColorStop(0, 'rgba(255, 255, 240, 1.0)');
+  g.addColorStop(0.22, 'rgba(255, 210, 110, 0.82)');
+  g.addColorStop(0.55, 'rgba(255, 115, 28, 0.32)');
+  g.addColorStop(1, 'rgba(255, 60, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 const _tmpV1 = new THREE.Vector3();
 const _tmpV2 = new THREE.Vector3();
@@ -221,106 +281,149 @@ function buildPhalanxMount(spec, sharedMats) {
 
   // 4. Elevation Gun Assembly (rotates around local Z: +Z rotation pitches +X barrels UP)
   const pitchGroup = new THREE.Group();
-  pitchGroup.position.set(0.12, 1.38, 0);
+  pitchGroup.position.set(0.18, 1.36, 0);
   yawGroup.add(pitchGroup);
 
-  const breech = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.56, 0.62), sharedMats.hazeDark);
-  breech.position.set(0.15, 0, 0);
+  // Heavy dark gunmetal breech & receiver housing with side cooling ribs & recoil rails
+  const breech = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.62, 0.68), sharedMats.darkSteel);
+  breech.position.set(0.18, 0, 0);
   breech.castShadow = true;
   pitchGroup.add(breech);
 
-  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.52, 12), sharedMats.darkSteel);
+  const breechTopCover = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.54), sharedMats.hazeDark);
+  breechTopCover.position.set(0.22, 0.34, 0);
+  pitchGroup.add(breechTopCover);
+
+  // Twin elevation hydraulic actuator cylinders linking yoke to gun breech
+  for (const side of [-1, 1]) {
+    const act = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.92, 8), sharedMats.darkSteel);
+    act.position.set(0.45, -0.34, side * 0.44);
+    act.rotation.z = 0.52;
+    pitchGroup.add(act);
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.08), sharedMats.hazeLight);
+    rail.position.set(0.42, 0.16, side * 0.36);
+    pitchGroup.add(rail);
+  }
+
+  // Tapered armored drive shroud & rotary housing collar
+  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.62, 16), sharedMats.darkSteel);
   shroud.rotation.z = Math.PI / 2;
-  shroud.position.set(0.76, 0, 0);
+  shroud.position.set(0.88, 0, 0);
   pitchGroup.add(shroud);
 
-  // Dedicated per-turret barrel material so heat glow is independent per mount
+  const shroudRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.032, 8, 18), sharedMats.hazeLight);
+  shroudRing.rotation.y = Math.PI / 2;
+  shroudRing.position.set(1.16, 0, 0);
+  pitchGroup.add(shroudRing);
+
+  // Dedicated per-turret machined gunmetal barrel material so heat glow is independent per mount
   const barrelMat = new THREE.MeshStandardMaterial({
-    color: 0x262d37,
-    roughness: 0.34,
-    metalness: 0.86,
-    emissive: new THREE.Color(0xff3800),
+    color: 0x3b4452,
+    roughness: 0.28,
+    metalness: 0.90,
+    emissive: new THREE.Color(0xff4200),
     emissiveIntensity: 0.0
   });
 
-  // 6-Barrel M61A1 Vulcan Rotating Cluster
+  // Prominent 6-Barrel 20 mm M61A1 Vulcan Rotating Gatling Cluster (3.05 m protruding!)
   const barrelSpinGroup = new THREE.Group();
-  barrelSpinGroup.position.set(0.85, 0, 0);
+  barrelSpinGroup.position.set(1.06, 0, 0);
   pitchGroup.add(barrelSpinGroup);
 
-  const barrelGeo = new THREE.CylinderGeometry(0.024, 0.027, 2.38, 8);
+  const barrelLen = 3.05;
+  const barrelGeo = new THREE.CylinderGeometry(0.035, 0.039, barrelLen, 10);
   barrelGeo.rotateZ(Math.PI / 2);
-  const clusterRadius = 0.095;
+  const clusterRadius = 0.132;
   for (let b = 0; b < 6; b++) {
     const ang = (b / 6) * Math.PI * 2;
     const bMesh = new THREE.Mesh(barrelGeo, barrelMat);
-    bMesh.position.set(1.18, Math.cos(ang) * clusterRadius, Math.sin(ang) * clusterRadius);
+    bMesh.position.set(barrelLen * 0.5, Math.cos(ang) * clusterRadius, Math.sin(ang) * clusterRadius);
     bMesh.castShadow = true;
     barrelSpinGroup.add(bMesh);
   }
 
-  // Central rotor shaft & 2 muzzle/mid barrel clamp rings
-  const rotorShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.22, 8), sharedMats.darkSteel);
+  // Fluted central rotor shaft & 3 precision barrel clamp rings + heavy muzzle collar
+  const rotorShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, barrelLen - 0.15, 10), sharedMats.darkSteel);
   rotorShaft.rotation.z = Math.PI / 2;
-  rotorShaft.position.x = 1.12;
+  rotorShaft.position.x = (barrelLen - 0.15) * 0.5;
   barrelSpinGroup.add(rotorShaft);
 
-  for (const cx of [1.15, 2.22]) {
-    const clampRing = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.142, 0.085, 16), sharedMats.darkSteel);
+  for (const cx of [0.88, 1.85, 2.86]) {
+    const isMuzzleClamp = cx > 2.5;
+    const clampRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(isMuzzleClamp ? 0.195 : 0.185, isMuzzleClamp ? 0.195 : 0.185, isMuzzleClamp ? 0.16 : 0.10, 18),
+      isMuzzleClamp ? sharedMats.hazeLight : sharedMats.darkSteel
+    );
     clampRing.rotation.z = Math.PI / 2;
     clampRing.position.x = cx;
     barrelSpinGroup.add(clampRing);
   }
 
-  // 5. Star-Shaped 3D Muzzle Flash + Dynamic Radome Illumination PointLight
+  // 5. Multi-Layered Pulsing 3D Muzzle Flash + Soft Glow Sprite + Dynamic Radome PointLight
+  const muzzleX = 4.18;
   const muzzleFlashGroup = new THREE.Group();
-  muzzleFlashGroup.position.set(3.26, 0, 0);
+  muzzleFlashGroup.position.set(muzzleX, 0, 0);
   muzzleFlashGroup.visible = false;
   pitchGroup.add(muzzleFlashGroup);
 
   const flashMatCore = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(4.2, 2.8, 0.9),
+    color: new THREE.Color(4.8, 3.4, 1.25),
     transparent: true,
-    opacity: 0.95,
+    opacity: 0.96,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
     toneMapped: false
   });
   const flashMatOuter = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(3.2, 1.3, 0.25),
+    color: new THREE.Color(3.6, 1.45, 0.25),
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
     toneMapped: false
   });
 
-  // Forward jet cone + 3 intersecting star planes
-  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.65, 8, 1, true), flashMatOuter);
+  // Forward supersonic muzzle blast cone + 4 intersecting star flame fins + soft additive glow halo
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.25, 10, 1, true), flashMatOuter);
   flashCone.rotation.z = -Math.PI / 2;
-  flashCone.position.x = 0.72;
+  flashCone.position.x = 1.05;
   muzzleFlashGroup.add(flashCone);
 
-  const starGeo = new THREE.PlaneGeometry(1.15, 0.42);
-  for (let s = 0; s < 3; s++) {
+  const starGeo = new THREE.PlaneGeometry(1.55, 0.62);
+  for (let s = 0; s < 4; s++) {
     const p = new THREE.Mesh(starGeo, flashMatCore);
-    p.rotation.x = (s * Math.PI) / 3;
-    p.position.x = 0.32;
+    p.rotation.x = (s * Math.PI) / 4;
+    p.position.x = 0.45;
     muzzleFlashGroup.add(p);
   }
 
-  // Dynamic light only on primary turret + subtle on others (keeps WebGL shader uniforms fast)
+  const muzzleHaloMat = new THREE.SpriteMaterial({
+    map: sharedMats.glowTex,
+    color: new THREE.Color(2.4, 1.4, 0.45),
+    transparent: true,
+    opacity: 0.9,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const muzzleHalo = new THREE.Sprite(muzzleHaloMat);
+  muzzleHalo.scale.set(2.3, 2.3, 1);
+  muzzleHalo.position.set(0.25, 0, 0);
+  muzzleFlashGroup.add(muzzleHalo);
+
+  // Dynamic light on primary turret illuminating the white R2-D2 radome & spinning barrels!
   let muzzleLight = null;
   if (spec.isPrimary) {
-    muzzleLight = new THREE.PointLight(0xffb44c, 0, 22, 1.6);
-    muzzleLight.position.set(3.4, 0.2, 0);
+    muzzleLight = new THREE.PointLight(0xffb44c, 0, 26, 1.5);
+    muzzleLight.position.set(muzzleX + 0.3, 0.25, 0);
     pitchGroup.add(muzzleLight);
   }
 
   const muzzleAnchor = new THREE.Object3D();
-  muzzleAnchor.position.set(3.26, 0, 0);
+  muzzleAnchor.position.set(muzzleX, 0, 0);
   pitchGroup.add(muzzleAnchor);
 
   return {
@@ -377,17 +480,95 @@ function buildMissileMesh(mats) {
   tailFinV.position.x = -2.15;
   g.add(tailFinH, tailFinV);
 
-  // Bright HDR Rocket Engine Flame Cone + Visibility Glow Core
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 4.6, 8, 1, true), mats.missileFlame);
+  // Bright HDR Rocket Engine Flame Cone + Soft Radial Glow Halo Sprite
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 5.2, 10, 1, true), mats.missileFlame);
   flame.rotation.z = Math.PI / 2;
-  flame.position.x = -4.85;
+  flame.position.x = -5.1;
   g.add(flame);
 
-  const flare = new THREE.Mesh(new THREE.SphereGeometry(0.72, 8, 8), mats.missileFlare);
-  flare.position.x = -2.85;
+  const flare = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: mats.glowTex,
+    color: new THREE.Color(3.4, 1.9, 0.55),
+    transparent: true,
+    opacity: 0.96,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  }));
+  flare.scale.set(4.8, 4.8, 1);
+  flare.position.x = -2.9;
   g.add(flare);
 
   return { group: g, flame, flare };
+}
+
+/**
+ * Creates a soft-edged, rotating camera-facing billboard particle layer (THREE.Points + ShaderMaterial).
+ */
+function createSoftBillboardPool(maxCount, texture, additive = false) {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(maxCount * 3);
+  const sizes = new Float32Array(maxCount);
+  const colors = new Float32Array(maxCount * 3);
+  const alphas = new Float32Array(maxCount);
+  const rotations = new Float32Array(maxCount);
+
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aRot', new THREE.BufferAttribute(rotations, 1).setUsage(THREE.DynamicDrawUsage));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: texture }
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute vec3 aColor;
+      attribute float aAlpha;
+      attribute float aRot;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vRot;
+      void main() {
+        vColor = aColor;
+        vAlpha = aAlpha;
+        vRot = aRot;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float dist = max(1.0, -mvPosition.z);
+        gl_PointSize = aAlpha > 0.002 ? clamp(aSize * (560.0 / dist), 1.5, 240.0) : 0.0;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vRot;
+      void main() {
+        if (vAlpha <= 0.002) discard;
+        vec2 uv = gl_PointCoord - 0.5;
+        float c = cos(vRot);
+        float s = sin(vRot);
+        vec2 ruv = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c) + 0.5;
+        vec4 tex = texture2D(uMap, ruv);
+        float outAlpha = tex.a * vAlpha;
+        if (outAlpha <= 0.003) discard;
+        gl_FragColor = vec4(vColor * tex.rgb, outAlpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    toneMapped: !additive
+  });
+
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = additive ? 12 : 10;
+
+  return { points, geo, positions, sizes, colors, alphas, rotations };
 }
 
 /**
@@ -398,34 +579,31 @@ export function createNimitzCIWS(scene, audio) {
   root.name = 'nimitzCIWS';
   scene.add(root);
 
+  const smokeTex = createSoftSmokeTexture();
+  const glowTex = createRadialGlowTexture();
+
   // Shared PBR Materials
   const sharedMats = {
+    smokeTex,
+    glowTex,
     hazeGray: new THREE.MeshStandardMaterial({ color: 0x778391, roughness: 0.68, metalness: 0.22 }),
     hazeMid: new THREE.MeshStandardMaterial({ color: 0x626e7c, roughness: 0.72, metalness: 0.24 }),
-    hazeLight: new THREE.MeshStandardMaterial({ color: 0x93a0ae, roughness: 0.62, metalness: 0.18 }),
-    hazeDark: new THREE.MeshStandardMaterial({ color: 0x454f5b, roughness: 0.68, metalness: 0.32 }),
-    darkSteel: new THREE.MeshStandardMaterial({ color: 0x262e38, roughness: 0.48, metalness: 0.74 }),
-    ammoDrum: new THREE.MeshStandardMaterial({ color: 0x4b5552, roughness: 0.56, metalness: 0.45 }),
-    radomeWhite: new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.34, metalness: 0.06 }),
+    hazeLight: new THREE.MeshStandardMaterial({ color: 0x9aa6b4, roughness: 0.56, metalness: 0.24 }),
+    hazeDark: new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.62, metalness: 0.38 }),
+    darkSteel: new THREE.MeshStandardMaterial({ color: 0x222932, roughness: 0.44, metalness: 0.78 }),
+    ammoDrum: new THREE.MeshStandardMaterial({ color: 0x4b5552, roughness: 0.54, metalness: 0.48 }),
+    radomeWhite: new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.30, metalness: 0.06 }),
     opticsGlass: new THREE.MeshStandardMaterial({ color: 0x0b1726, roughness: 0.1, metalness: 0.92 }),
     missileBody: new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.38, metalness: 0.28 }),
     missileNose: new THREE.MeshStandardMaterial({ color: 0xc83228, roughness: 0.42, metalness: 0.2 }),
     missileFin: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.5 }),
     missileFlame: new THREE.MeshBasicMaterial({
-      color: new THREE.Color(4.2, 1.55, 0.22),
+      color: new THREE.Color(4.4, 1.75, 0.28),
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
-      toneMapped: false
-    }),
-    missileFlare: new THREE.MeshBasicMaterial({
-      color: new THREE.Color(3.6, 1.85, 0.45),
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
       toneMapped: false
     })
   };
@@ -441,14 +619,14 @@ export function createNimitzCIWS(scene, audio) {
   const primaryTurret = turrets[0];
 
   // =========================================================================
-  // 2. OBJECT-POOLED VFX (TRACERS, SMOKE/FIRE PUFFS, SPARKS, SPLASHES, FLASHES)
+  // 2. OBJECT-POOLED VFX (TRACERS, SOFT SMOKE/FIREBALL BILLBOARDS, SPARKS, SPLASHES)
   // =========================================================================
-  // 2A. Glowing Tracer Streaks InstancedMesh
-  const tracerGeo = new THREE.BoxGeometry(1.0, 0.16, 0.16);
+  // 2A. Dense Glowing Tracer Streaks InstancedMesh
+  const tracerGeo = new THREE.BoxGeometry(1.0, 0.13, 0.13);
   const tracerMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(3.6, 2.2, 0.65),
+    color: new THREE.Color(4.2, 2.65, 0.85),
     transparent: true,
-    opacity: 0.96,
+    opacity: 0.97,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false
@@ -464,23 +642,14 @@ export function createNimitzCIWS(scene, audio) {
     prevPos: new THREE.Vector3(),
     vel: new THREE.Vector3(),
     age: 0,
-    maxAge: 2.6,
+    maxAge: 2.5,
     ownerIdx: 0
   }));
   let tracerCursor = 0;
 
-  // 2B. Smoke, Fireball & Spray Puff Pool InstancedMesh
-  const puffGeo = new THREE.IcosahedronGeometry(1.0, 1);
-  const puffMat = new THREE.MeshLambertMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false
-  });
-  const puffInst = new THREE.InstancedMesh(puffGeo, puffMat, MAX_PUFFS);
-  puffInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  puffInst.frustumCulled = false;
-  root.add(puffInst);
+  // 2B. Soft-Edged Alpha-Blended Smoke & Flak Billboard Pool (Zero hard spheres!)
+  const smokePool = createSoftBillboardPool(MAX_PUFFS, smokeTex, false);
+  root.add(smokePool.points);
 
   const puffs = Array.from({ length: MAX_PUFFS }, () => ({
     active: false,
@@ -490,14 +659,34 @@ export function createNimitzCIWS(scene, audio) {
     maxAge: 1.0,
     startScale: 1,
     endScale: 3,
-    r: 1,
-    g: 1,
-    b: 1,
-    fadeR: 0.5,
-    fadeG: 0.5,
-    fadeB: 0.5
+    baseAlpha: 0.45,
+    rot: 0,
+    rotSpeed: 0,
+    windFactor: 1.0,
+    r: 1, g: 1, b: 1,
+    fadeR: 0.5, fadeG: 0.5, fadeB: 0.5
   }));
   let puffCursor = 0;
+
+  // 2B2. Additive Incandescent Fireball Billboard Pool (for missile intercept fireballs!)
+  const fireballPool = createSoftBillboardPool(MAX_FIREBALLS, glowTex, true);
+  root.add(fireballPool.points);
+
+  const fireballs = Array.from({ length: MAX_FIREBALLS }, () => ({
+    active: false,
+    pos: new THREE.Vector3(),
+    vel: new THREE.Vector3(),
+    age: 0,
+    maxAge: 0.6,
+    startScale: 2,
+    endScale: 10,
+    baseAlpha: 0.9,
+    rot: 0,
+    rotSpeed: 0,
+    r: 2.8, g: 1.4, b: 0.35,
+    fadeR: 1.2, fadeG: 0.25, fadeB: 0.05
+  }));
+  let fireballCursor = 0;
 
   // 2C. Glowing Debris Sparks Pool InstancedMesh
   const sparkGeo = new THREE.BoxGeometry(1.4, 0.18, 0.18);
@@ -555,20 +744,22 @@ export function createNimitzCIWS(scene, audio) {
   }));
   let splashCursor = 0;
 
-  // Hide all pooled InstancedMesh slots initially (scale 0) so explainer/play modes stay spotless
+  // Hide all pooled slots initially so explainer/play modes stay spotless
   _tmpM.makeScale(0, 0, 0);
   for (let i = 0; i < MAX_TRACERS; i++) tracerInst.setMatrixAt(i, _tmpM);
-  for (let i = 0; i < MAX_PUFFS; i++) puffInst.setMatrixAt(i, _tmpM);
   for (let i = 0; i < MAX_SPARKS; i++) sparkInst.setMatrixAt(i, _tmpM);
   for (let i = 0; i < MAX_SPLASHES; i++) {
     splashPlumeInst.setMatrixAt(i, _tmpM);
     splashRingInst.setMatrixAt(i, _tmpM);
   }
   tracerInst.instanceMatrix.needsUpdate = true;
-  puffInst.instanceMatrix.needsUpdate = true;
   sparkInst.instanceMatrix.needsUpdate = true;
   splashPlumeInst.instanceMatrix.needsUpdate = true;
   splashRingInst.instanceMatrix.needsUpdate = true;
+  smokePool.alphas.fill(0);
+  smokePool.geo.attributes.aAlpha.needsUpdate = true;
+  fireballPool.alphas.fill(0);
+  fireballPool.geo.attributes.aAlpha.needsUpdate = true;
 
   // 2E. HDR Blast Flash Cores + 2 Pooled Explosion Lights
   const flashCoreMat = new THREE.MeshBasicMaterial({
@@ -621,7 +812,12 @@ export function createNimitzCIWS(scene, audio) {
   // =========================================================================
   // 3. VFX SPAWN HELPERS (ZERO ALLOCATIONS)
   // =========================================================================
-  function spawnPuff(x, y, z, vx, vy, vz, startScale, endScale, maxAge, r, g, b, fr = r, fg = g, fb = b) {
+  function spawnPuff(
+    x, y, z, vx, vy, vz,
+    startScale, endScale, maxAge,
+    r, g, b, fr = r, fg = g, fb = b,
+    baseAlpha = 0.42, windFactor = 1.0
+  ) {
     const p = puffs[puffCursor];
     puffCursor = (puffCursor + 1) % MAX_PUFFS;
     p.active = true;
@@ -631,8 +827,35 @@ export function createNimitzCIWS(scene, audio) {
     p.maxAge = maxAge;
     p.startScale = startScale;
     p.endScale = endScale;
+    p.baseAlpha = baseAlpha;
+    p.windFactor = windFactor;
+    p.rot = Math.random() * Math.PI * 2;
+    p.rotSpeed = (Math.random() - 0.5) * 1.4;
     p.r = r; p.g = g; p.b = b;
     p.fadeR = fr; p.fadeG = fg; p.fadeB = fb;
+  }
+
+  function spawnFireball(
+    x, y, z, vx, vy, vz,
+    startScale, endScale, maxAge,
+    r = 3.2, g = 1.65, b = 0.35,
+    fr = 1.4, fg = 0.32, fb = 0.04,
+    baseAlpha = 0.92
+  ) {
+    const f = fireballs[fireballCursor];
+    fireballCursor = (fireballCursor + 1) % MAX_FIREBALLS;
+    f.active = true;
+    f.pos.set(x, y, z);
+    f.vel.set(vx, vy, vz);
+    f.age = 0;
+    f.maxAge = maxAge;
+    f.startScale = startScale;
+    f.endScale = endScale;
+    f.baseAlpha = baseAlpha;
+    f.rot = Math.random() * Math.PI * 2;
+    f.rotSpeed = (Math.random() - 0.5) * 2.2;
+    f.r = r; f.g = g; f.b = b;
+    f.fadeR = fr; f.fadeG = fg; f.fadeB = fb;
   }
 
   function spawnSpark(x, y, z, vx, vy, vz, maxAge) {
@@ -658,65 +881,68 @@ export function createNimitzCIWS(scene, audio) {
   }
 
   function spawnExplosion(pos, isShipImpact = false) {
-    const scale = isShipImpact ? 1.55 : 1.0;
+    const scale = isShipImpact ? 1.55 : 1.12;
 
-    // 1. Bright white-yellow flash core
+    // 1. Blinding white-yellow blast flash core + HDR dynamic PointLight
     const fl = flashes[flashCursor];
     flashCursor = (flashCursor + 1) % MAX_FLASHES;
     fl.active = true;
     fl.age = 0;
-    fl.maxAge = isShipImpact ? 0.55 : 0.38;
-    fl.maxRadius = 15 * scale;
+    fl.maxAge = isShipImpact ? 0.52 : 0.34;
+    fl.maxRadius = 17 * scale;
     fl.mesh.position.copy(pos);
     fl.mesh.visible = true;
     if (fl.light) fl.light.position.copy(pos);
 
-    // 2. Expanding orange-red fireballs
-    for (let i = 0; i < 7; i++) {
+    // 2. Incandescent expanding additive fireball sprites (warm white-gold -> deep orange)
+    const fbCount = isShipImpact ? 14 : 10;
+    for (let i = 0; i < fbCount; i++) {
       const a = Math.random() * Math.PI * 2;
-      const el = (Math.random() - 0.35) * 1.4;
-      const spd = (8 + Math.random() * 18) * scale;
-      spawnPuff(
-        pos.x + (Math.random() - 0.5) * 3,
-        pos.y + (Math.random() - 0.5) * 3,
-        pos.z + (Math.random() - 0.5) * 3,
+      const el = (Math.random() - 0.3) * 1.4;
+      const spd = (9 + Math.random() * 22) * scale;
+      spawnFireball(
+        pos.x + (Math.random() - 0.5) * 4,
+        pos.y + (Math.random() - 0.5) * 4,
+        pos.z + (Math.random() - 0.5) * 4,
         Math.cos(a) * Math.cos(el) * spd,
-        Math.sin(el) * spd + 4,
+        Math.sin(el) * spd + 5,
         Math.sin(a) * Math.cos(el) * spd,
-        3.2 * scale, 12.5 * scale, 0.65 + Math.random() * 0.35,
-        1.0, 0.48, 0.1,
-        0.16, 0.16, 0.18
+        7.5 * scale, 26.0 * scale, 0.52 + Math.random() * 0.32,
+        3.5, 1.85, 0.45,
+        1.5, 0.30, 0.04,
+        0.92
       );
     }
 
-    // 3. Rising dark smoke cloud
-    const smokeCount = isShipImpact ? 14 : 9;
+    // 3. Billowing dark charcoal flak & intercept smoke cloud (soft alpha-blended billboards!)
+    const smokeCount = isShipImpact ? 22 : 16;
     for (let i = 0; i < smokeCount; i++) {
       spawnPuff(
-        pos.x + (Math.random() - 0.5) * 6,
-        pos.y + (Math.random() - 0.5) * 4,
-        pos.z + (Math.random() - 0.5) * 6,
-        (Math.random() - 0.5) * 12,
-        6 + Math.random() * 11,
-        (Math.random() - 0.5) * 12,
-        4.2 * scale, 18.0 * scale, 1.9 + Math.random() * 1.2,
-        0.22, 0.23, 0.26,
-        0.12, 0.13, 0.15
+        pos.x + (Math.random() - 0.5) * 8,
+        pos.y + (Math.random() - 0.5) * 6,
+        pos.z + (Math.random() - 0.5) * 8,
+        (Math.random() - 0.5) * 16,
+        5 + Math.random() * 12,
+        (Math.random() - 0.5) * 16,
+        10.0 * scale, 36.0 * scale, 2.4 + Math.random() * 1.6,
+        0.24, 0.25, 0.28,
+        0.14, 0.15, 0.17,
+        0.58, 1.15
       );
     }
 
-    // 4. Glowing debris sparks
-    const sparkCount = isShipImpact ? 24 : 18;
+    // 4. High-velocity glowing debris & shrapnel sparks
+    const sparkCount = isShipImpact ? 34 : 26;
     for (let i = 0; i < sparkCount; i++) {
       const theta = Math.random() * Math.PI * 2;
-      const phi = (Math.random() - 0.25) * Math.PI * 0.8;
-      const spd = (35 + Math.random() * 68) * scale;
+      const phi = (Math.random() - 0.25) * Math.PI * 0.85;
+      const spd = (42 + Math.random() * 78) * scale;
       spawnSpark(
         pos.x, pos.y, pos.z,
         Math.cos(theta) * Math.cos(phi) * spd,
-        Math.sin(phi) * spd + 14,
+        Math.sin(phi) * spd + 16,
         Math.sin(theta) * Math.cos(phi) * spd,
-        0.6 + Math.random() * 0.7
+        0.65 + Math.random() * 0.8
       );
     }
 
@@ -731,7 +957,7 @@ export function createNimitzCIWS(scene, audio) {
       combat.cameraShake = Math.max(combat.cameraShake, 1.0);
     } else {
       audio?.playExplosion?.(dist);
-      combat.cameraShake = Math.max(combat.cameraShake, clamp(280 / Math.max(80, dist), 0.12, 0.55));
+      combat.cameraShake = Math.max(combat.cameraShake, clamp(280 / Math.max(80, dist), 0.14, 0.55));
     }
   }
 
@@ -739,8 +965,8 @@ export function createNimitzCIWS(scene, audio) {
     turret.muzzleAnchor.getWorldPosition(_tmpV1);
     aimAnglesToDir(turret.yaw, turret.pitch, _tmpV2);
 
-    // Authentic tight M61A1 dispersion (~8 mrad cone)
-    const spread = 0.0085;
+    // Authentic tight M61A1 dispersion (~6.5 mrad cone for dense laser-like salvo!)
+    const spread = 0.0065;
     _tmpV2.x += (Math.random() - 0.5) * spread;
     _tmpV2.y += (Math.random() - 0.5) * spread;
     _tmpV2.z += (Math.random() - 0.5) * spread;
@@ -753,21 +979,22 @@ export function createNimitzCIWS(scene, audio) {
     tr.prevPos.copy(_tmpV1);
     tr.vel.copy(_tmpV2).multiplyScalar(MUZZLE_SPEED);
     tr.age = 0;
-    tr.maxAge = 2.65;
+    tr.maxAge = 2.55;
     tr.ownerIdx = turretIdx;
 
-    // Subtle gunsmoke puff at muzzle (every ~5th round)
-    if (Math.random() < 0.22) {
+    // Fast wispy gunsmoke / propellant vapor bursting from the Vulcan muzzle & drifting with sea breeze
+    if (Math.random() < 0.42) {
       spawnPuff(
-        _tmpV1.x + _tmpV2.x * 0.6,
-        _tmpV1.y + _tmpV2.y * 0.6,
-        _tmpV1.z + _tmpV2.z * 0.6,
-        _tmpV2.x * 6 + (Math.random() - 0.5) * 2.5,
-        2.2 + Math.random() * 2.0,
-        _tmpV2.z * 6 + (Math.random() - 0.5) * 2.5,
-        0.38, 2.2, 0.65,
-        0.78, 0.80, 0.84,
-        0.55, 0.58, 0.62
+        _tmpV1.x + _tmpV2.x * 0.45 + (Math.random() - 0.5) * 0.25,
+        _tmpV1.y + _tmpV2.y * 0.45 + (Math.random() - 0.5) * 0.25,
+        _tmpV1.z + _tmpV2.z * 0.45 + (Math.random() - 0.5) * 0.25,
+        _tmpV2.x * 11 + (Math.random() - 0.5) * 2.8,
+        1.8 + Math.random() * 2.2,
+        _tmpV2.z * 11 + (Math.random() - 0.5) * 2.8,
+        0.95, 4.6, 0.72 + Math.random() * 0.38,
+        0.86, 0.84, 0.82,
+        0.64, 0.67, 0.72,
+        0.34, 0.85
       );
     }
   }
@@ -811,10 +1038,12 @@ export function createNimitzCIWS(scene, audio) {
       tracers[i].active = false;
       tracerInst.setMatrixAt(i, _tmpM);
     }
-    for (let i = 0; i < MAX_PUFFS; i++) {
-      puffs[i].active = false;
-      puffInst.setMatrixAt(i, _tmpM);
-    }
+    for (let i = 0; i < MAX_PUFFS; i++) puffs[i].active = false;
+    for (let i = 0; i < MAX_FIREBALLS; i++) fireballs[i].active = false;
+    smokePool.alphas.fill(0);
+    smokePool.geo.attributes.aAlpha.needsUpdate = true;
+    fireballPool.alphas.fill(0);
+    fireballPool.geo.attributes.aAlpha.needsUpdate = true;
     for (let i = 0; i < MAX_SPARKS; i++) {
       sparks[i].active = false;
       sparkInst.setMatrixAt(i, _tmpM);
@@ -825,7 +1054,6 @@ export function createNimitzCIWS(scene, audio) {
       splashRingInst.setMatrixAt(i, _tmpM);
     }
     tracerInst.instanceMatrix.needsUpdate = true;
-    puffInst.instanceMatrix.needsUpdate = true;
     sparkInst.instanceMatrix.needsUpdate = true;
     splashPlumeInst.instanceMatrix.needsUpdate = true;
     splashRingInst.instanceMatrix.needsUpdate = true;
@@ -1107,7 +1335,7 @@ export function createNimitzCIWS(scene, audio) {
             combat.reloadTimer = RELOAD_DURATION;
           }
         }
-        const visualSpawns = Math.min(3, roundsThisFrame);
+        const visualSpawns = Math.min(5, roundsThisFrame);
         for (let r = 0; r < visualSpawns; r++) {
           spawnTracer(turret, idx);
           spawnedAny = true;
@@ -1115,10 +1343,10 @@ export function createNimitzCIWS(scene, audio) {
       }
       turret.muzzleFlashGroup.visible = true;
       turret.muzzleFlashGroup.rotation.x = Math.random() * Math.PI * 2;
-      const fs = 0.78 + Math.random() * 0.62;
+      const fs = 0.85 + Math.random() * 0.72;
       turret.muzzleFlashGroup.scale.set(fs, fs, fs);
       if (turret.muzzleLight) {
-        turret.muzzleLight.intensity = 10 + Math.random() * 11;
+        turret.muzzleLight.intensity = 14 + Math.random() * 14;
       }
       if (idx === 0 && spawnedAny) {
         turret.recoilKick = 1.0;
@@ -1201,38 +1429,42 @@ export function createNimitzCIWS(scene, audio) {
       _tmpQ.setFromUnitVectors(_unitX, _tmpV3);
       m.group.quaternion.copy(_tmpQ);
 
-      // Flicker rocket thruster flame
-      const fls = 0.85 + Math.random() * 0.35;
-      m.flame.scale.set(fls, 0.85 + Math.random() * 0.3, fls);
+      // Flicker rocket thruster flame & glow halo
+      const fls = 0.88 + Math.random() * 0.38;
+      m.flame.scale.set(fls, 0.85 + Math.random() * 0.35, fls);
+      const haloS = 4.2 + Math.random() * 1.6;
+      m.flare.scale.set(haloS, haloS, 1);
 
-      // Dense white-gray exhaust smoke trail
+      // Clean, naturally expanding soft white-gray rocket exhaust ribbon
       m.smokeAccum += dt;
-      if (m.smokeAccum >= 0.032) {
+      if (m.smokeAccum >= 0.024) {
         m.smokeAccum = 0;
         spawnPuff(
-          m.pos.x - _tmpV3.x * 3.6,
-          m.pos.y - _tmpV3.y * 3.6,
-          m.pos.z - _tmpV3.z * 3.6,
-          (Math.random() - 0.5) * 3.0,
-          0.9 + Math.random() * 1.4,
-          (Math.random() - 0.5) * 3.0,
-          1.15, 5.4, 1.85,
-          0.92, 0.94, 0.97,
-          0.62, 0.66, 0.72
+          m.pos.x - _tmpV3.x * 3.8,
+          m.pos.y - _tmpV3.y * 3.8,
+          m.pos.z - _tmpV3.z * 3.8,
+          (Math.random() - 0.5) * 2.4,
+          0.7 + Math.random() * 1.1,
+          (Math.random() - 0.5) * 2.4,
+          2.6, 13.5, 2.35,
+          0.94, 0.95, 0.98,
+          0.70, 0.74, 0.80,
+          0.36, 0.75
         );
       }
 
       // Sea-skimmer low-altitude sea spray wake on water surface
       if (m.type === 'sea_skimmer' && m.pos.y < 14) {
         m.sprayAccum += dt;
-        if (m.sprayAccum >= 0.09) {
+        if (m.sprayAccum >= 0.08) {
           m.sprayAccum = 0;
           spawnPuff(
-            m.pos.x, 0.8, m.pos.z,
-            (Math.random() - 0.5) * 5, 2.5 + Math.random() * 2.5, (Math.random() - 0.5) * 5,
-            1.6, 5.2, 0.7,
+            m.pos.x, 0.9, m.pos.z,
+            (Math.random() - 0.5) * 5, 2.4 + Math.random() * 2.2, (Math.random() - 0.5) * 5,
+            3.2, 11.0, 0.85,
             0.92, 0.97, 1.0,
-            0.78, 0.88, 0.96
+            0.80, 0.89, 0.97,
+            0.32, 0.6
           );
         }
       }
@@ -1329,38 +1561,88 @@ export function createNimitzCIWS(scene, audio) {
   }
 
   function updateParticles(dt) {
-    // 1. Puffs (smoke, fireballs, spray)
+    // 1. Soft-Edged Alpha-Blended Smoke, Gunsmoke & Flak Billboards (smooth expansion, wind drift & fade-out)
     for (let i = 0; i < MAX_PUFFS; i++) {
       const p = puffs[i];
       if (!p.active) {
-        _tmpM.makeScale(0, 0, 0);
-        puffInst.setMatrixAt(i, _tmpM);
+        smokePool.alphas[i] = 0;
         continue;
       }
       p.age += dt;
       if (p.age >= p.maxAge) {
         p.active = false;
-        _tmpM.makeScale(0, 0, 0);
-        puffInst.setMatrixAt(i, _tmpM);
+        smokePool.alphas[i] = 0;
         continue;
       }
       const u = p.age / p.maxAge;
-      p.pos.addScaledVector(p.vel, dt);
-      p.vel.multiplyScalar(Math.max(0, 1 - dt * 1.4));
-      const sc = (p.startScale + (p.endScale - p.startScale) * u) * (u > 0.72 ? (1 - (u - 0.72) / 0.28) : 1);
-      _tmpM.makeScale(sc, sc, sc);
-      _tmpM.setPosition(p.pos);
-      puffInst.setMatrixAt(i, _tmpM);
+      // Smooth aerodynamic drag + gentle ocean wind drift
+      p.pos.x += (p.vel.x + WIND_VEL_X * p.windFactor * u) * dt;
+      p.pos.y += p.vel.y * dt;
+      p.pos.z += (p.vel.z + WIND_VEL_Z * p.windFactor * u) * dt;
+      const drag = Math.max(0, 1 - dt * 1.45);
+      p.vel.multiplyScalar(drag);
+      p.rot += p.rotSpeed * dt;
 
-      _tmpColor.setRGB(
-        p.r + (p.fadeR - p.r) * u,
-        p.g + (p.fadeG - p.g) * u,
-        p.b + (p.fadeB - p.b) * u
-      );
-      puffInst.setColorAt(i, _tmpColor);
+      // Smooth fade-in (first 12%) and natural exponential fade-out
+      const fadeIn = Math.min(1, u / 0.12);
+      const fadeOut = Math.pow(1 - u, 1.45);
+      const alpha = p.baseAlpha * fadeIn * fadeOut;
+      const sc = p.startScale + (p.endScale - p.startScale) * Math.pow(u, 0.72);
+
+      const i3 = i * 3;
+      smokePool.positions[i3] = p.pos.x;
+      smokePool.positions[i3 + 1] = p.pos.y;
+      smokePool.positions[i3 + 2] = p.pos.z;
+      smokePool.sizes[i] = sc;
+      smokePool.alphas[i] = alpha;
+      smokePool.rotations[i] = p.rot;
+      smokePool.colors[i3] = p.r + (p.fadeR - p.r) * u;
+      smokePool.colors[i3 + 1] = p.g + (p.fadeG - p.g) * u;
+      smokePool.colors[i3 + 2] = p.b + (p.fadeB - p.b) * u;
     }
-    puffInst.instanceMatrix.needsUpdate = true;
-    if (puffInst.instanceColor) puffInst.instanceColor.needsUpdate = true;
+    smokePool.geo.attributes.position.needsUpdate = true;
+    smokePool.geo.attributes.aSize.needsUpdate = true;
+    smokePool.geo.attributes.aAlpha.needsUpdate = true;
+    smokePool.geo.attributes.aRot.needsUpdate = true;
+    smokePool.geo.attributes.aColor.needsUpdate = true;
+
+    // 1B. Incandescent Additive Fireball Billboards
+    for (let i = 0; i < MAX_FIREBALLS; i++) {
+      const f = fireballs[i];
+      if (!f.active) {
+        fireballPool.alphas[i] = 0;
+        continue;
+      }
+      f.age += dt;
+      if (f.age >= f.maxAge) {
+        f.active = false;
+        fireballPool.alphas[i] = 0;
+        continue;
+      }
+      const u = f.age / f.maxAge;
+      f.pos.addScaledVector(f.vel, dt);
+      f.vel.multiplyScalar(Math.max(0, 1 - dt * 2.1));
+      f.rot += f.rotSpeed * dt;
+
+      const alpha = f.baseAlpha * Math.pow(1 - u, 1.65);
+      const sc = f.startScale + (f.endScale - f.startScale) * Math.pow(u, 0.55);
+
+      const i3 = i * 3;
+      fireballPool.positions[i3] = f.pos.x;
+      fireballPool.positions[i3 + 1] = f.pos.y;
+      fireballPool.positions[i3 + 2] = f.pos.z;
+      fireballPool.sizes[i] = sc;
+      fireballPool.alphas[i] = alpha;
+      fireballPool.rotations[i] = f.rot;
+      fireballPool.colors[i3] = f.r + (f.fadeR - f.r) * u;
+      fireballPool.colors[i3 + 1] = f.g + (f.fadeG - f.g) * u;
+      fireballPool.colors[i3 + 2] = f.b + (f.fadeB - f.b) * u;
+    }
+    fireballPool.geo.attributes.position.needsUpdate = true;
+    fireballPool.geo.attributes.aSize.needsUpdate = true;
+    fireballPool.geo.attributes.aAlpha.needsUpdate = true;
+    fireballPool.geo.attributes.aRot.needsUpdate = true;
+    fireballPool.geo.attributes.aColor.needsUpdate = true;
 
     // 2. Sparks
     for (let i = 0; i < MAX_SPARKS; i++) {
@@ -1436,7 +1718,7 @@ export function createNimitzCIWS(scene, audio) {
       const sc = fl.maxRadius * (0.25 + 0.75 * Math.pow(u, 0.45));
       fl.mesh.scale.setScalar(sc);
       fl.mesh.material.opacity = (1 - u) * (1 - u);
-      if (fl.light) fl.light.intensity = (1 - u) * 32;
+      if (fl.light) fl.light.intensity = (1 - u) * 36;
     }
   }
 
@@ -1504,7 +1786,7 @@ export function createNimitzCIWS(scene, audio) {
   }
 
   // =========================================================================
-  // 6. SHOULDER / OPTIC CAMERA RIG & HUD PROJECTION DATA
+  // 6. CLOSE OBLIQUE SHOULDER / GATLING ACTION CAMERA RIG & HUD PROJECTION
   // =========================================================================
   const camPosSmooth = new THREE.Vector3();
   const camLookSmooth = new THREE.Vector3();
@@ -1524,16 +1806,17 @@ export function createNimitzCIWS(scene, audio) {
     const rz = fx;
 
     const base = t.root.position;
-    // Shoulder camera offset: behind & slightly right of R2-D2 dome so dome & 6 barrels frame lower-left!
+    // Close dramatic oblique side-rear angle: R2-D2 radome, ammo drum, spinning 6-barrel Vulcan,
+    // muzzle flash & gunsmoke framed clearly in left foreground while tracking incoming missiles & blasts!
     const desiredPos = _tmpV2.set(
-      base.x - fx * 5.25 + rx * 1.45,
-      base.y + 3.45 - Math.sin(pitch) * 1.35,
-      base.z - fz * 5.25 + rz * 1.45
+      base.x - fx * 3.15 + rx * 2.28,
+      base.y + 2.68 - Math.sin(pitch) * 0.95,
+      base.z - fz * 3.15 + rz * 2.28
     );
     const desiredLook = _tmpV3.set(
-      base.x + _tmpV1.x * 160,
-      base.y + 2.54 + _tmpV1.y * 160,
-      base.z + _tmpV1.z * 160
+      base.x + _tmpV1.x * 135 + rx * 0.55,
+      base.y + 2.48 + _tmpV1.y * 135,
+      base.z + _tmpV1.z * 135 + rz * 0.55
     );
 
     if (snap || !camInitialized) {

@@ -114,7 +114,7 @@ function initTomcatApp() {
   }
 
   // =========================================================================
-  // 2. SIMULATION STATE (Starts in dramatic Mach 1.60 Supersonic Cutaway!)
+  // 2. SIMULATION STATE (Starts in closed, intact Mach 1.60 exterior view)
   // =========================================================================
   const state = {
     presetId: 'intercept',
@@ -127,7 +127,7 @@ function initTomcatApp() {
     hookDown: false,
     flaps: 0.0,
     taileronDeg: FLIGHT_PRESETS.intercept.taileronDeg,
-    viewMode: 'cutaway',      // 'exterior' | 'cutaway' | 'xray' | 'skeleton'
+    viewMode: 'exterior',     // 'exterior' | 'cutaway' | 'xray' | 'skeleton'
     dualCutaway: false,
     showFlow: true,
     showLabels: false,

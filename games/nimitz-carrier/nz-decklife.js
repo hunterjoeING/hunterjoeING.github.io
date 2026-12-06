@@ -5,24 +5,24 @@
 import * as THREE from 'three';
 import { DEG2RAD, NIMITZ_SPECS } from './nz-data.js';
 
-const HANGAR_FLOOR_Y = 11.2;
+const EL_DIMS = NIMITZ_SPECS.elevatorDims;
+const HANGAR_FLOOR_Y = EL_DIMS.hangarFloorY; // 11.2
 const DECK_Y = NIMITZ_SPECS.hull.deckY; // 20.0
 const BASE_SWEEP_DEG = 20;
 
-// Starboard Mid Elevator 2 (x = 2.0, z = 37.5, side = 1)
+// Starboard Mid Elevator 2 (x = 2.0, inner edge z = 35.65, center z = 46.85)
 const ELEV2_SPEC = NIMITZ_SPECS.elevators.find((e) => e.id === 'elev2') || {
   id: 'elev2',
   x: 2.0,
-  z: 37.5,
+  z: 35.65,
   side: 1
 };
-const ELEV2_PLAT_Z = ELEV2_SPEC.z + ELEV2_SPEC.side * 3.2; // 40.7
 
-// Static F-14 spots inside the 3-Bay Hangar Deck (all clear of blast doors & walls)
+// Static F-14 spots parked along port side of the 3-Bay Hangar Deck (100% clear of z=0 centerline & Elev 1/2 rollout lanes!)
 const HANGAR_F14_SPOTS = [
-  { x: 35.0, z: -3.5, rotY: -0.45 },  // Bay 1 (Forward)
-  { x: -16.0, z: -5.2, rotY: 0.32 },  // Bay 2 (Mid, opposite Elevator 2)
-  { x: -78.0, z: -2.0, rotY: -0.28 }  // Bay 3 (Aft)
+  { x: 46.0, z: -10.2, rotY: -0.25 }, // Bay 1 (Forward Port)
+  { x: -24.0, z: -9.8, rotY: 0.22 },  // Bay 2 (Mid Port)
+  { x: -78.0, z: -5.2, rotY: -0.20 }  // Bay 3 (Aft)
 ];
 
 // ===========================================================================
@@ -851,11 +851,11 @@ export function createNimitzDeckLife(scene) {
   };
 
   // =========================================================================
-  // A. ILLUMINATED HANGAR DECK (y = 11.2 m .. 18.2 m, above A4W Reactors!)
+  // A. ILLUMINATED HANGAR DECK (y = 11.2 m .. 18.4 m, visible through real open doorways!)
   // =========================================================================
   const hangarGroup = new THREE.Group();
   hangarGroup.name = 'illuminatedHangarDeck';
-  hangarGroup.visible = false; // Shown cleanly in X-Ray mode (no Z-fight when hull is opaque!)
+  hangarGroup.visible = true; // Always visible through real open starboard hangar doorways & in X-Ray!
   root.add(hangarGroup);
 
   const hangarFloorTex = createHangarFloorTexture();
@@ -864,7 +864,7 @@ export function createNimitzDeckLife(scene) {
     roughness: 0.62,
     metalness: 0.14,
     emissive: 0x5c3e18,
-    emissiveIntensity: 0.26,
+    emissiveIntensity: 0.28,
     transparent: true,
     opacity: 0.96
   });
@@ -874,9 +874,31 @@ export function createNimitzDeckLife(scene) {
   hangarFloor.receiveShadow = true;
   hangarGroup.add(hangarFloor);
 
+  // Seamless Hangar Deck Aprons bridging Hangar Floor (z = +18.1) to Starboard Elevator Inner Edge (z = +35.65)
+  const apronMat = new THREE.MeshStandardMaterial({
+    color: 0x4b535e,
+    roughness: 0.68,
+    metalness: 0.20,
+    emissive: 0x2c1f10,
+    emissiveIntensity: 0.20
+  });
+  for (const ax of [34.0, 2.0]) {
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.32, 17.6), apronMat);
+    apron.position.set(ax, HANGAR_FLOOR_Y - 0.16, 26.85);
+    apron.receiveShadow = true;
+    hangarGroup.add(apron);
+
+    // Yellow centerline taxi guide stripe across apron from hangar into elevator
+    const guide = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 17.2), mats.yellow);
+    guide.position.set(ax, HANGAR_FLOOR_Y + 0.02, 26.85);
+    hangarGroup.add(guide);
+  }
+
   // Structural Pillars along Port & Starboard Hangar Walls + Overhead Ribs
   for (let px = -104; px <= 52; px += 26) {
     for (const side of [-1, 1]) {
+      // Skip starboard pillars directly inside Elev 1 [22..46] or Elev 2 [-10..14] doorways
+      if (side === 1 && ((px > 21 && px < 47) || (px > -11 && px < 15))) continue;
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.0, 1.1), mats.hazeMid);
       pillar.position.set(px, HANGAR_FLOOR_Y + 3.5, side * 17.5);
       hangarGroup.add(pillar);
@@ -887,7 +909,7 @@ export function createNimitzDeckLife(scene) {
   }
 
   // Armored Fire/Blast Doors separating Bay 1 / Bay 2 (x = 18) & Bay 2 / Bay 3 (x = -46)
-  // Partially retracted on left & right so all 3 bays remain clearly visible!
+  // Retracted cleanly to outer edges so z=0 centerline has 14.7 m clear width for F-14D!
   for (const bx of [18.0, -46.0]) {
     for (const side of [-1, 1]) {
       const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.95, 6.6, 10.5), mats.blastDoor);
@@ -898,33 +920,68 @@ export function createNimitzDeckLife(scene) {
       stripe.position.set(bx, HANGAR_FLOOR_Y + 1.1, side * 12.6);
       hangarGroup.add(stripe);
     }
-    // Overhead blast-door header beam
     const header = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 36.0), mats.darkSteel);
     header.position.set(bx, HANGAR_FLOOR_Y + 6.7, 0);
     hangarGroup.add(header);
   }
 
-  // Subtle Warm Overhead Ceiling Light Strips + 3 Lightweight PointLights
+  // Animated Retractable Armored Hangar Bay Doors for Elevators 1 & 2 (z = 22.5)
+  function createSlidingHangarDoor(centerX) {
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(centerX, HANGAR_FLOOR_Y + 3.6, 22.55);
+    const leafGeo = new THREE.BoxGeometry(11.1, 7.1, 0.55);
+    const stripeGeo = new THREE.BoxGeometry(11.12, 0.42, 0.60);
+    const leftLeaf = new THREE.Group();
+    const leftStripe = new THREE.Mesh(stripeGeo, mats.yellow);
+    leftStripe.position.set(0, -2.4, 0);
+    leftLeaf.add(new THREE.Mesh(leafGeo, mats.blastDoor), leftStripe);
+
+    const rightLeaf = new THREE.Group();
+    const rightStripe = new THREE.Mesh(stripeGeo, mats.yellow);
+    rightStripe.position.set(0, -2.4, 0);
+    rightLeaf.add(new THREE.Mesh(leafGeo, mats.blastDoor), rightStripe);
+    doorGroup.add(leftLeaf, rightLeaf);
+    hangarGroup.add(doorGroup);
+
+    let openT = 0;
+    function setOpen(targetOpen, dt) {
+      const clamped = Math.max(0, Math.min(1, targetOpen));
+      openT += (clamped - openT) * Math.min(1, dt * 4.5);
+      // Slide cleanly outward behind door jambs when open (10.8 m travel each side -> 21.6 m clear!)
+      const offset = 5.55 + openT * 10.8;
+      leftLeaf.position.x = -offset;
+      rightLeaf.position.x = +offset;
+      leftLeaf.scale.x = Math.max(0.08, 1 - openT * 0.88);
+      rightLeaf.scale.x = Math.max(0.08, 1 - openT * 0.88);
+    }
+    setOpen(1.0, 1.0);
+    return { setOpen };
+  }
+
+  const elev1HangarDoor = createSlidingHangarDoor(34.0);
+  const elev2HangarDoor = createSlidingHangarDoor(2.0);
+
+  // Subtle Warm Overhead Ceiling Light Strips + 3 Lightweight PointLights (always gently lit!)
   const hangarLights = [];
-  for (const lx of [34, -18, -76]) {
+  for (const lx of [34, 2, -64]) {
     for (const lz of [-8.5, 8.5]) {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.22, 0.85), mats.ceilingLight);
       strip.position.set(lx, HANGAR_FLOOR_Y + 6.65, lz);
       hangarGroup.add(strip);
     }
-    const pt = new THREE.PointLight(0xffcf88, 0, 72, 1.45);
-    pt.position.set(lx, HANGAR_FLOOR_Y + 5.8, 0);
+    const pt = new THREE.PointLight(0xffcf88, 1.8, 76, 1.4);
+    pt.position.set(lx, HANGAR_FLOOR_Y + 5.8, 4.0);
     hangarGroup.add(pt);
     hangarLights.push(pt);
   }
 
-  // Maintenance Trolleys inside the Hangar
+  // Maintenance Trolleys inside the Hangar (clear of z=0 centerline & Elev 1/2 rollout lanes!)
   const trolleySpots = [
-    [45.0, 7.5, 0.4],
-    [24.0, -11.5, -0.3],
-    [-4.0, 9.2, 1.2],
-    [-30.0, -11.8, 0.5],
-    [-64.0, 8.8, -0.6]
+    [52.0, 9.5, 0.4],
+    [22.0, -14.2, -0.3],
+    [-14.0, 12.2, 1.2],
+    [-34.0, -14.0, 0.5],
+    [-64.0, 11.2, -0.6]
   ];
   for (const [tx, tz, rot] of trolleySpots) {
     const trolley = buildHangarTrolley(mats.yellow, mats.red, mats.darkSteel);
@@ -933,6 +990,45 @@ export function createNimitzDeckLife(scene) {
     hangarGroup.add(trolley);
   }
 
+  // Animated US Navy Yellow MD-3 Deck Tow Tractor ("Mule" / Tug) + Articulated Towbar
+  const hangarTugGroup = new THREE.Group();
+  hangarTugGroup.name = 'hangarDeckTowTractor';
+  {
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.72, 1.72), mats.yellow);
+    chassis.position.set(0, 0.62, 0);
+    chassis.castShadow = true;
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.48), mats.yellow);
+    hood.position.set(0.65, 1.12, 0);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.85), mats.darkGray);
+    seat.position.set(-0.55, 1.18, 0);
+    // Seated Blue-Shirt Tractor Driver
+    const driverTorso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.42), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.6 }));
+    driverTorso.position.set(-0.52, 1.52, 0);
+    const driverHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mats.yellow);
+    driverHead.position.set(-0.52, 1.92, 0);
+    // Amber rotating roof strobe
+    const strobe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.18, 8), mats.amberBeacon);
+    strobe.position.set(0.95, 1.42, 0);
+    hangarTugGroup.add(chassis, hood, seat, driverTorso, driverHead, strobe);
+
+    for (const wx of [-1.05, 1.05]) {
+      for (const wz of [-0.84, 0.84]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 10), mats.tire);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(wx, 0.34, wz);
+        hangarTugGroup.add(w);
+      }
+    }
+    // Rigid yellow towbar extending aft (-X) toward the F-14D nose gear
+    const towBar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.75, 8), mats.yellow);
+    towBar.rotation.z = Math.PI / 2;
+    towBar.position.set(-2.65, 0.45, 0);
+    towBar.name = 'tugTowBar';
+    hangarTugGroup.add(towBar);
+  }
+  hangarTugGroup.position.set(2.0, HANGAR_FLOOR_Y, 16.0);
+  hangarGroup.add(hangarTugGroup);
+
   // Container for 3 static F-14D clones parked in Hangar Bays 1–3
   const hangarJetsGroup = new THREE.Group();
   hangarJetsGroup.name = 'hangarParkedF14s';
@@ -940,11 +1036,12 @@ export function createNimitzDeckLife(scene) {
 
   // =========================================================================
   // B. ANIMATED STARBOARD AIRCRAFT ELEVATORS 1 (Ascent) & 2 (Descent)
+  //    Full 24.0 m × 22.4 m clearance (inner edge z = 35.65, outer edge z = 58.05)
   // =========================================================================
   const ELEV1_SPEC = NIMITZ_SPECS.elevators.find((e) => e.id === 'elev1') || {
     id: 'elev1',
     x: 34.0,
-    z: 37.5,
+    z: 35.65,
     side: 1
   };
   const tmpBraceTop = new THREE.Vector3();
@@ -952,25 +1049,27 @@ export function createNimitzDeckLife(scene) {
   const upAxis = new THREE.Vector3(0, 1, 0);
 
   function createAnimatedElevator(spec, initialT = 1.0) {
-    const platZ = spec.z + spec.side * 3.2; // 40.7
+    const platLenX = EL_DIMS.lengthX;  // 24.0 m
+    const platDepthZ = EL_DIMS.depthZ; // 22.4 m
+    const platZ = EL_DIMS.centerZ;     // 46.85 m -> [35.65 .. 58.05], 100% clear of 35.5 m flight deck!
     const elevRoot = new THREE.Group();
     elevRoot.name = `animated_${spec.id}`;
     root.add(elevRoot);
 
-    // Fixed Vertical Hull Guide Rails (spanning Hangar to Flight Deck)
-    for (const dx of [-8.2, 8.2]) {
+    // Fixed Vertical Hull Guide Rails (dx = ±10.6 m, well outside F-14D 75°-oversweep ±5.08 m!)
+    for (const dx of [-10.6, 10.6]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.5, 1.05), mats.darkSteel);
-      rail.position.set(spec.x + dx, 13.5, 24.4);
+      rail.position.set(spec.x + dx, 13.5, 25.2);
       elevRoot.add(rail);
     }
 
-    // Flashing Amber Warning Beacons along Flight Deck Edge
+    // Flashing Amber Warning Beacons along Flight Deck Edge (outside F-14D wingspan at dx = ±11.2!)
     const beaconMat = mats.amberBeacon.clone();
-    for (const bx of [-9.4, -4.6, 4.6, 9.4]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 8), mats.darkSteel);
+    for (const bx of [-11.4, -10.0, 10.0, 11.4]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.50, 8), mats.darkSteel);
       post.position.set(spec.x + bx, DECK_Y + 0.25, 35.15);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), beaconMat);
-      bulb.position.set(spec.x + bx, DECK_Y + 0.62, 35.15);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), beaconMat);
+      bulb.position.set(spec.x + bx, DECK_Y + 0.58, 35.15);
       elevRoot.add(post, bulb);
     }
 
@@ -979,40 +1078,47 @@ export function createNimitzDeckLife(scene) {
     elevPlatform.position.set(spec.x, DECK_Y, platZ);
     elevRoot.add(elevPlatform);
 
-    const platSlab = new THREE.Mesh(new THREE.BoxGeometry(21.0, 1.15, 15.2), mats.darkSteel);
+    const platSlab = new THREE.Mesh(new THREE.BoxGeometry(platLenX, 1.15, platDepthZ), mats.darkSteel);
     platSlab.position.set(0, -0.58, 0);
     platSlab.castShadow = true;
     platSlab.receiveShadow = true;
     elevPlatform.add(platSlab);
 
-    const underTruss = new THREE.Mesh(new THREE.BoxGeometry(19.2, 1.45, 13.4), mats.hazeMid);
+    const underTruss = new THREE.Mesh(new THREE.BoxGeometry(platLenX - 2.0, 1.45, platDepthZ - 2.2), mats.hazeMid);
     underTruss.position.set(0, -1.78, -0.8);
     elevPlatform.add(underTruss);
 
-    const safetyBar = new THREE.Mesh(new THREE.BoxGeometry(21.2, 0.26, 0.52), mats.yellow);
-    safetyBar.position.set(0, 0.12, 7.45);
+    // Yellow perimeter safety markings & outer safety bar (at local z = +10.95 -> world 57.80, 1.40 m clear of F-14 nose!)
+    const safetyBar = new THREE.Mesh(new THREE.BoxGeometry(platLenX + 0.2, 0.26, 0.48), mats.yellow);
+    safetyBar.position.set(0, 0.13, platDepthZ * 0.5 - 0.26);
     elevPlatform.add(safetyBar);
 
-    for (const cx of [-9.8, 9.8]) {
+    for (const sideX of [-1, 1]) {
+      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, platDepthZ - 1.0), mats.yellow);
+      sideStripe.position.set(sideX * (platLenX * 0.5 - 0.45), 0.02, 0);
+      elevPlatform.add(sideStripe);
+    }
+
+    for (const cx of [-11.2, 11.2]) {
       const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), beaconMat);
-      pBulb.position.set(cx, 0.34, 7.35);
+      pBulb.position.set(cx, 0.34, platDepthZ * 0.5 - 0.35);
       elevPlatform.add(pBulb);
     }
 
-    // Dynamic Articulating Lift Braces
+    // Dynamic Articulating Lift Braces (anchored at dx = ±10.6 m, zero clipping with jet!)
     const dynamicBraces = [];
     const braceGeo = new THREE.BoxGeometry(1.05, 1.0, 1.15);
-    for (const dx of [-8.2, 8.2]) {
+    for (const dx of [-10.6, 10.6]) {
       const brace = new THREE.Mesh(braceGeo, mats.hazeMid);
       elevRoot.add(brace);
       dynamicBraces.push({
         mesh: brace,
-        anchor: new THREE.Vector3(spec.x + dx, 8.4, 24.4),
+        anchor: new THREE.Vector3(spec.x + dx, 8.2, 25.2),
         dx
       });
     }
 
-    const state = { t: initialT, target: initialT, speed: 0.24, prevT: initialT };
+    const state = { t: initialT, target: initialT, speed: 0.22, prevT: initialT };
 
     function setHeightDirect(val, elapsed) {
       state.prevT = state.t;
@@ -1037,7 +1143,7 @@ export function createNimitzDeckLife(scene) {
       elevPlatform.position.y = curY;
 
       for (const b of dynamicBraces) {
-        tmpBraceTop.set(spec.x + b.dx, curY - 1.65, platZ - 1.2);
+        tmpBraceTop.set(spec.x + b.dx, curY - 1.65, platZ - 2.4);
         tmpBraceDir.subVectors(tmpBraceTop, b.anchor);
         const len = tmpBraceDir.length();
         b.mesh.position.copy(b.anchor).addScaledVector(tmpBraceDir, 0.5);
@@ -1092,13 +1198,38 @@ export function createNimitzDeckLife(scene) {
     if (typeof machinery?.elev2T === 'number' && !manualElev2Override) {
       elev2Anim.setHeightDirect(machinery.elev2T, elapsed);
     } else {
-      // Clear manual override automatically when logistics demands Elevator 2 for a landing jet
       if (typeof machinery?.elev2T === 'number' && machinery.elev2T > 0.05) {
         manualElev2Override = false;
         elev2Anim.setHeightDirect(machinery.elev2T, elapsed);
       } else {
         elev2Anim.stepManual(dt, elapsed);
       }
+    }
+
+    // Animate armored hangar doorway doors smoothly in sync with elevator arrivals
+    const e1Open = typeof machinery?.elev1DoorOpen === 'number'
+      ? machinery.elev1DoorOpen
+      : (elev1Anim.state.t < 0.15 ? 1.0 : 0.0);
+    const e2Open = typeof machinery?.elev2DoorOpen === 'number'
+      ? machinery.elev2DoorOpen
+      : (elev2Anim.state.t < 0.15 ? 1.0 : 0.0);
+    elev1HangarDoor.setOpen(e1Open, dt);
+    elev2HangarDoor.setOpen(e2Open, dt);
+
+    // Update animated Yellow MD-3 Deck Tow Tractor + Towbar
+    const tug = machinery?.hangarTug;
+    const towBar = hangarTugGroup.getObjectByName('tugTowBar');
+    if (tug && tug.active) {
+      hangarTugGroup.visible = true;
+      hangarTugGroup.position.set(tug.x, tug.y, tug.z);
+      hangarTugGroup.rotation.y = tug.headingRad;
+      if (towBar) towBar.visible = Boolean(tug.coupled);
+    } else {
+      // Park neatly on Bay 2 starboard apron ready for next arriving F-14D
+      hangarTugGroup.visible = true;
+      hangarTugGroup.position.set(10.5, HANGAR_FLOOR_Y, 13.5);
+      hangarTugGroup.rotation.y = -Math.PI / 2;
+      if (towBar) towBar.visible = false;
     }
   }
 
@@ -1189,11 +1320,10 @@ export function createNimitzDeckLife(scene) {
   // =========================================================================
   function setXray(amount) {
     const a = Math.max(0, Math.min(1, amount));
-    const showHangar = a > 0.04;
-    hangarGroup.visible = showHangar;
+    hangarGroup.visible = true;
 
-    // Warm interior lights scale up when X-Ray opens the hull/deck
-    const lightIntensity = showHangar ? Math.min(1, a * 2.2) * 3.4 : 0;
+    // Warm interior lights are always gently lit (visible through open hangar doorways) & brighten in X-Ray
+    const lightIntensity = 1.8 + Math.min(1, a * 2.0) * 1.9;
     for (const pt of hangarLights) {
       pt.intensity = lightIntensity;
     }

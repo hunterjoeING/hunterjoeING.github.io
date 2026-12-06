@@ -61,7 +61,7 @@ export function createGlbAirframeController(mats, { onLoaded, onError } = {}) {
 
   let loaded = false;
   let glbScene = null;
-  let currentMode = 'cutaway';
+  let currentMode = 'exterior';
   let currentDual = false;
   let currentHookAngle = 0;
 
