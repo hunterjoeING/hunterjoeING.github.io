@@ -290,13 +290,22 @@ export class TowerSim {
     }
   }
 
+  getTowerMuzzlePos(tw) {
+    const dist = tw.def.id === 'rail' ? 0.54 : (tw.def.id === 'mortar' ? 0.36 : 0.42);
+    const angle = Number.isFinite(tw.angle) ? tw.angle : 0;
+    return {
+      x: tw.x + Math.cos(angle) * dist,
+      y: tw.y + Math.sin(angle) * dist
+    };
+  }
+
   addMuzzleFlash(tw, color) {
     if (this.muzzleFlashes.length >= 24) this.muzzleFlashes.shift();
-    const dist = tw.def.id === 'rail' ? 0.54 : (tw.def.id === 'mortar' ? 0.36 : 0.42);
+    const muz = this.getTowerMuzzlePos(tw);
     this.muzzleFlashes.push({
       towerId: tw.id,
-      x: tw.x + Math.cos(tw.angle) * dist,
-      y: tw.y + Math.sin(tw.angle) * dist,
+      x: muz.x,
+      y: muz.y,
       z: tw.def.id === 'mortar' ? 0.52 : 0.34,
       color,
       scale: tw.def.id === 'mortar' ? 1.35 : (tw.def.id === 'rail' ? 1.25 : 0.85),

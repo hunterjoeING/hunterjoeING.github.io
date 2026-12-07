@@ -1279,6 +1279,19 @@ const arcadeReleases = {
     {
       app: "tower",
       author: "Joe",
+      model: "Neon",
+      version: "0.4.2",
+      date: "2026-12-07",
+      type: "patch",
+      title: "Freeze-Fix beim ersten Schuss von Puls-Turm und Plasma-Mörser",
+      highlights: [
+        "Behebt ein Einfrieren der Spiel- und 3D-Render-Schleife, sobald ein neu platzierter Puls-Turm oder Plasma-Mörser seinen ersten Schuss abgibt.",
+        "Die Mündungsposition wird nun einheitlich über getTowerMuzzlePos() berechnet und per Regressionstest abgesichert."
+      ]
+    },
+    {
+      app: "tower",
+      author: "Joe",
       version: "0.4.1",
       date: "2026-12-06",
       type: "patch",

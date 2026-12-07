@@ -902,4 +902,26 @@ describe('Bastion TD v0.4.0 – Energy Generator, Capacity Cap & Sell Protection
     assert.equal(sim.getEnergyStats().capacity, STARTING_ENERGY);
     assert.ok(sim.towers.includes(r1));
   });
+
+  it('fires Pulse and Mortar projectiles from getTowerMuzzlePos without throwing', () => {
+    const sim = new TowerSim({ rng: () => 0.5 });
+    sim.gold = 999;
+    const pulseRes = sim.buildTower(2, 0, 'pulse');
+    const mortarRes = sim.buildTower(3, 0, 'mortar');
+    assert.equal(pulseRes.ok, true);
+    assert.equal(mortarRes.ok, true);
+    const pulse = pulseRes.tower;
+    const mortar = mortarRes.tower;
+    sim.spawnEnemyFromTemplate(
+      { kind: 'normal', hp: 30, shield: 0, speed: 0, reward: 10 },
+      { x: 2.5, y: 1.5, wp: 1, progress: 1 }
+    );
+
+    for (let i = 0; i < 40; i++) {
+      sim.step(0.1);
+    }
+
+    assert.ok(pulse.kills + mortar.kills > 0 || sim.score > 0, 'Pulse/Mortar must fire, hit and kill enemy');
+    assert.ok(Number.isFinite(pulse.angle) && Number.isFinite(mortar.angle));
+  });
 });
