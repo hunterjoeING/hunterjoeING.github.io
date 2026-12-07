@@ -593,7 +593,7 @@ export function buildNimitzCarrier(scene) {
       const b = a + 1;
       const c = a + 3;
       const d = a + 2;
-      pushQuad(a, d, c, b);
+      pushQuad(a, b, c, d);
     }
 
     // 4. Optional Keel bottom cap

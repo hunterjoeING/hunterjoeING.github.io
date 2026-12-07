@@ -776,6 +776,17 @@ const arcadeReleases = {
     {
       app: "nimitz_carrier",
       author: "Joe",
+      version: "0.7.2",
+      date: "2026-12-07",
+      type: "patch",
+      title: "Heckspiegel-Normalen & Backface Culling am Rumpf korrigiert",
+      highlights: [
+        "Dreiecks-Reihenfolge (CCW) am Heckspiegel der Rumpf-Geometrie korrigiert, sodass die Außenhaut von hinten sauber geschlossen dargestellt wird."
+      ]
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
       version: "0.7.1",
       date: "2026-12-06",
       type: "patch",
