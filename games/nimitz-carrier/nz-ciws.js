@@ -2,7 +2,7 @@
 // Pure Three.js module with strict Object Pooling (InstancedMesh tracers, smoke, sparks, water splashes & explosions).
 
 import * as THREE from 'three';
-import { NIMITZ_SPECS, DEG2RAD, evalNimitzHullZ } from './nz-data.js';
+import { NIMITZ_SPECS, DEG2RAD, evalNimitzHullZ } from './nz-data.js?v=0.7.3';
 import { canvasToSafeDataTexture } from '../../shared/webgl-recovery.js';
 
 const GRAVITY = 9.81;
