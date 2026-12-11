@@ -8,13 +8,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { CAMERA_PRESETS, HOTSPOT_SPECS, WEATHER_PRESETS } from './nz-data.js?v=0.7.3';
+import { CAMERA_PRESETS, HOTSPOT_SPECS, WEATHER_PRESETS } from './nz-data.js?v=0.7.4';
 import { createNimitzOcean } from './nz-ocean.js';
 import { buildNimitzCarrier } from './nz-carrier.js';
 import { createNimitzAircraft } from './nz-aircraft.js';
 import { computeExplainerFrame, createDeckOpsController, createFlightSim, SEQUENCE_DURATION } from './nz-physics.js';
 import { createNimitzAudio } from './nz-audio.js';
-import { createNimitzCIWS } from './nz-ciws.js?v=0.7.3';
+import { createNimitzCIWS } from './nz-ciws.js?v=0.7.4';
 import { createNimitzDeckLife } from './nz-decklife.js';
 import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
 

@@ -776,6 +776,18 @@ const arcadeReleases = {
     {
       app: "nimitz_carrier",
       author: "Joe",
+      version: "0.7.4",
+      date: "2026-12-11",
+      type: "patch",
+      title: "CIWS-Plattformen kollisionsfrei außerhalb der Flugdeck-Kante",
+      highlights: [
+        "Alle drei Phalanx-CIWS-Sponsons sauber nach außen vor die Flugdeck-Kante versetzt, sodass das Flugdeck nicht mehr durch Sockel oder Geschützträger schneidet.",
+        "Kamera-Preset und 3D-Hotspot für Phalanx 1 auf die neue Position nachgezogen."
+      ]
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
       version: "0.7.3",
       date: "2026-12-11",
       type: "patch",

@@ -159,7 +159,7 @@ export const NIMITZ_SPECS = Object.freeze({
       label: 'Phalanx 1 (Steuerbord Bug)',
       x: 114.0,
       y: 18.4,
-      z: 26.0,
+      z: 29.5,
       baseYawRad: -1.18, // Starboard-bow open sea sector (-67.6°)
       minYawOffset: -1.12, // Aft limit -131.8° (>=12° clear of starboard sponson, parked F-14s & island)
       maxYawOffset: 0.80,  // Bow limit -21.8° (>=12° clear of bow flight deck)
@@ -170,7 +170,7 @@ export const NIMITZ_SPECS = Object.freeze({
       label: 'Phalanx 2 (Backbord Bug)',
       x: 108.0,
       y: 18.2,
-      z: -29.8,
+      z: -32.8,
       baseYawRad: 1.25, // Port-bow open sea sector (+71.6°)
       minYawOffset: -1.16, // Bow limit +5.2° (strictly port of bow deck)
       maxYawOffset: 1.16,  // Aft limit +138.1° (>=13° clear of angled deck corner)
@@ -181,7 +181,7 @@ export const NIMITZ_SPECS = Object.freeze({
       label: 'Phalanx 3 (Heck Steuerbord)',
       x: -160.0,
       y: 17.8,
-      z: 25.2,
+      z: 28.0,
       baseYawRad: -1.77, // Aft-starboard open sea sector (-101.4°)
       minYawOffset: -1.16, // Stern limit -167.9° (>=12° clear of stern deck)
       maxYawOffset: 1.16,  // Fwd-stbd limit -35.0° (>=13° clear of starboard sponson, F-14s & island)
@@ -510,8 +510,8 @@ export const CAMERA_PRESETS = Object.freeze([
     id: 'ciws',
     key: '8',
     label: 'CIWS Abwehr',
-    position: [120.4, 22.2, 29.6],
-    target: [114.2, 20.6, 26.0],
+    position: [120.4, 22.2, 33.1],
+    target: [114.2, 20.6, 29.5],
     ctaMode: 'ciws',
     ctaLabel: '🎯 Jetzt selbst abwehren →',
     infoBadge: 'Mk 15 Phalanx CIWS · 20 mm Vulcan · 4.500/min',
@@ -657,7 +657,7 @@ export const HOTSPOT_SPECS = Object.freeze([
     id: 'hs-ciws',
     num: '8',
     label: 'Phalanx CIWS',
-    pos: [114, 23.6, 26.0],
+    pos: [114, 23.6, 29.5],
     cameraPreset: 'ciws',
     ctaMode: 'ciws',
     ctaLabel: '🎯 Jetzt selbst abwehren →',
