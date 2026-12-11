@@ -10,7 +10,7 @@ const MUZZLE_SPEED = 980.0;        // m/s (authentic M61A1 ~1,050 m/s; crisp vis
 const ROUNDS_PER_SEC = 92.0;       // Dense rapid-fire visual stream (4,500+ rpm feel)
 const MAX_AMMO = 1550;             // Standard Mk 15 Block 1B drum
 const RELOAD_DURATION = 2.2;       // seconds
-const MIN_PITCH_RAD = -25 * DEG2RAD;
+const MIN_PITCH_RAD = -6 * DEG2RAD;
 const MAX_PITCH_RAD = 85 * DEG2RAD;
 
 const MAX_TRACERS = 440;
@@ -1197,17 +1197,21 @@ export function createNimitzCIWS(scene, audio) {
     const m = missiles.find((x) => !x.active);
     if (!m) return;
 
-    const baseYaw = primaryTurret.spec.baseYawRad;
-    // Spawn within Turm 1's wide starboard-bow open sea sector (±54° around baseYaw)
-    const sectorOffset = (Math.random() - 0.5) * 1.75;
-    const approachAngle = baseYaw + sectorOffset;
+    const spec = primaryTurret.spec;
+    const baseYaw = spec.baseYawRad;
+    // Spawn strictly inside Turm 1's free seaward firing sector (with 10° inward safety margin)
+    const sectorMargin = 0.18;
+    const minApproach = baseYaw + spec.minYawOffset + sectorMargin;
+    const maxApproach = baseYaw + spec.maxYawOffset - sectorMargin;
+    const approachAngle = minApproach + Math.random() * Math.max(0.1, maxApproach - minApproach);
     const dist = entry.type === 'high_diver' ? 1680 + Math.random() * 340 : 1480 + Math.random() * 380;
     const startY = entry.type === 'high_diver' ? 235 + Math.random() * 125 : 7.5 + Math.random() * 5.0;
 
-    // Target point on Nimitz bow/island/hull near primary sector
-    const tx = 35 + (Math.random() - 0.5) * 130;
-    const ty = entry.type === 'high_diver' ? 21.0 : 13.5;
-    const tz = 18 + (Math.random() - 0.5) * 12;
+    // Target point on starboard-bow outer hull right in front of Turm 1's open-sea sector
+    // (never inboard over the flight deck, parked F-14s, or island)
+    const tx = spec.x + (Math.random() - 0.5) * 32;
+    const ty = entry.type === 'high_diver' ? 21.0 : 15.0;
+    const tz = spec.z + 2.0 + Math.random() * 4.0;
 
     const dirX = Math.cos(approachAngle);
     const dirZ = -Math.sin(approachAngle);
@@ -1308,21 +1312,38 @@ export function createNimitzCIWS(scene, audio) {
   // =========================================================================
   // 5. TURRET KINEMATICS, AUTONOMOUS AI & BALLISTIC SIMULATION STEP
   // =========================================================================
+  function isAimInFireSector(turret, yaw, pitch) {
+    const yawOff = wrapAngle(yaw - turret.spec.baseYawRad);
+    return (
+      yawOff >= turret.spec.minYawOffset &&
+      yawOff <= turret.spec.maxYawOffset &&
+      pitch >= MIN_PITCH_RAD &&
+      pitch <= MAX_PITCH_RAD
+    );
+  }
+
   function findBestTargetForTurret(turret) {
     let best = null;
     let bestScore = Infinity;
     const origin = turret.root.position;
+    turret.muzzleAnchor.getWorldPosition(_tmpV1);
     for (const m of missiles) {
       if (!m.active) continue;
       const dx = m.pos.x - origin.x;
-      const dy = m.pos.y - (origin.y + 2.5);
+      const dy = m.pos.y - (origin.y + 2.54);
       const dz = m.pos.z - origin.z;
       const dist = Math.hypot(dx, dy, dz);
       if (dist > 2250) continue;
       const { yaw, pitch } = dirToAimAngles(dx, dy, dz);
-      const yawOff = wrapAngle(yaw - turret.spec.baseYawRad);
-      if (yawOff < turret.spec.minYawOffset || yawOff > turret.spec.maxYawOffset) continue;
-      if (pitch < MIN_PITCH_RAD || pitch > MAX_PITCH_RAD) continue;
+      if (!isAimInFireSector(turret, yaw, pitch)) continue;
+      // Verify ballistic lead point is also strictly inside the safe seaward fire sector
+      solveLeadPoint(_tmpV1, m.pos, m.vel, MUZZLE_SPEED, _tmpV2);
+      const leadAng = dirToAimAngles(
+        _tmpV2.x - origin.x,
+        _tmpV2.y - (origin.y + 2.54),
+        _tmpV2.z - origin.z
+      );
+      if (!isAimInFireSector(turret, leadAng.yaw, leadAng.pitch)) continue;
       // Prioritize closest time-to-impact
       const tti = dist / m.speed;
       if (tti < bestScore) {
@@ -1337,12 +1358,13 @@ export function createNimitzCIWS(scene, audio) {
     let wantsFire = false;
 
     if (!combat.active) {
-      // Explainer / Play mode: gentle lifelike Ku-Band radar scan sweep
-      turret.targetYaw = turret.spec.baseYawRad + Math.sin(elapsed * 0.35 + idx * 2.1) * 0.42;
-      turret.targetPitch = 0.16 + Math.sin(elapsed * 0.55 + idx) * 0.08;
+      // Explainer / Play mode: gentle lifelike Ku-Band radar scan sweep (clamped inside safe sector)
+      const sweepOff = clamp(Math.sin(elapsed * 0.35 + idx * 2.1) * 0.42, turret.spec.minYawOffset, turret.spec.maxYawOffset);
+      turret.targetYaw = turret.spec.baseYawRad + sweepOff;
+      turret.targetPitch = clamp(0.16 + Math.sin(elapsed * 0.55 + idx) * 0.08, MIN_PITCH_RAD, MAX_PITCH_RAD);
       turret.firing = false;
     } else if (idx === 0 && combat.subMode === 'manual') {
-      // Primary Turret: Manual Player Control
+      // Primary Turret: Manual Player Control (clamped strictly to seaward sector)
       const clampedOff = clamp(combat.manualYawOffset, turret.spec.minYawOffset, turret.spec.maxYawOffset);
       turret.targetYaw = turret.spec.baseYawRad + clampedOff;
       turret.targetPitch = clamp(combat.manualPitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
@@ -1353,6 +1375,7 @@ export function createNimitzCIWS(scene, audio) {
       const target = isSupport ? null : findBestTargetForTurret(turret);
       if (idx === 0) combat.primaryTargetId = target ? target.id : -1;
 
+      let validLead = false;
       if (target) {
         turret.muzzleAnchor.getWorldPosition(_tmpV1);
         solveLeadPoint(_tmpV1, target.pos, target.vel, MUZZLE_SPEED, _tmpV2);
@@ -1360,37 +1383,52 @@ export function createNimitzCIWS(scene, audio) {
         const dy = _tmpV2.y - (turret.root.position.y + 2.54);
         const dz = _tmpV2.z - turret.root.position.z;
         const ang = dirToAimAngles(dx, dy, dz);
-        const yawOff = clamp(wrapAngle(ang.yaw - turret.spec.baseYawRad), turret.spec.minYawOffset, turret.spec.maxYawOffset);
-        turret.targetYaw = turret.spec.baseYawRad + yawOff;
-        turret.targetPitch = clamp(ang.pitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
+        // Never aim or fire outside the seaward sector (No-Fire-Zone protects deck, F-14s & island)
+        if (isAimInFireSector(turret, ang.yaw, ang.pitch)) {
+          validLead = true;
+          const yawOff = clamp(wrapAngle(ang.yaw - turret.spec.baseYawRad), turret.spec.minYawOffset, turret.spec.maxYawOffset);
+          turret.targetYaw = turret.spec.baseYawRad + yawOff;
+          turret.targetPitch = clamp(ang.pitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
 
-        const yawErr = Math.abs(wrapAngle(turret.targetYaw - turret.yaw));
-        const pitchErr = Math.abs(turret.targetPitch - turret.pitch);
-        const dist = _tmpV1.distanceTo(target.pos);
-        const canEngage = dist < 1780 && yawErr < 0.068 && pitchErr < 0.068 && !turret.overheated;
-        if (idx === 0) {
-          wantsFire = canEngage && !combat.reloading && combat.ammo > 0;
-        } else {
-          wantsFire = canEngage;
+          const yawErr = Math.abs(wrapAngle(turret.targetYaw - turret.yaw));
+          const pitchErr = Math.abs(turret.targetPitch - turret.pitch);
+          const dist = _tmpV1.distanceTo(target.pos);
+          const canEngage = dist < 1780 && yawErr < 0.068 && pitchErr < 0.068 && !turret.overheated;
+          if (idx === 0) {
+            wantsFire = canEngage && !combat.reloading && combat.ammo > 0;
+          } else {
+            wantsFire = canEngage;
+          }
         }
-      } else {
-        // Radar search scan
-        turret.targetYaw = turret.spec.baseYawRad + Math.sin(elapsed * 0.9 + idx * 1.7) * 0.45;
-        turret.targetPitch = 0.14 + Math.sin(elapsed * 1.2 + idx) * 0.06;
+      }
+      if (!validLead) {
+        if (idx === 0) combat.primaryTargetId = -1;
+        // Radar search scan strictly inside the seaward sector
+        const searchOff = clamp(Math.sin(elapsed * 0.9 + idx * 1.7) * 0.45, turret.spec.minYawOffset, turret.spec.maxYawOffset);
+        turret.targetYaw = turret.spec.baseYawRad + searchOff;
+        turret.targetPitch = clamp(0.14 + Math.sin(elapsed * 1.2 + idx) * 0.06, MIN_PITCH_RAD, MAX_PITCH_RAD);
       }
     }
 
-    // Smooth two-axis turret kinematics with realistic slew rate & damping
+    // Smooth two-axis turret kinematics in clamped offset space so yaw NEVER wraps/slews across the No-Fire-Zone
     const maxSlew = combat.active ? (idx === 0 && combat.subMode === 'manual' ? 3.8 : 2.9) : 0.9;
-    const dyaw = wrapAngle(turret.targetYaw - turret.yaw);
-    const dpitch = turret.targetPitch - turret.pitch;
+    const curOff = clamp(wrapAngle(turret.yaw - turret.spec.baseYawRad), turret.spec.minYawOffset, turret.spec.maxYawOffset);
+    const tgtOff = clamp(wrapAngle(turret.targetYaw - turret.spec.baseYawRad), turret.spec.minYawOffset, turret.spec.maxYawOffset);
+    const dyaw = tgtOff - curOff;
+    const dpitch = clamp(turret.targetPitch, MIN_PITCH_RAD, MAX_PITCH_RAD) - turret.pitch;
     const stepYaw = clamp(dyaw * Math.min(1, dt * 13), -maxSlew * dt, maxSlew * dt);
     const stepPitch = clamp(dpitch * Math.min(1, dt * 13), -maxSlew * dt, maxSlew * dt);
-    turret.yaw = wrapAngle(turret.yaw + stepYaw);
+    const nextOff = clamp(curOff + stepYaw, turret.spec.minYawOffset, turret.spec.maxYawOffset);
+    turret.yaw = wrapAngle(turret.spec.baseYawRad + nextOff);
     turret.pitch = clamp(turret.pitch + stepPitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
 
     turret.yawGroup.rotation.y = turret.yaw;
     turret.pitchGroup.rotation.z = turret.pitch;
+
+    // Hard No-Fire-Zone interlock: never fire unless actual barrel orientation is strictly inside seaward sector
+    if (wantsFire && !isAimInFireSector(turret, turret.yaw, turret.pitch)) {
+      wantsFire = false;
+    }
 
     // Barrel spin-up / spin-down & Vulcan heat simulation
     turret.firing = wantsFire;

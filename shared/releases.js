@@ -776,6 +776,18 @@ const arcadeReleases = {
     {
       app: "nimitz_carrier",
       author: "Joe",
+      version: "0.7.3",
+      date: "2026-12-11",
+      type: "patch",
+      title: "CIWS-No-Fire-Zone & seewärtiger Anflugsektor korrigiert",
+      highlights: [
+        "Strikte seewärtige Azimut- und Elevations-Begrenzung (No-Fire-Zone) für alle drei Phalanx-CIWS-Geschütze eingebaut – kein Zielen oder Feuern mehr über Flugdeck, geparkte F-14 oder Richtung Insel.",
+        "Spawn- und Anflugkorridor aller Raketenwellen im CIWS-Abwehrmodus auf den freien, seewärtigen Feuerbereich begrenzt."
+      ]
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
       version: "0.7.2",
       date: "2026-12-07",
       type: "patch",

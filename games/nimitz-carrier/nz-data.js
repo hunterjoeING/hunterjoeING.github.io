@@ -152,6 +152,7 @@ export const NIMITZ_SPECS = Object.freeze({
 
   // 3 Mk 15 Phalanx CIWS Sponson Mounts (anchored flush to bow/stern gallery & flared hull)
   // yawRad: 0 = +X bow, -PI/2 = +Z starboard
+  // Strict seaward-only firing arcs (No-Fire-Zone protects flight deck, parked F-14s & island)
   ciws: Object.freeze([
     {
       id: 'ciws-stbd-bow',
@@ -159,9 +160,9 @@ export const NIMITZ_SPECS = Object.freeze({
       x: 114.0,
       y: 18.4,
       z: 26.0,
-      baseYawRad: -1.18, // Starboard-bow open sea sector
-      minYawOffset: -1.48,
-      maxYawOffset: 1.48,
+      baseYawRad: -1.18, // Starboard-bow open sea sector (-67.6°)
+      minYawOffset: -1.12, // Aft limit -131.8° (>=12° clear of starboard sponson, parked F-14s & island)
+      maxYawOffset: 0.80,  // Bow limit -21.8° (>=12° clear of bow flight deck)
       isPrimary: true
     },
     {
@@ -170,9 +171,9 @@ export const NIMITZ_SPECS = Object.freeze({
       x: 108.0,
       y: 18.2,
       z: -29.8,
-      baseYawRad: 1.25, // Port-bow sector
-      minYawOffset: -1.5,
-      maxYawOffset: 1.5,
+      baseYawRad: 1.25, // Port-bow open sea sector (+71.6°)
+      minYawOffset: -1.16, // Bow limit +5.2° (strictly port of bow deck)
+      maxYawOffset: 1.16,  // Aft limit +138.1° (>=13° clear of angled deck corner)
       isPrimary: false
     },
     {
@@ -181,9 +182,9 @@ export const NIMITZ_SPECS = Object.freeze({
       x: -160.0,
       y: 17.8,
       z: 25.2,
-      baseYawRad: -2.25, // Aft-starboard sector
-      minYawOffset: -1.6,
-      maxYawOffset: 1.6,
+      baseYawRad: -1.77, // Aft-starboard open sea sector (-101.4°)
+      minYawOffset: -1.16, // Stern limit -167.9° (>=12° clear of stern deck)
+      maxYawOffset: 1.16,  // Fwd-stbd limit -35.0° (>=13° clear of starboard sponson, F-14s & island)
       isPrimary: false
     }
   ]),
