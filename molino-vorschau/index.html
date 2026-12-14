@@ -7,7 +7,7 @@
   <title>Kindertagespflege Molino – Familiäre U3-Betreuung in Aachen-Eilendorf</title>
   <meta name="description" content="Kindertagespflege Molino in Aachen-Eilendorf: Liebevolle, familiäre Kindertagespflege für bis zu 5 Kinder ab 10 Monaten mit Schwerpunkt auf der U3-Betreuung – Leitung Nadja Gonzalez.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg%3E%3Cpath d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%23D85A45'/%3E%3Cpath transform='rotate(45 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%23E7863D'/%3E%3Cpath transform='rotate(90 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%23EBB640'/%3E%3Cpath transform='rotate(135 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%23DEC94B'/%3E%3Cpath transform='rotate(180 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%238EB252'/%3E%3Cpath transform='rotate(225 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%23539875'/%3E%3Cpath transform='rotate(270 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%235297B8'/%3E%3Cpath transform='rotate(315 24 24)' d='M24 24L18 19.8C15.6 14.8 16.5 9.8 20.6 6.4L26.6 3.5C27.3 3.2 28.1 3.8 27.9 4.6C27.2 9.4 28.8 15.6 26.5 22.8Z' fill='%238AC0CE'/%3E%3C/g%3E%3Ccircle cx='24' cy='24' r='6' fill='%23FBF8F3'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23465049'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body id="top">
   <a class="skip-link" href="#hauptinhalt">Zum Hauptinhalt springen</a>
@@ -35,7 +35,7 @@
   <!-- Sticky Navigation -->
   <header id="site-header" class="site-header">
     <div class="container header__inner">
-      <a class="brand" href="#top" aria-label="Kindertagespflege Molino Startseite">
+      <a class="brand" href="index.html" aria-label="Kindertagespflege Molino Startseite">
         <svg class="brand__logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
             <clipPath id="pw-seam-header"><rect x="12" y="2" width="12.5" height="22"/></clipPath>
@@ -89,11 +89,10 @@
       </a>
 
       <nav class="nav-desktop" aria-label="Hauptnavigation">
-        <a class="nav-link" href="#ueberblick">Auf einen Blick</a>
-        <a class="nav-link" href="#paedagogik">Eingewöhnung</a>
-        <a class="nav-link" href="#tagesablauf">Tagesablauf</a>
-        <a class="nav-link" href="#team-raeume">Über mich &amp; Haus</a>
-        <a class="btn btn--primary btn--sm nav-cta" href="#kontakt">Kennenlernen</a>
+        <a class="nav-link is-active" href="index.html" aria-current="page">Startseite</a>
+        <a class="nav-link" href="konzept.html">Konzept &amp; Alltag</a>
+        <a class="nav-link" href="ueber-mich.html">Über mich &amp; Haus</a>
+        <a class="nav-link" href="kontakt.html">Kontakt</a>
       </nav>
 
       <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menü öffnen">
@@ -111,13 +110,12 @@
 
     <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile Navigation" hidden>
       <div class="mobile-nav__inner">
-        <a class="mobile-nav__link" href="#ueberblick">Auf einen Blick</a>
-        <a class="mobile-nav__link" href="#paedagogik">Eingewöhnung &amp; Pädagogik</a>
-        <a class="mobile-nav__link" href="#tagesablauf">Unser Tagesablauf</a>
-        <a class="mobile-nav__link" href="#team-raeume">Über mich &amp; Räumlichkeiten</a>
-        <a class="mobile-nav__link" href="#kontakt">Kontakt &amp; Standort</a>
+        <a class="mobile-nav__link is-active" href="index.html" aria-current="page">Startseite</a>
+        <a class="mobile-nav__link" href="konzept.html">Konzept &amp; Alltag</a>
+        <a class="mobile-nav__link" href="ueber-mich.html">Über mich &amp; Haus</a>
+        <a class="mobile-nav__link" href="kontakt.html">Kontakt</a>
         <div class="mobile-nav__actions">
-          <a class="btn btn--primary" href="#kontakt">Kennenlernen vereinbaren</a>
+          <a class="btn btn--primary" href="kontakt.html">Kennenlernen vereinbaren</a>
           <a class="btn btn--outline" href="tel:+4915175025530">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
@@ -163,7 +161,7 @@
             </div>
 
             <div class="hero__actions">
-              <a class="btn btn--primary" href="#kontakt">
+              <a class="btn btn--primary" href="kontakt.html">
                 Kennenlernen / Kontakt
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <line x1="5" y1="12" x2="19" y2="12"/>
@@ -380,541 +378,62 @@
       </div>
     </section>
 
-    <!-- 3. Eingewöhnung, Pädagogik & Wichtige Infos -->
-    <section id="paedagogik" class="section section--tinted" aria-labelledby="paedagogik-heading">
+    <!-- 3. Weiterblättern -->
+    <section class="section section--tinted" aria-labelledby="weiter-heading">
       <div class="container">
         <div class="section__header reveal">
-          <span class="section__eyebrow">Betreuung &amp; Haltung</span>
-          <h2 id="paedagogik-heading" class="section__title">Eingewöhnung, Pädagogik &amp; Wissenswertes</h2>
+          <span class="section__eyebrow">Mehr entdecken</span>
+          <h2 id="weiter-heading" class="section__title">Das Molino näher kennenlernen</h2>
           <p class="section__lead">
-            Wählen Sie einen Bereich aus, um mehr über die behutsame Eingewöhnung, unsere pädagogischen Schwerpunkte und praktische Informationen für den Alltag zu erfahren.
+            Erfahren Sie in Ruhe mehr über unsere Eingewöhnung, den gemeinsamen Alltag, mein Zuhause in Aachen-Eilendorf und wie Sie mich erreichen.
           </p>
         </div>
 
-        <div class="tabs" role="tablist" aria-label="Betreuungsbereiche">
-          <button id="tab-eingewoehnung" class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-eingewoehnung">
-            Eingewöhnung
-          </button>
-          <button id="tab-paedagogik" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-paedagogik" tabindex="-1">
-            Pädagogische Arbeit
-          </button>
-          <button id="tab-infos" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-infos" tabindex="-1">
-            Wichtige Infos
-          </button>
-        </div>
-
-        <!-- Tab 1: Eingewöhnung (Standardmäßig aktiv) -->
-        <div id="panel-eingewoehnung" class="tab-panel" role="tabpanel" aria-labelledby="tab-eingewoehnung">
-          <article class="onboarding-story">
-            <span class="onboarding-story__eyebrow">Eingewöhnung</span>
-            <h3 class="onboarding-story__title">Bei mir werden zuerst die Eltern eingewöhnt</h3>
-            <div class="onboarding-story__body">
-              <p>
-                Das sage ich gern mit einem Augenzwinkern. Ich meine damit: Bevor die eigentliche Eingewöhnung beginnt, treffen wir uns schon ein paar Mal. So haben Sie Zeit, mich als Tagesmutter kennenzulernen, Fragen zu stellen und mir zu erzählen, was Ihrem Kind guttut. Und Ihr Kind kann mich und die neuen Räume in Ruhe kennenlernen, während Sie noch dabei sind.
-              </p>
-              <p>
-                Ich habe die Erfahrung gemacht, dass der erste Abschied oft leichter fällt, wenn Sie das Gefühl haben: Mein Kind ist hier gut aufgehoben. Dieses Vertrauen kann auch Ihrem Kind Sicherheit geben. Und wenn sich der Abschied für Sie trotzdem erst mal schwer anfühlt, ist das ganz normal. Wir bleiben im Gespräch und schauen gemeinsam, wann der nächste Schritt für Ihr Kind passt.
-              </p>
-            </div>
-          </article>
-        </div>
-
-        <!-- Tab 2: Pädagogische Arbeit -->
-        <div id="panel-paedagogik" class="tab-panel" role="tabpanel" aria-labelledby="tab-paedagogik" hidden>
-          <blockquote class="quote-banner">
-            <p>
-              „Spielen, essen, toben, sich ausruhen, Freundschaften schließen, alleine oder gemeinsam mit anderen Kindern und Erwachsenen etwas planen, Konflikte austragen und Lösungen finden – das alles sind Erfahrungen, die Ihr Kind bei mir macht und die ich ernst nehme.“
-            </p>
-          </blockquote>
-
-          <div class="pillar-grid">
-            <article class="pillar-card">
-              <h3 class="pillar-card__title">
-                <span class="pillar-card__dot" aria-hidden="true"></span>
-                Geborgenheit &amp; verlässlicher Alltag
-              </h3>
-              <ul class="clean-list">
-                <li>Ruhige, entspannte und familiäre Atmosphäre</li>
-                <li>Klar strukturierter Tagesablauf, der Kindern Sicherheit schenkt</li>
-                <li>Liebevolle Hilfe und Unterstützung bei der Bewältigung des Alltags</li>
-                <li>Vermitteln von klaren Grenzen – ohne starre Strenge</li>
-              </ul>
-            </article>
-
-            <article class="pillar-card">
-              <h3 class="pillar-card__title">
-                <span class="pillar-card__dot pillar-card__dot--terracotta" aria-hidden="true"></span>
-                Soziales Miteinander &amp; Gemeinschaft
-              </h3>
-              <ul class="clean-list">
-                <li>Begleitung beim Hineinwachsen in die soziale Lebenswelt</li>
-                <li>Gezielte Förderung von Sozialkompetenz und Gemeinschaftsfähigkeit</li>
-                <li>Voneinander lernen in der altersgemischten Gruppe</li>
-                <li>Achtung und Respekt vor Andersartigkeit (Interkulturalität)</li>
-              </ul>
-            </article>
-
-            <article class="pillar-card">
-              <h3 class="pillar-card__title">
-                <span class="pillar-card__dot pillar-card__dot--honey" aria-hidden="true"></span>
-                Selbstständigkeit &amp; ganzheitliche Förderung
-              </h3>
-              <ul class="clean-list">
-                <li>Förderung des körperlichen, emotionalen, sozialen und intellektuellen Wohlbefindens</li>
-                <li>Individuelle, alters- und entwicklungsgerechte Begleitung</li>
-                <li>Aufbau von Selbstvertrauen und Verantwortungsbewusstsein</li>
-                <li>Stärkung von Selbstständigkeit und eigenständigem Handeln</li>
-              </ul>
-            </article>
-
-            <article class="pillar-card">
-              <h3 class="pillar-card__title">
-                <span class="pillar-card__dot pillar-card__dot--sky" aria-hidden="true"></span>
-                Spiel, Bewegung &amp; Elternpartnerschaft
-              </h3>
-              <ul class="clean-list">
-                <li>Sprachliche, motorische und kognitive Förderung durch Bewegung und Spiel</li>
-                <li>Raum für Kreativität, Ausdruck und abwechslungsreiches Freispiel</li>
-                <li>Mit den Eltern gemeinsam abgestimmte Erziehungsziele</li>
-                <li>Unterstützung von Familien in Erziehung, Bildung und Berufstätigkeit</li>
-              </ul>
-            </article>
-          </div>
-        </div>
-
-        <!-- Tab 3: Wichtige Infos für Eltern -->
-        <div id="panel-infos" class="tab-panel" role="tabpanel" aria-labelledby="tab-infos" hidden>
-          <div class="accordion-list">
-            <details class="accordion-item" open>
-              <summary>
-                <span>Aufsichtspflicht &amp; „Hand-in-Hand-Übergabe“</span>
-                <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-              </summary>
-              <div class="accordion-body">
-                <p>
-                  Meine Aufsichtspflicht beginnt und endet mit der persönlichen „Hand-in-Hand-Übergabe“. Wenn andere geeignete Personen Ihr Kind bringen oder abholen sollen, können Sie diese über eine schriftliche Vollmacht beauftragen – bitte reichen Sie diese vorab bei mir ein.
-                </p>
-              </div>
-            </details>
-
-            <details class="accordion-item">
-              <summary>
-                <span>Unfallversicherung über die Familiäre Tagesbetreuung Aachen</span>
-                <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-              </summary>
-              <div class="accordion-body">
-                <p>
-                  Die Unfallversicherung für Ihr Kind läuft über die Familiäre Tagesbetreuung Aachen. Voraussetzung für den Versicherungsschutz ist die einmalige Teilnahme an einem Infoabend, der dreimal im Monat angeboten wird.
-                </p>
-              </div>
-            </details>
-
-            <details class="accordion-item">
-              <summary>
-                <span>Kleidung &amp; Draußensein bei jedem Wetter</span>
-                <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-              </summary>
-              <div class="accordion-body">
-                <p>
-                  Kinder wollen spielen, sich frei bewegen und dabei auch schmutzig werden dürfen. Weil wir bei jedem Wetter nach draußen gehen, sind feste Schuhe, Gummistiefel, Regenjacke, Mütze oder Sonnenkappe, Sonnencreme sowie regelmäßige Ersatzwäsche besonders hilfreich.
-                </p>
-                <span class="accordion-quote">„Es gibt nur schlechte Kleidung, kein schlechtes Wetter.“</span>
-              </div>
-            </details>
-
-            <details class="accordion-item">
-              <summary>
-                <span>Regelung bei Krankheit</span>
-                <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-              </summary>
-              <div class="accordion-body">
-                <p>
-                  Bitte benachrichtigen Sie mich, wenn Ihr Kind krank ist und nicht in die Betreuung kommen kann. Bei Fieber, Durchfall, Erbrechen oder anderen ansteckenden Krankheiten sollte Ihr Kind unbedingt zu Hause bleiben. Bei ansteckenden Krankheiten informiere ich die anderen Eltern. Das zugehörige Infoblatt zum Infektionsschutzgesetz erhalten Sie mit den Vertragsunterlagen.
-                </p>
-              </div>
-            </details>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Unser Tagesablauf -->
-    <section id="tagesablauf" class="section" aria-labelledby="tagesablauf-heading">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="section__eyebrow">Rhythmus &amp; Geborgenheit</span>
-          <h2 id="tagesablauf-heading" class="section__title">Unser Tagesablauf</h2>
-          <p class="section__lead">
-            Ein liebevoller und klar strukturierter Tagesablauf in familiärer Atmosphäre gibt den Kindern Orientierung, Sicherheit und viel Raum für eigene Entdeckungen.
-          </p>
-        </div>
-
-        <ol class="timeline" aria-label="Stationen des Tagesablaufs" style="list-style: none; margin: 0;">
-          <li class="timeline__item reveal">
-            <span class="timeline__marker" aria-hidden="true"></span>
-            <div class="timeline__head">
-              <span class="timeline__time">Morgens · ab 7:00 Uhr</span>
-              <h3 class="timeline__title">Ankommen &amp; gemeinsames Frühstück</h3>
-            </div>
-            <p class="timeline__text">
-              Nach der herzlichen Begrüßung starten wir mit einem abwechslungsreichen Frühstück aus Brot, Käse, Aufschnitt, Rohkost und Obst. Getrunken wird in der Regel Wasser – ganz ohne süße Getränke. Beim Tischdecken und Abräumen helfen die älteren Kinder gerne mit: Das fördert ein gutes Essverhalten und das soziale Miteinander.
-            </p>
-          </li>
-
-          <li class="timeline__item timeline__item--warm reveal">
-            <span class="timeline__marker" aria-hidden="true"></span>
-            <div class="timeline__head">
-              <span class="timeline__time">Vormittags</span>
-              <h3 class="timeline__title">Pädagogische Aktivitäten &amp; Freispiel</h3>
-            </div>
-            <p class="timeline__text">
-              Nach dem Frühstück wechseln sich abwechslungsreiche pädagogische Angebote drinnen oder im großen Garten mit freiem Spielen, Kreativität und Bewegung an der frischen Luft ab.
-            </p>
-          </li>
-
-          <li class="timeline__item timeline__item--honey reveal">
-            <span class="timeline__marker" aria-hidden="true"></span>
-            <div class="timeline__head">
-              <span class="timeline__time">Mittags · 11:30 Uhr</span>
-              <h3 class="timeline__title">Täglich frisch gekochtes Mittagessen</h3>
-            </div>
-            <p class="timeline__text">
-              Um 11:30 Uhr essen wir in entspannter Runde gemeinsam zu Mittag. Jede Mahlzeit bereite ich jeden Tag frisch zu – mit Blick auf eine gesunde Ernährung und darauf, was die Kinder besonders gern mögen.
-            </p>
-          </li>
-
-          <li class="timeline__item timeline__item--sky reveal">
-            <span class="timeline__marker" aria-hidden="true"></span>
-            <div class="timeline__head">
-              <span class="timeline__time">Nachmittags · bis 15:00 Uhr</span>
-              <h3 class="timeline__title">Freispiel, Ausruhen &amp; Mittagsschlaf</h3>
-            </div>
-            <p class="timeline__text">
-              Nach dem Mittagessen können die Kinder ganz nach ihrem Bedürfnis frei spielen, sich ausruhen oder in unserem gemütlichen Kinder- und Schlafzimmer in Ruhe schlafen, bis sie abgeholt werden.
-            </p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- 5. Über mich & Räumlichkeiten -->
-    <section id="team-raeume" class="section section--tinted" aria-labelledby="team-heading">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="section__eyebrow">Persönlich &amp; familiär</span>
-          <h2 id="team-heading" class="section__title">Über mich &amp; Räumlichkeiten</h2>
-          <p class="section__lead">
-            Verlässliche Bezugsperson und ein helles Zuhause mit viel Platz drinnen wie draußen.
-          </p>
-        </div>
-
-        <article class="team-card reveal">
-          <div class="photo-placeholder photo-placeholder--warm" role="img" aria-label="Platzhalter für ein persönliches Porträtfoto von Nadja Gonzalez">
-            <span class="photo-placeholder__tag">Porträt-Platzhalter</span>
-            <svg class="photo-placeholder__art" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <circle cx="48" cy="48" r="40" fill="#ffffff" fill-opacity="0.72"/>
-              <circle cx="48" cy="38" r="13" stroke="currentColor" stroke-width="2.5"/>
-              <path d="M26 72C29 59 38 54 48 54C58 54 67 59 70 72" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
-            <p class="photo-placeholder__title">Hier kommt Ihr persönliches Foto von Nadja Gonzalez hin</p>
-            <p class="photo-placeholder__hint">Freundliches Porträt schafft für Eltern sofort Vertrauen.</p>
-          </div>
-
-          <div class="team-card__intro">
-            <span class="team-card__role">Kindertagespflegeperson &amp; Leitung</span>
-            <h3 class="team-card__name">Nadja Gonzalez</h3>
-            <p class="team-card__subtitle">Mit Herz, Erfahrung und Leidenschaft für die Kleinsten</p>
-          </div>
-        </article>
-
-        <div class="about-accordion reveal" aria-label="Über Nadja Gonzalez">
-          <details class="accordion-item about-accordion__item" open>
-            <summary>
-              <span class="about-accordion__heading">
-                <span class="pillar-card__dot" aria-hidden="true"></span>
-                <span>Meine Geschichte – wie alles begann</span>
-              </span>
-              <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </summary>
-            <div class="accordion-body">
-              <p>
-                Die Freude an der Betreuung von Kindern begleitet mich bereits seit meiner Jugend. Ich wuchs in einer kinderreichen Nachbarschaft auf und war schon früh eine gefragte Babysitterin, der verschiedene Familien regelmäßig ihre Kinder anvertrauten.
-              </p>
-              <p>
-                Auch mein familiäres Umfeld hat mich nachhaltig geprägt. Meine Mutter war selbst Tagesmutter, ich wuchs mit einer Schwester mit Schwerbehinderung auf und meine Eltern adoptierten ein weiteres Kind. Dadurch lernte ich schon früh, wie wichtig Fürsorge, Akzeptanz, gegenseitige Rücksichtnahme und ein liebevolles Miteinander sind.
-              </p>
-            </div>
-          </details>
-
-          <details class="accordion-item about-accordion__item">
-            <summary>
-              <span class="about-accordion__heading">
-                <span class="pillar-card__dot pillar-card__dot--terracotta" aria-hidden="true"></span>
-                <span>Mein beruflicher Weg</span>
-              </span>
-              <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </summary>
-            <div class="accordion-body">
-              <p>
-                Seit über 30 Jahren begleiten Kinder meinen beruflichen und persönlichen Lebensweg. Durch meine mehr als zehnjährige Tätigkeit im Kindergarten und meine persönliche Erfahrung als Mutter von zwei Kindern bringe ich einen vielfältigen Erfahrungsschatz in die Betreuung und Begleitung von Kindern ein.
-              </p>
-              <p>
-                Seit 2010 bin ich als selbstständige Kindertagespflegeperson tätig. Mit Unterstützung und Förderung der Stadt Aachen gründete ich eine Großtagespflege, in der ich sieben Jahre lang gemeinsam mit meiner Schwester, die ebenfalls qualifizierte Tagesmutter ist, bis zu neun Kinder betreute.
-              </p>
-              <p>
-                Nach der Übergabe der Großtagespflege an andere Tagesmütter entschied ich mich, meine Tätigkeit in meinem Zuhause in Aachen-Eilendorf fortzuführen.
-              </p>
-              <p>
-                Heute betreue ich in der Kindertagespflege Molino bis zu fünf Kinder in einer kleinen, familiären Gemeinschaft mit dem Schwerpunkt auf der U3-Betreuung.
-              </p>
-            </div>
-          </details>
-
-          <details class="accordion-item about-accordion__item">
-            <summary>
-              <span class="about-accordion__heading">
-                <span class="pillar-card__dot pillar-card__dot--honey" aria-hidden="true"></span>
-                <span>Meine fachliche Qualifikation</span>
-              </span>
-              <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </summary>
-            <div class="accordion-body">
-              <p>
-                Meine ursprüngliche Qualifizierung nach dem DJI-Curriculum mit 160 Unterrichtseinheiten erweiterte ich im Jahr 2018 durch die Qualifizierung nach dem Qualifizierungshandbuch Kindertagespflege (QHB) auf 300 Unterrichtseinheiten.
-              </p>
-              <p>
-                So verbinde ich fundiertes pädagogisches Fachwissen mit langjähriger Erfahrung, Herzlichkeit und Einfühlungsvermögen.
-              </p>
-            </div>
-          </details>
-
-          <details class="accordion-item about-accordion__item">
-            <summary>
-              <span class="about-accordion__heading">
-                <span class="pillar-card__dot pillar-card__dot--sky" aria-hidden="true"></span>
-                <span>Meine Herzensangelegenheit</span>
-              </span>
-              <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </summary>
-            <div class="accordion-body">
-              <p>
-                Die Arbeit mit Kindern ist für mich nicht nur ein Beruf, sondern eine Herzensangelegenheit.
-              </p>
-              <p>
-                Als zweifache Mutter weiß ich, wie wertvoll es ist, seine Kinder in liebevollen und vertrauensvollen Händen zu wissen.
-              </p>
-              <p>
-                Deshalb ist es mein persönlicher Anspruch, jedes Kind so zu betreuen, wie ich es mir selbst als Mutter für meine eigenen Kinder gewünscht hätte – mit Liebe, Geduld, Respekt und Geborgenheit.
-              </p>
-              <p>
-                Ich möchte den Kindern einen Ort schenken, an dem sie sich sicher und willkommen fühlen, so sein dürfen, wie sie sind, ihre Persönlichkeit entfalten und die Welt in ihrem eigenen Tempo entdecken können.
-              </p>
-            </div>
-          </details>
-        </div>
-
-        <div class="rooms-header reveal">
-          <h3>Unser Haus &amp; der große Garten</h3>
-          <p>
-            Modernes Einfamilienhaus (160 m² Wohnfläche) in ruhiger, naturnaher Wohnlage in Aachen-Eilendorf – mit großzügigem Erdgeschoss, eigenem Kinderzimmer im Obergeschoss sowie Garten und großer Grünfläche direkt vor dem Haus.
-          </p>
-        </div>
-
-        <div class="rooms-grid">
-          <article class="room-card reveal">
-            <div class="photo-placeholder photo-placeholder--honey" role="img" aria-label="Platzhalter für Foto des großzügigen Wohn- und Essbereichs im Erdgeschoss">
-              <span class="photo-placeholder__tag">Erdgeschoss</span>
-              <svg class="photo-placeholder__art" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <rect x="20" y="24" width="56" height="44" rx="8" fill="#ffffff" fill-opacity="0.72" stroke="currentColor" stroke-width="2.4"/>
-                <line x1="20" y1="54" x2="76" y2="54" stroke="currentColor" stroke-width="2" stroke-opacity="0.45"/>
-                <rect x="31" y="33" width="14" height="14" rx="2" stroke="currentColor" stroke-width="2"/>
-                <rect x="51" y="33" width="14" height="14" rx="2" stroke="currentColor" stroke-width="2"/>
-              </svg>
-              <p class="photo-placeholder__title">Hier kommt Ihr Foto des Wohn- &amp; Essbereichs hin</p>
-            </div>
-            <div class="room-card__body">
-              <h4 class="room-card__title">Großzügiger Wohn- &amp; Essbereich</h4>
-              <p class="room-card__text">
-                Im unteren Bereich des Hauses bietet der helle, großzügige Wohn- und Essbereich viel Platz für gemeinsame Mahlzeiten, kreatives Spielen und gemeinsame Runden.
-              </p>
-            </div>
-          </article>
-
-          <article class="room-card reveal">
-            <div class="photo-placeholder photo-placeholder--sky" role="img" aria-label="Platzhalter für Foto des gemütlichen Kinder- und Schlafzimmers im Obergeschoss">
-              <span class="photo-placeholder__tag">1. Obergeschoss</span>
-              <svg class="photo-placeholder__art" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <circle cx="48" cy="48" r="34" fill="#ffffff" fill-opacity="0.72"/>
-                <path d="M56 31C48 33 43 40 43 48C43 57 50 64 59 64C62 64 64 63.2 66 62C62 67 56 70 49 70C37 70 28 61 28 49C28 38 36 30 47 29C50 29 53 29.8 56 31Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-                <circle cx="62" cy="39" r="2.2" fill="currentColor"/>
-                <circle cx="67" cy="48" r="1.8" fill="currentColor"/>
-              </svg>
-              <p class="photo-placeholder__title">Hier kommt Ihr Foto des Kinder- &amp; Schlafzimmers hin</p>
-            </div>
-            <div class="room-card__body">
-              <h4 class="room-card__title">Gemütliches Kinder- &amp; Schlafzimmer</h4>
-              <p class="room-card__text">
-                Im Obergeschoss steht ein ruhiges, liebevoll eingerichtetes Kinderzimmer für entspannte Pausen, freies Spielen und erholsamen Mittagsschlaf bereit.
-              </p>
-            </div>
-          </article>
-
-          <article class="room-card reveal">
-            <div class="photo-placeholder photo-placeholder--sage" role="img" aria-label="Platzhalter für Foto des Gartens und der großen Wiese vor dem Haus">
-              <span class="photo-placeholder__tag">Außenbereich</span>
-              <svg class="photo-placeholder__art" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <circle cx="48" cy="48" r="34" fill="#ffffff" fill-opacity="0.72"/>
-                <path d="M48 70V42" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-                <path d="M48 53C38 53 31 46 31 36C41 36 48 43 48 53Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-                <path d="M48 46C58 46 65 39 65 29C55 29 48 36 48 46Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-                <path d="M26 70H70" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
-              </svg>
-              <p class="photo-placeholder__title">Hier kommt Ihr Foto des Gartens &amp; der Wiese hin</p>
-            </div>
-            <div class="room-card__body">
-              <h4 class="room-card__title">Garten &amp; große Wiese vor dem Haus</h4>
-              <p class="room-card__text">
-                Direkt am Haus erwartet die Kinder der eigene Garten mit vielen Spielmöglichkeiten – und zusätzlich lädt die große Grünfläche (Wiese) direkt vor dem Haus zum Toben und Entdecken an der frischen Luft ein.
-              </p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. Kontakt -->
-    <section id="kontakt" class="section" aria-labelledby="kontakt-heading">
-      <div class="container">
-        <div class="section__header reveal">
-          <span class="section__eyebrow">Kontakt &amp; Kennenlernen</span>
-          <h2 id="kontakt-heading" class="section__title">Schön, wenn wir uns kennenlernen</h2>
-          <p class="section__lead">
-            Haben Sie Fragen zu freien Plätzen, zur Eingewöhnung oder möchten Sie sich das Molino gerne einmal persönlich ansehen? Melden Sie sich einfach telefonisch oder per E-Mail.
-          </p>
-        </div>
-
-        <div class="contact-grid">
-          <div class="contact-card reveal">
-            <div class="contact-list">
-              <div class="contact-row">
-                <div class="contact-row__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="contact-row__label">Telefon / Mobil</div>
-                  <div class="contact-row__value">
-                    <a class="contact-phone-link" href="tel:+4915175025530">0151 / 750 255 30</a>
-                  </div>
-                </div>
-              </div>
-
-              <div class="contact-row">
-                <div class="contact-row__icon contact-row__icon--warm" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                    <polyline points="22,6 12,13 2,6"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="contact-row__label">E-Mail</div>
-                  <div class="email-placeholder">
-                    <span class="email-placeholder__code">[E-Mail-Adresse ergänzen]</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="contact-row">
-                <div class="contact-row__icon contact-row__icon--honey" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polyline points="12 6 12 12 16 14"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="contact-row__label">Betreuungszeiten</div>
-                  <div class="contact-row__value">Montag bis Donnerstag, 7:00 – 15:00 Uhr</div>
-                  <div class="contact-row__note">Betreuungszeiten individuell nach Absprache buchbar.</div>
-                </div>
-              </div>
-            </div>
-
+        <div class="explore-grid">
+          <a class="explore-card reveal" href="konzept.html">
             <div>
-              <a class="btn btn--primary" href="tel:+4915175025530" style="width: 100%;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                </svg>
-                Jetzt direkt anrufen
-              </a>
-            </div>
-          </div>
-
-          <div class="location-card reveal">
-            <div class="location-card__info">
-              <address class="location-card__address">
-                <strong>Kindertagespflege Molino</strong>
-                Nadja Gonzalez<br>
-                Maarwinkel 26 · 52080 Aachen-Eilendorf
-              </address>
-              <p class="location-card__desc">
-                Ruhige, naturnahe Wohnlage mit großer Wiese direkt vor dem Haus.
+              <span class="explore-card__eyebrow">Betreuung &amp; Alltag</span>
+              <h3 class="explore-card__title">Konzept &amp; Alltag</h3>
+              <p class="explore-card__text">
+                Behutsame Eingewöhnung, unser Tagesablauf von 7:00 bis 15:00 Uhr, pädagogische Schwerpunkte und wichtige Eltern-Infos.
               </p>
             </div>
+            <span class="explore-card__link">
+              Mehr zu Konzept &amp; Alltag →
+            </span>
+          </a>
 
-            <div class="location-card__map-visual" aria-hidden="true">
-              <svg class="location-card__map-svg" viewBox="0 0 360 156" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="360" height="156" rx="14" fill="#f7f4ec"/>
-                <!-- Dezente Wiesen- & Grünflächen -->
-                <path d="M0 96 C68 82, 132 108, 210 92 C268 80, 314 96, 360 88 L360 156 L0 156 Z" fill="#e4efe7"/>
-                <ellipse cx="292" cy="54" rx="52" ry="26" fill="#eaf3ec"/>
-                <!-- Stilisierte Wege / Wohngebiet -->
-                <path d="M-10 42 C72 48, 128 30, 198 64 C252 90, 306 76, 370 62" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
-                <path d="M96 -8 C108 42, 134 94, 168 164" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
-                <path d="M-10 128 C84 122, 162 114, 246 132 C292 142, 330 134, 370 126" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-opacity="0.85"/>
-                <!-- Standort-Pin -->
-                <circle cx="180" cy="78" r="26" fill="#447c60" fill-opacity="0.12"/>
-                <circle cx="180" cy="78" r="14" fill="#447c60" fill-opacity="0.22"/>
-                <path d="M180 45 C168.4 45 159 54.4 159 66 C159 80.5 180 100 180 100 C180 100 201 80.5 201 66 C201 54.4 191.6 45 180 45 Z" fill="#c85a45"/>
-                <circle cx="180" cy="65" r="7" fill="#ffffff"/>
-              </svg>
-              <span class="location-card__map-badge">Maarwinkel 26 · 52080 Aachen-Eilendorf</span>
+          <a class="explore-card reveal" href="ueber-mich.html">
+            <div>
+              <span class="explore-card__eyebrow">Persönlich &amp; familiär</span>
+              <h3 class="explore-card__title">Über mich &amp; Haus</h3>
+              <p class="explore-card__text">
+                Mein persönlicher Weg, meine fachliche Qualifikation sowie unsere 160 m² Räumlichkeiten mit Garten und großer Wiese.
+              </p>
             </div>
+            <span class="explore-card__link">
+              Nadja &amp; das Haus entdecken →
+            </span>
+          </a>
 
-            <a
-              class="btn btn--outline location-card__cta"
-              href="https://www.google.com/maps/search/?api=1&amp;query=Maarwinkel+26,+52080+Aachen"
-              target="_blank"
-              rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-              Route in Google Maps öffnen
-            </a>
-          </div>
+          <a class="explore-card reveal" href="kontakt.html">
+            <div>
+              <span class="explore-card__eyebrow">Kennenlernen</span>
+              <h3 class="explore-card__title">Kennenlernen / Kontakt</h3>
+              <p class="explore-card__text">
+                Telefon, Betreuungszeiten, Standort im Maarwinkel 26 in Aachen-Eilendorf und direkter Weg zum Erstgespräch.
+              </p>
+            </div>
+            <span class="explore-card__link">
+              Kontakt &amp; Anfahrt ansehen →
+            </span>
+          </a>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 7. Footer -->
+  <!-- Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer__top">
@@ -985,111 +504,6 @@
     </div>
   </footer>
 
-  <!-- Modal: Impressum -->
-  <div id="modal-impressum" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-impressum-title" hidden>
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h2 id="modal-impressum-title">Impressum</h2>
-        <button type="button" class="modal-close" data-close-modal aria-label="Impressum schließen">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="modal-draft-notice">
-          <strong>Hinweis zur Vorschau:</strong> Die folgenden Pflichtangaben stammen von der bisherigen Website und bilden einen Entwurf. Vor dem offiziellen Livegang müssen insbesondere die E-Mail-Adresse sowie ggf. Angaben zur Erlaubnis nach § 43 SGB VIII / zuständigen Aufsichtsbehörde final geprüft und ergänzt werden.
-        </div>
-
-        <h3>Angaben gemäß § 5 DDG</h3>
-        <p>
-          <strong>Kindertagespflege Molino</strong><br>
-          Nadja Gonzalez<br>
-          Maarwinkel 26<br>
-          52080 Aachen (Eilendorf)
-        </p>
-
-        <h3>Kontakt</h3>
-        <p>
-          Telefon / Mobil: <a href="tel:+4915175025530">0151 / 750 255 30</a><br>
-          E-Mail: <strong>[E-Mail-Adresse ergänzen]</strong>
-        </p>
-
-        <h3>Inhaltlich verantwortlich gemäß § 18 Abs. 2 MStV</h3>
-        <p>
-          Nadja Gonzalez<br>
-          Maarwinkel 26, 52080 Aachen
-        </p>
-
-        <h3>Aufsichtsbehörde / Pflegeerlaubnis (vor Livegang prüfen)</h3>
-        <p>
-          [Falls einschlägig: Angaben zur zuständigen Stelle für Kindertagespflege / Jugendamt der Stadt Aachen vor Livegang ergänzen.]
-        </p>
-
-        <h3>Haftung für Inhalte &amp; Links</h3>
-        <p>
-          Die Inhalte dieser Website werden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen. Sollten externe Links eingebunden werden, sind für deren Inhalte stets die jeweiligen Betreiber verantwortlich.
-        </p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn--outline btn--sm" data-close-modal>Schließen</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Datenschutz (DSGVO-Entwurf) -->
-  <div id="modal-datenschutz" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-datenschutz-title" hidden>
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h2 id="modal-datenschutz-title">Datenschutz (DSGVO-Entwurf)</h2>
-        <button type="button" class="modal-close" data-close-modal aria-label="Datenschutzhinweise schließen">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="modal-draft-notice">
-          <strong>Wichtiger Hinweis (DSGVO-Entwurf):</strong> Dieser Text ist ein unverbindlicher Entwurf für die Design-Vorschau. Bitte lassen Sie alle rechtlichen Pflichtangaben vor dem Livegang final prüfen und ergänzen Sie insbesondere Ihren tatsächlichen Hosting-Anbieter sowie Ihre E-Mail-Adresse.
-        </div>
-
-        <h3>1. Verantwortliche Stelle</h3>
-        <p>
-          Verantwortlich für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:<br>
-          <strong>Nadja Gonzalez – Kindertagespflege Molino</strong><br>
-          Maarwinkel 26, 52080 Aachen<br>
-          Telefon: 0151 / 750 255 30<br>
-          E-Mail: <strong>[E-Mail-Adresse ergänzen]</strong>
-        </p>
-
-        <h3>2. Hosting &amp; Server-Logfiles</h3>
-        <p>
-          Beim Aufruf dieser Website erhebt und speichert der Hosting-Anbieter (<em>[Name und Anschrift des Hosting-Anbieters vor Livegang ergänzen]</em>) automatisch Informationen in sogenannten Server-Logfiles (z. B. abgerufene Datei, Datum und Uhrzeit des Abrufs, übertragene Datenmenge, Browsertyp und IP-Adresse). Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO zur technisch fehlerfreien und sicheren Bereitstellung der Website.
-        </p>
-
-        <h3>3. Keine Cookies, kein Tracking &amp; externer Link zu Google Maps</h3>
-        <p>
-          Diese Website setzt keine eigenen Cookies, keine Analyse- oder Tracking-Tools und lädt beim Seitenaufruf keinerlei externe Schriftarten (wie Google Fonts), Karten-Iframes oder Social-Media-Plugins. Im Kontaktbereich befindet sich lediglich ein normaler externer Link zu <strong>Google Maps</strong> (Google Ireland Limited); eine Verbindung zu Google wird erst hergestellt, wenn Sie diesen Link aktiv anklicken.
-        </p>
-
-        <h3>4. Kontaktaufnahme per Telefon oder E-Mail</h3>
-        <p>
-          Wenn Sie telefonisch oder per E-Mail Kontakt mit uns aufnehmen, werden Ihre angegebenen Daten (z. B. Name, Telefonnummer, E-Mail-Adresse und Anliegen) ausschließlich zur Bearbeitung Ihrer Anfrage sowie für mögliche Anschlussfragen gespeichert (Art. 6 Abs. 1 lit. b bzw. lit. f DSGVO). Eine Weitergabe an Dritte erfolgt nicht ohne Ihre Einwilligung. Hinweis: Bei der Kommunikation per unverschlüsselter E-Mail kann keine vollständige Vertraulichkeit gewährleistet werden.
-        </p>
-
-        <h3>5. Ihre Rechte als betroffene Person</h3>
-        <p>
-          Sie haben jederzeit das Recht auf Auskunft über Ihre gespeicherten personenbezogenen Daten (Art. 15 DSGVO), auf Berichtigung (Art. 16 DSGVO), Löschung (Art. 17 DSGVO), Einschränkung der Verarbeitung (Art. 18 DSGVO) sowie auf Widerspruch gegen die Verarbeitung (Art. 21 DSGVO). Zudem steht Ihnen ein Beschwerderecht bei der zuständigen Datenschutz-Aufsichtsbehörde zu (z. B. Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen – LDI NRW).
-        </p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn--outline btn--sm" data-close-modal>Schließen</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="./script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
