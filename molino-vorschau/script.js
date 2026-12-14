@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kindergruppe Molino – Minimales Vanilla-JS (ohne Cookies, ohne Tracking)
+   Kindertagespflege Molino – Minimales Vanilla-JS (ohne Cookies, ohne Tracking)
    ========================================================================== */
 (function () {
   'use strict';
