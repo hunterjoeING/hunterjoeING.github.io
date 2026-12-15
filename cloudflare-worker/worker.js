@@ -1489,32 +1489,30 @@ export default {
       // ----------------------------------------------------------------------
       // ELMO PI: POST /api/elmo/sync (ElmoPi -> D1 Snapshot mit Sync-Key)
       // ----------------------------------------------------------------------
+      const verifyElmoSyncBearer = async () => {
+        const authHeader = (request.headers.get('Authorization') || '').trim();
+        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (!bearer || bearer.length < 24) return false;
+        const envSecret = (env.ELMO_SYNC_SECRET || '').trim();
+        if (envSecret && envSecret.length >= 24 && await timingSafeEqualStr(bearer, envSecret)) {
+          return true;
+        }
+        const keyRow = await db.prepare('SELECT key_hash FROM elmo_sync_keys WHERE id = ?1').bind('primary').first();
+        if (keyRow?.key_hash) {
+          const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bearer));
+          const calcHash = bufToHex(digest);
+          if (await timingSafeEqualStr(calcHash, String(keyRow.key_hash))) {
+            return true;
+          }
+        }
+        return false;
+      };
+
       if (path === '/api/elmo/sync' && request.method === 'POST') {
         const limited = checkRateLimit(request, 'elmo_sync', 60, 10 * 60 * 1000);
         if (limited) return limited;
 
-        const authHeader = (request.headers.get('Authorization') || '').trim();
-        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-        if (!bearer || bearer.length < 24) {
-          return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
-        }
-
-        let authorized = false;
-        const envSecret = (env.ELMO_SYNC_SECRET || '').trim();
-        if (envSecret && envSecret.length >= 24 && await timingSafeEqualStr(bearer, envSecret)) {
-          authorized = true;
-        }
-        if (!authorized) {
-          const keyRow = await db.prepare('SELECT key_hash FROM elmo_sync_keys WHERE id = ?1').bind('primary').first();
-          if (keyRow?.key_hash) {
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bearer));
-            const calcHash = bufToHex(digest);
-            if (await timingSafeEqualStr(calcHash, String(keyRow.key_hash))) {
-              authorized = true;
-            }
-          }
-        }
-        if (!authorized) {
+        if (!await verifyElmoSyncBearer()) {
           return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
         }
 
@@ -1617,6 +1615,31 @@ export default {
             ...CORS_HEADERS
           }
         });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: POST /api/elmo/backup-alert (Telegram-Warnung bei Backup-Fehlern)
+      // ----------------------------------------------------------------------
+      if (path === '/api/elmo/backup-alert' && request.method === 'POST') {
+        const limited = checkRateLimit(request, 'elmo_backup_alert', 20, 10 * 60 * 1000);
+        if (limited) return limited;
+
+        if (!await verifyElmoSyncBearer()) {
+          return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+        }
+        if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
+          return jsonResponse({ ok: false, error: 'Telegram ist im Worker nicht konfiguriert.' }, 503);
+        }
+
+        const { body, errorResponse } = await readJsonBody(request, 8192);
+        if (errorResponse) return errorResponse;
+        const status = cleanText(body.status || 'error', 20);
+        const message = cleanText(body.message || 'Unbekannter Backup-Fehler auf ElmoPi.', 1500);
+        const prefix = status === 'test'
+          ? '🧪 <b>ElmoPi Backup-Test</b>'
+          : '🚨 <b>ElmoPi Backup-Fehler</b>';
+        notifyTelegram(env, ctx, `${prefix}\n${escapeTelegramHtml(message)}`);
+        return jsonResponse({ ok: true, delivered: true });
       }
 
       return jsonResponse({ ok: false, error: 'Route not found' }, 404);
