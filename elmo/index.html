@@ -1,21 +1,29 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>ElmoPi Remote – Admin Login</title>
-  <link rel="stylesheet" href="./style.css?v=1">
+  <title>ElmoPi – Telemetrie</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem("elmopi_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css?v=2">
 </head>
 <body>
-  <!-- Admin-Login Gate (sichtbar bis gültiges Admin-JWT vorliegt) -->
   <section id="loginGate" class="login-gate">
     <div class="login-card">
-      <div class="login-brand">⚡ ElmoPi Remote</div>
-      <p class="muted">Geschützter Admin-Zugang für deine Tesla-Telemetrie. Daten werden erst nach serverseitiger Prüfung geladen.</p>
+      <div class="login-brand">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>ElmoPi</span>
+      </div>
+      <p class="muted">Admin-Zugang für Fahrzeugtelemetrie. Daten werden erst nach serverseitiger Prüfung geladen.</p>
       <div id="loginError" class="banner warn hidden"></div>
       <form id="loginForm" class="login-form">
-        <label>Benutzername (Admin)
+        <label>Benutzername
           <input type="text" name="username" autocomplete="username" required placeholder="Admin-Benutzername">
         </label>
         <label>Passwort
@@ -24,29 +32,32 @@
         <label>Sicherheitsprüfung: <strong id="captchaPrompt">Lade Aufgabe…</strong>
           <div class="captcha-row">
             <input type="number" name="captchaAnswer" required placeholder="Ergebnis">
-            <button type="button" id="btnReloadCaptcha" class="btn btn-ghost" title="Neue Aufgabe">↻</button>
+            <button type="button" id="btnReloadCaptcha" class="btn btn-ghost btn-icon" title="Neue Aufgabe" aria-label="Neue Aufgabe">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            </button>
           </div>
         </label>
         <button type="submit" id="btnLoginSubmit" class="btn btn-primary full-btn">Anmelden</button>
       </form>
       <div class="login-footer">
-        <a href="../">← Zurück zur Übersicht</a>
+        <a href="../">Zurück zur Übersicht</a>
       </div>
     </div>
   </section>
 
-  <!-- Haupt-Dashboard (erst sichtbar nach Admin-Login) -->
   <div id="dashboardApp" class="hidden">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-title">
-          <span>⚡ ElmoPi</span>
-          <select id="vehicleSelect" class="vehicle-select" aria-label="Fahrzeug auswählen"></select>
-          <span class="vin-badge" id="vinBadge">–</span>
-        </div>
-        <div class="status-pills" id="statusPills">
-          <span class="pill pill-muted">Lade…</span>
-        </div>
+        <span class="brand-mark">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          ElmoPi
+        </span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <select id="vehicleSelect" class="vehicle-select" aria-label="Fahrzeug auswählen"></select>
+        <span class="status-indicator" id="vehicleStatus">
+          <span class="status-dot"></span>
+          <span>Lade…</span>
+        </span>
       </div>
       <div class="controls">
         <div class="range-group" id="rangeGroup">
@@ -55,13 +66,21 @@
           <button data-days="90" class="btn-range">90T</button>
           <button data-days="0" class="btn-range">Alle</button>
         </div>
-        <button id="btnRefresh" class="btn btn-primary" title="Neuesten Cloud-Snapshot laden">↻ Aktualisieren</button>
-        <button id="btnSyncKey" class="btn btn-ghost" title="Sync-Key für ElmoPi generieren">🔑 Sync-Key</button>
-        <button id="btnLogout" class="btn btn-ghost" title="Abmelden">Abmelden</button>
+        <button id="btnRefresh" class="btn btn-primary" title="Neuesten Cloud-Snapshot laden">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Aktualisieren</span>
+        </button>
+        <button id="btnThemeToggle" class="btn btn-ghost btn-icon" title="Darstellung umschalten (Dark / Light)" aria-label="Darstellung umschalten"></button>
+        <button id="btnSyncKey" class="btn btn-ghost" title="Sync-Key für ElmoPi generieren">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span>Sync-Key</span>
+        </button>
+        <button id="btnLogout" class="btn btn-ghost">Abmelden</button>
       </div>
     </header>
 
     <main class="container">
+      <div class="meta-strip" id="metaStrip"></div>
       <div id="alertBanner" class="banner hidden"></div>
 
       <section class="kpi-grid">
@@ -85,7 +104,7 @@
         </article>
 
         <article class="card kpi-card">
-          <div class="kpi-label">Ø Standby-Verlust (Vampir)</div>
+          <div class="kpi-label">Standby-Verlust (Ø)</div>
           <div class="kpi-main" id="kpiVampire">– %/Tag</div>
           <div class="kpi-sub" id="kpiVampireDetail">Deep-Sleep: – · Wächter: –</div>
         </article>
@@ -95,7 +114,7 @@
         <div class="card-header">
           <div>
             <h2>Park-SoC-Verteilung (zeitgewichtet)</h2>
-            <p class="muted">Wie lange das Auto im jeweiligen 5%-SoC-Bereich geparkt stand (ohne Verzerrung durch Poll-Intervalle)</p>
+            <p class="muted">Anteil der geparkten Zeit je 5%-Ladestandsstufe</p>
           </div>
           <div class="soc-header-right">
             <div class="range-group" id="socUnitToggle" aria-label="Einheit umschalten">
@@ -135,10 +154,22 @@
 
       <section class="card">
         <div class="tab-bar">
-          <button class="tab-btn active" data-tab="charges">⚡ Ladevorgänge</button>
-          <button class="tab-btn" data-tab="vampire">🔋 Standphasen / Vampirverlust</button>
-          <button class="tab-btn" data-tab="trips">🛣 Fahrten</button>
-          <button class="tab-btn" data-tab="telemetry">🌡 Status &amp; API-Budget</button>
+          <button class="tab-btn active" data-tab="charges">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Ladevorgänge
+          </button>
+          <button class="tab-btn" data-tab="vampire">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+            Standphasen
+          </button>
+          <button class="tab-btn" data-tab="trips">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+            Fahrten
+          </button>
+          <button class="tab-btn" data-tab="telemetry">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Status &amp; API
+          </button>
         </div>
 
         <div class="tab-panel active" id="tab-charges">
@@ -163,10 +194,10 @@
     <div class="modal-card modal-wide">
       <div class="modal-head">
         <div>
-          <h3 id="curveModalTitle">📈 Ladekurve</h3>
+          <h3 id="curveModalTitle">Ladekurve</h3>
           <p class="muted" id="curveModalSub"></p>
         </div>
-        <button class="btn btn-ghost" id="btnCloseCurve">✕</button>
+        <button class="btn btn-ghost btn-icon" id="btnCloseCurve" aria-label="Schließen">✕</button>
       </div>
       <div class="curve-toolbar">
         <div class="soc-kpis" id="curveModalKpis"></div>
@@ -183,8 +214,8 @@
   <div id="syncKeyModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🔑 ElmoPi Sync-Key</h3>
-        <button class="btn btn-ghost" id="btnCloseSyncKey">✕</button>
+        <h3>ElmoPi Sync-Key</h3>
+        <button class="btn btn-ghost btn-icon" id="btnCloseSyncKey" aria-label="Schließen">✕</button>
       </div>
       <p class="muted">Erzeugt einen neuen geheimen Sync-Key für deinen Raspberry Pi (wird serverseitig nur als SHA-256-Hash gespeichert). Ein alter Key wird dabei ungültig.</p>
       <div id="syncKeyResult" class="hidden sync-key-box"></div>
@@ -195,6 +226,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=1"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

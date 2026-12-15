@@ -295,7 +295,7 @@ const PBKDF2_CURRENT_ITERATIONS = 100000;
 const PBKDF2_LEGACY_ITERATIONS = 60000;
 const PBKDF2_CURRENT_PREFIX = 'pbkdf2_100k$';
 const MAX_PASSWORD_LEN = 128;
-const JWT_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+const JWT_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 
 async function readJsonBody(request, maxBytes = 8192) {
   const clHeader = request.headers.get('Content-Length');

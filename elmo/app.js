@@ -1,6 +1,10 @@
 const API_BASE = "https://hunterjoe-scores.hunterjoeing.workers.dev";
 const AUTH_TOKEN_KEY = "arcade_auth_token_v1";
 
+const ICON_SUN = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+const ICON_MOON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+const ICON_CURVE = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`;
+
 let currentVin = (localStorage.getItem("elmopi_selected_vin") || "").trim();
 let currentDays = 30;
 let socUnit = localStorage.getItem("elmopi_soc_unit") || "pct";
@@ -25,22 +29,35 @@ function setToken(t) {
   } catch {}
 }
 
-function niceMax(val) {
-  if (!val || val <= 0) return 10;
-  const exp = Math.pow(10, Math.floor(Math.log10(val)));
-  const norm = val / exp;
+// Theme toggle (Dark default)
+function applyTheme(theme) {
+  const mode = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", mode);
+  localStorage.setItem("elmopi_theme", mode);
+  const btn = document.getElementById("btnThemeToggle");
+  if (btn) {
+    btn.innerHTML = mode === "dark" ? ICON_SUN : ICON_MOON;
+    btn.title = mode === "dark" ? "Helles Design aktivieren" : "Dunkles Design aktivieren";
+  }
+}
+
+// Returns a clean multiple of 4 so 4 grid intervals are always exact integers
+function niceMax4(val) {
+  if (!val || val <= 0) return 8;
+  const rawStep = val / 4;
+  const exp = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / exp;
   let step;
-  if (norm <= 1.2) step = 1.2;
+  if (norm <= 1) step = 1;
   else if (norm <= 1.5) step = 1.5;
   else if (norm <= 2) step = 2;
   else if (norm <= 2.5) step = 2.5;
   else if (norm <= 3) step = 3;
   else if (norm <= 4) step = 4;
   else if (norm <= 5) step = 5;
-  else if (norm <= 6) step = 6;
-  else if (norm <= 8) step = 8;
+  else if (norm <= 7.5) step = 7.5;
   else step = 10;
-  return step * exp;
+  return step * exp * 4;
 }
 
 const tooltipEl = document.getElementById("chartTooltip");
@@ -106,19 +123,16 @@ async function loadCaptcha() {
 
 function syncVehicleSelector(vehicles, activeVehicle) {
   const sel = document.getElementById("vehicleSelect");
-  const badge = document.getElementById("vinBadge");
-  if (badge && activeVehicle?.vin) badge.textContent = activeVehicle.vin;
   if (!sel || !Array.isArray(vehicles) || !vehicles.length) return;
 
   const sig = vehicles.map(x => `${x.vin}:${x.display_name}:${x.state}:${x.access_type}`).join("|");
   if (sel.dataset.sig !== sig) {
     sel.innerHTML = vehicles.map(item => {
-      const dot = item.state === "online" ? "🟢" : "😴";
       const role = item.access_type === "OWNER" ? "Besitzer" : "Fahrer";
       const namePart = item.display_name.includes(item.vin_short)
         ? item.display_name.replace(`(${item.vin_short})`, `(…${item.vin_short})`)
         : `${item.display_name} (…${item.vin_short})`;
-      return `<option value="${esc(item.vin)}">${dot} ${esc(namePart)} · ${role}</option>`;
+      return `<option value="${esc(item.vin)}">${esc(namePart)} · ${role}</option>`;
     }).join("");
     sel.dataset.sig = sig;
   }
@@ -133,31 +147,31 @@ function renderBarChart(containerId, items, opts = {}) {
     box.innerHTML = `<div class="chart-empty">${esc(opts.emptyText || "Noch keine Daten im Zeitraum")}</div>`;
     return;
   }
-  const w = 640, h = 220, padL = 48, padR = 14, padT = 22, padB = 34;
+  const w = 640, h = 215, padL = 50, padR = 14, padT = 18, padB = 34;
   const cw = w - padL - padR, ch = h - padT - padB;
-  const maxVal = niceMax(Math.max(...items.map(i => i.value), 0.1));
+  const maxVal = niceMax4(Math.max(...items.map(i => i.value), 0.1));
   const unit = opts.unit || "";
   const n = items.length;
   const step = cw / n;
-  const barW = Math.max(4, step * 0.72);
+  const barW = Math.max(4, step * 0.68);
 
   let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">`;
   for (let g = 0; g <= 4; g++) {
     const y = padT + (ch * g) / 4;
     const v = maxVal * (1 - g / 4);
     const vTxt = maxVal < 10 ? v.toFixed(1) : Math.round(v).toString();
-    svg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#263244" stroke-dasharray="3,3"/>`;
-    svg += `<text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" fill="#94a3b8" font-size="10">${vTxt}${esc(unit)}</text>`;
+    svg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--chart-grid)"/>`;
+    svg += `<text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" fill="var(--chart-axis)" font-size="10">${vTxt}${esc(unit)}</text>`;
   }
 
   items.forEach((it, idx) => {
     const bh = (it.value / maxVal) * ch;
     const x = padL + idx * step + (step - barW) / 2;
     const y = padT + ch - bh;
-    const fill = opts.colorFn ? opts.colorFn(it, idx) : "#38bdf8";
-    svg += `<rect class="chart-bar-hit" data-tip="${esc(it.tipHtml || "")}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, bh).toFixed(1)}" rx="3" fill="${fill}"/>`;
+    const fill = opts.colorFn ? opts.colorFn(it, idx) : "var(--chart-daily)";
+    svg += `<rect class="chart-bar-hit" data-tip="${esc(it.tipHtml || "")}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, bh).toFixed(1)}" rx="2.5" fill="${fill}"/>`;
     if (n <= 20 || idx % Math.ceil(n / 10) === 0 || idx === n - 1) {
-      svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 10}" text-anchor="middle" fill="#94a3b8" font-size="10">${esc(it.shortLabel)}</text>`;
+      svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 10}" text-anchor="middle" fill="var(--chart-axis)" font-size="10">${esc(it.shortLabel)}</text>`;
     }
   });
   svg += `</svg>`;
@@ -185,40 +199,40 @@ function renderSocHistogram(H) {
 
   zoneBox.innerHTML = `
     <div class="zone-bar" aria-label="Akku-Zonenverteilung">
-      <div class="zone-seg" style="width:${pctLt20}%;background:#f59e0b" data-tip="<strong>&lt; 20 % (Tief)</strong><br>${hrsLt20.toFixed(1)} h (${pctLt20.toFixed(1)} %)"></div>
-      <div class="zone-seg" style="width:${pctIdeal}%;background:#10b981" data-tip="<strong>20–80 % (Ideal)</strong><br>${hrsIdeal.toFixed(1)} h (${pctIdeal.toFixed(1)} %)"></div>
-      <div class="zone-seg" style="width:${pct80to90}%;background:#fb923c" data-tip="<strong>80–90 % (Hoch)</strong><br>${hrs80to90.toFixed(1)} h (${pct80to90.toFixed(1)} %)"></div>
-      <div class="zone-seg" style="width:${pctGe90}%;background:#f43f5e" data-tip="<strong>≥ 90 % (Stress)</strong><br>${hrsGe90.toFixed(1)} h (${pctGe90.toFixed(1)} %)"></div>
+      <div class="zone-seg" style="width:${pctLt20}%;background:var(--amber)" data-tip="<strong>&lt; 20 % (Tief)</strong><br>${hrsLt20.toFixed(1)} h (${pctLt20.toFixed(1)} %)"></div>
+      <div class="zone-seg" style="width:${pctIdeal}%;background:var(--green)" data-tip="<strong>20–80 % (Ideal)</strong><br>${hrsIdeal.toFixed(1)} h (${pctIdeal.toFixed(1)} %)"></div>
+      <div class="zone-seg" style="width:${pct80to90}%;background:var(--orange)" data-tip="<strong>80–90 % (Hoch)</strong><br>${hrs80to90.toFixed(1)} h (${pct80to90.toFixed(1)} %)"></div>
+      <div class="zone-seg" style="width:${pctGe90}%;background:var(--red)" data-tip="<strong>≥ 90 % (Stress)</strong><br>${hrsGe90.toFixed(1)} h (${pctGe90.toFixed(1)} %)"></div>
     </div>
     <div class="zone-legend">
-      <span class="zone-item"><i class="zone-dot" style="background:#f59e0b"></i>&lt; 20 % Tief: <strong>${pctLt20.toFixed(1)}%</strong> (${hrsLt20.toFixed(1)} h)</span>
-      <span class="zone-item"><i class="zone-dot" style="background:#10b981"></i>20–80 % Ideal: <strong>${pctIdeal.toFixed(1)}%</strong> (${hrsIdeal.toFixed(1)} h)</span>
-      <span class="zone-item"><i class="zone-dot" style="background:#fb923c"></i>80–90 % Hoch: <strong>${pct80to90.toFixed(1)}%</strong> (${hrs80to90.toFixed(1)} h)</span>
-      <span class="zone-item"><i class="zone-dot" style="background:#f43f5e"></i>≥ 90 % Stress: <strong>${pctGe90.toFixed(1)}%</strong> (${hrsGe90.toFixed(1)} h)</span>
+      <span class="zone-item"><i class="zone-dot" style="background:var(--amber)"></i>&lt; 20 % Tief: <strong>${pctLt20.toFixed(1)}%</strong> (${hrsLt20.toFixed(1)} h)</span>
+      <span class="zone-item"><i class="zone-dot" style="background:var(--green)"></i>20–80 % Ideal: <strong>${pctIdeal.toFixed(1)}%</strong> (${hrsIdeal.toFixed(1)} h)</span>
+      <span class="zone-item"><i class="zone-dot" style="background:var(--orange)"></i>80–90 % Hoch: <strong>${pct80to90.toFixed(1)}%</strong> (${hrs80to90.toFixed(1)} h)</span>
+      <span class="zone-item"><i class="zone-dot" style="background:var(--red)"></i>≥ 90 % Stress: <strong>${pctGe90.toFixed(1)}%</strong> (${hrsGe90.toFixed(1)} h)</span>
     </div>
   `;
   attachTooltips(zoneBox);
 
   const isHours = socUnit === "hours";
   const unit = isHours ? " h" : " %";
-  const yTitle = isHours ? "Parkzeit (Stunden pro 5%-Stufe)" : "Anteil an der gesamten Parkzeit (% pro 5%-Stufe)";
+  const yTitle = isHours ? "Parkzeit (Stunden je 5%-Stufe)" : "Anteil der Parkzeit (% je 5%-Stufe)";
   const vals = H.buckets.map(b => (isHours ? b.hours : b.pct));
-  const maxVal = niceMax(Math.max(...vals, 0.1));
+  const maxVal = niceMax4(Math.max(...vals, 0.1));
 
-  const w = 720, h = 240, padL = 54, padR = 18, padT = 26, padB = 36;
+  const w = 740, h = 258, padL = 54, padR = 20, padT = 34, padB = 46;
   const cw = w - padL - padR, ch = h - padT - padB;
   const step = cw / H.buckets.length;
-  const barW = step * 0.78;
+  const barW = step * 0.74;
 
   let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">`;
-  svg += `<text x="${padL}" y="14" fill="#94a3b8" font-size="10.5" font-weight="600">${esc(yTitle)}</text>`;
+  svg += `<text x="${padL}" y="14" fill="var(--chart-axis)" font-size="10.5" font-weight="600">${esc(yTitle)}</text>`;
 
   for (let g = 0; g <= 4; g++) {
     const y = padT + (ch * g) / 4;
     const v = maxVal * (1 - g / 4);
     const vTxt = maxVal < 10 ? v.toFixed(1) : Math.round(v).toString();
-    svg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#263244" stroke-dasharray="3,3"/>`;
-    svg += `<text x="${padL - 7}" y="${y + 3.5}" text-anchor="end" fill="#94a3b8" font-size="10.5">${vTxt}${unit}</text>`;
+    svg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--chart-grid)"/>`;
+    svg += `<text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" fill="var(--chart-axis)" font-size="10.5">${vTxt}${unit}</text>`;
   }
 
   H.buckets.forEach((b, idx) => {
@@ -226,35 +240,35 @@ function renderSocHistogram(H) {
     const bh = (val / maxVal) * ch;
     const x = padL + idx * step + (step - barW) / 2;
     const y = padT + ch - bh;
-    const fill = b.lo >= 90 ? "#f43f5e" : b.lo >= 80 ? "#fb923c" : b.lo < 20 ? "#f59e0b" : "#10b981";
+    const fill = b.lo >= 90 ? "var(--red)" : b.lo >= 80 ? "var(--orange)" : b.lo < 20 ? "var(--amber)" : "var(--green)";
     const tip = `<strong>${b.label} SoC</strong><br>${b.hours.toFixed(1)} Stunden<br>${b.pct.toFixed(1)} % der Parkzeit`;
     if (val > 0) {
       svg += `<rect class="chart-bar-hit" data-tip="${esc(tip)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="3" fill="${fill}"/>`;
-      if (bh >= 22) {
+      if (bh >= 20) {
         const lbl = isHours ? (val >= 10 ? Math.round(val) + "h" : val.toFixed(1) + "h") : (val >= 10 ? Math.round(val) + "%" : val.toFixed(1) + "%");
-        svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(padT + 9, y - 4).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="600">${lbl}</text>`;
+        svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="var(--chart-value)" font-size="9.5" font-weight="600">${lbl}</text>`;
       }
     } else {
-      svg += `<rect class="chart-bar-hit" data-tip="${esc(tip)}" x="${x.toFixed(1)}" y="${(padT + ch - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="2" rx="1" fill="#1e293b"/>`;
+      svg += `<rect class="chart-bar-hit" data-tip="${esc(tip)}" x="${x.toFixed(1)}" y="${(padT + ch - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="2" rx="1" fill="var(--chart-empty-bar)"/>`;
     }
   });
 
   for (let p = 0; p <= 100; p += 10) {
     const x = padL + (p / 100) * cw;
     const major = p % 20 === 0;
-    svg += `<line x1="${x.toFixed(1)}" y1="${padT + ch}" x2="${x.toFixed(1)}" y2="${padT + ch + (major ? 6 : 3)}" stroke="#475569"/>`;
+    svg += `<line x1="${x.toFixed(1)}" y1="${padT + ch}" x2="${x.toFixed(1)}" y2="${padT + ch + (major ? 6 : 3)}" stroke="var(--chart-axis)" opacity="0.6"/>`;
     if (major) {
-      svg += `<text x="${x.toFixed(1)}" y="${h - 10}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${p}%</text>`;
+      svg += `<text x="${x.toFixed(1)}" y="${padT + ch + 18}" text-anchor="middle" fill="var(--chart-axis)" font-size="10.5">${p}%</text>`;
     }
   }
-  svg += `<text x="${w - padR}" y="${h - 2}" text-anchor="end" fill="#64748b" font-size="9">Akku-Ladestand (SoC)</text>`;
+  svg += `<text x="${padL + cw / 2}" y="${h - 4}" text-anchor="middle" fill="var(--chart-axis)" font-size="10">Akku-Ladestand (SoC)</text>`;
 
   if (H.weighted_avg_soc !== null && H.weighted_avg_soc !== undefined) {
     const avgX = padL + (Math.max(0, Math.min(100, H.weighted_avg_soc)) / 100) * cw;
-    svg += `<line x1="${avgX.toFixed(1)}" y1="${padT}" x2="${avgX.toFixed(1)}" y2="${padT + ch}" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    svg += `<line x1="${avgX.toFixed(1)}" y1="${padT}" x2="${avgX.toFixed(1)}" y2="${padT + ch}" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4,3"/>`;
     const anchor = H.weighted_avg_soc > 85 ? "end" : H.weighted_avg_soc < 15 ? "start" : "middle";
     const tx = anchor === "end" ? avgX - 4 : anchor === "start" ? avgX + 4 : avgX;
-    svg += `<text x="${tx.toFixed(1)}" y="${padT - 5}" text-anchor="${anchor}" fill="#38bdf8" font-size="10.5" font-weight="700">Ø ${H.weighted_avg_soc}%</text>`;
+    svg += `<text x="${tx.toFixed(1)}" y="${padT - 12}" text-anchor="${anchor}" fill="var(--accent)" font-size="10.5" font-weight="700">Ø ${H.weighted_avg_soc}%</text>`;
   }
 
   svg += `</svg>`;
@@ -267,7 +281,7 @@ function renderChargeCurve(data) {
   const s = data.session;
   const pts = data.points || [];
   document.getElementById("curveModalTitle").textContent =
-    `📈 Ladekurve · ${s.kind}${s.location_label ? " · " + s.location_label : ""}`;
+    `Ladekurve · ${s.kind}${s.location_label ? " · " + s.location_label : ""}`;
   document.getElementById("curveModalSub").textContent =
     `${s.start_fmt} – ${s.end_fmt} (${s.duration_min} min)`;
   document.getElementById("curveModalKpis").innerHTML = `
@@ -288,9 +302,9 @@ function renderChargeCurve(data) {
     return;
   }
 
-  const w = 680, h = 250, padL = 52, padR = 20, padT = 22, padB = 38;
+  const w = 680, h = 258, padL = 54, padR = 20, padT = 24, padB = 46;
   const cw = w - padL - padR, ch = h - padT - padB;
-  const maxKw = niceMax(Math.max(...validPts.map(p => p.kw), 5));
+  const maxKw = niceMax4(Math.max(...validPts.map(p => p.kw), 5));
 
   let xMin, xMax, xLabel;
   if (useSoc) {
@@ -301,44 +315,44 @@ function renderChargeCurve(data) {
     xLabel = "Ladestand (SoC %)";
   } else {
     xMin = 0;
-    xMax = Math.max(5, niceMax(Math.max(...validPts.map(p => p.t_min), 1)));
+    xMax = Math.max(4, niceMax4(Math.max(...validPts.map(p => p.t_min), 1)));
     xLabel = "Ladedauer (Minuten)";
   }
 
   const mapX = v => padL + ((v - xMin) / Math.max(0.01, xMax - xMin)) * cw;
   const mapY = kw => padT + ch - (kw / maxKw) * ch;
-  const strokeColor = s.kind === "DC" ? "#f59e0b" : "#38bdf8";
+  const strokeColor = s.kind === "DC" ? "var(--orange)" : "var(--accent)";
 
   let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">`;
-  svg += `<defs><linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.35"/><stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.02"/></linearGradient></defs>`;
-  svg += `<text x="${padL}" y="13" fill="#94a3b8" font-size="10.5" font-weight="600">Ladeleistung (kW)</text>`;
+  svg += `<defs><linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.kind === "DC" ? "#f97316" : "#3b82f6"}" stop-opacity="0.28"/><stop offset="100%" stop-color="${s.kind === "DC" ? "#f97316" : "#3b82f6"}" stop-opacity="0.01"/></linearGradient></defs>`;
+  svg += `<text x="${padL}" y="14" fill="var(--chart-axis)" font-size="10.5" font-weight="600">Ladeleistung (kW)</text>`;
 
   for (let g = 0; g <= 4; g++) {
     const y = padT + (ch * g) / 4;
     const v = maxKw * (1 - g / 4);
-    svg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#263244" stroke-dasharray="3,3"/>`;
-    svg += `<text x="${padL - 7}" y="${y + 3.5}" text-anchor="end" fill="#94a3b8" font-size="10">${Math.round(v)} kW</text>`;
+    svg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--chart-grid)"/>`;
+    svg += `<text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" fill="var(--chart-axis)" font-size="10">${Math.round(v)} kW</text>`;
   }
 
-  for (let g = 0; g <= 5; g++) {
-    const xv = xMin + ((xMax - xMin) * g) / 5;
+  for (let g = 0; g <= 4; g++) {
+    const xv = xMin + ((xMax - xMin) * g) / 4;
     const x = mapX(xv);
-    svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + ch}" stroke="#1e293b"/>`;
-    svg += `<text x="${x.toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#94a3b8" font-size="10">${Math.round(xv)}${useSoc ? "%" : " min"}</text>`;
+    svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + ch}" stroke="var(--chart-grid)"/>`;
+    svg += `<text x="${x.toFixed(1)}" y="${padT + ch + 18}" text-anchor="middle" fill="var(--chart-axis)" font-size="10">${Math.round(xv)}${useSoc ? "%" : " min"}</text>`;
   }
-  svg += `<text x="${w - padR}" y="${h - 2}" text-anchor="end" fill="#64748b" font-size="9">${xLabel}</text>`;
+  svg += `<text x="${padL + cw / 2}" y="${h - 4}" text-anchor="middle" fill="var(--chart-axis)" font-size="10">${xLabel}</text>`;
 
   const coords = validPts.map(p => ({ x: mapX(useSoc ? p.soc : p.t_min), y: mapY(p.kw), p }));
   if (coords.length >= 2) {
     const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
     const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + ch).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + ch).toFixed(1)} Z`;
     svg += `<path d="${areaPath}" fill="url(#curveGrad)"/>`;
-    svg += `<path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    svg += `<path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
   coords.forEach(c => {
     const p = c.p;
     const tip = `<strong>${p.kw} kW</strong> um ${p.time_fmt} (+${p.t_min} min)<br>SoC: ${p.soc ?? "–"} % · Geladen: ${p.kwh.toFixed(2)} kWh${p.voltage ? `<br>${p.voltage} V · ${p.current ?? "–"} A` : ""}`;
-    svg += `<circle class="chart-bar-hit" data-tip="${esc(tip)}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${strokeColor}" stroke="#0b1120" stroke-width="1.5"/>`;
+    svg += `<circle class="chart-bar-hit" data-tip="${esc(tip)}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${strokeColor}" stroke="var(--surface)" stroke-width="1.5"/>`;
   });
 
   svg += `</svg>`;
@@ -365,30 +379,34 @@ function renderActiveView() {
   if (!d) return;
 
   const v = d.vehicle;
-  document.title = `${v.display_name || "Tesla"} · ElmoPi Remote`;
+  document.title = `${v.display_name || "Tesla"} · ElmoPi`;
   syncVehicleSelector(snapshotBundle.vehicles || d.vehicles, v);
 
-  const stateClass = v.state === "online" ? "pill-green" : "pill-amber";
-  const stateText = v.state === "online" ? "Wach (online)" : `Schläft (${v.state})`;
-  const roleLabel = v.access_type === "OWNER" ? "Besitzer" : "Fahrer";
+  const dotCls = v.state === "online" ? "online" : "asleep";
+  const stateText = v.state === "online" ? "Wach" : `Schläft (${v.state})`;
+  document.getElementById("vehicleStatus").innerHTML = `<span class="status-dot ${dotCls}"></span><span>${esc(stateText)}</span>`;
+
   const u = d.api_usage;
-  document.getElementById("statusPills").innerHTML = `
-    <span class="pill ${stateClass}">${esc(v.display_name || "Fahrzeug")} (${roleLabel}): ${esc(stateText)}</span>
-    <span class="pill pill-green">☁ Sync: ${esc(snapshotBundle.synced_at_fmt || d.generated_at)}</span>
-    <span class="pill pill-muted">API: $${u.cost_usd.toFixed(3)} / $10.00</span>
+  document.getElementById("metaStrip").innerHTML = `
+    <div class="meta-strip-group">
+      <span>VIN <span class="meta-mono">${esc(v.vin)}</span></span>
+      <span>Letzter Sync: ${esc(snapshotBundle.synced_at_fmt || d.generated_at)}</span>
+    </div>
+    <div class="meta-strip-group">
+      <span>API-Budget: $${u.cost_usd.toFixed(3)} / $10.00</span>
+    </div>
   `;
 
-  const banner = document.getElementById("alertBanner");
-  banner.className = "banner hidden";
+  document.getElementById("alertBanner").className = "banner hidden";
 
   const L = d.latest;
   if (L) {
     document.getElementById("kpiSoc").textContent = `${L.battery_level ?? "–"} %`;
     document.getElementById("socBarFill").style.width = `${Math.max(0, Math.min(100, L.battery_level || 0))}%`;
     document.getElementById("socLimitTick").style.left = `${L.charge_limit_soc || 80}%`;
-    const pwrTxt = L.charging_state === "Charging" ? ` · ⚡ ${L.charger_power_kw} kW` : "";
+    const pwrTxt = L.charging_state === "Charging" ? ` · ${L.charger_power_kw} kW` : "";
     document.getElementById("kpiRange").textContent =
-      `${L.battery_range_km ?? "–"} km (Schätz: ${L.est_range_km ?? "–"} km) · Limit ${L.charge_limit_soc ?? "–"}% · ${L.charging_state || "–"}${pwrTxt}`;
+      `${L.battery_range_km ?? "–"} km · Limit ${L.charge_limit_soc ?? "–"}% · ${L.charging_state || "–"}${pwrTxt}`;
   } else {
     document.getElementById("kpiSoc").textContent = "– %";
     document.getElementById("socBarFill").style.width = "0%";
@@ -434,7 +452,7 @@ function renderActiveView() {
   renderBarChart(
     "monthlyKmChart",
     M.monthly_series.map(x => ({ value: x.km, shortLabel: x.label, tipHtml: `<strong>${x.month}</strong><br>${x.km.toFixed(1)} km` })),
-    { emptyText: "Noch keine Monatskilometer vorhanden", colorFn: () => "#10b981", unit: " km" }
+    { emptyText: "Noch keine Monatskilometer vorhanden", colorFn: () => "var(--chart-monthly)", unit: " km" }
   );
 
   const curves = entry.curves || {};
@@ -451,7 +469,7 @@ function renderActiveView() {
             const hasCurve = Boolean(curves[String(s.id)]);
             return `
             <tr class="${hasCurve ? "clickable-row" : ""}" ${hasCurve ? `onclick="openRemoteCurve('${s.id}')"` : ""}>
-              <td>${esc(s.start_fmt)}${s.active ? " 🟢" : ""}</td>
+              <td>${esc(s.start_fmt)}${s.active ? ` <span class="status-dot online" style="display:inline-block;margin-left:4px"></span>` : ""}</td>
               <td>${s.duration_min} min</td>
               <td><span class="tag ${s.kind === "DC" ? "tag-dc" : "tag-ac"}">${esc(s.kind)}</span></td>
               <td>${esc(s.location_label || "–")}</td>
@@ -459,7 +477,7 @@ function renderActiveView() {
               <td><strong>${s.energy_added_kwh.toFixed(2)} kWh</strong></td>
               <td>${s.max_power_kw} / ${s.avg_power_kw} kW</td>
               <td>${s.cost_eur.toFixed(2)} €</td>
-              <td>${hasCurve ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openRemoteCurve('${s.id}')">📈</button>` : "–"}</td>
+              <td>${hasCurve ? `<button class="btn btn-ghost btn-sm" title="Ladekurve anzeigen" onclick="event.stopPropagation();openRemoteCurve('${s.id}')">${ICON_CURVE}</button>` : "–"}</td>
             </tr>`;
           }).join("")}
         </tbody>
@@ -502,7 +520,7 @@ function renderActiveView() {
         <tbody>
           ${M.trips.map(t => `
             <tr>
-              <td>${esc(t.start_fmt)}${t.active ? " 🚗" : ""}</td>
+              <td>${esc(t.start_fmt)}${t.active ? ` <span class="status-dot online" style="display:inline-block;margin-left:4px"></span>` : ""}</td>
               <td>${esc(t.end_fmt)}</td>
               <td>${t.duration_min} min</td>
               <td><strong>${t.distance_km.toFixed(1)} km</strong></td>
@@ -521,7 +539,7 @@ function renderActiveView() {
     <div class="meta-box"><div class="m-k">Letzter Live-Poll (Pi)</div><div class="m-v">${esc(v.last_poll_fmt)}</div></div>
     <div class="meta-box"><div class="m-k">Akkugröße (${esc(v.display_name || "Auto")})</div><div class="m-v">${v.usable_pack_kwh ?? 75} kWh</div></div>
     <div class="meta-box"><div class="m-k">Außen / Innen Temperatur</div><div class="m-v">${L ? `${L.outside_temp_c ?? "–"} °C / ${L.inside_temp_c ?? "–"} °C` : "–"}</div></div>
-    <div class="meta-box"><div class="m-k">Verriegelt / Wächter / Klima</div><div class="m-v">${L ? `${L.locked ? "🔒 Ja" : "🔓 Nein"} · ${L.sentry_mode ? "👁 An" : "Aus"} · ${L.is_climate_on ? "❄ An" : "Aus"}` : "–"}</div></div>
+    <div class="meta-box"><div class="m-k">Verriegelt / Wächter / Klima</div><div class="m-v">${L ? `${L.locked ? "Verriegelt" : "Entriegelt"} · Wächter ${L.sentry_mode ? "An" : "Aus"} · Klima ${L.is_climate_on ? "An" : "Aus"}` : "–"}</div></div>
     <div class="meta-box"><div class="m-k">Reifendruck (VL/VR/HL/HR)</div><div class="m-v">${esc(tpms)}</div></div>
     <div class="meta-box"><div class="m-k">API Monat (${esc(u.month_key)})</div><div class="m-v">$${u.cost_usd.toFixed(3)} von $10.00 Frei (Cap $${u.soft_cap_usd.toFixed(2)})</div></div>
   `;
@@ -558,8 +576,8 @@ async function fetchSnapshot() {
       const banner = document.getElementById("alertBanner");
       banner.className = "banner warn";
       banner.innerHTML = d.hasSyncKey
-        ? "⏳ Noch kein Snapshot vom ElmoPi angekommen. Sobald der Pi das erste Mal synct, erscheinen hier deine Daten."
-        : "🔑 <strong>Ersteinrichtung:</strong> Klicke oben auf <em>🔑 Sync-Key</em>, um einen geheimen Sync-Key für deinen ElmoPi zu erzeugen.";
+        ? "Noch kein Snapshot vom ElmoPi angekommen. Sobald der Pi das erste Mal synct, erscheinen hier deine Daten."
+        : "Ersteinrichtung: Klicke oben auf <strong>Sync-Key</strong>, um einen geheimen Sync-Key für deinen ElmoPi zu erzeugen.";
       return;
     }
     snapshotBundle = d.snapshot;
@@ -579,7 +597,13 @@ window.openRemoteCurve = id => {
   renderChargeCurve(curve);
 };
 
-// Event Listeners
+// Init Theme
+applyTheme(localStorage.getItem("elmopi_theme") || "dark");
+document.getElementById("btnThemeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "dark" ? "light" : "dark");
+});
+
 document.getElementById("btnReloadCaptcha").addEventListener("click", loadCaptcha);
 document.getElementById("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -692,7 +716,7 @@ document.getElementById("btnGenerateSyncKey").addEventListener("click", async ()
     const res = await r.json();
     const box = document.getElementById("syncKeyResult");
     if (res.ok && res.token) {
-      box.innerHTML = `<strong>Neuer Sync-Key (nur einmal sichtbar!):</strong><code>${esc(res.token)}</code>`;
+      box.innerHTML = `<strong>Neuer Sync-Key (nur einmal sichtbar):</strong><code>${esc(res.token)}</code>`;
       box.classList.remove("hidden");
     } else {
       alert(res.error || "Fehler beim Erzeugen");
