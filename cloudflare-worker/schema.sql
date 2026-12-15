@@ -84,3 +84,20 @@ CREATE TABLE IF NOT EXISTS feedback_votes (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (post_id, user_id)
 );
+
+-- ============================================================================
+-- NEU: ElmoPi Tesla Dashboard (Admin-geschützte Snapshots & gehashte Sync-Keys)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS elmo_snapshots (
+  id TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  synced_at INTEGER NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS elmo_sync_keys (
+  id TEXT PRIMARY KEY,
+  key_hash TEXT NOT NULL,
+  created_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

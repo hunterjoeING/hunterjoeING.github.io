@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ElmoPi Remote – Admin Login</title>
+  <link rel="stylesheet" href="./style.css?v=1">
+</head>
+<body>
+  <!-- Admin-Login Gate (sichtbar bis gültiges Admin-JWT vorliegt) -->
+  <section id="loginGate" class="login-gate">
+    <div class="login-card">
+      <div class="login-brand">⚡ ElmoPi Remote</div>
+      <p class="muted">Geschützter Admin-Zugang für deine Tesla-Telemetrie. Daten werden erst nach serverseitiger Prüfung geladen.</p>
+      <div id="loginError" class="banner warn hidden"></div>
+      <form id="loginForm" class="login-form">
+        <label>Benutzername (Admin)
+          <input type="text" name="username" autocomplete="username" required placeholder="Admin-Benutzername">
+        </label>
+        <label>Passwort
+          <input type="password" name="password" autocomplete="current-password" required placeholder="••••••••">
+        </label>
+        <label>Sicherheitsprüfung: <strong id="captchaPrompt">Lade Aufgabe…</strong>
+          <div class="captcha-row">
+            <input type="number" name="captchaAnswer" required placeholder="Ergebnis">
+            <button type="button" id="btnReloadCaptcha" class="btn btn-ghost" title="Neue Aufgabe">↻</button>
+          </div>
+        </label>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary full-btn">Anmelden</button>
+      </form>
+      <div class="login-footer">
+        <a href="../">← Zurück zur Übersicht</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Haupt-Dashboard (erst sichtbar nach Admin-Login) -->
+  <div id="dashboardApp" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">
+          <span>⚡ ElmoPi</span>
+          <select id="vehicleSelect" class="vehicle-select" aria-label="Fahrzeug auswählen"></select>
+          <span class="vin-badge" id="vinBadge">–</span>
+        </div>
+        <div class="status-pills" id="statusPills">
+          <span class="pill pill-muted">Lade…</span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="range-group" id="rangeGroup">
+          <button data-days="7" class="btn-range">7T</button>
+          <button data-days="30" class="btn-range active">30T</button>
+          <button data-days="90" class="btn-range">90T</button>
+          <button data-days="0" class="btn-range">Alle</button>
+        </div>
+        <button id="btnRefresh" class="btn btn-primary" title="Neuesten Cloud-Snapshot laden">↻ Aktualisieren</button>
+        <button id="btnSyncKey" class="btn btn-ghost" title="Sync-Key für ElmoPi generieren">🔑 Sync-Key</button>
+        <button id="btnLogout" class="btn btn-ghost" title="Abmelden">Abmelden</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="alertBanner" class="banner hidden"></div>
+
+      <section class="kpi-grid">
+        <article class="card kpi-card">
+          <div class="kpi-label">Batterie &amp; Reichweite</div>
+          <div class="kpi-main" id="kpiSoc">– %</div>
+          <div class="soc-bar-wrap"><div class="soc-bar-fill" id="socBarFill" style="width:0%"></div><div class="soc-limit-tick" id="socLimitTick" style="left:80%"></div></div>
+          <div class="kpi-sub" id="kpiRange">Warte auf Sync…</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-label" id="kpiKmLabel">Gefahrene Kilometer (30T)</div>
+          <div class="kpi-main" id="kpiMonthKm">– km</div>
+          <div class="kpi-sub" id="kpiKmDetail">Heute: – km · Monat: – km · Tacho: – km</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-label">Laden (AC / DC)</div>
+          <div class="kpi-main" id="kpiChargeKwh">– kWh</div>
+          <div class="kpi-sub" id="kpiChargeDetail">AC: – · DC: – · Kosten: – €</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-label">Ø Standby-Verlust (Vampir)</div>
+          <div class="kpi-main" id="kpiVampire">– %/Tag</div>
+          <div class="kpi-sub" id="kpiVampireDetail">Deep-Sleep: – · Wächter: –</div>
+        </article>
+      </section>
+
+      <section class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Park-SoC-Verteilung (zeitgewichtet)</h2>
+            <p class="muted">Wie lange das Auto im jeweiligen 5%-SoC-Bereich geparkt stand (ohne Verzerrung durch Poll-Intervalle)</p>
+          </div>
+          <div class="soc-header-right">
+            <div class="range-group" id="socUnitToggle" aria-label="Einheit umschalten">
+              <button type="button" data-unit="pct" class="btn-range active">% der Zeit</button>
+              <button type="button" data-unit="hours" class="btn-range">Stunden (h)</button>
+            </div>
+            <div class="soc-kpis" id="socHistKpis"></div>
+          </div>
+        </div>
+        <div id="socZoneSummary" class="zone-summary"></div>
+        <div id="socHistogramChart" class="chart-box"></div>
+      </section>
+
+      <section class="two-col">
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2>Kilometer pro Tag</h2>
+              <p class="muted">Tägliche Tacho-Differenz</p>
+            </div>
+            <span class="kpi-badge" id="todayKmBadge">Heute: – km</span>
+          </div>
+          <div id="dailyKmChart" class="chart-box"></div>
+        </article>
+
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2>Kilometer pro Monat</h2>
+              <p class="muted">Letzte 12 Monate</p>
+            </div>
+            <span class="kpi-badge" id="totalKmBadge">Erfasst: – km</span>
+          </div>
+          <div id="monthlyKmChart" class="chart-box"></div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="charges">⚡ Ladevorgänge</button>
+          <button class="tab-btn" data-tab="vampire">🔋 Standphasen / Vampirverlust</button>
+          <button class="tab-btn" data-tab="trips">🛣 Fahrten</button>
+          <button class="tab-btn" data-tab="telemetry">🌡 Status &amp; API-Budget</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-charges">
+          <div class="table-wrap" id="chargesTable"></div>
+        </div>
+        <div class="tab-panel" id="tab-vampire">
+          <div class="table-wrap" id="vampireTable"></div>
+        </div>
+        <div class="tab-panel" id="tab-trips">
+          <div class="table-wrap" id="tripsTable"></div>
+        </div>
+        <div class="tab-panel" id="tab-telemetry">
+          <div class="meta-grid" id="telemetryDetails"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+
+  <div id="chargeCurveModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="curveModalTitle">📈 Ladekurve</h3>
+          <p class="muted" id="curveModalSub"></p>
+        </div>
+        <button class="btn btn-ghost" id="btnCloseCurve">✕</button>
+      </div>
+      <div class="curve-toolbar">
+        <div class="soc-kpis" id="curveModalKpis"></div>
+        <div class="range-group" id="curveAxisToggle">
+          <button type="button" data-axis="soc" class="btn-range active">kW über SoC (%)</button>
+          <button type="button" data-axis="time" class="btn-range">kW über Zeit (min)</button>
+        </div>
+      </div>
+      <div id="curveChartBox" class="chart-box"></div>
+      <p class="muted curve-note" id="curveNote"></p>
+    </div>
+  </div>
+
+  <div id="syncKeyModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🔑 ElmoPi Sync-Key</h3>
+        <button class="btn btn-ghost" id="btnCloseSyncKey">✕</button>
+      </div>
+      <p class="muted">Erzeugt einen neuen geheimen Sync-Key für deinen Raspberry Pi (wird serverseitig nur als SHA-256-Hash gespeichert). Ein alter Key wird dabei ungültig.</p>
+      <div id="syncKeyResult" class="hidden sync-key-box"></div>
+      <div class="actions-row" style="margin-top:0.85rem">
+        <span></span>
+        <button type="button" id="btnGenerateSyncKey" class="btn btn-primary">Neuen Sync-Key erzeugen</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=1"></script>
+</body>
+</html>

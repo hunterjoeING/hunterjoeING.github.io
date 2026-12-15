@@ -9,6 +9,7 @@
     { id: 'quiz_herr_tutto', icon: '🎩', title: 'Herr Tutto Quiz (Eilendorf)', path: 'games/quiz-herr-tutto/index.html' }
   ];
   const HIDDEN_PAGES = [
+    { id: 'elmo_dashboard', icon: '⚡', title: 'ElmoPi Tesla Dashboard', path: 'elmo/' },
     { id: 'molino_vorschau', icon: '🏡', title: 'Kindergruppe Molino (Vorschau)', path: 'molino-vorschau/' }
   ];
 

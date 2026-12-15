@@ -626,6 +626,18 @@ async function ensureTables(db) {
       user_id INTEGER NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (post_id, user_id)
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS elmo_snapshots (
+      id TEXT PRIMARY KEY,
+      payload TEXT NOT NULL,
+      synced_at INTEGER NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS elmo_sync_keys (
+      id TEXT PRIMARY KEY,
+      key_hash TEXT NOT NULL,
+      created_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`)
   ]);
 
@@ -672,8 +684,8 @@ export default {
           jwtConfigured: Boolean(env.JWT_SECRET),
           webhookSecretConfigured: Boolean(env.TELEGRAM_WEBHOOK_SECRET),
           features: hasTelegram
-            ? ['scores', 'auth', 'captcha', 'feedback', 'agent-replies', 'telegram']
-            : ['scores', 'auth', 'captcha', 'feedback', 'agent-replies']
+            ? ['scores', 'auth', 'captcha', 'feedback', 'agent-replies', 'telegram', 'elmo']
+            : ['scores', 'auth', 'captcha', 'feedback', 'agent-replies', 'elmo']
         });
       }
 
@@ -1472,6 +1484,139 @@ export default {
         );
 
         return jsonResponse({ ok: true, postId, newStatus });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: POST /api/elmo/sync (ElmoPi -> D1 Snapshot mit Sync-Key)
+      // ----------------------------------------------------------------------
+      if (path === '/api/elmo/sync' && request.method === 'POST') {
+        const limited = checkRateLimit(request, 'elmo_sync', 60, 10 * 60 * 1000);
+        if (limited) return limited;
+
+        const authHeader = (request.headers.get('Authorization') || '').trim();
+        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (!bearer || bearer.length < 24) {
+          return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+        }
+
+        let authorized = false;
+        const envSecret = (env.ELMO_SYNC_SECRET || '').trim();
+        if (envSecret && envSecret.length >= 24 && await timingSafeEqualStr(bearer, envSecret)) {
+          authorized = true;
+        }
+        if (!authorized) {
+          const keyRow = await db.prepare('SELECT key_hash FROM elmo_sync_keys WHERE id = ?1').bind('primary').first();
+          if (keyRow?.key_hash) {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bearer));
+            const calcHash = bufToHex(digest);
+            if (await timingSafeEqualStr(calcHash, String(keyRow.key_hash))) {
+              authorized = true;
+            }
+          }
+        }
+        if (!authorized) {
+          return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+        }
+
+        const { body, errorResponse } = await readJsonBody(request, 2097152);
+        if (errorResponse) return errorResponse;
+        if (!body || typeof body !== 'object' || !body.by_vin || typeof body.by_vin !== 'object') {
+          return jsonResponse({ ok: false, error: 'Ungültiges Snapshot-Format.' }, 400);
+        }
+
+        const syncedAt = Number(body.synced_at_ts) || Math.floor(Date.now() / 1000);
+        const serialized = JSON.stringify(body);
+        await db.prepare(
+          `INSERT INTO elmo_snapshots (id, payload, synced_at, updated_at)
+           VALUES ('latest', ?1, ?2, datetime('now'))
+           ON CONFLICT(id) DO UPDATE SET
+             payload = excluded.payload,
+             synced_at = excluded.synced_at,
+             updated_at = datetime('now')`
+        ).bind(serialized, syncedAt).run();
+
+        return jsonResponse({ ok: true, synced_at: syncedAt, bytes: serialized.length });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: GET /api/elmo/snapshot (Nur Admin-JWT!)
+      // ----------------------------------------------------------------------
+      if (path === '/api/elmo/snapshot' && request.method === 'GET') {
+        const limited = checkRateLimit(request, 'elmo_read', 120, 10 * 60 * 1000);
+        if (limited) return limited;
+
+        const user = await getAuthUser(request, env, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Bitte zuerst mit deinem Admin-Konto anmelden.' }, 401);
+        }
+        if (user.role !== 'admin') {
+          return jsonResponse({ ok: false, error: 'Zugriff verweigert: Nur für Admins freigeschaltet.' }, 403);
+        }
+
+        const [snapRow, keyRow] = await Promise.all([
+          db.prepare('SELECT payload, synced_at, updated_at FROM elmo_snapshots WHERE id = ?1').bind('latest').first(),
+          db.prepare('SELECT created_at FROM elmo_sync_keys WHERE id = ?1').bind('primary').first()
+        ]);
+
+        let snapshot = null;
+        if (snapRow?.payload) {
+          try { snapshot = JSON.parse(snapRow.payload); } catch (e) { snapshot = null; }
+        }
+        const hasSyncKey = Boolean((env.ELMO_SYNC_SECRET || '').trim().length >= 24 || keyRow?.created_at);
+
+        return new Response(JSON.stringify({
+          ok: true,
+          user: { username: user.username, displayName: user.displayName, role: user.role },
+          hasSyncKey,
+          snapshot
+        }), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            ...CORS_HEADERS
+          }
+        });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: POST /api/elmo/sync-token (Sync-Key generieren/rotieren · Nur Admin!)
+      // ----------------------------------------------------------------------
+      if (path === '/api/elmo/sync-token' && request.method === 'POST') {
+        const limited = checkRateLimit(request, 'elmo_token', 10, 10 * 60 * 1000);
+        if (limited) return limited;
+
+        const user = await getAuthUser(request, env, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Nicht eingeloggt.' }, 401);
+        }
+        if (user.role !== 'admin') {
+          return jsonResponse({ ok: false, error: 'Nur für Admins erlaubt.' }, 403);
+        }
+
+        const rawBytes = new Uint8Array(32);
+        crypto.getRandomValues(rawBytes);
+        const token = bufToHex(rawBytes);
+        const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+        const keyHash = bufToHex(hashBuf);
+
+        await db.prepare(
+          `INSERT INTO elmo_sync_keys (id, key_hash, created_by, created_at)
+           VALUES ('primary', ?1, ?2, datetime('now'))
+           ON CONFLICT(id) DO UPDATE SET
+             key_hash = excluded.key_hash,
+             created_by = excluded.created_by,
+             created_at = datetime('now')`
+        ).bind(keyHash, user.username || 'admin').run();
+
+        return new Response(JSON.stringify({ ok: true, token }), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            ...CORS_HEADERS
+          }
+        });
       }
 
       return jsonResponse({ ok: false, error: 'Route not found' }, 404);
