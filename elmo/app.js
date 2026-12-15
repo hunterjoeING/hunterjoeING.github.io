@@ -710,7 +710,7 @@ async function sendPiCommand(action, payload) {
     throw new Error(res.error || "Befehl konnte nicht gesendet werden.");
   }
   const cmdId = res.id;
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 28; i++) {
     await new Promise(ok => setTimeout(ok, 1500));
     const stR = await fetch(`${API_BASE}/api/elmo/command/${cmdId}`, {
       headers: { Authorization: `Bearer ${token}` },
