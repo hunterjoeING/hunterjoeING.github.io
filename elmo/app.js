@@ -750,6 +750,10 @@ document.getElementById("btnOpenSettings").addEventListener("click", () => {
     if (lbl && lastActivePayload.vehicle?.display_name) {
       lbl.textContent = `Nutzbare Akkugröße – ${lastActivePayload.vehicle.display_name} (kWh)`;
     }
+    const hint = document.getElementById("settingsVehicleHint");
+    if (hint && lastActivePayload.vehicle?.display_name) {
+      hint.textContent = `Preise, Akku & Zuhause gelten für „${lastActivePayload.vehicle.display_name}“ · Polling gilt global`;
+    }
   }
   settingsModal.classList.remove("hidden");
 });
