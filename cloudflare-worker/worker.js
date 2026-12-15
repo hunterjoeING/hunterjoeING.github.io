@@ -638,6 +638,16 @@ async function ensureTables(db) {
       key_hash TEXT NOT NULL,
       created_by TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS elmo_commands (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      result TEXT,
+      created_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      processed_at TEXT
     )`)
   ]);
 
@@ -1640,6 +1650,109 @@ export default {
           : '🚨 <b>ElmoPi Backup-Fehler</b>';
         notifyTelegram(env, ctx, `${prefix}\n${escapeTelegramHtml(message)}`);
         return jsonResponse({ ok: true, delivered: true });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: POST /api/elmo/command (Admin-JWT -> Befehl für Pi einreihen)
+      // ----------------------------------------------------------------------
+      if (path === '/api/elmo/command' && request.method === 'POST') {
+        const limited = checkRateLimit(request, 'elmo_cmd', 60, 10 * 60 * 1000);
+        if (limited) return limited;
+
+        const user = await getAuthUser(request, env, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Nicht eingeloggt.' }, 401);
+        if (user.role !== 'admin') return jsonResponse({ ok: false, error: 'Nur für Admins erlaubt.' }, 403);
+
+        const { body, errorResponse } = await readJsonBody(request, 16384);
+        if (errorResponse) return errorResponse;
+        const action = cleanText(body.action || '', 40);
+        const allowed = ['update_settings', 'update_charge', 'poll_now'];
+        if (!allowed.includes(action)) {
+          return jsonResponse({ ok: false, error: 'Unbekannte Aktion.' }, 400);
+        }
+        const payload = JSON.stringify(body.payload && typeof body.payload === 'object' ? body.payload : {});
+        const ins = await db.prepare(
+          `INSERT INTO elmo_commands (action, payload, status, created_by)
+           VALUES (?1, ?2, 'pending', ?3)`
+        ).bind(action, payload, user.username || 'admin').run();
+
+        // Keep queue clean (max 50 historical entries)
+        await db.prepare(
+          `DELETE FROM elmo_commands WHERE id NOT IN (SELECT id FROM elmo_commands ORDER BY id DESC LIMIT 50)`
+        ).run().catch(() => {});
+
+        return jsonResponse({ ok: true, id: ins.meta?.last_row_id || 0, status: 'pending' });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: GET /api/elmo/command/:id (Admin-JWT -> Status abfragen)
+      // ----------------------------------------------------------------------
+      const cmdStatusMatch = path.match(/^\/api\/elmo\/command\/(\d+)$/);
+      if (cmdStatusMatch && request.method === 'GET') {
+        const user = await getAuthUser(request, env, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Nicht eingeloggt.' }, 401);
+        if (user.role !== 'admin') return jsonResponse({ ok: false, error: 'Nur für Admins erlaubt.' }, 403);
+
+        const cmdId = parseInt(cmdStatusMatch[1], 10);
+        const row = await db.prepare(
+          'SELECT id, action, status, result, created_at, processed_at FROM elmo_commands WHERE id = ?1'
+        ).bind(cmdId).first();
+        if (!row) return jsonResponse({ ok: false, error: 'Befehl nicht gefunden.' }, 404);
+        let parsedResult = null;
+        if (row.result) {
+          try { parsedResult = JSON.parse(row.result); } catch { parsedResult = { message: row.result }; }
+        }
+        return new Response(JSON.stringify({
+          ok: true,
+          id: row.id,
+          action: row.action,
+          status: row.status,
+          result: parsedResult
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS_HEADERS }
+        });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: GET /api/elmo/commands/pending (Pi Sync-Key -> offene Befehle holen)
+      // ----------------------------------------------------------------------
+      if (path === '/api/elmo/commands/pending' && request.method === 'GET') {
+        if (!await verifyElmoSyncBearer()) {
+          return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+        }
+        const rows = await db.prepare(
+          `SELECT id, action, payload, created_at FROM elmo_commands
+           WHERE status = 'pending' ORDER BY id ASC LIMIT 10`
+        ).all();
+        const commands = (rows.results || []).map(r => {
+          let payload = {};
+          try { payload = JSON.parse(r.payload || '{}'); } catch {}
+          return { id: r.id, action: r.action, payload, created_at: r.created_at };
+        });
+        return new Response(JSON.stringify({ ok: true, commands }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS_HEADERS }
+        });
+      }
+
+      // ----------------------------------------------------------------------
+      // ELMO PI: POST /api/elmo/commands/:id/ack (Pi Sync-Key -> Ergebnis melden)
+      // ----------------------------------------------------------------------
+      const cmdAckMatch = path.match(/^\/api\/elmo\/commands\/(\d+)\/ack$/);
+      if (cmdAckMatch && request.method === 'POST') {
+        if (!await verifyElmoSyncBearer()) {
+          return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+        }
+        const cmdId = parseInt(cmdAckMatch[1], 10);
+        const { body, errorResponse } = await readJsonBody(request, 16384);
+        if (errorResponse) return errorResponse;
+        const st = body.status === 'error' ? 'error' : 'done';
+        const resStr = JSON.stringify(body.result ?? { ok: st === 'done' });
+        await db.prepare(
+          `UPDATE elmo_commands SET status = ?1, result = ?2, processed_at = datetime('now') WHERE id = ?3`
+        ).bind(st, resStr, cmdId).run();
+        return jsonResponse({ ok: true, id: cmdId, status: st });
       }
 
       return jsonResponse({ ok: false, error: 'Route not found' }, 404);

@@ -4,12 +4,14 @@ const AUTH_TOKEN_KEY = "arcade_auth_token_v1";
 const ICON_SUN = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
 const ICON_MOON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 const ICON_CURVE = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`;
+const ICON_EDIT = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
 
 let currentVin = (localStorage.getItem("elmopi_selected_vin") || "").trim();
 let currentDays = 30;
 let socUnit = localStorage.getItem("elmopi_soc_unit") || "pct";
 let curveAxis = "soc";
 let snapshotBundle = null;
+let lastActivePayload = null;
 let lastCurveData = null;
 let currentCaptchaChallenge = "";
 
@@ -377,6 +379,7 @@ function renderActiveView() {
   const entry = snapshotBundle.by_vin[currentVin];
   const d = entry.windows?.[String(currentDays)] || entry.windows?.["30"] || Object.values(entry.windows || {})[0];
   if (!d) return;
+  lastActivePayload = d;
 
   const v = d.vehicle;
   document.title = `${v.display_name || "Tesla"} · ElmoPi`;
@@ -462,7 +465,7 @@ function renderActiveView() {
     document.getElementById("chargesTable").innerHTML = `
       <table>
         <thead><tr>
-          <th>Start</th><th>Dauer</th><th>Art</th><th>Ort</th><th>SoC</th><th>Geladen</th><th>Max / Ø kW</th><th>Kosten</th><th>Kurve</th>
+          <th>Start</th><th>Dauer</th><th>Art</th><th>Ort</th><th>SoC</th><th>Geladen</th><th>Max / Ø kW</th><th>Kosten</th><th>Aktionen</th>
         </tr></thead>
         <tbody>
           ${C.sessions.map(s => {
@@ -477,7 +480,12 @@ function renderActiveView() {
               <td><strong>${s.energy_added_kwh.toFixed(2)} kWh</strong></td>
               <td>${s.max_power_kw} / ${s.avg_power_kw} kW</td>
               <td>${s.cost_eur.toFixed(2)} €</td>
-              <td>${hasCurve ? `<button class="btn btn-ghost btn-sm" title="Ladekurve anzeigen" onclick="event.stopPropagation();openRemoteCurve('${s.id}')">${ICON_CURVE}</button>` : "–"}</td>
+              <td>
+                <div class="row-actions" onclick="event.stopPropagation()">
+                  ${hasCurve ? `<button class="btn btn-ghost btn-sm" title="Ladekurve anzeigen" onclick="openRemoteCurve('${s.id}')">${ICON_CURVE}</button>` : ""}
+                  <button class="btn btn-ghost btn-sm" title="Bearbeiten" onclick="openChargeEdit(${s.id})">${ICON_EDIT}</button>
+                </div>
+              </td>
             </tr>`;
           }).join("")}
         </tbody>
@@ -689,6 +697,126 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 });
 
 document.getElementById("btnRefresh").addEventListener("click", fetchSnapshot);
+
+async function sendPiCommand(action, payload) {
+  const token = getToken();
+  const r = await fetch(`${API_BASE}/api/elmo/command`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ action, payload })
+  });
+  const res = await r.json().catch(() => ({}));
+  if (!r.ok || !res.ok || !res.id) {
+    throw new Error(res.error || "Befehl konnte nicht gesendet werden.");
+  }
+  const cmdId = res.id;
+  for (let i = 0; i < 18; i++) {
+    await new Promise(ok => setTimeout(ok, 1500));
+    const stR = await fetch(`${API_BASE}/api/elmo/command/${cmdId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store"
+    });
+    const st = await stR.json().catch(() => ({}));
+    if (st.status === "done") return st.result || { ok: true };
+    if (st.status === "error") throw new Error(st.result?.error || "Fehler auf dem ElmoPi.");
+  }
+  throw new Error("ElmoPi hat noch nicht geantwortet – Änderung wird beim nächsten Sync übernommen.");
+}
+
+document.getElementById("btnPollNow").addEventListener("click", async () => {
+  const btn = document.getElementById("btnPollNow");
+  btn.disabled = true;
+  btn.textContent = "Prüfe via Pi…";
+  try {
+    const res = await sendPiCommand("poll_now", { vin: currentVin });
+    await fetchSnapshot();
+    alert(res.message || "Status aktualisiert.");
+  } catch (err) {
+    alert(err.message || "Fehler");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Status prüfen";
+  }
+});
+
+const settingsModal = document.getElementById("settingsModal");
+document.getElementById("btnOpenSettings").addEventListener("click", () => {
+  if (lastActivePayload) {
+    const f = document.getElementById("settingsForm");
+    Object.entries(lastActivePayload.settings || {}).forEach(([k, val]) => {
+      if (f.elements[k]) f.elements[k].value = val;
+    });
+    const lbl = document.getElementById("packSizeLabel");
+    if (lbl && lastActivePayload.vehicle?.display_name) {
+      lbl.textContent = `Nutzbare Akkugröße – ${lastActivePayload.vehicle.display_name} (kWh)`;
+    }
+  }
+  settingsModal.classList.remove("hidden");
+});
+document.getElementById("btnCloseSettings").addEventListener("click", () => settingsModal.classList.add("hidden"));
+document.getElementById("settingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = document.getElementById("btnSaveSettings");
+  btn.disabled = true;
+  btn.textContent = "Speichere auf Pi…";
+  try {
+    const body = Object.fromEntries(new FormData(e.target).entries());
+    body.vin = currentVin;
+    await sendPiCommand("update_settings", body);
+    settingsModal.classList.add("hidden");
+    await fetchSnapshot();
+  } catch (err) {
+    alert(err.message || "Fehler beim Speichern");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Speichern";
+  }
+});
+document.getElementById("btnSetHome").addEventListener("click", async () => {
+  const btn = document.getElementById("btnSetHome");
+  btn.disabled = true;
+  try {
+    await sendPiCommand("update_settings", { set_home_from_latest: true, vin: currentVin });
+    await fetchSnapshot();
+    alert("Aktueller Standort als Zuhause gespeichert!");
+  } catch (err) {
+    alert(err.message || "Fehler");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+const chargeModal = document.getElementById("chargeEditModal");
+window.openChargeEdit = id => {
+  const s = (lastActivePayload?.charging?.sessions || []).find(x => x.id === id);
+  if (!s) return;
+  const f = document.getElementById("chargeEditForm");
+  f.elements.id.value = s.id;
+  f.elements.kwh_billed_override.value = s.kwh_billed_override ?? "";
+  f.elements.cost_eur_override.value = s.cost_eur_override ?? "";
+  f.elements.location_label.value = s.location_label || "";
+  f.elements.notes.value = s.notes || "";
+  chargeModal.classList.remove("hidden");
+};
+document.getElementById("btnCloseChargeEdit").addEventListener("click", () => chargeModal.classList.add("hidden"));
+document.getElementById("chargeEditForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = document.getElementById("btnSaveChargeEdit");
+  btn.disabled = true;
+  btn.textContent = "Speichere auf Pi…";
+  try {
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    data.vin = currentVin;
+    await sendPiCommand("update_charge", data);
+    chargeModal.classList.add("hidden");
+    await fetchSnapshot();
+  } catch (err) {
+    alert(err.message || "Fehler beim Speichern");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Übernehmen";
+  }
+});
 document.getElementById("btnLogout").addEventListener("click", () => {
   setToken("");
   snapshotBundle = null;
