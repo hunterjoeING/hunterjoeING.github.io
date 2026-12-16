@@ -1581,25 +1581,6 @@ button {
   text-decoration: underline;
 }
 
-.email-placeholder {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.email-placeholder__code {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--honey-soft);
-  border: 1px dashed rgba(90, 62, 19, 0.35);
-  color: var(--honey-ink);
-  font-size: 0.94rem;
-  font-weight: 700;
-}
-
 .location-card {
   background: linear-gradient(155deg, #f3ede2 0%, #eaf0eb 100%);
   border: 1px solid var(--border);

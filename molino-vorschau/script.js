@@ -99,7 +99,7 @@
             '</div>' +
             '<div class="modal-body">' +
               '<div class="modal-draft-notice">' +
-                '<strong>Hinweis zur Vorschau:</strong> Die folgenden Pflichtangaben stammen von der bisherigen Website und bilden einen Entwurf. Vor dem offiziellen Livegang müssen insbesondere die E-Mail-Adresse sowie ggf. Angaben zur Erlaubnis nach § 43 SGB VIII / zuständigen Aufsichtsbehörde final geprüft und ergänzt werden.' +
+                '<strong>Hinweis zur Vorschau:</strong> Die folgenden Pflichtangaben stammen von der bisherigen Website und bilden einen Entwurf. Vor dem offiziellen Livegang müssen insbesondere ggf. Angaben zur Erlaubnis nach § 43 SGB VIII / zuständigen Aufsichtsbehörde final geprüft und ergänzt werden.' +
               '</div>' +
               '<h3>Angaben gemäß § 5 DDG</h3>' +
               '<p>' +
@@ -111,7 +111,7 @@
               '<h3>Kontakt</h3>' +
               '<p>' +
                 'Telefon / Mobil: <a href="tel:+4915175025530">0151 / 750 255 30</a><br>' +
-                'E-Mail: <strong>[E-Mail-Adresse ergänzen]</strong>' +
+                'E-Mail: <a href="mailto:info@molino2010.de">info@molino2010.de</a>' +
               '</p>' +
               '<h3>Inhaltlich verantwortlich gemäß § 18 Abs. 2 MStV</h3>' +
               '<p>' +
@@ -151,7 +151,7 @@
             '</div>' +
             '<div class="modal-body">' +
               '<div class="modal-draft-notice">' +
-                '<strong>Wichtiger Hinweis (DSGVO-Entwurf):</strong> Dieser Text ist ein unverbindlicher Entwurf für die Design-Vorschau. Bitte lassen Sie alle rechtlichen Pflichtangaben vor dem Livegang final prüfen und ergänzen Sie insbesondere Ihren tatsächlichen Hosting-Anbieter sowie Ihre E-Mail-Adresse.' +
+                '<strong>Wichtiger Hinweis (DSGVO-Entwurf):</strong> Dieser Text ist ein unverbindlicher Entwurf für die Design-Vorschau. Bitte lassen Sie alle rechtlichen Pflichtangaben vor dem Livegang final prüfen und ergänzen Sie insbesondere Ihren tatsächlichen Hosting-Anbieter.' +
               '</div>' +
               '<h3>1. Verantwortliche Stelle</h3>' +
               '<p>' +
@@ -159,7 +159,7 @@
                 '<strong>Nadja Gonzalez – Kindertagespflege Molino</strong><br>' +
                 'Maarwinkel 26, 52080 Aachen<br>' +
                 'Telefon: 0151 / 750 255 30<br>' +
-                'E-Mail: <strong>[E-Mail-Adresse ergänzen]</strong>' +
+                'E-Mail: <a href="mailto:info@molino2010.de">info@molino2010.de</a>' +
               '</p>' +
               '<h3>2. Hosting &amp; Server-Logfiles</h3>' +
               '<p>' +
