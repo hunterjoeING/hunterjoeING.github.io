@@ -114,6 +114,7 @@
     { id: 'quiz_torten', icon: 'sparkles', title: 'Torten & Patisserie', meta: '75 Fr.', path: 'games/quiz-torten/index.html' },
     { id: 'quiz_geburt', icon: 'heart', title: 'Schwangerschaft & Geburt', meta: '75 Fr.', path: 'games/quiz-geburt/index.html' },
     { id: 'quiz_fussball', icon: 'trophy', title: 'Fußball – Das große Quiz', meta: '375 Fr.', path: 'games/quiz-fussball/index.html' },
+    { id: 'quiz_pferde', icon: 'trophy', title: 'Pferde – Das große XXL-Quiz', meta: '375 Fr.', path: 'games/quiz-pferde/index.html' },
     { id: 'quiz_american_football', icon: 'trophy', title: 'American Football (NFL)', meta: '375 Fr.', path: 'games/quiz-american-football/index.html' },
     { id: 'quiz_golf', icon: 'flag', title: 'Golf – Das große Quiz', meta: '300 Fr.', path: 'games/quiz-golf/index.html' },
     { id: 'quiz_ai', icon: 'brain', title: 'KI: Entstehung & Technik', meta: '75 Fr.', path: 'games/quiz-ai/index.html' },

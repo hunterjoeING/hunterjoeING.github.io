@@ -28,6 +28,20 @@
       glow: 'rgba(22, 163, 74, 0.32)'
     },
     {
+      id: 'quiz_pferde',
+      href: './games/quiz-pferde/index.html',
+      preview: './shared/quiz-previews/quiz_pferde.webp?v=1',
+      shortLabel: 'Pferde XXL',
+      cat: 'sport',
+      catLabel: 'Pferdewelt &amp; Reitsport · 5 Kategorien',
+      featured: true,
+      cta: 'Quiz starten',
+      title: 'Pferde – Das große XXL-Quiz',
+      desc: '375 handverlesene Fachfragen in 5 Kategorien plus XXL-Mix: Rassen, Farben &amp; Zucht, Reitsport &amp; Turniere, Anatomie, Haltung &amp; Gesundheit, Verhalten, Sinne &amp; Ausbildung sowie Legenden, Geschichte &amp; Popkultur.',
+      accent: '#b45309',
+      glow: 'rgba(180, 83, 9, 0.32)'
+    },
+    {
       id: 'quiz_f1',
       href: './games/quiz-f1/index.html',
       preview: './shared/quiz-previews/quiz_f1.webp?v=2',
@@ -486,6 +500,6 @@
     categories: QUIZ_CATEGORIES,
     items: QUIZZES,
     hiddenItems: HIDDEN_QUIZZES,
-    poolTotal: 2646
+    poolTotal: 3021
   };
 })();

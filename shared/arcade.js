@@ -238,6 +238,13 @@
     { id: 'quiz_apple_audio_wearables', title: 'Apple: Audio, Wearables & Ökosystem', icon: '⌚', lowerIsBetter: false, unlisted: true },
     { id: 'quiz_apple_design_history', title: 'Apple: Geschichte, Design & Kult', icon: '🏛️', lowerIsBetter: false, unlisted: true },
     { id: 'quiz_apple_flops_curiosities', title: 'Apple: Flops, Kurioses & Insider-Wissen', icon: '💡', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_pferde', title: 'Pferde – Das große XXL-Quiz', icon: '🐎', lowerIsBetter: false },
+    { id: 'quiz_pferde_mix', title: 'Pferde: XXL-Mix', icon: '🐎', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_pferde_rassen', title: 'Pferde: Rassen, Farben & Zucht', icon: '🧬', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_pferde_reitsport', title: 'Pferde: Reitsport, Disziplinen & Turniere', icon: '🏆', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_pferde_anatomie', title: 'Pferde: Anatomie, Haltung & Gesundheit', icon: '🩺', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_pferde_verhalten', title: 'Pferde: Verhalten, Sinne & Ausbildung', icon: '👁️', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_pferde_legenden', title: 'Pferde: Legenden, Geschichte & Popkultur', icon: '📜', lowerIsBetter: false, unlisted: true },
     { id: 'quiz', title: 'Quiz Arena: Klassik', icon: '❓', lowerIsBetter: false }
   ];
 
@@ -306,6 +313,7 @@
       if (p.includes('/games/quiz-golf')) return 'quiz_golf';
       if (p.includes('/games/quiz-f1')) return 'quiz_f1';
       if (p.includes('/games/quiz-apple')) return 'quiz_apple';
+      if (p.includes('/games/quiz-pferde')) return 'quiz_pferde';
       if (p.includes('/games/quiz')) return 'quiz';
       if (p.includes('/games/minesweeper-3d-prompt-test')) return 'minesweeper_3d_prompt_test';
       if (p.includes('/games/minesweeper')) return 'minesweeper';
@@ -1028,6 +1036,7 @@
     { id: 'quiz_torten', title: 'Torten Quiz · Klassiker & Patisserie', icon: '🎂' },
     { id: 'quiz_geburt', title: 'Bewusste Schwangerschaft & sanfte Geburt', icon: '🌸' },
     { id: 'quiz_fussball', title: 'Fußball – Das große Quiz', icon: '⚽' },
+    { id: 'quiz_pferde', title: 'Pferde – Das große XXL-Quiz', icon: '🐎' },
     { id: 'quiz_american_football', title: 'American Football – Das große NFL-Quiz', icon: '🏈' },
     { id: 'quiz_golf', title: 'Golf – Das große Quiz', icon: '⛳' },
     { id: 'quiz_f1', title: 'Formel 1 – Legenden, Technik & Königsklasse', icon: '🏎️' },

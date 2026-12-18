@@ -124,7 +124,12 @@ const REQUIRED_NEW_QUIZZES = [
   { label: 'American Football: Super Bowl & Historie', bankFile: 'bank-american-football-superbowl.js', gameFolder: 'quiz-american-football' },
   { label: 'American Football: Teams & Stadien', bankFile: 'bank-american-football-teams.js', gameFolder: 'quiz-american-football' },
   { label: 'American Football: Legenden & Rekorde', bankFile: 'bank-american-football-legenden.js', gameFolder: 'quiz-american-football' },
-  { label: 'American Football: Green Bay Packers Special', bankFile: 'bank-american-football-packers.js', gameFolder: 'quiz-american-football' }
+  { label: 'American Football: Green Bay Packers Special', bankFile: 'bank-american-football-packers.js', gameFolder: 'quiz-american-football' },
+  { label: 'Pferde: Rassen, Farben & Zucht', bankFile: 'bank-pferde-rassen.js', gameFolder: 'quiz-pferde' },
+  { label: 'Pferde: Reitsport, Disziplinen & Turniere', bankFile: 'bank-pferde-reitsport.js', gameFolder: 'quiz-pferde' },
+  { label: 'Pferde: Anatomie, Haltung & Gesundheit', bankFile: 'bank-pferde-anatomie.js', gameFolder: 'quiz-pferde' },
+  { label: 'Pferde: Verhalten, Sinne & Ausbildung', bankFile: 'bank-pferde-verhalten.js', gameFolder: 'quiz-pferde' },
+  { label: 'Pferde: Legenden, Geschichte & Popkultur', bankFile: 'bank-pferde-legenden.js', gameFolder: 'quiz-pferde' }
 ];
 
 const PHOTO_QUIZZES = new Set(['cpus', 'gpus', 'phones', 'pilze-aachen', 'swiss-trains']);
@@ -532,7 +537,18 @@ export async function runAudit() {
     ]
   };
 
-  const crossIssues = auditCrossPools(poolsMap, [crossGroupFootball, crossGroupAf]);
+  const crossGroupPferde = {
+    name: 'Pferde XXL (5 Pools)',
+    poolKeys: [
+      'pferde_rassen',
+      'pferde_reitsport',
+      'pferde_anatomie',
+      'pferde_verhalten',
+      'pferde_legenden'
+    ]
+  };
+
+  const crossIssues = auditCrossPools(poolsMap, [crossGroupFootball, crossGroupAf, crossGroupPferde]);
 
   // Runden- und Integrations-Check
   const integrationRes = auditEngineAndIntegration(Object.keys(poolsMap));
@@ -674,7 +690,7 @@ export async function runAudit() {
     integrationRes.issues.forEach(iss => console.log(`❌ ${iss}`));
   }
 
-  const subcatGames = ['quiz-fussball', 'quiz-american-football', 'quiz-f1', 'quiz-apple'];
+  const subcatGames = ['quiz-fussball', 'quiz-american-football', 'quiz-golf', 'quiz-f1', 'quiz-apple', 'quiz-pferde'];
   console.log('\nSubkategorie-Quizzes mit Admin-Modal & Bestenlisten-Anbindung:');
   for (const rep of integrationRes.gameReports.filter(g => subcatGames.includes(g.dir))) {
     console.log(`   - ${rep.dir.padEnd(25)}: Bestenliste: ${rep.loadsBoard ? '✅ Direkt geladen' : 'ℹ️ Via Engine'} | Admin: ${rep.hasAdmin ? '✅ Vorhanden' : '❌ Fehlt'}`);

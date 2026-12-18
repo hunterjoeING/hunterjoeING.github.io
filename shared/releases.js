@@ -21,6 +21,7 @@ const arcadeReleases = {
     p2048_expert: { title: "2048 Prism Expert", href: "./games/2048-expert/index.html", kind: "game" },
     hexaprism: { title: "HexaPrism", href: "./games/hexaprism/index.html", kind: "game" },
     quiz_fussball: { title: "Fußball – Das große Quiz", href: "./games/quiz-fussball/index.html", kind: "quiz" },
+    quiz_pferde: { title: "Pferde – Das große XXL-Quiz", href: "./games/quiz-pferde/index.html", kind: "quiz" },
     quiz_american_football: { title: "American Football – Das große NFL-Quiz", href: "./games/quiz-american-football/index.html", kind: "quiz" },
     quiz_golf: { title: "Golf – Das große Quiz", href: "./games/quiz-golf/index.html", kind: "quiz" },
     quiz_mil_air: { title: "Militärflugzeuge Quiz: Kampfjets bis Pionierzeit", href: "./games/quiz-military-aircraft/index.html", kind: "quiz" },
@@ -50,6 +51,32 @@ const arcadeReleases = {
     quiz: { title: "Quiz Arena: Klassik", href: "./games/quiz/index.html", kind: "quiz" },
   },
   releases: [
+    {
+      app: "arcade",
+      author: "Joe",
+      version: "0.13.0",
+      date: "2026-12-18",
+      type: "feature",
+      title: "Neues XXL-Pferde-Quiz mit 375 Fragen",
+      highlights: [
+        "Neues großes Pferde-Quiz mit fünf Themenwelten und XXL-Mix in der Quiz-Übersicht und im Seitenmenü integriert.",
+        "Eigenes Vorschaubild sowie sechs getrennte Bestenlisten für alle Themenwelten ergänzt.",
+        "Sitemap, Feedback-Ziele und Gesamtzahl der öffentlichen Quizfragen auf 3.021 aktualisiert."
+      ]
+    },
+    {
+      app: "quiz_pferde",
+      author: "Joe",
+      version: "0.1.0",
+      date: "2026-12-18",
+      type: "feature",
+      title: "Erste Version",
+      highlights: [
+        "Fünf eigenständige Themenwelten plus XXL-Mix mit insgesamt 375 handverlesenen Fachfragen für Pferdefans.",
+        "12 zufällige Fragen pro Runde ohne Wiederholung, direkte Erklärungen und umschaltbarer Zeitbonus.",
+        "Eigene Bestenliste je Themenwelt sowie vollständige Unterstützung für helles und dunkles Design."
+      ]
+    },
     {
       app: "arcade",
       author: "Joe",
