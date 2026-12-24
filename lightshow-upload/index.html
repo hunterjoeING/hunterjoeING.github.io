@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#12151a" />
+  <title>Video-Upload · Light Conductor</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <picture>
+        <source srcset="./assets/light-conductor-banner.webp" type="image/webp" />
+        <img
+          class="hero-banner"
+          src="./assets/light-conductor-banner.jpg"
+          alt="Light Conductor Banner"
+          width="1280"
+          height="720"
+        />
+      </picture>
+      <div class="hero-overlay">
+        <picture>
+          <source srcset="./assets/light-conductor-logo.webp" type="image/webp" />
+          <img
+            class="hero-logo"
+            src="./assets/light-conductor-logo.jpg"
+            alt="Light Conductor Logo"
+            width="56"
+            height="56"
+          />
+        </picture>
+        <div class="hero-title-wrap">
+          <span class="hero-eyebrow">Light Conductor · Event-Upload</span>
+          <h1 id="event-heading">Lightshow Video-Upload</h1>
+          <p class="hero-sub">HD- &amp; 4K-Videos direkt vom Handy hochladen – ohne Google-Login.</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="card" aria-label="Video-Upload-Formular">
+      <p class="intro-note">
+        Danke, dass du dabei warst! Lade hier deine besten Aufnahmen hoch, damit wir ein
+        gemeinsames Event-Video schneiden können. Es werden bis zu <strong>5 GB pro Video</strong>
+        unterstützt.
+      </p>
+
+      <form id="upload-form" novalidate>
+        <!-- Wird nur angezeigt, wenn kein ?event=... im Einladungslink steht -->
+        <div class="field" id="event-field" hidden>
+          <label for="event-select">Event auswählen <span class="req">*</span></label>
+          <select id="event-select" name="event-select">
+            <option value="">Events werden geladen …</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="uploader-name">Name / Nickname <span class="req">*</span></label>
+          <input
+            id="uploader-name"
+            name="uploader-name"
+            type="text"
+            maxlength="40"
+            autocomplete="name"
+            placeholder="z. B. Max M. oder @tesla_max"
+            required
+          />
+          <p class="field-hint">Wird im fertigen Video als Credit eingeblendet.</p>
+        </div>
+
+        <div class="field">
+          <label for="location-input">Aufnahmeort / Perspektive <span class="req">*</span></label>
+          <input
+            id="location-input"
+            name="location-input"
+            type="text"
+            maxlength="40"
+            placeholder="z. B. Vorne links, Drohne, Parkplatz Nord"
+            required
+          />
+          <div class="chips" id="location-chips" aria-label="Schnellauswahl Perspektive">
+            <button type="button" class="chip" data-value="Vorne links">Vorne links</button>
+            <button type="button" class="chip" data-value="Vorne rechts">Vorne rechts</button>
+            <button type="button" class="chip" data-value="Frontal">Frontal</button>
+            <button type="button" class="chip" data-value="Seitlich">Seitlich</button>
+            <button type="button" class="chip" data-value="Drohne">Drohne</button>
+            <button type="button" class="chip" data-value="Parkplatz Nord">Parkplatz Nord</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="video-input">Video(s) auswählen <span class="req">*</span></label>
+          <div class="file-drop" id="file-drop">
+            <input
+              id="video-input"
+              type="file"
+              accept="video/*"
+              multiple
+              aria-label="Videodateien auswählen"
+            />
+            <span class="file-drop-icon" aria-hidden="true">🎬</span>
+            <span class="file-drop-title">Tippen, um Videos auszuwählen</span>
+            <span class="file-drop-sub">MP4, MOV, MKV, WebM · mehrere Videos möglich</span>
+          </div>
+          <ul class="file-list" id="file-list" aria-live="polite"></ul>
+        </div>
+
+        <label class="consent-box" for="consent-check">
+          <input id="consent-check" type="checkbox" required />
+          <span class="consent-text">
+            Ich bestätige, dass ich das Video <strong>selbst aufgenommen</strong> habe und es
+            <strong>keine fremde Musik</strong> enthält. Ich stimme der Bearbeitung und
+            Veröffentlichung auf <strong>YouTube</strong> (inkl. Einblendung von Name &amp;
+            Aufnahmeort) zu.
+            <span class="consent-note">
+              Hinweis: Bitte möglichst keine fremden Gesichter oder Kfz-Kennzeichen in Großaufnahme filmen.
+            </span>
+          </span>
+        </label>
+
+        <button type="submit" class="btn-primary" id="submit-btn" disabled>
+          Video jetzt hochladen
+        </button>
+
+        <div class="progress-panel" id="progress-panel" hidden>
+          <div class="progress-header">
+            <span class="progress-label" id="progress-label">Bereit …</span>
+            <span class="progress-percent" id="progress-percent">0 %</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <div class="progress-bytes" id="progress-bytes">0,0 MB von 0,0 MB</div>
+          <p class="keep-open-warning" id="keep-open-warning" hidden>
+            Bitte dieses Fenster während des Uploads geöffnet lassen und den Bildschirm nicht sperren.
+          </p>
+        </div>
+
+        <div class="status-banner" id="status-banner" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+
+    <footer class="privacy-footer" aria-label="Datenschutzhinweis">
+      <h2>Datenschutzhinweis (Art. 13 DSGVO)</h2>
+      <p>
+        <strong>Verantwortlicher:</strong> Johannes Rudolph, Kontakt:
+        <a href="mailto:j.rudolph@yahoo.de">j.rudolph@yahoo.de</a>
+        (<a href="../impressum.html">Impressum</a>)
+      </p>
+      <p>
+        <strong>Zweck &amp; Rechtsgrundlage:</strong> Sammlung deiner Videoaufnahmen, deines
+        Namens/Nicknames und des Aufnahmeorts ausschließlich für den Schnitt und die
+        Veröffentlichung des Event-Videos auf YouTube (Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO).
+      </p>
+      <p>
+        <strong>Empfänger &amp; Übertragung:</strong> Die Upload-Freigabe wird technisch über
+        <strong>Cloudflare Workers</strong> (Cloudflare, Inc.) initialisiert; die Videodatei wird
+        anschließend direkt verschlüsselt in einem privaten <strong>Google Drive</strong>
+        (Google Ireland Ltd.) gespeichert.
+      </p>
+      <p>
+        <strong>Speicherdauer &amp; Widerruf:</strong> Die hochgeladenen Rohdaten werden nach
+        Abschluss des Schnitts bzw. Veröffentlichung des Videos gelöscht. Du kannst deine
+        Einwilligung jederzeit widerrufen oder die Löschung deiner Daten per E-Mail an die oben
+        genannte Kontaktadresse anfordern.
+      </p>
+    </footer>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+name = "lightshow-upload"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Alle Zugangsdaten ausschließlich als verschlüsselte Secrets setzen
+# (im Cloudflare Dashboard unter Settings -> Variables and Secrets ODER per wrangler):
+#   GOOGLE_CLIENT_ID
+#   GOOGLE_CLIENT_SECRET
+#   GOOGLE_REFRESH_TOKEN
+#   EVENTS_CONFIG
+#   ALLOWED_ORIGIN   (z. B. https://hunterjoeing.github.io)
+#
+# Beispiel für EVENTS_CONFIG:
+# {"huchenfeld":{"label":"Tesla Lightshow Huchenfeld","folderId":"DEINE_ORDNER_ID","key":"a7x9k2","active":true}}
