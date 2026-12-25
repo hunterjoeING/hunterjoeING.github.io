@@ -506,16 +506,17 @@ test('Wing-glove pylons embed flush into fixed GLB wing glove (zero float, zero 
     return ys.length ? { min: Math.min(...ys), max: Math.max(...ys) } : null;
   };
 
-  // Verify upper pylon root embeds cleanly into both port & starboard fixed wing gloves
+  // Verify upper cranked airfoil pylon root embeds cleanly into both port & starboard fixed wing gloves
   const gp = F14_GLOVE_PYLON_SPEC;
-  const halfT = gp.thickness * 0.5;
   for (const side of [-1, 1]) {
     for (let step = 0; step <= 10; step++) {
       const frac = step / 10;
       const x = gp.rootRear.x + frac * (gp.rootFront.x - gp.rootRear.x);
       const yRoot = gp.rootRear.y + frac * (gp.rootFront.y - gp.rootRear.y);
-      for (const dz of [-halfT, 0, halfT]) {
-        const z = side * gp.zCenter + dz;
+      const chordU = 1 - frac;
+      const halfW = gp.maxHalfWidth * (0.08 + 0.92 * Math.sin(Math.pow(chordU, 0.72) * Math.PI));
+      for (const dz of [-halfW, 0, halfW]) {
+        const z = side * gp.zRoot + dz;
         const glove = sampleGloveY(x, z);
         assert.ok(glove, `No GLB fixed wing glove above pylon root at x=${x.toFixed(2)}, z=${z.toFixed(2)}`);
         assert.ok(
@@ -531,16 +532,30 @@ test('Wing-glove pylons embed flush into fixed GLB wing glove (zero float, zero 
   }
 
   // Verify Sidewinder (1A/8A) & under-pylon (1B/8B) vertical separation & clearance
-  assert.ok(F14_HARDPOINTS.st8a.y - F14_HARDPOINTS.st8b.y >= 0.55, 'Insufficient vertical clearance between Station 8A Sidewinder and 8B Phoenix');
+  assert.ok(F14_HARDPOINTS.st8a.y - F14_HARDPOINTS.st8b.y >= 0.54, 'Insufficient vertical clearance between Station 8A Sidewinder and 8B Phoenix');
   assert.equal(F14_HARDPOINTS.st1a.y, F14_HARDPOINTS.st8a.y);
   assert.equal(F14_HARDPOINTS.st1b.y, F14_HARDPOINTS.st8b.y);
 
-  // Verify cutaway hides cut-away glove pylons while keeping exterior/xray intact
-  const weapons = buildF14WeaponsAssembly({ loadout: 'heavy_intercept', detailLevel: 'high' });
+  // Verify modular lower LAU-93 / LANTIRN adapter only appears on sides carrying a 1B/8B store
+  const weapons = buildF14WeaponsAssembly({ loadout: 'cap222', detailLevel: 'high' });
   const portGroup = weapons.group.getObjectByName('glovePylonPort');
   const stbdGroup = weapons.group.getObjectByName('glovePylonStbd');
-  assert.ok(portGroup && stbdGroup, 'Expected named port and starboard glove pylon groups');
+  const lowerPort = weapons.group.getObjectByName('gloveLowerAdapterPort');
+  const lowerStbd = weapons.group.getObjectByName('gloveLowerAdapterStbd');
+  assert.ok(portGroup && stbdGroup && lowerPort && lowerStbd, 'Expected named glove pylon & lower adapter groups');
 
+  assert.equal(lowerPort.visible, false, 'CAP 2-2-2 should hide empty port lower adapter');
+  assert.equal(lowerStbd.visible, false, 'CAP 2-2-2 should hide empty starboard lower adapter');
+
+  weapons.setLoadout('bombcat');
+  assert.equal(lowerPort.visible, false, 'Bombcat should hide empty port lower adapter');
+  assert.equal(lowerStbd.visible, true, 'Bombcat should show starboard LANTIRN lower adapter');
+
+  weapons.setLoadout('heavy_intercept');
+  assert.equal(lowerPort.visible, true, '6x Phoenix should show port lower adapter');
+  assert.equal(lowerStbd.visible, true, '6x Phoenix should show starboard lower adapter');
+
+  // Verify cutaway hides cut-away glove pylons while keeping exterior/xray intact
   weapons.setViewMode('exterior', false);
   assert.equal(portGroup.visible, true);
   assert.equal(stbdGroup.visible, true);

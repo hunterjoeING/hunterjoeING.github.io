@@ -720,6 +720,20 @@ const arcadeReleases = {
       app: "f14_tomcat",
       author: "Joe",
       model: "Neon",
+      version: "0.6.5",
+      date: "2026-12-25",
+      type: "patch",
+      title: "Schlanke Überschall-Airfoil-Pylone & modularer Unteradapter",
+      highlights: [
+        "Die Wing-Glove-Waffenpylone wurden als schlanke, leicht schräg angesetzte Überschall-Airfoil-Profile mit gepfeilter Vorderkante in matter Rumpffarbe neu modelliert.",
+        "Im Standard-Loadout (CAP 2-2-2) endet der kompakte Schulterpylon sauber neben der Sidewinder-Schiene – ohne leeren Klotz darunter.",
+        "Der stromlinienförmige Unteradapter für Phoenix-Raketen (6× Phoenix) bzw. LANTIRN-Zielbehälter (Bombcat) wird vorbildgetreu nur auf beladenen Stationen eingeblendet."
+      ]
+    },
+    {
+      app: "f14_tomcat",
+      author: "Joe",
+      model: "Neon",
       version: "0.6.4",
       date: "2026-12-25",
       type: "patch",
