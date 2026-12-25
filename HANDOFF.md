@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(derzeit keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: F-14D Super Tomcat Wing-Glove-Pylone (`games/f14-tomcat/f14-weapons.js`, `f14-main.js`, `tests/f14-geometry.test.mjs`) · Joe / Antigravity · `fix/f14-glove-pylons` · 2026-12-25
 
 ---
 
