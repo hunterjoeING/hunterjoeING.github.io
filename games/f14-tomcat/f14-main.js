@@ -145,7 +145,7 @@ function initTomcatApp() {
     wingBox.setViewMode(state.viewMode);
     intakes.setViewMode(state.viewMode, state.dualCutaway);
     engines.setViewMode(state.viewMode, state.dualCutaway);
-    weapons.setViewMode(state.viewMode);
+    weapons.setViewMode(state.viewMode, state.dualCutaway);
 
     document.querySelectorAll('[data-view-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.viewMode === state.viewMode);
