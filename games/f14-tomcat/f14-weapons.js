@@ -106,23 +106,25 @@ export const F14_HARDPOINTS = Object.freeze({
   st6:  { x:  0.85, y: -0.72, z:  0.48, launchType: 'drop', station: 'Station 6 (Tunnel Steuerbord vorne)' },
   st4:  { x: -3.55, y: -0.72, z: -0.48, launchType: 'drop', station: 'Station 4 (Tunnel Backbord hinten)' },
   st5:  { x: -3.55, y: -0.72, z:  0.48, launchType: 'drop', station: 'Station 5 (Tunnel Steuerbord hinten)' },
-  st1b: { x:  0.48, y: -0.57, z: -2.18, launchType: 'drop', station: 'Station 1B (Wing-Glove Backbord)' },
-  st8b: { x:  0.48, y: -0.57, z:  2.18, launchType: 'drop', station: 'Station 8B (Wing-Glove Steuerbord)' },
-  st1a: { x:  0.72, y:  0.02, z: -2.52, launchType: 'rail', station: 'Station 1A (Sidewinder-Schiene Backbord)' },
-  st8a: { x:  0.72, y:  0.02, z:  2.52, launchType: 'rail', station: 'Station 8A (Sidewinder-Schiene Steuerbord)' }
+  st1b: { x:  0.42, y: -0.55, z: -2.18, launchType: 'drop', station: 'Station 1B (Wing-Glove Backbord)' },
+  st8b: { x:  0.42, y: -0.55, z:  2.18, launchType: 'drop', station: 'Station 8B (Wing-Glove Steuerbord)' },
+  st1a: { x:  0.62, y:  0.00, z: -2.46, launchType: 'rail', station: 'Station 1A (Sidewinder-Schiene Backbord)' },
+  st8a: { x:  0.62, y:  0.00, z:  2.46, launchType: 'rail', station: 'Station 8A (Sidewinder-Schiene Steuerbord)' }
 });
 
-// Exact side-view contour (XY) and Z-envelope of the fixed wing-glove pylon blade.
+// Authentic Grumman F-14D cranked supersonic airfoil wing-glove pylon specification.
 // Upper root embeds cleanly into the fixed GLB wing-glove underside (zero air gap, strictly below upper skin).
+// The compact upper shoulder pylon terminates cleanly beside the Sidewinder (y = -0.07); the streamlined
+// lower LAU-93 / LANTIRN adapter attaches ONLY on sides carrying a Station 1B / 8B store.
 export const F14_GLOVE_PYLON_SPEC = Object.freeze({
-  zCenter: 2.18,
-  thickness: 0.16,
-  rootRear:  Object.freeze({ x: -0.36, y: 0.44 }),
-  rootFront: Object.freeze({ x:  1.64, y: 0.54 }),
-  noseKnee:  Object.freeze({ x:  1.42, y: -0.18 }),
-  noseLower: Object.freeze({ x:  1.28, y: -0.36 }),
-  tailLower: Object.freeze({ x: -0.46, y: -0.36 }),
-  railY: 0.02
+  zRoot: 2.08,
+  zBottom: 2.18,
+  maxHalfWidth: 0.050,
+  rootRear:  Object.freeze({ x: -0.34, y: 0.42 }),
+  rootFront: Object.freeze({ x:  1.70, y: 0.53 }),
+  shoulderBottomY: -0.07,
+  lowerAdapterBottomY: -0.35,
+  railY: 0.00
 });
 
 // Firing priority order (fires Phoenix -> Sparrow -> Sidewinder -> GBU)
@@ -137,13 +139,14 @@ const ORDNANCE_CALLOUTS = {
 
 function createWeaponMaterials() {
   return {
-    missileWhite: new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.36, metalness: 0.14 }),
-    radomeGrey:   new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.44, metalness: 0.18 }),
-    finDark:      new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.48, metalness: 0.55, side: THREE.DoubleSide }),
-    bandYellow:   new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.12 }),
-    bandBrown:    new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.50, metalness: 0.15 }),
-    seekerDark:   new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.20, metalness: 0.85 }),
-    pylonGrey:    new THREE.MeshStandardMaterial({ color: 0x7f8a98, roughness: 0.58, metalness: 0.25 }),
+    missileWhite:    new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.36, metalness: 0.14 }),
+    radomeGrey:      new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.44, metalness: 0.18 }),
+    finDark:         new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.48, metalness: 0.55, side: THREE.DoubleSide }),
+    bandYellow:      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.12 }),
+    bandBrown:       new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.50, metalness: 0.15 }),
+    seekerDark:      new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.20, metalness: 0.85 }),
+    glovePylonWhite: new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.56, metalness: 0.14 }),
+    pylonGrey:       new THREE.MeshStandardMaterial({ color: 0x7f8a98, roughness: 0.58, metalness: 0.25 }),
     tankGrey:     new THREE.MeshStandardMaterial({ color: 0x939eab, roughness: 0.56, metalness: 0.18 }),
     tankStripe:   new THREE.MeshStandardMaterial({ color: 0x5c6673, roughness: 0.62, metalness: 0.20 }),
     bombOlive:    new THREE.MeshStandardMaterial({ color: 0x4b5542, roughness: 0.68, metalness: 0.22 }),
@@ -480,46 +483,155 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
   }
 
   // 2. Fixed Wing-Glove Pylons (Stations 1A/1B Port & 8A/8B Starboard — NEVER on swinging wings!)
-  // Contoured aerodynamic blade whose upper root embeds solidly into the GLB fixed wing-glove underside
-  // (zero air gap, strictly below upper glove skin, clear of 20°–75° wing sweep and main landing gear).
+  // Authentic Grumman F-14D cranked supersonic airfoil shoulder pylon:
+  // - Razor-tapered symmetric supersonic airfoil cross-section (sharp leading & trailing edge, max ~10 cm wide)
+  // - Subtle oblique crank from zRoot (±2.08) to zBottom (±2.18), matching VF-103 matte light gull-grey belly
+  // - Compact upper shoulder pylon terminates cleanly at y = -0.07 beside the Sidewinder (zero dangling slab in CAP 2-2-2)
+  // - Removable lower LAU-93 / LANTIRN adapter mounts ONLY on sides actually carrying a Station 1B / 8B store!
   const gp = F14_GLOVE_PYLON_SPEC;
-  const pylonShape = new THREE.Shape();
-  pylonShape.moveTo(gp.rootRear.x, gp.rootRear.y);
-  pylonShape.lineTo(gp.rootFront.x, gp.rootFront.y);
-  pylonShape.lineTo(gp.noseKnee.x, gp.noseKnee.y);
-  pylonShape.lineTo(gp.noseLower.x, gp.noseLower.y);
-  pylonShape.lineTo(gp.tailLower.x, gp.tailLower.y);
-  pylonShape.closePath();
 
-  const pylonBladeGeo = new THREE.ExtrudeGeometry(pylonShape, {
-    depth: gp.thickness,
-    bevelEnabled: false
-  });
-  pylonBladeGeo.translate(0, 0, -gp.thickness * 0.5);
+  function buildLoftedAirfoilPylon(slices, chordSegs = 10) {
+    const ringCount = chordSegs * 2;
+    const positions = [];
+    const indices = [];
 
-  const lowerRackGeo = new THREE.BoxGeometry(1.56, 0.06, 0.13);
-  const railArmGeo = new THREE.BoxGeometry(1.50, 0.085, 0.28);
-  const railShoeGeo = new THREE.BoxGeometry(1.88, 0.095, 0.075);
+    // Build perimeter rings for each vertical slice: +X (nose) -> +Z (starboard) -> -X (tail) -> -Z (port)
+    for (const s of slices) {
+      for (let k = 0; k < ringCount; k++) {
+        const isStbdSide = k <= chordSegs;
+        const u = isStbdSide ? (k / chordSegs) : ((ringCount - k) / chordSegs);
+        const x = s.xFront + u * (s.xRear - s.xFront);
+        const y = s.yFront + u * (s.yRear - s.yFront);
+        const halfW = s.maxHalfWidth * (0.08 + 0.92 * Math.sin(Math.pow(u, 0.72) * Math.PI));
+        const sign = (k === 0 || k === chordSegs) ? 0 : (isStbdSide ? +1 : -1);
+        positions.push(x, y, s.zCenter + sign * halfW);
+      }
+    }
+
+    // Connect adjacent vertical slices with outward-facing quads
+    for (let si = 0; si < slices.length - 1; si++) {
+      const baseA = si * ringCount;
+      const baseB = (si + 1) * ringCount;
+      for (let k = 0; k < ringCount; k++) {
+        const kn = (k + 1) % ringCount;
+        const p00 = baseA + k;
+        const p01 = baseA + kn;
+        const p10 = baseB + k;
+        const p11 = baseB + kn;
+        indices.push(p00, p01, p11, p00, p11, p10);
+      }
+    }
+
+    // Top cap (+Y normal)
+    const topS = slices[0];
+    const topCenterIdx = positions.length / 3;
+    positions.push((topS.xFront + topS.xRear) * 0.5, (topS.yFront + topS.yRear) * 0.5, topS.zCenter);
+    for (let k = 0; k < ringCount; k++) {
+      const kn = (k + 1) % ringCount;
+      indices.push(topCenterIdx, kn, k);
+    }
+
+    // Bottom cap (-Y normal)
+    const botS = slices[slices.length - 1];
+    const botBase = (slices.length - 1) * ringCount;
+    const botCenterIdx = positions.length / 3;
+    positions.push((botS.xFront + botS.xRear) * 0.5, (botS.yFront + botS.yRear) * 0.5, botS.zCenter);
+    for (let k = 0; k < ringCount; k++) {
+      const kn = (k + 1) % ringCount;
+      indices.push(botCenterIdx, botBase + k, botBase + kn);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function buildSweptStubFairing(side, yCenter, zIn, zOut) {
+    // Sleek swept horizontal airfoil fairing connecting the shoulder pylon to the LAU-7 rail (4.2 cm thin!)
+    const segs = 8;
+    const ringCount = segs * 2;
+    const stations = [
+      { z: side * zIn,  xFront: 1.24, xRear: -0.26, y: yCenter + 0.012, halfH: 0.024 },
+      { z: side * zOut, xFront: 1.08, xRear: -0.30, y: yCenter,         halfH: 0.020 }
+    ];
+    // Order slices by increasing Z so ring winding stays consistently outward on both port & starboard
+    if (stations[0].z > stations[1].z) stations.reverse();
+
+    const positions = [];
+    const indices = [];
+    for (const st of stations) {
+      for (let k = 0; k < ringCount; k++) {
+        const isTop = k <= segs;
+        const u = isTop ? (k / segs) : ((ringCount - k) / segs);
+        const x = st.xFront + u * (st.xRear - st.xFront);
+        const hh = st.halfH * (0.14 + 0.86 * Math.sin(Math.pow(u, 0.72) * Math.PI));
+        const sign = (k === 0 || k === segs) ? 0 : (isTop ? +1 : -1);
+        positions.push(x, st.y + sign * hh, st.z);
+      }
+    }
+
+    // Ring goes +X -> +Y -> -X -> -Y (CCW viewed from +Z); sweep from low Z to high Z -> outward normals
+    for (let k = 0; k < ringCount; k++) {
+      const kn = (k + 1) % ringCount;
+      const a0 = k, a1 = kn, b0 = ringCount + k, b1 = ringCount + kn;
+      indices.push(a0, b0, b1, a0, b1, a1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const lowerAdapterPort = new THREE.Group();
+  lowerAdapterPort.name = 'gloveLowerAdapterPort';
+  const lowerAdapterStbd = new THREE.Group();
+  lowerAdapterStbd.name = 'gloveLowerAdapterStbd';
+
+  const railShoeGeo = new THREE.BoxGeometry(1.82, 0.064, 0.052);
+  const railNoseGeo = new THREE.ConeGeometry(0.032, 0.14, 6);
+  railNoseGeo.rotateZ(-Math.PI / 2);
+  const lowerRackGeo = new THREE.BoxGeometry(1.38, 0.048, 0.095);
 
   for (const side of [-1, 1]) {
     const sideGroup = side < 0 ? glovePylonPort : glovePylonStbd;
+    const lowerGroup = side < 0 ? lowerAdapterPort : lowerAdapterStbd;
+    sideGroup.add(lowerGroup);
 
-    const mainPylon = new THREE.Mesh(pylonBladeGeo, wm.pylonGrey);
+    // 2a. Sleek upper cranked supersonic airfoil shoulder pylon (always present with glove pylons)
+    const shoulderSlices = [
+      { xFront: gp.rootFront.x, xRear: gp.rootRear.x, yFront: gp.rootFront.y, yRear: gp.rootRear.y, zCenter: side * gp.zRoot,         maxHalfWidth: gp.maxHalfWidth },
+      { xFront: 1.50,           xRear: -0.37,         yFront: 0.24,           yRear: 0.24,          zCenter: side * (gp.zRoot + 0.05), maxHalfWidth: 0.048 },
+      { xFront: 1.24,           xRear: -0.40,         yFront: 0.02,           yRear: 0.02,          zCenter: side * (gp.zBottom - 0.01), maxHalfWidth: 0.044 },
+      { xFront: 1.10,           xRear: -0.42,         yFront: gp.shoulderBottomY, yRear: gp.shoulderBottomY, zCenter: side * gp.zBottom, maxHalfWidth: 0.034 }
+    ];
+    const mainPylon = new THREE.Mesh(buildLoftedAirfoilPylon(shoulderSlices, isHigh ? 10 : 6), wm.glovePylonWhite);
     mainPylon.name = side < 0 ? 'glovePylonBladePort' : 'glovePylonBladeStbd';
-    mainPylon.position.set(0, 0, side * gp.zCenter);
     sideGroup.add(mainPylon);
 
-    // Lower ejector-rack shoe (Stations 1B / 8B: Phoenix / LANTIRN)
-    const lowerRack = new THREE.Mesh(lowerRackGeo, wm.finDark);
-    lowerRack.position.set(0.42, gp.tailLower.y - 0.02, side * gp.zCenter);
-    sideGroup.add(lowerRack);
-
-    // Outboard LAU-7 Sidewinder stub bracket & launch rail (Stations 1A / 8A)
-    const railArm = new THREE.Mesh(railArmGeo, wm.pylonGrey);
-    railArm.position.set(0.58, gp.railY, side * (gp.zCenter + 0.12));
+    // 2b. Swept aerodynamic LAU-7 Sidewinder stub fairing & slim dark metallic launch rail (Stations 1A / 8A)
+    const stubFairing = new THREE.Mesh(
+      buildSweptStubFairing(side, gp.railY, gp.zBottom - 0.04, gp.zBottom + 0.20),
+      wm.glovePylonWhite
+    );
     const railShoe = new THREE.Mesh(railShoeGeo, wm.finDark);
-    railShoe.position.set(0.62, gp.railY, side * (gp.zCenter + 0.26));
-    sideGroup.add(railArm, railShoe);
+    railShoe.position.set(0.50, gp.railY, side * (gp.zBottom + 0.21));
+    const railNose = new THREE.Mesh(railNoseGeo, wm.finDark);
+    railNose.position.set(0.50 + 0.91 + 0.07, gp.railY, side * (gp.zBottom + 0.21));
+    sideGroup.add(stubFairing, railShoe, railNose);
+
+    // 2c. Modular lower LAU-93 / LANTIRN adapter (toggled ON only when Station 1B / 8B carries a store!)
+    const lowerSlices = [
+      { xFront: 1.12, xRear: -0.40, yFront: gp.shoulderBottomY + 0.02, yRear: gp.shoulderBottomY + 0.02, zCenter: side * gp.zBottom, maxHalfWidth: 0.040 },
+      { xFront: 1.02, xRear: -0.41, yFront: -0.22,                     yRear: -0.22,                     zCenter: side * gp.zBottom, maxHalfWidth: 0.046 },
+      { xFront: 0.92, xRear: -0.42, yFront: gp.lowerAdapterBottomY,    yRear: gp.lowerAdapterBottomY,    zCenter: side * gp.zBottom, maxHalfWidth: 0.048 }
+    ];
+    const lowerBlade = new THREE.Mesh(buildLoftedAirfoilPylon(lowerSlices, isHigh ? 8 : 5), wm.glovePylonWhite);
+    const lowerRack = new THREE.Mesh(lowerRackGeo, wm.finDark);
+    lowerRack.position.set(0.32, gp.lowerAdapterBottomY - 0.02, side * gp.zBottom);
+    lowerGroup.add(lowerBlade, lowerRack);
   }
 
   // 3. Twin 267-gal Under-Intake Drop Tanks (Stations 2 & 7)
@@ -558,6 +670,9 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     glovePylonsGroup.visible = !isSkeleton && preset.glovePylons;
     glovePylonStbd.visible = !isCutaway;
     glovePylonPort.visible = !(isCutaway && currentDualCutaway);
+    // Modular lower LAU-93 / LANTIRN adapter only mounted on sides carrying a 1B / 8B weapon or pod
+    lowerAdapterPort.visible = Boolean(preset.stations.st1b);
+    lowerAdapterStbd.visible = Boolean(preset.stations.st8b);
     dropTanksGroup.visible = !isSkeleton && preset.tanks;
     storesGroup.visible = !isSkeleton;
 
