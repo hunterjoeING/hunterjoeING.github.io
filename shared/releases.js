@@ -54,6 +54,21 @@ const arcadeReleases = {
     {
       app: "arcade",
       author: "Joe",
+      model: "Neon",
+      version: "0.14.0",
+      date: "2026-12-25",
+      type: "feature",
+      title: "Neue Startseite mit 3D-Hero-Bühne, Direktstart & Quiz-Schnellsuche",
+      highlights: [
+        "Neue Startseite mit großer 3D-Hero-Bühne und direktem Umschalter für USS Nimitz, F-14D Super Tomcat und Big Boy 4014.",
+        "Aufgeräumte Kopfzeile mit integrierter Bereichs-Navigation sowie drei ruhigeren Bereichskarten mit großen 16:9-Vorschauen.",
+        "Neue Direktstart-Leiste für einen 1-Klick-Einstieg in beliebte Spiele und Quizze sowie integrierte Quiz-Schnellsuche mit Kategorie-Filtern.",
+        "Präzisere Technik-Metadaten in Festbreitenziffern sowie verfeinerte Darstellung im hellen und dunklen Modus auf Desktop und Smartphone."
+      ]
+    },
+    {
+      app: "arcade",
+      author: "Joe",
       version: "0.13.0",
       date: "2026-12-18",
       type: "feature",

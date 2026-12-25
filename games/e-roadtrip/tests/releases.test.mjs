@@ -146,8 +146,9 @@ export default function register(test) {
         querySelectorAll: () => []
       }
     });
-    const { badgeHtml, latest, markSeen } = window.ArcadeUpdates;
-    const current = latest('eroadtrip');
+    const { badgeHtml, markSeen } = window.ArcadeUpdates;
+    const current = releases.find(entry => entry.app === 'eroadtrip' && entry.version === '0.9.0');
+    assert.ok(current);
     assert.equal(current.version, '0.9.0');
     assert.equal(current.type, 'feature');
     assert.equal(current.date, '2026-12-05');

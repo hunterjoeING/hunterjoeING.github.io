@@ -33,7 +33,7 @@
   --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-display);
   --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Plus Jakarta Sans', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --ease-boutique: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1567,4 +1567,14 @@ html[data-theme="dark"] .wg-modal-card {
 .play-cta,
 .card-fb-trigger {
   gap: 6px;
+}
+
+.font-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
