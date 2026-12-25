@@ -439,3 +439,126 @@ test('Exterior GLB intake dark liner stays strictly recessed inside cowling and 
   assert.equal(intakes.ducts.right.act1.group.visible, false);
 });
 
+test('Wing-glove pylons embed flush into fixed GLB wing glove (zero float, zero poke-through) and respect cutaway visibility', async () => {
+  const { readFileSync } = await import('node:fs');
+  const {
+    buildF14WeaponsAssembly,
+    F14_GLOVE_PYLON_SPEC,
+    F14_HARDPOINTS
+  } = await import('../f14-weapons.js');
+
+  // Parse Fuselage_Exterior triangles from f14_tomcat.glb
+  const buf = readFileSync(new URL('../assets/models/f14_tomcat.glb', import.meta.url));
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+  const bin = buf.subarray(20 + jsonLen + 8);
+
+  const tris = [];
+  const collect = (idx, offset = [0, 0, 0], branch = '') => {
+    const n = gltf.nodes[idx];
+    const t = n.translation || [0, 0, 0];
+    const cur = [offset[0] + t[0], offset[1] + t[1], offset[2] + t[2]];
+    const b = branch || (n.name && n.name !== 'F14_Root' ? n.name : '');
+    if (n.mesh !== undefined && b === 'Fuselage_Exterior') {
+      const mesh = gltf.meshes[n.mesh];
+      for (const prim of mesh.primitives) {
+        const posAcc = gltf.accessors[prim.attributes.POSITION];
+        const posBv = gltf.bufferViews[posAcc.bufferView];
+        const posOff = (posBv.byteOffset || 0) + (posAcc.byteOffset || 0);
+        const posStride = posBv.byteStride || 12;
+        const readV = (i) => [
+          bin.readFloatLE(posOff + i * posStride) + cur[0],
+          bin.readFloatLE(posOff + i * posStride + 4) + cur[1],
+          bin.readFloatLE(posOff + i * posStride + 8) + cur[2]
+        ];
+        if (prim.indices !== undefined) {
+          const idxAcc = gltf.accessors[prim.indices];
+          const idxBv = gltf.bufferViews[idxAcc.bufferView];
+          const idxOff = (idxBv.byteOffset || 0) + (idxAcc.byteOffset || 0);
+          const ct = idxAcc.componentType;
+          const readI = (i) => (ct === 5123 ? bin.readUInt16LE(idxOff + i * 2) : ct === 5125 ? bin.readUInt32LE(idxOff + i * 4) : bin.readUInt8(idxOff + i));
+          for (let i = 0; i < idxAcc.count; i += 3) tris.push([readV(readI(i)), readV(readI(i + 1)), readV(readI(i + 2))]);
+        } else {
+          for (let i = 0; i < posAcc.count; i += 3) tris.push([readV(i), readV(i + 1), readV(i + 2)]);
+        }
+      }
+    }
+    if (n.children) for (const c of n.children) collect(c, cur, b);
+  };
+  for (const r of gltf.scenes[0].nodes) collect(r);
+
+  const sampleGloveY = (x, z) => {
+    const ys = [];
+    for (const [a, b, c] of tris) {
+      if (x < Math.min(a[0], b[0], c[0]) || x > Math.max(a[0], b[0], c[0])) continue;
+      if (z < Math.min(a[2], b[2], c[2]) || z > Math.max(a[2], b[2], c[2])) continue;
+      const v0x = c[0] - a[0], v0z = c[2] - a[2];
+      const v1x = b[0] - a[0], v1z = b[2] - a[2];
+      const v2x = x - a[0],    v2z = z - a[2];
+      const denom = v0x * v1z - v1x * v0z;
+      if (Math.abs(denom) < 1e-9) continue;
+      const u = (v2x * v1z - v1x * v2z) / denom;
+      const v = (v0x * v2z - v2x * v0z) / denom;
+      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) {
+        ys.push(a[1] + u * (c[1] - a[1]) + v * (b[1] - a[1]));
+      }
+    }
+    return ys.length ? { min: Math.min(...ys), max: Math.max(...ys) } : null;
+  };
+
+  // Verify upper pylon root embeds cleanly into both port & starboard fixed wing gloves
+  const gp = F14_GLOVE_PYLON_SPEC;
+  const halfT = gp.thickness * 0.5;
+  for (const side of [-1, 1]) {
+    for (let step = 0; step <= 10; step++) {
+      const frac = step / 10;
+      const x = gp.rootRear.x + frac * (gp.rootFront.x - gp.rootRear.x);
+      const yRoot = gp.rootRear.y + frac * (gp.rootFront.y - gp.rootRear.y);
+      for (const dz of [-halfT, 0, halfT]) {
+        const z = side * gp.zCenter + dz;
+        const glove = sampleGloveY(x, z);
+        assert.ok(glove, `No GLB fixed wing glove above pylon root at x=${x.toFixed(2)}, z=${z.toFixed(2)}`);
+        assert.ok(
+          yRoot >= glove.min + 0.02,
+          `Wing-glove pylon floats below glove underside at x=${x.toFixed(2)}, z=${z.toFixed(2)}: yRoot=${yRoot.toFixed(3)} vs gloveMin=${glove.min.toFixed(3)}`
+        );
+        assert.ok(
+          yRoot <= glove.max - 0.05,
+          `Wing-glove pylon pokes through upper glove skin at x=${x.toFixed(2)}, z=${z.toFixed(2)}: yRoot=${yRoot.toFixed(3)} vs gloveMax=${glove.max.toFixed(3)}`
+        );
+      }
+    }
+  }
+
+  // Verify Sidewinder (1A/8A) & under-pylon (1B/8B) vertical separation & clearance
+  assert.ok(F14_HARDPOINTS.st8a.y - F14_HARDPOINTS.st8b.y >= 0.55, 'Insufficient vertical clearance between Station 8A Sidewinder and 8B Phoenix');
+  assert.equal(F14_HARDPOINTS.st1a.y, F14_HARDPOINTS.st8a.y);
+  assert.equal(F14_HARDPOINTS.st1b.y, F14_HARDPOINTS.st8b.y);
+
+  // Verify cutaway hides cut-away glove pylons while keeping exterior/xray intact
+  const weapons = buildF14WeaponsAssembly({ loadout: 'heavy_intercept', detailLevel: 'high' });
+  const portGroup = weapons.group.getObjectByName('glovePylonPort');
+  const stbdGroup = weapons.group.getObjectByName('glovePylonStbd');
+  assert.ok(portGroup && stbdGroup, 'Expected named port and starboard glove pylon groups');
+
+  weapons.setViewMode('exterior', false);
+  assert.equal(portGroup.visible, true);
+  assert.equal(stbdGroup.visible, true);
+  assert.equal(weapons.getRemainingFireableCount(), 8);
+
+  weapons.setViewMode('cutaway', false);
+  assert.equal(portGroup.visible, true);
+  assert.equal(stbdGroup.visible, false);
+  assert.equal(weapons.getRemainingFireableCount(), 6);
+
+  weapons.setViewMode('cutaway', true);
+  assert.equal(portGroup.visible, false);
+  assert.equal(stbdGroup.visible, false);
+  assert.equal(weapons.getRemainingFireableCount(), 4);
+
+  weapons.setViewMode('exterior', false);
+  assert.equal(portGroup.visible, true);
+  assert.equal(stbdGroup.visible, true);
+});
+
+

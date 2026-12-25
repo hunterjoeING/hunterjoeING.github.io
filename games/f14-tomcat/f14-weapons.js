@@ -106,10 +106,23 @@ export const F14_HARDPOINTS = Object.freeze({
   st6:  { x:  0.85, y: -0.72, z:  0.48, launchType: 'drop', station: 'Station 6 (Tunnel Steuerbord vorne)' },
   st4:  { x: -3.55, y: -0.72, z: -0.48, launchType: 'drop', station: 'Station 4 (Tunnel Backbord hinten)' },
   st5:  { x: -3.55, y: -0.72, z:  0.48, launchType: 'drop', station: 'Station 5 (Tunnel Steuerbord hinten)' },
-  st1b: { x:  0.85, y: -0.80, z: -2.18, launchType: 'drop', station: 'Station 1B (Wing-Glove Backbord)' },
-  st8b: { x:  0.85, y: -0.80, z:  2.18, launchType: 'drop', station: 'Station 8B (Wing-Glove Steuerbord)' },
-  st1a: { x:  1.05, y: -0.44, z: -2.44, launchType: 'rail', station: 'Station 1A (Sidewinder-Schiene Backbord)' },
-  st8a: { x:  1.05, y: -0.44, z:  2.44, launchType: 'rail', station: 'Station 8A (Sidewinder-Schiene Steuerbord)' }
+  st1b: { x:  0.48, y: -0.57, z: -2.18, launchType: 'drop', station: 'Station 1B (Wing-Glove Backbord)' },
+  st8b: { x:  0.48, y: -0.57, z:  2.18, launchType: 'drop', station: 'Station 8B (Wing-Glove Steuerbord)' },
+  st1a: { x:  0.72, y:  0.02, z: -2.52, launchType: 'rail', station: 'Station 1A (Sidewinder-Schiene Backbord)' },
+  st8a: { x:  0.72, y:  0.02, z:  2.52, launchType: 'rail', station: 'Station 8A (Sidewinder-Schiene Steuerbord)' }
+});
+
+// Exact side-view contour (XY) and Z-envelope of the fixed wing-glove pylon blade.
+// Upper root embeds cleanly into the fixed GLB wing-glove underside (zero air gap, strictly below upper skin).
+export const F14_GLOVE_PYLON_SPEC = Object.freeze({
+  zCenter: 2.18,
+  thickness: 0.16,
+  rootRear:  Object.freeze({ x: -0.36, y: 0.44 }),
+  rootFront: Object.freeze({ x:  1.64, y: 0.54 }),
+  noseKnee:  Object.freeze({ x:  1.42, y: -0.18 }),
+  noseLower: Object.freeze({ x:  1.28, y: -0.36 }),
+  tailLower: Object.freeze({ x: -0.46, y: -0.36 }),
+  railY: 0.02
 });
 
 // Firing priority order (fires Phoenix -> Sparrow -> Sidewinder -> GBU)
@@ -443,6 +456,11 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
   const palletsFrontGroup = new THREE.Group();
   const palletsRearGroup = new THREE.Group();
   const glovePylonsGroup = new THREE.Group();
+  const glovePylonPort = new THREE.Group();
+  glovePylonPort.name = 'glovePylonPort';
+  const glovePylonStbd = new THREE.Group();
+  glovePylonStbd.name = 'glovePylonStbd';
+  glovePylonsGroup.add(glovePylonPort, glovePylonStbd);
   const dropTanksGroup = new THREE.Group();
   const storesGroup = new THREE.Group();
   const flightGroup = new THREE.Group(); // Active launched missiles in aircraft-local space
@@ -450,29 +468,58 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
   root.add(palletsFrontGroup, palletsRearGroup, glovePylonsGroup, dropTanksGroup, storesGroup, flightGroup);
 
   // 1. Flat LAU-93 Phoenix Pallets in Fuselage Tunnel (Stations 3–6)
+  // Upper faces embed flush into the GLB tunnel ceiling (front -0.28 m, rear -0.40 m) with bottom held at -0.52 m.
   for (const side of [-1, 1]) {
-    const pFront = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 0.44), wm.pylonGrey);
-    pFront.position.set(0.85, -0.45, side * 0.48);
+    const pFront = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.28, 0.44), wm.pylonGrey);
+    pFront.position.set(0.85, -0.38, side * 0.48);
     palletsFrontGroup.add(pFront);
 
-    const pRear = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 0.44), wm.pylonGrey);
-    pRear.position.set(-3.55, -0.45, side * 0.48);
+    const pRear = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.18, 0.44), wm.pylonGrey);
+    pRear.position.set(-3.55, -0.43, side * 0.48);
     palletsRearGroup.add(pRear);
   }
 
   // 2. Fixed Wing-Glove Pylons (Stations 1A/1B Port & 8A/8B Starboard — NEVER on swinging wings!)
-  for (const side of [-1, 1]) {
-    // Vertical aerodynamic pylon blade hanging strictly from fixed wing-glove
-    const mainPylon = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.56, 0.16), wm.pylonGrey);
-    mainPylon.position.set(0.95, -0.44, side * 2.18);
-    glovePylonsGroup.add(mainPylon);
+  // Contoured aerodynamic blade whose upper root embeds solidly into the GLB fixed wing-glove underside
+  // (zero air gap, strictly below upper glove skin, clear of 20°–75° wing sweep and main landing gear).
+  const gp = F14_GLOVE_PYLON_SPEC;
+  const pylonShape = new THREE.Shape();
+  pylonShape.moveTo(gp.rootRear.x, gp.rootRear.y);
+  pylonShape.lineTo(gp.rootFront.x, gp.rootFront.y);
+  pylonShape.lineTo(gp.noseKnee.x, gp.noseKnee.y);
+  pylonShape.lineTo(gp.noseLower.x, gp.noseLower.y);
+  pylonShape.lineTo(gp.tailLower.x, gp.tailLower.y);
+  pylonShape.closePath();
 
-    // Outboard angled LAU-7 Sidewinder launch rail
-    const railArm = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.24), wm.pylonGrey);
-    railArm.position.set(1.05, -0.44, side * 2.31);
-    const railShoe = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.09, 0.07), wm.finDark);
-    railShoe.position.set(1.05, -0.44, side * 2.42);
-    glovePylonsGroup.add(railArm, railShoe);
+  const pylonBladeGeo = new THREE.ExtrudeGeometry(pylonShape, {
+    depth: gp.thickness,
+    bevelEnabled: false
+  });
+  pylonBladeGeo.translate(0, 0, -gp.thickness * 0.5);
+
+  const lowerRackGeo = new THREE.BoxGeometry(1.56, 0.06, 0.13);
+  const railArmGeo = new THREE.BoxGeometry(1.50, 0.085, 0.28);
+  const railShoeGeo = new THREE.BoxGeometry(1.88, 0.095, 0.075);
+
+  for (const side of [-1, 1]) {
+    const sideGroup = side < 0 ? glovePylonPort : glovePylonStbd;
+
+    const mainPylon = new THREE.Mesh(pylonBladeGeo, wm.pylonGrey);
+    mainPylon.name = side < 0 ? 'glovePylonBladePort' : 'glovePylonBladeStbd';
+    mainPylon.position.set(0, 0, side * gp.zCenter);
+    sideGroup.add(mainPylon);
+
+    // Lower ejector-rack shoe (Stations 1B / 8B: Phoenix / LANTIRN)
+    const lowerRack = new THREE.Mesh(lowerRackGeo, wm.finDark);
+    lowerRack.position.set(0.42, gp.tailLower.y - 0.02, side * gp.zCenter);
+    sideGroup.add(lowerRack);
+
+    // Outboard LAU-7 Sidewinder stub bracket & launch rail (Stations 1A / 8A)
+    const railArm = new THREE.Mesh(railArmGeo, wm.pylonGrey);
+    railArm.position.set(0.58, gp.railY, side * (gp.zCenter + 0.12));
+    const railShoe = new THREE.Mesh(railShoeGeo, wm.finDark);
+    railShoe.position.set(0.62, gp.railY, side * (gp.zCenter + 0.26));
+    sideGroup.add(railArm, railShoe);
   }
 
   // 3. Twin 267-gal Under-Intake Drop Tanks (Stations 2 & 7)
@@ -490,13 +537,46 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
   const stationSlots = new Map();
   const activeProjectiles = [];
   let currentLoadoutId = loadout;
-  let currentViewMode = 'cutaway';
+  let currentViewMode = 'exterior';
+  let currentDualCutaway = false;
+
+  function isGloveStationCutAway(key) {
+    if (currentViewMode !== 'cutaway') return false;
+    if (key === 'st8a' || key === 'st8b') return true;
+    if (currentDualCutaway && (key === 'st1a' || key === 'st1b')) return true;
+    return false;
+  }
+
+  function syncVisibility() {
+    const preset = F14_LOADOUTS[currentLoadoutId] || F14_LOADOUTS.cap222;
+    const isSkeleton = currentViewMode === 'skeleton';
+    const isCutaway = currentViewMode === 'cutaway';
+    const showInternalGun = isCutaway || currentViewMode === 'xray' || isSkeleton;
+
+    palletsFrontGroup.visible = !isSkeleton && preset.palletsFront;
+    palletsRearGroup.visible = !isSkeleton && preset.palletsRear;
+    glovePylonsGroup.visible = !isSkeleton && preset.glovePylons;
+    glovePylonStbd.visible = !isCutaway;
+    glovePylonPort.visible = !(isCutaway && currentDualCutaway);
+    dropTanksGroup.visible = !isSkeleton && preset.tanks;
+    storesGroup.visible = !isSkeleton;
+
+    for (const slot of stationSlots.values()) {
+      slot.mesh.visible = !slot.fired && !isGloveStationCutAway(slot.key);
+    }
+
+    if (vulcan) {
+      vulcan.exteriorGroup.visible = !isSkeleton;
+      vulcan.internalGroup.visible = showInternalGun;
+    }
+  }
 
   function clearProjectiles() {
     while (activeProjectiles.length > 0) {
       const proj = activeProjectiles.pop();
       flightGroup.remove(proj.group);
-      for (const puff of proj.puffs) flightGroup.remove(puff.mesh);
+      if (proj.glowSprite) proj.glowSprite.material.dispose();
+      if (proj.ignitionFlash) proj.ignitionFlash.material.dispose();
     }
   }
 
@@ -509,11 +589,6 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
       storesGroup.remove(storesGroup.children[0]);
     }
     stationSlots.clear();
-
-    palletsFrontGroup.visible = preset.palletsFront;
-    palletsRearGroup.visible = preset.palletsRear;
-    glovePylonsGroup.visible = preset.glovePylons;
-    dropTanksGroup.visible = preset.tanks;
 
     for (const [key, hp] of Object.entries(F14_HARDPOINTS)) {
       const weaponType = preset.stations[key];
@@ -531,13 +606,15 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
         reloadTimer: 0
       });
     }
+
+    syncVisibility();
   }
 
   function getRemainingFireableCount() {
     let n = 0;
     for (const key of FIRE_ORDER) {
       const slot = stationSlots.get(key);
-      if (slot && !slot.fired && slot.type !== 'lantirn') n++;
+      if (slot && !slot.fired && slot.type !== 'lantirn' && !isGloveStationCutAway(key)) n++;
     }
     return n;
   }
@@ -712,11 +789,11 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
       rebuildStores('cap222');
     }
 
-    // Find next ready fireable station (skip targeting pods)
+    // Find next ready fireable station (skip targeting pods & stations hidden by cutaway)
     let targetSlot = null;
     for (const key of FIRE_ORDER) {
       const slot = stationSlots.get(key);
-      if (slot && !slot.fired && slot.type !== 'lantirn') {
+      if (slot && !slot.fired && slot.type !== 'lantirn' && !isGloveStationCutAway(key)) {
         targetSlot = slot;
         break;
       }
@@ -727,7 +804,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
       reloadAll(false);
       for (const key of FIRE_ORDER) {
         const slot = stationSlots.get(key);
-        if (slot && !slot.fired && slot.type !== 'lantirn') {
+        if (slot && !slot.fired && slot.type !== 'lantirn' && !isGloveStationCutAway(key)) {
           targetSlot = slot;
           break;
         }
@@ -831,7 +908,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     for (const slot of stationSlots.values()) {
       slot.fired = false;
       slot.reloadTimer = 0;
-      slot.mesh.visible = true;
+      slot.mesh.visible = !isGloveStationCutAway(slot.key);
     }
     if (notify) onStatus?.('Waffenstationen nachgeladen', 'reload');
   }
@@ -841,21 +918,10 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
     return currentLoadoutId;
   }
 
-  function setViewMode(mode) {
+  function setViewMode(mode, dualCutaway = false) {
     currentViewMode = mode;
-    const isSkeleton = mode === 'skeleton';
-    const showInternalGun = mode === 'cutaway' || mode === 'xray' || mode === 'skeleton';
-
-    palletsFrontGroup.visible = !isSkeleton && (F14_LOADOUTS[currentLoadoutId]?.palletsFront ?? false);
-    palletsRearGroup.visible = !isSkeleton && (F14_LOADOUTS[currentLoadoutId]?.palletsRear ?? false);
-    glovePylonsGroup.visible = !isSkeleton && (F14_LOADOUTS[currentLoadoutId]?.glovePylons ?? false);
-    dropTanksGroup.visible = !isSkeleton && (F14_LOADOUTS[currentLoadoutId]?.tanks ?? false);
-    storesGroup.visible = !isSkeleton;
-
-    if (vulcan) {
-      vulcan.exteriorGroup.visible = !isSkeleton;
-      vulcan.internalGroup.visible = showInternalGun;
-    }
+    currentDualCutaway = Boolean(dualCutaway);
+    syncVisibility();
   }
 
   function update(dt) {
@@ -869,7 +935,7 @@ export function buildF14WeaponsAssembly({ loadout = 'cap222', detailLevel = 'hig
         if (slot.reloadTimer <= 0) {
           slot.fired = false;
           slot.reloadTimer = 0;
-          slot.mesh.visible = true;
+          slot.mesh.visible = !isGloveStationCutAway(slot.key);
         }
       }
     }

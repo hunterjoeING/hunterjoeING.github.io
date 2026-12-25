@@ -719,6 +719,20 @@ const arcadeReleases = {
     {
       app: "f14_tomcat",
       author: "Joe",
+      model: "Neon",
+      version: "0.6.4",
+      date: "2026-12-25",
+      type: "patch",
+      title: "Bündige Wing-Glove-Waffenpylone ohne Schwebelücke",
+      highlights: [
+        "Beide seitlichen Wing-Glove-Waffenpylone (Stationen 1A/1B und 8A/8B) wurden konturiert neu aufgebaut und sitzen jetzt ohne Luftspalt bündig unter der festen Flügelwurzel.",
+        "Sidewinder-Startschienen (LAU-7) sowie unterhängende Phoenix-Raketen und der LANTIRN-Zielbehälter sind sauber ohne Überschneidung an den Pylonen ausgerichtet.",
+        "Im Technik-Schnitt werden aufgeschnittene Pylone samt zugehörigen Außenlasten ausgeblendet, sodass kein Halter mehr frei in der Luft schwebt."
+      ]
+    },
+    {
+      app: "f14_tomcat",
+      author: "Joe",
       version: "0.6.3",
       date: "2026-12-06",
       type: "patch",
