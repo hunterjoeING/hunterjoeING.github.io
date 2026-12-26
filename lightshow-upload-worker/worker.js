@@ -4,7 +4,8 @@
  * Endpoints:
  * - GET  /api/health       -> Status (ohne sensible Daten)
  * - GET  /api/events       -> Öffentliche Liste aktiver Events ({ id, label })
- * - POST /api/init-upload  -> Startet eine Google Drive Resumable Upload Session
+ * - POST /api/init-upload      -> Startet eine Google Drive Resumable Upload Session
+ * - POST /api/complete-upload  -> Prüft die fertige Drive-Datei & sendet optional Telegram-Hinweis
  *
  * Secrets (über Cloudflare Dashboard oder `npx wrangler secret put`):
  * - GOOGLE_CLIENT_ID       -> OAuth2 Client ID
@@ -12,6 +13,8 @@
  * - GOOGLE_REFRESH_TOKEN   -> OAuth2 Refresh Token (Production-Modus!)
  * - EVENTS_CONFIG          -> JSON-Objekt mit allen Events (siehe README.md)
  * - ALLOWED_ORIGIN         -> z. B. https://hunterjoeing.github.io
+ * - TELEGRAM_BOT_TOKEN     -> (optional) Bot-Token für Upload-Benachrichtigungen
+ * - TELEGRAM_CHAT_ID       -> (optional) Ziel-Chat-ID für Upload-Benachrichtigungen
  *
  * WICHTIG:
  * - Keine Videodaten laufen durch diesen Worker (100-MB-Limit).
@@ -23,6 +26,8 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_DRIVE_UPLOAD_URL =
   'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name';
+const GOOGLE_DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
+const DRIVE_FILE_ID_RE = /^[a-zA-Z0-9_-]{10,128}$/;
 
 const ALLOWED_VIDEO_EXTENSIONS = new Set([
   'mp4',
@@ -203,6 +208,76 @@ function hasRequiredSecrets(env) {
   );
 }
 
+function hasTelegramConfig(env) {
+  return Boolean(
+    String(env?.TELEGRAM_BOT_TOKEN || '').trim() &&
+    String(env?.TELEGRAM_CHAT_ID || '').trim()
+  );
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n <= 0) return 'unbekannt';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let val = n;
+  let idx = 0;
+  while (val >= 1024 && idx < units.length - 1) {
+    val /= 1024;
+    idx++;
+  }
+  const formatted = idx === 0 ? String(Math.round(val)) : val.toFixed(val >= 100 ? 0 : 1).replace('.', ',');
+  return `${formatted} ${units[idx]}`;
+}
+
+async function fetchDriveFileMeta(accessToken, fileId) {
+  const url = `${GOOGLE_DRIVE_FILES_URL}/${encodeURIComponent(fileId)}?fields=id,name,size,parents,mimeType,webViewLink`;
+  const resp = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+    },
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    console.error('Drive file meta error:', resp.status, errText.slice(0, 300));
+    return { ok: false, status: resp.status, file: null };
+  }
+  const file = await resp.json().catch(() => null);
+  return { ok: Boolean(file?.id), status: resp.status, file };
+}
+
+async function sendTelegramMessage(env, htmlText) {
+  if (!hasTelegramConfig(env) || !htmlText) {
+    return false;
+  }
+  const token = String(env.TELEGRAM_BOT_TOKEN).trim();
+  const chatId = String(env.TELEGRAM_CHAT_ID).trim();
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: String(htmlText).slice(0, 3900),
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    console.error('Telegram sendMessage error:', resp.status, errText.slice(0, 300));
+    return false;
+  }
+  const data = await resp.json().catch(() => ({}));
+  return Boolean(data?.ok);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -226,6 +301,7 @@ export default {
         {
           ok: true,
           configured: hasRequiredSecrets(env) && Boolean(eventsMap),
+          telegramConfigured: hasTelegramConfig(env),
           activeEvents: eventsMap
             ? Object.values(eventsMap).filter((e) => e && e.active !== false).length
             : 0,
@@ -253,7 +329,7 @@ export default {
       return jsonResponse({ events }, 200, allowedOrigin);
     }
 
-    if (url.pathname !== '/api/init-upload') {
+    if (url.pathname !== '/api/init-upload' && url.pathname !== '/api/complete-upload') {
       return jsonResponse({ error: 'Nicht gefunden.' }, 404, allowedOrigin);
     }
 
@@ -319,6 +395,61 @@ export default {
           allowedOrigin
         );
       }
+    }
+
+    // Abschluss-Bestätigung nach erfolgreichem Direkt-Upload -> verifiziert in Drive & meldet per Telegram
+    if (url.pathname === '/api/complete-upload') {
+      const fileId = String(payload?.fileId || '').trim();
+      if (!DRIVE_FILE_ID_RE.test(fileId)) {
+        return jsonResponse({ error: 'Ungültige Datei-ID.' }, 400, allowedOrigin);
+      }
+
+      if (!hasTelegramConfig(env)) {
+        return jsonResponse({ ok: true, notified: false, reason: 'telegram_not_configured' }, 200, allowedOrigin);
+      }
+
+      let accessToken;
+      try {
+        accessToken = await fetchGoogleAccessToken(env);
+      } catch {
+        return jsonResponse({ ok: false, notified: false, error: 'Google-Authentifizierung fehlgeschlagen.' }, 502, allowedOrigin);
+      }
+
+      const meta = await fetchDriveFileMeta(accessToken, fileId);
+      if (!meta.ok || !meta.file) {
+        return jsonResponse({ error: 'Datei wurde in Google Drive nicht gefunden.' }, 404, allowedOrigin);
+      }
+
+      const expectedFolderId = String(eventCfg.folderId).trim();
+      const parents = Array.isArray(meta.file.parents) ? meta.file.parents : [];
+      if (!parents.includes(expectedFolderId)) {
+        return jsonResponse({ error: 'Datei gehört nicht zum angegebenen Event-Ordner.' }, 403, allowedOrigin);
+      }
+
+      const eventLabel = String(eventCfg.label || eventId).trim();
+      const driveName = String(meta.file.name || payload?.fileName || 'video').trim();
+      const uploaderName = String(payload?.name || '').trim().slice(0, 80);
+      const location = String(payload?.location || '').trim().slice(0, 80);
+      const sizeLabel = formatBytes(meta.file.size ?? payload?.size);
+      const driveLink = meta.file.webViewLink || `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+
+      const lines = [
+        '🎬 <b>Neues Light-Conductor-Video hochgeladen</b>',
+        '',
+        `<b>Event:</b> ${escapeHtml(eventLabel)}`,
+        `<b>Datei:</b> <code>${escapeHtml(driveName)}</code>`,
+        `<b>Größe:</b> ${escapeHtml(sizeLabel)}`,
+      ];
+      if (uploaderName) {
+        lines.push(`<b>Von:</b> ${escapeHtml(uploaderName)}`);
+      }
+      if (location) {
+        lines.push(`<b>Perspektive / Ort:</b> ${escapeHtml(location)}`);
+      }
+      lines.push('', `🔗 <a href="${escapeHtml(driveLink)}">In Google Drive öffnen</a>`);
+
+      const notified = await sendTelegramMessage(env, lines.join('\n'));
+      return jsonResponse({ ok: true, notified }, 200, allowedOrigin);
     }
 
     const rawName = String(payload?.name || '').trim();

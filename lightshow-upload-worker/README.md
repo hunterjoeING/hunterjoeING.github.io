@@ -10,6 +10,8 @@ Unter **Workers & Pages → dein Worker → Settings → Variables and Secrets �
 - `GOOGLE_CLIENT_SECRET`
 - `GOOGLE_REFRESH_TOKEN`
 - `ALLOWED_ORIGIN` → `https://hunterjoeing.github.io`
+- `TELEGRAM_BOT_TOKEN` → *(optional)* Bot-Token für Telegram-Benachrichtigung nach erfolgreichem Upload (wird per GitHub Actions automatisch synchronisiert)
+- `TELEGRAM_CHAT_ID` → *(optional)* Ziel-Chat-ID für Telegram-Benachrichtigungen
 - `EVENTS_CONFIG` → JSON mit deinen Events:
 
 ```json

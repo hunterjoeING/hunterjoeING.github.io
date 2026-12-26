@@ -8,7 +8,9 @@ compatibility_date = "2024-11-01"
 #   GOOGLE_CLIENT_SECRET
 #   GOOGLE_REFRESH_TOKEN
 #   EVENTS_CONFIG
-#   ALLOWED_ORIGIN   (z. B. https://hunterjoeing.github.io)
+#   ALLOWED_ORIGIN         (z. B. https://hunterjoeing.github.io)
+#   TELEGRAM_BOT_TOKEN     (optional, für Upload-Benachrichtigungen)
+#   TELEGRAM_CHAT_ID       (optional, Ziel-Chat-ID für Upload-Benachrichtigungen)
 #
 # Beispiel für EVENTS_CONFIG:
 # {"huchenfeld":{"label":"Tesla Lightshow Huchenfeld","folderId":"DEINE_ORDNER_ID","key":"a7x9k2","active":true}}

@@ -368,6 +368,29 @@
     return data;
   }
 
+  async function notifyUploadComplete(info) {
+    if (!workerConfigured() || !info?.fileId) return;
+    try {
+      await fetch(`${WORKER_URL.replace(/\/+$/, '')}/api/complete-upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        keepalive: true,
+        body: JSON.stringify({
+          event: selectedEvent,
+          key: urlKey,
+          fileId: info.fileId,
+          fileName: info.fileName || '',
+          name: nameInput.value.trim(),
+          location: locationInput.value.trim(),
+          size: info.size || 0,
+        }),
+      });
+    } catch {
+      // Benachrichtigung ist Best-Effort – der erfolgreiche Upload bleibt davon unberührt
+    }
+  }
+
   function uploadChunkOnce(uploadUrl, chunk, start, end, total, mimeType, onChunkProgress) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -383,7 +406,18 @@
 
       xhr.onload = () => {
         if (xhr.status === 200 || xhr.status === 201) {
-          resolve({ done: true, nextOffset: total });
+          let driveFile = {};
+          try {
+            driveFile = JSON.parse(xhr.responseText || '{}') || {};
+          } catch {
+            driveFile = {};
+          }
+          resolve({
+            done: true,
+            nextOffset: total,
+            fileId: typeof driveFile.id === 'string' ? driveFile.id : '',
+            fileName: typeof driveFile.name === 'string' ? driveFile.name : '',
+          });
           return;
         }
         if (xhr.status === 308) {
@@ -426,10 +460,12 @@
     renderQueue();
     setProgress(`${prefix}${file.name}`, 0, file.size);
 
-    const { uploadUrl } = await initUploadSession(file, mimeType);
+    const { uploadUrl, fileName: initFileName } = await initUploadSession(file, mimeType);
 
     let offset = 0;
     const total = file.size;
+    let completedFileId = '';
+    let completedFileName = initFileName || file.name;
 
     while (offset < total) {
       const endExclusive = Math.min(offset + CHUNK_SIZE, total);
@@ -478,6 +514,8 @@
       setProgress(`${prefix}${file.name}`, offset, total);
 
       if (result.done) {
+        completedFileId = result.fileId || '';
+        completedFileName = result.fileName || completedFileName;
         break;
       }
     }
@@ -485,6 +523,12 @@
     item.status = 'done';
     item.detail = 'Erfolgreich gespeichert';
     renderQueue();
+
+    await notifyUploadComplete({
+      fileId: completedFileId,
+      fileName: completedFileName,
+      size: total,
+    });
   }
 
   async function handleSubmit(ev) {
