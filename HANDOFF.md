@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-🔒 in Arbeit: USS Nimitz Touch-/Orbit-Kamera-Fix (`games/nimitz-carrier/nz-orbit-touch.js`, `nz-main.js`, `styles.css`, `index.html`, `tests/`, `Architecture.md`) · Joe / Antigravity · `fix/nimitz-touch-orbit-controls` · 2026-12-26
+*(aktuell keine aktiven Arbeits-Hinweise)*
 
 ---
 
@@ -93,11 +93,21 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 | Arcade v0.7.3 (mobiler Topbar-/Header-Button-Rand) & Revert Windkraftanlage 3D auf v0.2.0 | Joe / Antigravity · Hydrogen | `fix/topbar-and-wind-direction` ([PR #28](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/28)) & `revert/wind-turbine-direction` | ✅ Gemerged (`97d8039`) / Revert bereit |
 | e-Roadtrip v0.8.0 · Ladeparks, Autohöfe und Dorfstopps aus Runden 1–5 mit Anbietersäulen, regionalen Gebäuden, Autogrill-Brücken, getrennten Rampen und Kreisverkehren, vier Buchtzufahrten, Durchfahrtsbuchten und Tag-/Nachtvorschau. Große Höfe mit Freizeitangeboten, Lkw-Parkfeldern, Tankbetrieb, laufendem Autobahnverkehr, Hundegängern, spielenden Kindern bei trockenem Wetter und Fahrern auf dem Weg zwischen Fahrzeug und Gebäude. Model Y Juniper mit Foto-Hülle. Frühes Einfädeln an Baustellen, bei 20 % der geeigneten Zonen Bautrupps und Baugeräte. Touch-Tasten und Wischlenkung ohne Joysticks und Handbremse. Stadtkamera mit Norden oben, Minimap-UI entfernt. Drehbares eigenes Auto in Auto & Abo, Händler-Slide und Zoom 0,86–1,14 in beiden Ansichten | Michi / Codex CLI · gpt-6.2-sol xhigh (Runde 1 und Release), gpt-6.2-astra xhigh (Runden 2 und 4), gpt-6.2-astra high (Runden 3 und 5, Baustellen und Joysticks) · 3D-Ansichten und Stadt-Kamera/Touch: Codex CLI · gpt-6.2-sol xhigh · Nordausrichtung: Codex CLI · gpt-6.2-sol high · Juniper-Hülle: Cursor · Grok 4.7 xhigh · Merge: Grok Bot (Orchestrator) | `codex/eroadtrip-v0.8.0` ab `upstream/main` (`1c89528`) · Feat `49c5e3d` · Doku `7fb2b12` · Juniper `cursor/eroadtrip-juniper-photo-b722` (Hülle `50e0c20`, Doku `3c34789`, `97c9a11`) · Merge `bba8f2c` · Baustellen und Joysticks Feat `38807cd` · Doku `1f0f661` · 3D-Ansichten Feat `767b3fa` · Doku `b59264e` · Stadt-Kamera und Touch Feat `d1ac062` · Doku `a72e524` · Norden oben Feat `72aab27` · Doku `07e26de` · Paketstand `ff6b9b3` · Release `27509a0` · Doku `e503821` · [Upstream-PR #30](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/30) | ✅ Gemerged (`6fa4bbc`) und live |
 
-**Aktuelle Versionen** · `arcade` v0.15.2 · `quiz_pferde` v0.1.1 · `gondola_station` v0.4.4 · `pistenbully_800w` v0.2.3 · `f14_tomcat` v0.6.7 · `nimitz_carrier` v0.7.6 · `p2048` v0.2.1 · `p2048_expert` v0.2.1 · `hexaprism` v0.1.1 · `eroadtrip` v0.9.2 · `combustion_engine` v0.7.3 · `big_boy` v0.3.4 · `wind_turbine` v0.3.3 · `podracer` v0.2.4 · `tower` v0.4.3 · `zombie` v0.1.5 · `solitaire3d` v0.1.5 · `minesweeper` v0.1.5 · `minesweeper_3d_prompt_test` v0.1.5
+**Aktuelle Versionen** · `arcade` v0.15.2 · `quiz_pferde` v0.1.1 · `gondola_station` v0.4.4 · `pistenbully_800w` v0.2.3 · `f14_tomcat` v0.6.7 · `nimitz_carrier` v0.7.7 · `p2048` v0.2.1 · `p2048_expert` v0.2.1 · `hexaprism` v0.1.1 · `eroadtrip` v0.9.2 · `combustion_engine` v0.7.3 · `big_boy` v0.3.4 · `wind_turbine` v0.3.3 · `podracer` v0.2.4 · `tower` v0.4.3 · `zombie` v0.1.5 · `solitaire3d` v0.1.5 · `minesweeper` v0.1.5 · `minesweeper_3d_prompt_test` v0.1.5
 
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-26 – Joe / Antigravity · Neon – USS Nimitz v0.7.7: Ein-Finger-Orbit auf Android/Touch zuverlässig
+
+- **Stand** · Branch `fix/nimitz-touch-orbit-controls` (Commits `21201df` + Release/Handoff-Commit), Push auf Upstream, PR folgt. SHA: siehe Branch.
+- **Ursachen** · (1) Hotspot-Pills (`pointer-events:auto`) schluckten Finger-Starts; (2) große Mobil-Infokarte + zweizeilige Toolbar; (3) Three r170 `OrbitControls.onPointerUp` ruft `releasePointerCapture` ungeschützt → verwaiste `_pointers`-Einträge (1 Finger wird als 2 gelesen); (4) statisches `maxPolarAngle` bremste Neigung bei hohem Target; (5) CIWS-Banner fing Touches ab; (6) kein `overscroll-behavior`.
+- **Erledigt** · neues Modul `nz-orbit-touch.js`, Anpassungen `nz-main.js`, `styles.css`, `index.html`, Tests `tests/nz-orbit-touch.test.mjs`, Architecture.md, Release v0.7.7.
+- **Checks** · `node --check`, `node --test games/nimitz-carrier/tests/*.mjs` (12/12), Releases-Test, `check-release-bump`; Browser-Prüfung per Maus (kein echtes Android-Gerät verfügbar).
+- **Offen** · Gleiche Hotspot-Totzone in anderen 3D-Explainern ungeprüft/unverändert. Issue-/PR-Check: 0 offene Issues, PR #53/#54 gemergt.
+- Version/Release-Eintrag geprüft (shared/releases.js, Regel 10)
+
 
 ### 2026-12-26 – Joe / Antigravity · Neon – Lokales Webfont-Self-Hosting & CSP-Härtung (`shared/fonts/`, alle 57 Arcade-HTMLs)
 

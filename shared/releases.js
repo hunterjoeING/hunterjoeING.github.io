@@ -1081,6 +1081,20 @@ const arcadeReleases = {
       app: "nimitz_carrier",
       author: "Joe",
       model: "Neon",
+      version: "0.7.7",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Zuverlässige Ein-Finger-Kamerasteuerung auf Touch-Geräten",
+      highlights: [
+        "Ein-Finger-Drehen und -Neigen funktioniert jetzt zuverlässig, auch nach Pinch-Zoom, über Hotspot-Markierungen und bei CIWS-Einblendungen.",
+        "Auf dem Smartphone startet die Info-Karte eingeklappt und die Werkzeugleiste ist einreihig, damit mehr 3D-Fläche bedienbar bleibt.",
+        "Die Kamera lässt sich weiter neigen und bleibt dabei stets über dem Wasser."
+      ]
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
+      model: "Neon",
       version: "0.7.6",
       date: "2026-12-26",
       type: "patch",
