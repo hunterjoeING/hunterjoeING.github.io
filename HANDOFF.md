@@ -16,6 +16,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
 🔒 in Arbeit: Startseite Option A & 3D-Explainer-Übersicht (`index.html`, `explainers.html`, `shared/hub-bplus.*`) · Joe / Antigravity · `feat/hub-option-a-clarity` · 2026-12-26
+🔒 in Arbeit: Impressum-Marken-Disclaimer, Datenschutz-Audit ARC-21 & Rechtliches-Footer (`impressum.html`, `datenschutz.html`, `shared/arcade.*`, 3D-Explainer & Podracer Footer) · Joe / Antigravity · `feat/legal-disclaimer-datenschutz-arc21` · 2026-12-26
 
 ---
 
