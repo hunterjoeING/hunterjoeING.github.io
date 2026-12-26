@@ -3,16 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Datenschutzerklärung · HunterJoe Arcade</title>
   <meta name="description" content="Datenschutzerklärung (DSGVO) für HunterJoe Arcade: Informationen zu LocalStorage, Cloudflare Turnstile &amp; D1 sowie deinen Rechten." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#F6F8FC" />
   <link rel="canonical" href="https://hunterjoeing.github.io/datenschutz.html" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -174,10 +171,10 @@
         Beim Laden und Prüfen werden IP-Adresse sowie technische Browser-, Geräte- und Interaktionssignale an Cloudflare übermittelt. <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am Schutz der Website vor Bots und Spam). <strong>Drittlandübermittlung:</strong> USA (EU-US Data Privacy Framework / EU-Standardvertragsklauseln). Weitere Informationen: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Datenschutzerklärung</a>.
       </p>
 
-      <h2>5. Skript-Bibliotheken, Externe Schriftarten &amp; Bildnachweise</h2>
+      <h2>5. Skript-Bibliotheken, Schriftarten &amp; Bildnachweise (100 % lokal)</h2>
       <ul>
         <li><strong>Lokal ausgelieferte JavaScript- &amp; 3D-Bibliotheken (kein externes JS-CDN):</strong> Sämtliche 3D-, Grafik- und Spielbibliotheken (u. a. <code>Three.js</code> inkl. Addons/Loader und <code>Phaser</code>) liegen direkt auf unserem eigenen Webserver. Es findet <strong>kein</strong> Abruf über externe JavaScript-CDNs wie <code>cdn.jsdelivr.net</code>, <code>cdnjs.cloudflare.com</code> oder <code>unpkg.com</code> statt.</li>
-        <li><strong>Google Fonts (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>):</strong> Zur einheitlichen und gut lesbaren typografischen Darstellung binden die Start-, Übersichts-, Spiel-, Quiz- und Explainer-Seiten Webfonts (u. a. <em>Outfit</em> und <em>Plus Jakarta Sans</em> sowie vereinzelt <em>Montserrat</em>, <em>Barlow Condensed</em> und <em>Kaushan Script</em>) über Server von Google Ireland Limited (Gordon House, Barrow Street, Dublin 4, Irland) bzw. Google LLC (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA) ein (einzelne offline-optimierte Spiele wie <em>Canyon Podracer 3D</em> nutzen Systemschriften). Beim Abruf der Schriftdateien erfährt Google technisch deine IP-Adresse sowie Browser- und Referrer-Daten. <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (einheitliche und performante Darstellung). <strong>Drittlandübermittlung:</strong> Eine Übermittlung an Google LLC in die USA ist möglich; Google LLC ist nach dem EU-US Data Privacy Framework (DPF) zertifiziert. Weitere Informationen: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Datenschutzerklärung</a>.</li>
+        <li><strong>Lokal gehostete Webfonts (kein Google-Fonts-Abruf):</strong> Sämtliche verwendeten Webfonts (u. a. <em>Outfit</em> und <em>Plus Jakarta Sans</em>, unter der SIL Open Font License 1.1) werden als lokale <code>.woff2</code>-Dateien direkt von unserem eigenen Webserver ausgeliefert. Es wird <strong>keine</strong> Verbindung zu Servern von Google (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>) aufgebaut und keine IP-Adresse an Google übertragen.</li>
         <li><strong>Wikimedia Commons &amp; Creative Commons (Foto-Quizzes):</strong> Sämtliche Fotografien in den Foto-Quizzes (Prozessoren, Grafikkarten, Handys/Smartphones, Pilze Region Aachen, Schweizer Eisenbahnloks) werden <strong>lokal von unserem eigenen Webserver</strong> ausgeliefert – beim Spielen erfolgt kein automatischer Bildabruf von <code>upload.wikimedia.org</code>. Die unter den Bildern angezeigten Quellen- und Lizenzverweise sind reguläre externe Hyperlinks zu <code>commons.wikimedia.org</code> (Wikimedia Foundation, Inc., USA) bzw. <code>creativecommons.org</code>; erst bei einem aktiven Klick darauf werden IP-Adresse und Browserdaten an den jeweiligen Anbieter übermittelt. Weitere Informationen: <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener noreferrer">Wikimedia Datenschutzerklärung</a>.</li>
       </ul>
 

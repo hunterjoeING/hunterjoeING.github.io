@@ -55,6 +55,19 @@ const arcadeReleases = {
       app: "arcade",
       author: "Joe",
       model: "Neon",
+      version: "0.15.2",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Alle Webfonts lokal gehostet (kein externer Google-Fonts-Abruf)",
+      highlights: [
+        "Alle Schriftarten (Outfit, Plus Jakarta Sans und Modulspezifische Schriften unter OFL 1.1) werden jetzt als lokale WOFF2-Dateien direkt vom eigenen Server geladen.",
+        "Alle externen Google-Fonts-Verbindungen entfernt, die Content-Security-Policy auf lokale Schrift- und Stilquellen verschärft und die Datenschutzerklärung entsprechend aktualisiert."
+      ]
+    },
+    {
+      app: "arcade",
+      author: "Joe",
+      model: "Neon",
       version: "0.15.1",
       date: "2026-12-26",
       type: "patch",
@@ -106,6 +119,18 @@ const arcadeReleases = {
         "Neues großes Pferde-Quiz mit fünf Themenwelten und XXL-Mix in der Quiz-Übersicht und im Seitenmenü integriert.",
         "Eigenes Vorschaubild sowie sechs getrennte Bestenlisten für alle Themenwelten ergänzt.",
         "Sitemap, Feedback-Ziele und Gesamtzahl der öffentlichen Quizfragen auf 3.021 aktualisiert."
+      ]
+    },
+    {
+      app: "quiz_pferde",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.1",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
       ]
     },
     {
@@ -189,6 +214,18 @@ const arcadeReleases = {
       ],
     },
     {
+      app: "p2048",
+      author: "Joe",
+      model: "Neon",
+      version: "0.2.1",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "p2048", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Live-Bestenliste während des Spielens",
       author: "Joe",
       highlights: [
@@ -226,6 +263,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Zahlenpuzzle mit 4×4- und 5×5-Feldern, Wischgesten und Pfeiltasten"],
     },
     {
+      app: "p2048_expert",
+      author: "Joe",
+      model: "Neon",
+      version: "0.2.1",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "p2048_expert", version: "0.2.0", date: "2026-12-05", type: "feature", title: "Live-Bestenliste im Expert-Modus",
       author: "Joe",
       highlights: [
@@ -242,6 +291,18 @@ const arcadeReleases = {
         "Zyklische Frost-Anker frieren Kacheln für 2 Züge ein – Zerschlagen mit gleicher Kachel gibt +25 % Eisbrecher-Bonus.",
         "Nächste-Kachel-Vorschau, Combo-Multiplikator bis ×2.0 und eigene Bestenliste.",
       ],
+    },
+    {
+      app: "hexaprism",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.1",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "hexaprism", version: "0.1.0", date: "2026-12-05", type: "feature", title: "Erste Version",
@@ -397,6 +458,18 @@ const arcadeReleases = {
       app: "wind_turbine",
       author: "Joe",
       model: "Neon",
+      version: "0.3.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "wind_turbine",
+      author: "Joe",
+      model: "Neon",
       version: "0.3.2",
       date: "2026-12-26",
       type: "patch",
@@ -478,6 +551,18 @@ const arcadeReleases = {
         "Windgeschwindigkeits-Regler (0–28 m/s) mit aktiver Pitch-Blattverstellung, verzahntem Getriebe und Sturmabschaltung",
         "Interaktive Live-Leistungskurve P(v) sowie geführte 6-Schritte-Tour von Wind bis Stromnetz",
       ],
+    },
+    {
+      app: "combustion_engine",
+      author: "Joe",
+      model: "Neon",
+      version: "0.7.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "combustion_engine",
@@ -618,6 +703,18 @@ const arcadeReleases = {
       app: "big_boy",
       author: "Joe",
       model: "Neon",
+      version: "0.3.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "big_boy",
+      author: "Joe",
+      model: "Neon",
       version: "0.3.3",
       date: "2026-12-26",
       type: "patch",
@@ -680,6 +777,18 @@ const arcadeReleases = {
       app: "pistenbully_800w",
       author: "Joe",
       model: "Neon",
+      version: "0.2.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "pistenbully_800w",
+      author: "Joe",
+      model: "Neon",
       version: "0.2.2",
       date: "2026-12-26",
       type: "patch",
@@ -726,6 +835,18 @@ const arcadeReleases = {
         "Schaltbarer 450-bar-Hydraulik-X-Ray (MAN D3876, Axialkolbenpumpen, pulsierende Hoch-/Niederdruck-Kreise), Fräsen-/Sinter-Längsschnitt („Schnee-Mikroskop“), 3D-Kraftvektoren, SNOWsat-Schneehöhen-Heatmap und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Sonnentag).",
         "Live-Diagnostik für Hangphysik, 400-kW-Leistungsverteilung und Bodendruck-Vergleich, Echtzeit-Telemetrie, optionales 6-Zylinder-Diesel-/Hydraulik-Audio sowie geführte 8-Stationen-Technik-Tour.",
       ],
+    },
+    {
+      app: "gondola_station",
+      author: "Joe",
+      model: "Neon",
+      version: "0.4.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "gondola_station",
@@ -804,6 +925,18 @@ const arcadeReleases = {
         "Schaltbare Schnittansichten für Dach/Glasfassade, Makro-Federklemmen-Schnitt (Tellerfederpaket, Kuppelrampe & 28-kN-Kraftpfeile), DirectDrive- & Hydraulik-X-Ray (900 kW / 400.000 Nm / 420 kN Seilspannung), Zonen-Overlay v(s) und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Tag).",
         "Interaktive Klemmfehler-Sicherheitsdemo mit Prüfstrecke & automatischer Bullwheel-Sicherheitsbremse, Gondel-Folgekamera, Super-Zeitlupe (0,02×) mit Einzelschritt, 3-Tab-Live-Diagnostik, optionalem Web-Audio sowie geführter 8-Stationen-Technik-Tour.",
       ],
+    },
+    {
+      app: "f14_tomcat",
+      author: "Joe",
+      model: "Neon",
+      version: "0.6.7",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "f14_tomcat",
@@ -943,6 +1076,18 @@ const arcadeReleases = {
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
       ],
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
+      model: "Neon",
+      version: "0.7.6",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "nimitz_carrier",
@@ -1118,6 +1263,18 @@ const arcadeReleases = {
     {
       app: "eroadtrip",
       author: "Joe",
+      model: "Neon",
+      version: "0.9.2",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "eroadtrip",
+      author: "Joe",
       version: "0.9.1",
       date: "2026-12-06",
       type: "patch",
@@ -1255,6 +1412,18 @@ const arcadeReleases = {
       app: "podracer",
       author: "Joe",
       model: "Neon",
+      version: "0.2.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "podracer",
+      author: "Joe",
+      model: "Neon",
       version: "0.2.3",
       date: "2026-12-26",
       type: "patch",
@@ -1319,6 +1488,18 @@ const arcadeReleases = {
     {
       app: "solitaire3d",
       author: "Joe",
+      model: "Neon",
+      version: "0.1.5",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "solitaire3d",
+      author: "Joe",
       version: "0.1.4",
       date: "2026-12-06",
       type: "patch",
@@ -1356,6 +1537,18 @@ const arcadeReleases = {
       app: "solitaire3d", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Spider Solitär mit vier Farben auf einem 3D-Kartentisch"],
+    },
+    {
+      app: "minesweeper_3d_prompt_test",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.5",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "minesweeper_3d_prompt_test",
@@ -1400,6 +1593,18 @@ const arcadeReleases = {
     {
       app: "minesweeper",
       author: "Joe",
+      model: "Neon",
+      version: "0.1.5",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
+      app: "minesweeper",
+      author: "Joe",
       version: "0.1.4",
       date: "2026-12-06",
       type: "patch",
@@ -1438,6 +1643,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Räumliches Minensuchrätsel mit 13 Geometrien und optionaler Assistenz"],
     },
     {
+      app: "roadster",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "roadster", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1464,6 +1681,18 @@ const arcadeReleases = {
       app: "roadster", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Landespiel mit Rampe, Stickstoffdüsen und Gyro-Hilfe"],
+    },
+    {
+      app: "zombie",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.5",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "zombie",
@@ -1505,6 +1734,18 @@ const arcadeReleases = {
       app: "zombie", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
+    },
+    {
+      app: "tower",
+      author: "Joe",
+      model: "Neon",
+      version: "0.4.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "tower",
@@ -1600,6 +1841,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Turmverteidigung mit drei Routen, ausbaubaren Türmen und Boss-Wellen"],
     },
     {
+      app: "quiz_fussball",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_fussball", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1626,6 +1879,18 @@ const arcadeReleases = {
       app: "quiz_fussball", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Fußballquiz mit Vereins-Special und Bestenlisten je Themenbereich"],
+    },
+    {
+      app: "quiz_american_football",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_american_football", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1655,6 +1920,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Footballquiz zu Spielregeln, Ligageschichte und Fankultur"],
     },
     {
+      app: "quiz_golf",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_golf", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1680,6 +1957,18 @@ const arcadeReleases = {
       app: "quiz_golf", version: "0.1.0", date: "2026-11-22", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Golfquiz zu Spielregeln, Ausrüstung, Turnieren und Plätzen"],
+    },
+    {
+      app: "quiz_mil_air",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_mil_air", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1709,6 +1998,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zur Geschichte und Technik der militärischen Luftfahrt"],
     },
     {
+      app: "quiz_airliners",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_airliners", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1734,6 +2035,18 @@ const arcadeReleases = {
       app: "quiz_airliners", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Verkehrsflugzeugen und der Technik an Bord"],
+    },
+    {
+      app: "quiz_etfs",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_etfs", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1764,6 +2077,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Indexfonds, langfristigem Sparen und Besteuerung"],
     },
     {
+      app: "quiz_bitcoin",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_bitcoin", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1789,6 +2114,18 @@ const arcadeReleases = {
       app: "quiz_bitcoin", version: "0.1.0", date: "2026-11-16", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur Geschichte und Funktionsweise digitaler Währungen"],
+    },
+    {
+      app: "quiz_porsche",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_porsche", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1818,6 +2155,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zur Modellgeschichte und Technik von Sportwagen"],
     },
     {
+      app: "quiz_f1",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_f1", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1843,6 +2192,18 @@ const arcadeReleases = {
       app: "quiz_f1", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Fahrern, Rennstrecken und Technik der Formel 1"],
+    },
+    {
+      app: "quiz_apple",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_apple", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1874,6 +2235,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zur Geschichte eines Technikunternehmens und seiner Produkte"],
     },
     {
+      app: "quiz_md11",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_md11", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1899,6 +2272,18 @@ const arcadeReleases = {
       app: "quiz_md11", version: "0.1.0", date: "2026-11-16", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Konstruktion und Einsatzgeschichte eines dreistrahligen Verkehrsflugzeugs"],
+    },
+    {
+      app: "quiz_naildesign",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_naildesign", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1928,6 +2313,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Nagelpflege, Gestaltung und Materialkunde"],
     },
     {
+      app: "quiz_torten",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_torten", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -1953,6 +2350,18 @@ const arcadeReleases = {
       app: "quiz_torten", version: "0.1.0", date: "2026-11-21", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu Backtechniken, Tortendekoration und internationalen Klassikern"],
+    },
+    {
+      app: "quiz_geburt",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_geburt", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -1984,6 +2393,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Geburtsvorbereitung und der ersten Zeit nach der Entbindung"],
     },
     {
+      app: "quiz_ai",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_ai", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2009,6 +2430,18 @@ const arcadeReleases = {
       app: "quiz_ai", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur Geschichte und Funktionsweise künstlicher Intelligenz"],
+    },
+    {
+      app: "quiz_movies",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_movies", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -2038,6 +2471,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Filmquiz zu unterschiedlichen Genres und Kinotechnik"],
     },
     {
+      app: "quiz_egypt",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_egypt", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2063,6 +2508,18 @@ const arcadeReleases = {
       app: "quiz_egypt", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur Geschichte Ägyptens von der Frühzeit bis zur Moderne"],
+    },
+    {
+      app: "quiz_diving",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_diving", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -2092,6 +2549,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Tauchpraxis, Ausrüstung und Physik unter Wasser"],
     },
     {
+      app: "quiz_cpus",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_cpus", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2110,6 +2579,18 @@ const arcadeReleases = {
       app: "quiz_cpus", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Bilderquiz zur Geschichte von Computerprozessoren"],
+    },
+    {
+      app: "quiz_gpus",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_gpus", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -2132,6 +2613,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Bilderquiz zu PC-Grafikkarten aus verschiedenen Jahren"],
     },
     {
+      app: "quiz_phones",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_phones", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2150,6 +2643,18 @@ const arcadeReleases = {
       app: "quiz_phones", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Bilderquiz zu Mobiltelefonen aus mehreren Generationen"],
+    },
+    {
+      app: "quiz_pilze_aachen",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_pilze_aachen", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -2172,6 +2677,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Bilderquiz zur Bestimmung regionaler Pilzarten und ihrer Giftigkeit"],
     },
     {
+      app: "quiz_swiss_trains",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_swiss_trains", version: "0.1.2", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2190,6 +2707,18 @@ const arcadeReleases = {
       app: "quiz_swiss_trains", version: "0.1.0", date: "2026-11-15", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Bilderquiz zu Fahrzeugen der Schweizer Eisenbahn"],
+    },
+    {
+      app: "quiz_emob",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_emob", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -2219,6 +2748,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu Elektroautos, Batterietechnik und Schnellladen"],
     },
     {
+      app: "quiz_pol",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_pol", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2244,6 +2785,18 @@ const arcadeReleases = {
       app: "quiz_pol", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zu wirtschaftspolitischen Ideen und Denkschulen"],
+    },
+    {
+      app: "quiz_hist",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz_hist", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
@@ -2273,6 +2826,18 @@ const arcadeReleases = {
       banner: false, highlights: ["Quiz zu historischen Meilensteinen verschiedener Epochen"],
     },
     {
+      app: "quiz_china",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
+    },
+    {
       app: "quiz_china", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",
       author: "Joe", model: "Neon",
       highlights: [
@@ -2298,6 +2863,18 @@ const arcadeReleases = {
       app: "quiz_china", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Quiz zur neueren Geschichte Chinas"],
+    },
+    {
+      app: "quiz",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.4",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Lokale Schriftarten ohne externen Font-Abruf",
+      highlights: [
+        "Schriftarten werden jetzt lokal vom eigenen Server geladen, externe Font-Links wurden entfernt und die Sicherheits-Header entsprechend verschärft."
+      ]
     },
     {
       app: "quiz", version: "0.1.3", date: "2026-12-05", type: "patch", title: "Zurück-Navigation auf Elternebene aktualisiert",

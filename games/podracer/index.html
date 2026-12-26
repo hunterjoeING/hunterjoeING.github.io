@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' https://hunterjoe-scores.hunterjoeing.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Canyon Podracer 3D · HunterJoe Arcade</title>
   <meta name="description" content="Rasantes 3D-Podracer-Rennspiel mit Three.js: Doppelturbinen, knisternde Energie-Blitze, kurvenreiche Wüsten-Canyon-Strecke, Boost-Pads, Steinbögen, UnrealBloom &amp; Bestenliste." />
@@ -67,15 +67,7 @@
     }
   }
   </script>
-  <style id="pod-arcade-theme"></style>
-  <script>
-    // Keep the shared Arcade shell while using system fonts for this offline-rendered course.
-    fetch('../../shared/arcade.css').then(response => response.text()).then(css => {
-      document.getElementById('pod-arcade-theme').textContent = css.replace(
-        /^@import\s+url\(['"]https?:\/\/[^'"]+['"]\);[ \t]*$/gm, ''
-      );
-    }).catch(() => {});
-  </script>
+  <link rel="stylesheet" href="../../shared/arcade.css" />
   <link rel="stylesheet" href="./styles.css?v=0.2.0" />
 </head>
 <body>
