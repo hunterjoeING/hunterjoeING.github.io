@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(derzeit keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: Impressum-Marken-Disclaimer, Datenschutz-Audit ARC-21 & Rechtliches-Footer (`impressum.html`, `datenschutz.html`, `shared/arcade.*`, 3D-Explainer & Podracer Footer) · Joe / Antigravity · `feat/legal-disclaimer-datenschutz-arc21` · 2026-12-26
 
 ---
 
