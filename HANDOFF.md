@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(aktuell keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: USS Nimitz Touch-/Orbit-Kamera-Fix (`games/nimitz-carrier/nz-orbit-touch.js`, `nz-main.js`, `styles.css`, `index.html`, `tests/`, `Architecture.md`) · Joe / Antigravity · `fix/nimitz-touch-orbit-controls` · 2026-12-26
 
 ---
 
