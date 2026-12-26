@@ -55,6 +55,20 @@ const arcadeReleases = {
       app: "arcade",
       author: "Joe",
       model: "Neon",
+      version: "0.15.1",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Impressum-Markenhinweis, aktualisierte Datenschutzerklärung & einheitliche Rechtliches-Footer",
+      highlights: [
+        "Impressum um einen klaren Hinweis zu Marken-, Produkt- und Urheberrechten sowie prozeduralen 3D-Modellen ergänzt.",
+        "Datenschutzerklärung exakt auf die tatsächlich genutzten Dienste (GitHub Pages, Cloudflare Workers/D1, Cloudflare Turnstile, Google Fonts, Telegram-Benachrichtigungen, lokale Bibliotheken & Bilder) abgestimmt.",
+        "Direkte Links zu Impressum und Datenschutz einheitlich auch auf allen 3D-Explainern, Foto-Quizzes und in Canyon Podracer 3D ergänzt."
+      ]
+    },
+    {
+      app: "arcade",
+      author: "Joe",
+      model: "Neon",
       version: "0.15.0",
       date: "2026-12-26",
       type: "feature",
@@ -382,6 +396,18 @@ const arcadeReleases = {
     {
       app: "wind_turbine",
       author: "Joe",
+      model: "Neon",
+      version: "0.3.2",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links in der Seitenleiste",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung am unteren Ende der Seitenleiste ergänzt."
+      ]
+    },
+    {
+      app: "wind_turbine",
+      author: "Joe",
       version: "0.3.1",
       date: "2026-12-06",
       type: "patch",
@@ -452,6 +478,18 @@ const arcadeReleases = {
         "Windgeschwindigkeits-Regler (0–28 m/s) mit aktiver Pitch-Blattverstellung, verzahntem Getriebe und Sturmabschaltung",
         "Interaktive Live-Leistungskurve P(v) sowie geführte 6-Schritte-Tour von Wind bis Stromnetz",
       ],
+    },
+    {
+      app: "combustion_engine",
+      author: "Joe",
+      model: "Neon",
+      version: "0.7.2",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links in der Seitenleiste",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung am unteren Ende der Seitenleiste ergänzt."
+      ]
     },
     {
       app: "combustion_engine",
@@ -579,6 +617,18 @@ const arcadeReleases = {
     {
       app: "big_boy",
       author: "Joe",
+      model: "Neon",
+      version: "0.3.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links in der Seitenleiste",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung am unteren Ende der Seitenleiste ergänzt."
+      ]
+    },
+    {
+      app: "big_boy",
+      author: "Joe",
       version: "0.3.2",
       date: "2026-12-06",
       type: "patch",
@@ -629,6 +679,18 @@ const arcadeReleases = {
     {
       app: "pistenbully_800w",
       author: "Joe",
+      model: "Neon",
+      version: "0.2.2",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links in der Seitenleiste",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung am unteren Ende der Seitenleiste ergänzt."
+      ]
+    },
+    {
+      app: "pistenbully_800w",
+      author: "Joe",
       version: "0.2.1",
       date: "2026-12-06",
       type: "patch",
@@ -664,6 +726,18 @@ const arcadeReleases = {
         "Schaltbarer 450-bar-Hydraulik-X-Ray (MAN D3876, Axialkolbenpumpen, pulsierende Hoch-/Niederdruck-Kreise), Fräsen-/Sinter-Längsschnitt („Schnee-Mikroskop“), 3D-Kraftvektoren, SNOWsat-Schneehöhen-Heatmap und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Sonnentag).",
         "Live-Diagnostik für Hangphysik, 400-kW-Leistungsverteilung und Bodendruck-Vergleich, Echtzeit-Telemetrie, optionales 6-Zylinder-Diesel-/Hydraulik-Audio sowie geführte 8-Stationen-Technik-Tour.",
       ],
+    },
+    {
+      app: "gondola_station",
+      author: "Joe",
+      model: "Neon",
+      version: "0.4.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links in der Seitenleiste",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung am unteren Ende der Seitenleiste ergänzt."
+      ]
     },
     {
       app: "gondola_station",
@@ -730,6 +804,18 @@ const arcadeReleases = {
         "Schaltbare Schnittansichten für Dach/Glasfassade, Makro-Federklemmen-Schnitt (Tellerfederpaket, Kuppelrampe & 28-kN-Kraftpfeile), DirectDrive- & Hydraulik-X-Ray (900 kW / 400.000 Nm / 420 kN Seilspannung), Zonen-Overlay v(s) und Beleuchtungswechsel (Blaue Stunde vs. Alpiner Tag).",
         "Interaktive Klemmfehler-Sicherheitsdemo mit Prüfstrecke & automatischer Bullwheel-Sicherheitsbremse, Gondel-Folgekamera, Super-Zeitlupe (0,02×) mit Einzelschritt, 3-Tab-Live-Diagnostik, optionalem Web-Audio sowie geführter 8-Stationen-Technik-Tour.",
       ],
+    },
+    {
+      app: "f14_tomcat",
+      author: "Joe",
+      model: "Neon",
+      version: "0.6.6",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links im Footer",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung im Modell-Footer der Seitenleiste ergänzt."
+      ]
     },
     {
       app: "f14_tomcat",
@@ -857,6 +943,18 @@ const arcadeReleases = {
         "Zwei General Electric F110-GE-400 Nachbrenner-Triebwerke im technischen Längsschnitt (3-Stufen-Fan, Bypass, 6-Stufen-Hochdruckverdichter, Ringbrennkammer, koaxiale N1-/N2-Wellen, Flammenhalter und 16-Lamellen-Schubdüse) mit durchgehender thermodynamischer Gasströmung und pulsierenden Mach-Diamanten.",
         "Vier Ansichtsmodi (Außenansicht, Technik-Schnitt, Röntgen, Skelett & Strömung), fünf Flugzustand-Presets von Trägerlandung bis Mach 2,34, fünf Kamera-Fokusse mit Infokarten, Zeitlupe (0,1× / 0,25× / 1×) sowie optionales F110-Turbinen-Audio.",
       ],
+    },
+    {
+      app: "nimitz_carrier",
+      author: "Joe",
+      model: "Neon",
+      version: "0.7.5",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Rechtlicher Hinweis & direkte Impressum-/Datenschutz-Links in der Seitenleiste",
+      highlights: [
+        "Dezenten Marken-Hinweis sowie direkte Links zu Impressum und Datenschutzerklärung am unteren Ende der Seitenleiste ergänzt."
+      ]
     },
     {
       app: "nimitz_carrier",
@@ -1153,6 +1251,18 @@ const arcadeReleases = {
       ],
     },
 
+    {
+      app: "podracer",
+      author: "Joe",
+      model: "Neon",
+      version: "0.2.3",
+      date: "2026-12-26",
+      type: "patch",
+      title: "Direkte Links zu Impressum & Datenschutz im Start- und Ziel-Dialog",
+      highlights: [
+        "Direkte Links zu Impressum und Datenschutzerklärung dezent im Start- und Ergebnis-Dialog ergänzt."
+      ]
+    },
     {
       app: "podracer",
       author: "Joe",

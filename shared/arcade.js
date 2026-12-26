@@ -2338,7 +2338,31 @@
       window.ArcadeBurger.init();
     }
 
+    function ensureLegalFooter() {
+      if (!gameId || document.getElementById('arcade-legal-footer')) return;
+      if (document.querySelector('footer a[href$="impressum.html"]')) return;
+      try {
+        const htmlOv = window.getComputedStyle(document.documentElement).overflowY;
+        const bodyOv = window.getComputedStyle(document.body).overflowY;
+        if (htmlOv !== 'hidden' && bodyOv !== 'hidden') {
+          const foot = document.createElement('footer');
+          foot.id = 'arcade-legal-footer';
+          foot.className = 'arcade-legal-footer';
+          foot.innerHTML = `<a href="#" id="footer-open-feedback">💬 Verbesserungswunsch melden</a><span aria-hidden="true">·</span><a href="../../impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="../../datenschutz.html">Datenschutz</a>`;
+          document.body.appendChild(foot);
+          const fLink = document.getElementById('footer-open-feedback');
+          if (fLink) {
+            fLink.addEventListener('click', (e) => {
+              e.preventDefault();
+              window.ArcadeFeedback.openModal(gameId);
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
     if (noBoard) {
+      ensureLegalFooter();
       return;
     }
 
@@ -2374,27 +2398,7 @@
     syncPlayerButtons();
     syncTopBestDom();
     window.ArcadeScores.fetchSummary();
-
-    if (gameId && !document.getElementById('arcade-legal-footer')) {
-      try {
-        const htmlOv = window.getComputedStyle(document.documentElement).overflowY;
-        const bodyOv = window.getComputedStyle(document.body).overflowY;
-        if (htmlOv !== 'hidden' && bodyOv !== 'hidden') {
-          const foot = document.createElement('footer');
-          foot.id = 'arcade-legal-footer';
-          foot.className = 'arcade-legal-footer';
-          foot.innerHTML = `<a href="#" id="footer-open-feedback">💬 Verbesserungswunsch melden</a><span aria-hidden="true">·</span><a href="../../impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="../../datenschutz.html">Datenschutz</a>`;
-          document.body.appendChild(foot);
-          const fLink = document.getElementById('footer-open-feedback');
-          if (fLink) {
-            fLink.addEventListener('click', (e) => {
-              e.preventDefault();
-              window.ArcadeFeedback.openModal(gameId);
-            });
-          }
-        }
-      } catch (e) {}
-    }
+    ensureLegalFooter();
   }
 
   window.ArcadeQuizPrefs = {
