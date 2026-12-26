@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(derzeit keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: Startseite Option A & 3D-Explainer-Übersicht (`index.html`, `explainers.html`, `shared/hub-bplus.*`) · Joe / Antigravity · `feat/hub-option-a-clarity` · 2026-12-26
 
 ---
 
