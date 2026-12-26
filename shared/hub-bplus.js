@@ -1,5 +1,5 @@
-// HunterJoe Arcade · Startseite Hub-Logik (Konzept B+)
-// Dynamische 3D-Hero-Bühne, 3 Portal-Säulen, Direktstart-Leiste & Quiz-Schnellsuche.
+// HunterJoe Arcade · Startseite Hub-Logik (Option A: Klare 3-Welten-Hierarchie ohne Doppelungen)
+// 3 Portal-Säulen oben, 1 gemischter Highlights-&-Direktstart-Block, globale Schnellsuche über alle Inhalte.
 (function () {
   'use strict';
 
@@ -8,37 +8,41 @@
   const QUIZ_CATALOG = window.ARCADE_QUIZZES || {};
   const QUIZZES = (QUIZ_CATALOG.items || []).filter(q => !q.hidden && !q.unlisted);
   const HIDDEN_QUIZZES = QUIZ_CATALOG.hiddenItems || [];
-  const QUIZ_CATEGORIES = QUIZ_CATALOG.categories || [{ id: 'all', label: 'Alle Quizze' }];
   const POOL_TOTAL = QUIZ_CATALOG.poolTotal || 3021;
 
-  const SPOTLIGHT_IDS = ['nimitz_carrier', 'f14_tomcat', 'big_boy'];
-  const QUICK_LAUNCH_SPECS = [
+  // 6 kuratierte Highlights (2 pro Welt) ohne Bild-Doppelung zu den 3 Bereichskarten
+  const HIGHLIGHT_SPECS = [
+    { kind: 'explainer', id: 'nimitz_carrier', fallbackSub: '333 m Träger · Landung & CIWS' },
+    { kind: 'explainer', id: 'f14_tomcat', fallbackSub: 'Schwenkflügel · Fox-3 & F110' },
     { kind: 'game', id: 'eroadtrip', fallbackSub: 'E-Auto-Strategie · 3 Level' },
-    { kind: 'game', id: 'podracer', fallbackSub: '3D-Canyon-Racing' },
+    { kind: 'game', id: 'tower', fallbackSub: '3D-Tower-Defense · 20 Wellen' },
     { kind: 'quiz', id: 'quiz_pferde', fallbackSub: '375 Fragen · 5 Welten' },
-    { kind: 'quiz', id: 'quiz_fussball', fallbackSub: '375 Fragen · 6 Bereiche' }
+    { kind: 'quiz', id: 'quiz_f1', fallbackSub: '75 Fragen · 5 Welten' }
+  ];
+
+  const SEARCH_CHIPS = [
+    { id: 'aviation', label: 'Luftfahrt' },
+    { id: 'tech3d', label: '3D & Technik' },
+    { id: 'sport', label: 'Sport & Pferde' },
+    { id: 'action_strategy', label: 'Action & Strategie' },
+    { id: 'finance_history', label: 'Finanzen & Geschichte' },
+    { id: 'photo', label: 'Foto-Quizze' }
   ];
 
   const state = {
-    domain: 'all',
-    spotlightIndex: 0,
-    quizCat: 'all',
-    quizQuery: ''
+    searchChip: null,
+    searchQuery: ''
   };
 
   const elMute = document.getElementById('btn-mute');
-  const elSpotlight = document.getElementById('hub-spotlight');
   const elPillars = document.getElementById('hub-pillars-grid');
   const elQuickGrid = document.getElementById('hub-quick-grid');
-  const elQuizChips = document.getElementById('hub-quiz-chips');
-  const elQuizSearch = document.getElementById('hub-quiz-search');
-  const elQuizResults = document.getElementById('hub-quiz-results');
-  const elQuizCountNote = document.getElementById('hub-quiz-count-note');
-  const elSecSpotlight = document.getElementById('sec-spotlight');
-  const elSecPillars = document.getElementById('sec-hub');
-  const elSecQuick = document.getElementById('sec-quick');
-  const elSecQuizFinder = document.getElementById('sec-quiz-finder');
-  const elSecFeedback = document.getElementById('sec-feedback');
+  const elSearchChips = document.getElementById('hub-search-chips');
+  const elSearchInput = document.getElementById('hub-global-search');
+  const elSearchResults = document.getElementById('hub-search-results');
+  const elSearchNote = document.getElementById('hub-search-note');
+  const elSearchReset = document.getElementById('hub-search-reset');
+  const elSecSearch = document.getElementById('sec-search');
 
   function esc(str) {
     return window.ArcadeCatalogUI ? window.ArcadeCatalogUI.escapeHtml(str) : String(str || '');
@@ -56,30 +60,78 @@
     if (window.ArcadeAudio) ArcadeAudio.click();
   }
 
-  function getSpotlightItems() {
-    const picked = SPOTLIGHT_IDS
-      .map(id => EXPLAINERS.find(e => e.id === id))
-      .filter(Boolean);
-    return picked.length >= 2 ? picked : EXPLAINERS.slice(0, 3);
-  }
-
-  function shortSwitchLabel(item) {
-    if (item.id === 'nimitz_carrier') return 'USS Nimitz';
-    if (item.id === 'f14_tomcat') return 'F-14D Tomcat';
-    if (item.id === 'big_boy') return 'Big Boy 4014';
-    return stripTags(item.title).split(' ').slice(0, 2).join(' ');
-  }
-
   function groupUpdateState(list) {
     const unread = list.filter(item => (window.ArcadeUpdates?.badgeHtml(item.id) || '').includes('arcade-update-dot'));
     const active = list.filter(item => Boolean(window.ArcadeUpdates?.badgeHtml(item.id)));
     return { hasUnread: unread.length > 0, hasUpdate: active.length > 0 };
   }
 
-  function groupFeedbackTotal(list) {
-    if (!window.ArcadeFeedback) return 0;
-    return list.reduce((sum, item) => sum + ArcadeFeedback.getCountsForTarget(item.id).total, 0);
+  const AVIATION_QUIZ_IDS = new Set(['quiz_mil_air', 'quiz_airliners', 'quiz_md11']);
+
+  function buildSearchIndex() {
+    const entries = [];
+    EXPLAINERS.forEach(item => {
+      const title = stripTags(item.title);
+      const sub = stripTags(item.subtitle || item.categoryLabel || '3D-Explainer');
+      const tags = ['tech3d'];
+      if (item.category === 'aviation') tags.push('aviation');
+      entries.push({
+        kind: 'explainer',
+        kindLabel: '3D-Explainer',
+        kindShort: '3D',
+        id: item.id,
+        href: item.href,
+        preview: item.preview,
+        title,
+        sub,
+        tags,
+        haystack: `${title} ${stripTags(item.fullTitle)} ${sub} ${stripTags(item.desc)} ${(item.chips || []).join(' ')} ${(item.specs || []).join(' ')} 3d explainer`.toLowerCase()
+      });
+    });
+    GAMES.forEach(item => {
+      const title = stripTags(item.title);
+      const sub = stripTags(item.catLabel || 'Browser-Game');
+      const tags = ['action_strategy'];
+      if (item.cat === 'logic') tags.push('tech3d');
+      entries.push({
+        kind: 'game',
+        kindLabel: 'Game',
+        kindShort: 'Game',
+        id: item.id,
+        href: item.href,
+        preview: item.preview,
+        title,
+        sub,
+        tags,
+        haystack: `${title} ${stripTags(item.shortLabel)} ${sub} ${stripTags(item.desc)} game spiel`.toLowerCase()
+      });
+    });
+    QUIZZES.forEach(item => {
+      const title = stripTags(item.title);
+      const sub = stripTags(item.catLabel || (item.isPhoto ? 'Foto-Quiz' : 'Themen-Quiz'));
+      const tags = [];
+      if (item.cat === 'sport') tags.push('sport');
+      if (item.cat === 'aviation_tech') tags.push('tech3d');
+      if (AVIATION_QUIZ_IDS.has(item.id)) tags.push('aviation');
+      if (item.cat === 'finance_history') tags.push('finance_history');
+      if (item.cat === 'photo' || item.isPhoto) tags.push('photo');
+      entries.push({
+        kind: 'quiz',
+        kindLabel: 'Quiz',
+        kindShort: 'Quiz',
+        id: item.id,
+        href: item.href,
+        preview: item.preview,
+        title,
+        sub,
+        tags,
+        haystack: `${title} ${stripTags(item.shortLabel)} ${sub} ${stripTags(item.desc)} quiz`.toLowerCase()
+      });
+    });
+    return entries;
   }
+
+  const SEARCH_INDEX = buildSearchIndex();
 
   function updateHeaderStats() {
     const totalMods = EXPLAINERS.length + GAMES.length + QUIZZES.length;
@@ -88,11 +140,10 @@
       if (el) el.innerHTML = html;
     };
 
-    setHtml('tab-all', `${icon('layout-grid', 15)}<span>Übersicht</span> <span class="nav-num">${totalMods}</span>`);
-    setHtml('tab-explainers', `${icon('box', 15)}<span>3D-Explainer</span> <span class="nav-num">${EXPLAINERS.length}</span>`);
-    setHtml('tab-games', `${icon('gamepad-2', 15)}<span>Games</span> <span class="nav-num">${GAMES.length}</span>`);
-    setHtml('tab-quizzes', `${icon('brain', 15)}<span>Quiz-Welten</span> <span class="nav-num">${QUIZZES.length}</span>`);
-    setHtml('tab-feedback', `${icon('message-square', 15)}<span>Wünsche</span>`);
+    setHtml('tab-all', `${icon('layout-grid', 15)}<span class="tab-long">Übersicht</span><span class="tab-short">Alle</span> <span class="nav-num">${totalMods}</span>`);
+    setHtml('tab-explainers', `${icon('box', 15)}<span class="tab-long">3D-Explainer</span><span class="tab-short">3D</span> <span class="nav-num">${EXPLAINERS.length}</span>`);
+    setHtml('tab-games', `${icon('gamepad-2', 15)}<span class="tab-long">Games</span><span class="tab-short">Games</span> <span class="nav-num">${GAMES.length}</span>`);
+    setHtml('tab-quizzes', `${icon('brain', 15)}<span class="tab-long">Quiz-Welten</span><span class="tab-short">Quizze</span> <span class="nav-num">${QUIZZES.length}</span>`);
 
     setHtml('sec-hub-heading', `${icon('compass', 19)}<span>Bereiche entdecken</span> <span class="section-count">${EXPLAINERS.length} 3D · ${GAMES.length} Games · ${QUIZZES.length} Quizze</span>`);
     setHtml('sec-feedback-heading', `${icon('message-square', 19)}<span>Wünsche, Bugs &amp; Antworten</span> <span class="section-count">Community-Board</span>`);
@@ -104,58 +155,13 @@
     }
   }
 
-  function renderSpotlight() {
-    if (!elSpotlight) return;
-    const items = getSpotlightItems();
-    if (!items.length) return;
-    if (state.spotlightIndex >= items.length) state.spotlightIndex = 0;
-
-    const item = items[state.spotlightIndex];
-    const updateBadge = window.ArcadeUpdates?.badgeHtml(item.id) || '';
-    const ctaText = stripTags(item.cta || '3D-Modell öffnen').replace(/\s*→\s*$/, '');
-    const specs = Array.isArray(item.specs) ? item.specs.slice(0, 3) : [];
-
-    const switchBtns = items.map((entry, idx) => `
-      <button type="button" class="spotlight-switch-btn${idx === state.spotlightIndex ? ' active' : ''}" data-spot-idx="${idx}" aria-pressed="${idx === state.spotlightIndex ? 'true' : 'false'}">
-        ${esc(shortSwitchLabel(entry))}
-      </button>
-    `).join('');
-
-    elSpotlight.innerHTML = `
-      <div class="spotlight-media">
-        <img src="${esc(item.preview)}" alt="${esc(item.previewAlt || stripTags(item.title))}" />
-        <div class="spotlight-scrim" aria-hidden="true"></div>
-        <div class="spotlight-top-meta">
-          <span class="spotlight-live-pill">${icon('box', 13)}<span>Echtzeit-WebGL · ${esc(item.categoryLabel || '3D-Explainer')}</span></span>
-          ${updateBadge}
-        </div>
-        <div class="spotlight-switcher" role="group" aria-label="3D-Highlight wechseln">
-          ${switchBtns}
-        </div>
-      </div>
-      <div class="spotlight-body">
-        <div>
-          <span class="spotlight-eyebrow">${icon('sparkles', 13)}<span>Highlight · 3D-Technik-Explainer</span></span>
-          <h2 class="spotlight-title">${esc(stripTags(item.title))}</h2>
-          ${item.subtitle ? `<p class="spotlight-sub">${esc(stripTags(item.subtitle))}</p>` : ''}
-          <p class="spotlight-desc">${esc(stripTags(item.desc))}</p>
-          ${specs.length ? `<div class="spotlight-specs">${specs.map(s => `<span class="hub-spec-chip">${esc(s)}</span>`).join('')}</div>` : ''}
-        </div>
-        <div class="spotlight-actions">
-          <a class="hub-btn-primary" href="${esc(item.href)}"><span>${esc(ctaText)}</span>${icon('arrow-right', 15)}</a>
-          <a class="hub-btn-secondary" href="./explainers.html"><span>Alle ${EXPLAINERS.length} Explainer</span></a>
-        </div>
-      </div>
-    `;
-  }
-
   function buildPillarCard(cfg) {
     const a = document.createElement('a');
     a.href = cfg.href;
     a.className = `pillar-card ${cfg.variant}`;
     a.innerHTML = `
       <div class="pillar-media">
-        <img src="${esc(cfg.preview)}" alt="${esc(cfg.previewAlt)}" loading="lazy" />
+        <img src="${esc(cfg.preview)}" alt="${esc(cfg.previewAlt)}" />
         <div class="pillar-media-scrim" aria-hidden="true"></div>
         <div class="pillar-media-foot">
           <span class="pillar-count-label">${icon(cfg.iconName, 14)}<span>${esc(cfg.countLabel)}</span></span>
@@ -163,31 +169,19 @@
         </div>
       </div>
       <div class="pillar-body">
-        <h3 class="pillar-title">${esc(cfg.title)}</h3>
+        <div class="pillar-head-row">
+          <h3 class="pillar-title">${esc(cfg.title)}</h3>
+          <span class="pillar-count-pill-mobile">${esc(cfg.countShort)}</span>
+        </div>
         <p class="pillar-highlight">${esc(cfg.highlight)}</p>
         <p class="pillar-desc">${esc(cfg.desc)}</p>
         <div class="pillar-footer">
           <span class="pillar-cta-text">${esc(cfg.cta)}</span>
-          <div class="pillar-footer-right">
-            <button type="button" class="fb-reply-toggle card-fb-trigger" data-fb-target="all" title="${esc(cfg.fbTitle)}" style="padding:5px 8px;font-size:11.5px;">
-              ${icon('message-square', 13)}${cfg.fbTotal > 0 ? `<span class="font-tech">${cfg.fbTotal}</span>` : ''}
-            </button>
-            <span class="pillar-arrow" aria-hidden="true">${icon('arrow-right', 15)}</span>
-          </div>
+          <span class="pillar-arrow" aria-hidden="true">${icon('arrow-right', 15)}</span>
         </div>
       </div>
     `;
-    a.addEventListener('click', (e) => {
-      const fbBtn = e.target.closest('.card-fb-trigger');
-      if (fbBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        clickSound();
-        if (window.ArcadeFeedback) ArcadeFeedback.openModal('all');
-        return;
-      }
-      clickSound();
-    });
+    a.addEventListener('click', clickSound);
     return a;
   }
 
@@ -197,6 +191,7 @@
     const gameState = groupUpdateState(GAMES);
     const quizState = groupUpdateState(QUIZZES);
 
+    // Bewusst andere Vorschauen als in den 6 Highlights darunter → 0 doppelte Bilder auf der Startseite
     const expHero = EXPLAINERS.find(e => e.id === 'combustion_engine') || EXPLAINERS[0];
     const gameHero = GAMES.find(g => g.id === 'podracer') || GAMES[0];
     const quizHero = QUIZZES.find(q => q.id === 'quiz_fussball') || QUIZZES[0];
@@ -209,14 +204,13 @@
       preview: expHero?.preview || './shared/explainer-previews/combustion-engine.webp',
       previewAlt: expHero?.previewAlt || '3D-Technik-Explainer Vorschau',
       countLabel: `${EXPLAINERS.length} 3D-Modelle`,
+      countShort: `${EXPLAINERS.length} 3D`,
       hasUpdate: expState.hasUpdate,
       hasUnread: expState.hasUnread,
-      title: '3D-Technik-Explainer',
-      highlight: 'Cutaway · X-Ray · Echtzeit-Physik & Touren',
-      desc: 'USS Nimitz (CVN-68), F-14D Super Tomcat, Big Boy 4014, Verbrennungsmotor (R4–W16), Windkraftanlage, PistenBully 800 W & 2-Etagen-Funitel.',
-      cta: `Alle ${EXPLAINERS.length} Modelle öffnen`,
-      fbTitle: 'Wünsche & Ideen für 3D-Explainer öffnen',
-      fbTotal: groupFeedbackTotal(EXPLAINERS)
+      title: '3D-Explainer',
+      highlight: 'Cutaway · X-Ray · 3D-Physik',
+      desc: 'Flugzeugträger, Kampfjet, Dampflok, Verbrennungsmotor, Windkraftanlage, PistenBully & Funitel in 3D.',
+      cta: `Alle ${EXPLAINERS.length} Modelle öffnen`
     }));
 
     elPillars.appendChild(buildPillarCard({
@@ -226,14 +220,13 @@
       preview: gameHero?.preview || './shared/game-previews/podracer.webp',
       previewAlt: 'Browser-Games Vorschau',
       countLabel: `${GAMES.length} Spiele`,
+      countShort: `${GAMES.length} Games`,
       hasUpdate: gameState.hasUpdate,
       hasUnread: gameState.hasUnread,
       title: 'Browser-Games',
-      highlight: 'Globale Bestenlisten · Desktop & Mobil',
-      desc: 'Canyon Podracer 3D, e-Roadtrip: Pixel Europe, Bastion Tower Defense, 3D Spider Solitär, Minesweeper 3D, 2048 Prism & HexaPrism.',
-      cta: `Alle ${GAMES.length} Spiele starten`,
-      fbTitle: 'Wünsche & Ideen für Games öffnen',
-      fbTotal: groupFeedbackTotal(GAMES)
+      highlight: 'Bestenlisten · Mobil & Desktop',
+      desc: 'Canyon Podracer 3D, e-Roadtrip, Tower Defense, 3D Spider Solitär, Minesweeper 3D & Prism-Puzzles.',
+      cta: `Alle ${GAMES.length} Spiele starten`
     }));
 
     elPillars.appendChild(buildPillarCard({
@@ -243,20 +236,25 @@
       preview: quizHero?.preview || './shared/quiz-previews/quiz_fussball.webp',
       previewAlt: 'Quiz-Welten Vorschau',
       countLabel: `${QUIZZES.length} Quizze · ${POOL_TOTAL.toLocaleString('de-DE')} Fragen`,
+      countShort: `${QUIZZES.length} Quizze`,
       hasUpdate: quizState.hasUpdate,
       hasUnread: quizState.hasUnread,
       title: 'Quiz-Welten',
-      highlight: 'Themen- & Foto-Quizze · Entspannt & Timer',
-      desc: 'Fußball XXL, Pferde XXL, Formel 1, KI, Luftfahrt, Schweizer Züge, ETFs, Bitcoin, Geschichte und Natur – direkt ohne App spielbar.',
-      cta: `Alle ${QUIZZES.length} Arenen entdecken`,
-      fbTitle: 'Wünsche & Ideen für Quizze öffnen',
-      fbTotal: groupFeedbackTotal(QUIZZES)
+      highlight: 'Themen- & Foto-Quizze',
+      desc: 'Fußball XXL, Pferde XXL, Formel 1, KI, Luftfahrt, Schweizer Züge, ETFs, Bitcoin, Geschichte & Natur.',
+      cta: `Alle ${QUIZZES.length} Arenen entdecken`
     }));
   }
 
-  function renderQuickLaunch() {
+  function renderHighlights() {
     if (!elQuickGrid) return;
-    const resolved = QUICK_LAUNCH_SPECS.map(spec => {
+    const kindMeta = {
+      explainer: { label: '3D-Explainer', iconName: 'box' },
+      game: { label: 'Game', iconName: 'gamepad-2' },
+      quiz: { label: 'Quiz', iconName: 'brain' }
+    };
+
+    const resolved = HIGHLIGHT_SPECS.map(spec => {
       const pool = spec.kind === 'game' ? GAMES : (spec.kind === 'explainer' ? EXPLAINERS : QUIZZES);
       const item = pool.find(entry => entry.id === spec.id);
       if (!item) return null;
@@ -264,69 +262,111 @@
         ? ArcadeCatalogUI.readItemBest(item.id)
         : null;
       return {
+        kind: spec.kind,
+        kindLabel: kindMeta[spec.kind].label,
+        kindIcon: kindMeta[spec.kind].iconName,
+        id: item.id,
         href: item.href,
         preview: item.preview,
-        title: stripTags(item.shortLabel || item.title),
-        fullTitle: stripTags(item.title),
-        sub: best || spec.fallbackSub
+        title: stripTags(item.title),
+        sub: best || spec.fallbackSub,
+        updateBadge: window.ArcadeUpdates?.badgeHtml(item.id) || ''
       };
     }).filter(Boolean);
 
-    elQuickGrid.innerHTML = resolved.map(item => `
-      <a class="quick-item" href="${esc(item.href)}" title="${esc(item.fullTitle)}">
-        <div class="quick-thumb">
-          <img src="${esc(item.preview)}" alt="${esc(item.fullTitle)}" loading="lazy" />
+    elQuickGrid.innerHTML = '';
+    resolved.forEach(item => {
+      const a = document.createElement('a');
+      a.className = `highlight-card kind-${item.kind}`;
+      a.href = item.href;
+      a.innerHTML = `
+        <div class="highlight-media">
+          <img src="${esc(item.preview)}" alt="${esc(item.title)}" loading="lazy" />
+          <div class="highlight-scrim" aria-hidden="true"></div>
+          <div class="highlight-badges">
+            <span class="highlight-kind-pill">${icon(item.kindIcon, 12)}<span>${esc(item.kindLabel)}</span></span>
+            ${item.updateBadge}
+          </div>
         </div>
-        <div class="quick-meta">
-          <div class="quick-title">${esc(item.fullTitle)}</div>
-          <div class="quick-sub">${esc(item.sub)}</div>
+        <div class="highlight-body">
+          <div class="highlight-meta-row">
+            <span class="highlight-kind-inline">${esc(item.kindLabel)}</span>
+          </div>
+          <h3 class="highlight-title">${esc(item.title)}</h3>
+          <p class="highlight-sub">${esc(item.sub)}</p>
         </div>
-      </a>
-    `).join('');
+        <span class="highlight-arrow" aria-hidden="true">${icon('arrow-right', 15)}</span>
+      `;
+      a.addEventListener('click', (e) => {
+        const updateBtn = e.target.closest('.arcade-update-badge');
+        if (updateBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          clickSound();
+          if (window.ArcadeUpdates) ArcadeUpdates.openChangelog(item.id, updateBtn);
+          return;
+        }
+        clickSound();
+      });
+      elQuickGrid.appendChild(a);
+    });
   }
 
-  function renderQuizChips() {
-    if (!elQuizChips) return;
-    elQuizChips.innerHTML = QUIZ_CATEGORIES.map(cat => `
-      <button type="button" class="quiz-chip${state.quizCat === cat.id ? ' active' : ''}" data-qcat="${esc(cat.id)}">
-        ${esc(cat.label)}
+  function renderSearchChips() {
+    if (!elSearchChips) return;
+    elSearchChips.innerHTML = SEARCH_CHIPS.map(chip => `
+      <button type="button" class="quiz-chip${state.searchChip === chip.id ? ' active' : ''}" data-schip="${esc(chip.id)}" aria-pressed="${state.searchChip === chip.id ? 'true' : 'false'}">
+        ${esc(chip.label)}
       </button>
     `).join('');
   }
 
-  function renderQuizFinder() {
-    if (!elQuizResults) return;
-    const q = state.quizQuery.trim().toLowerCase();
-    const matches = QUIZZES.filter(item => {
-      const catOk = state.quizCat === 'all' || item.cat === state.quizCat;
-      if (!catOk) return false;
-      if (!q) return true;
-      const hay = `${stripTags(item.title)} ${stripTags(item.shortLabel)} ${stripTags(item.catLabel)} ${stripTags(item.desc)}`.toLowerCase();
-      return hay.includes(q);
-    });
+  function renderGlobalSearch() {
+    if (!elSearchResults) return;
+    const q = state.searchQuery.trim().toLowerCase();
+    const hasFilter = Boolean(q || state.searchChip);
 
-    const limit = q ? 9 : 6;
-    const visible = matches.slice(0, limit);
-
-    if (elQuizCountNote) {
-      elQuizCountNote.textContent = q || state.quizCat !== 'all'
-        ? `${matches.length} von ${QUIZZES.length} Quizzen`
-        : `${QUIZZES.length} Quizze · ${POOL_TOTAL.toLocaleString('de-DE')} Fragen`;
+    if (elSearchReset) {
+      elSearchReset.classList.toggle('hidden', !hasFilter);
     }
 
-    if (!visible.length) {
-      elQuizResults.innerHTML = `<div class="quiz-empty-state">Kein Quiz für „${esc(state.quizQuery)}“ gefunden. <a href="./quizzes.html" style="color:var(--accent-gold);font-weight:600;">Alle ${QUIZZES.length} Quizze öffnen</a></div>`;
+    if (!hasFilter) {
+      if (elSearchNote) {
+        elSearchNote.textContent = `${SEARCH_INDEX.length} Inhalte · 3D, Games & Quizze`;
+      }
+      elSearchResults.classList.add('hidden');
+      elSearchResults.innerHTML = '';
       return;
     }
 
-    elQuizResults.innerHTML = visible.map(item => `
-      <a class="quiz-row-link" href="${esc(item.href)}">
+    const matches = SEARCH_INDEX.filter(entry => {
+      if (state.searchChip && !entry.tags.includes(state.searchChip)) return false;
+      if (!q) return true;
+      return entry.haystack.includes(q);
+    });
+
+    if (elSearchNote) {
+      elSearchNote.textContent = `${matches.length} ${matches.length === 1 ? 'Treffer' : 'Treffer'} von ${SEARCH_INDEX.length}`;
+    }
+
+    elSearchResults.classList.remove('hidden');
+
+    if (!matches.length) {
+      elSearchResults.innerHTML = `<div class="quiz-empty-state">Kein Inhalt für „${esc(state.searchQuery)}“ gefunden.</div>`;
+      return;
+    }
+
+    elSearchResults.innerHTML = matches.slice(0, 12).map(entry => `
+      <a class="quiz-row-link kind-${esc(entry.kind)}" href="${esc(entry.href)}">
         <div class="quiz-row-thumb">
-          <img src="${esc(item.preview)}" alt="${esc(stripTags(item.title))}" loading="lazy" />
+          <img src="${esc(entry.preview)}" alt="${esc(entry.title)}" loading="lazy" />
         </div>
         <div class="quiz-row-info">
-          <div class="quiz-row-title">${esc(stripTags(item.title))}</div>
-          <div class="quiz-row-sub">${esc(stripTags(item.catLabel || (item.isPhoto ? 'Foto-Quiz' : 'Themen-Quiz')))}</div>
+          <div class="quiz-row-title-row">
+            <span class="search-kind-dot kind-${esc(entry.kind)}">${esc(entry.kindShort)}</span>
+            <span class="quiz-row-title">${esc(entry.title)}</span>
+          </div>
+          <div class="quiz-row-sub">${esc(entry.sub)}</div>
         </div>
         <span class="quiz-row-arrow" aria-hidden="true">${icon('arrow-right', 14)}</span>
       </a>
@@ -356,7 +396,7 @@
         </div>
         <div class="games-grid" id="hidden-quizzes-grid"></div>
       `;
-      if (elSecQuizFinder) elSecQuizFinder.insertAdjacentElement('afterend', sec);
+      if (elSecSearch) elSecSearch.insertAdjacentElement('afterend', sec);
     }
     const countEl = sec.querySelector('#sec-hidden-quiz-count');
     if (countEl) {
@@ -370,29 +410,15 @@
         gridEl.appendChild(card);
       });
     }
-    sec.classList.toggle('hidden', state.domain === 'feedback');
-  }
-
-  function syncDomainVisibility() {
-    const feedbackOnly = state.domain === 'feedback';
-    if (elSecSpotlight) elSecSpotlight.classList.toggle('hidden', feedbackOnly);
-    if (elSecPillars) elSecPillars.classList.toggle('hidden', feedbackOnly);
-    if (elSecQuick) elSecQuick.classList.toggle('hidden', feedbackOnly);
-    if (elSecQuizFinder) elSecQuizFinder.classList.toggle('hidden', feedbackOnly);
-    if (elSecFeedback) elSecFeedback.classList.toggle('hidden', false);
-    const hiddenSec = document.getElementById('sec-hidden-quizzes');
-    if (hiddenSec) hiddenSec.classList.toggle('hidden', feedbackOnly);
   }
 
   function renderAll() {
     updateHeaderStats();
-    renderSpotlight();
     renderPillars();
-    renderQuickLaunch();
-    renderQuizChips();
-    renderQuizFinder();
+    renderHighlights();
+    renderSearchChips();
+    renderGlobalSearch();
     renderHiddenQuizzesNotice();
-    syncDomainVisibility();
   }
 
   // Event wiring
@@ -401,69 +427,42 @@
     elMute.addEventListener('click', () => ArcadeAudio.toggleMute(elMute));
   }
 
-  if (elSpotlight) {
-    elSpotlight.addEventListener('click', (e) => {
-      const updateBtn = e.target.closest('.arcade-update-badge');
-      if (updateBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        clickSound();
-        const items = getSpotlightItems();
-        const current = items[state.spotlightIndex];
-        if (current && window.ArcadeUpdates) ArcadeUpdates.openChangelog(current.id, updateBtn);
-        return;
-      }
-      const sw = e.target.closest('.spotlight-switch-btn');
-      if (sw) {
-        const idx = Number(sw.dataset.spotIdx);
-        if (Number.isFinite(idx) && idx !== state.spotlightIndex) {
-          state.spotlightIndex = idx;
-          clickSound();
-          renderSpotlight();
-        }
-      }
-    });
-  }
-
-  if (elQuizChips) {
-    elQuizChips.addEventListener('click', (e) => {
+  if (elSearchChips) {
+    elSearchChips.addEventListener('click', (e) => {
       const btn = e.target.closest('.quiz-chip');
       if (!btn) return;
-      state.quizCat = btn.dataset.qcat || 'all';
+      const chipId = btn.dataset.schip || null;
+      state.searchChip = state.searchChip === chipId ? null : chipId;
       clickSound();
-      renderQuizChips();
-      renderQuizFinder();
+      renderSearchChips();
+      renderGlobalSearch();
     });
   }
 
-  if (elQuizSearch) {
-    elQuizSearch.addEventListener('input', () => {
-      state.quizQuery = elQuizSearch.value || '';
-      renderQuizFinder();
+  if (elSearchInput) {
+    elSearchInput.addEventListener('input', () => {
+      state.searchQuery = elSearchInput.value || '';
+      renderGlobalSearch();
     });
-    elQuizSearch.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && elQuizSearch.value) {
-        elQuizSearch.value = '';
-        state.quizQuery = '';
-        renderQuizFinder();
+    elSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (elSearchInput.value || state.searchChip)) {
+        elSearchInput.value = '';
+        state.searchQuery = '';
+        state.searchChip = null;
+        renderSearchChips();
+        renderGlobalSearch();
       }
     });
   }
 
-  const elDomainTabs = document.getElementById('domain-tabs');
-  if (elDomainTabs) {
-    elDomainTabs.addEventListener('click', (e) => {
-      const btn = e.target.closest('button.domain-tab');
-      if (!btn) return;
-      state.domain = btn.dataset.domain || 'all';
-      document.querySelectorAll('#domain-tabs button.domain-tab').forEach(b => {
-        b.classList.toggle('active', b === btn);
-      });
+  if (elSearchReset) {
+    elSearchReset.addEventListener('click', () => {
       clickSound();
-      syncDomainVisibility();
-      if (state.domain === 'feedback' && elSecFeedback) {
-        elSecFeedback.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (elSearchInput) elSearchInput.value = '';
+      state.searchQuery = '';
+      state.searchChip = null;
+      renderSearchChips();
+      renderGlobalSearch();
     });
   }
 
@@ -494,7 +493,7 @@
     ArcadeFeedback.mountBoard(hubFbBoardEl, { initialTarget: 'all' });
   }
 
-  const refreshEvents = ['arcade:scores-updated', 'arcade:feedback-synced', 'arcade:auth-changed'];
+  const refreshEvents = ['arcade:scores-updated', 'arcade:feedback-synced', 'arcade:auth-changed', 'arcade:releases-seen'];
   refreshEvents.forEach(evt => window.addEventListener(evt, renderAll));
 
   window.addEventListener('arcade:feedback-updated', () => {

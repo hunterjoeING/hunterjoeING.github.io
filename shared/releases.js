@@ -55,6 +55,21 @@ const arcadeReleases = {
       app: "arcade",
       author: "Joe",
       model: "Neon",
+      version: "0.15.0",
+      date: "2026-12-26",
+      type: "feature",
+      title: "Klarere Startseite & aufgeräumte 3D-Explainer-Übersicht ohne Doppelungen",
+      highlights: [
+        "Alle drei Bereiche (3D-Explainer, Browser-Games und Quiz-Welten) stehen jetzt direkt oben auf der Startseite und sind auch auf dem Smartphone sofort vollständig im Blick.",
+        "Neuer gemischter Direktstart-Bereich mit sechs vollflächig klickbaren Highlights aus allen drei Welten sowie eine globale Schnellsuche über alle 47 Inhalte.",
+        "Aufgeräumte 3D-Explainer-Übersicht ohne doppelte Vorschau-Bühne: jedes der sieben 3D-Modelle erscheint genau einmal und startet zuverlässig bei jedem Klick auf Bild oder Karte.",
+        "Kopfzeile entschlackt, damit alle vier Bereichs-Tabs auch auf schmalen Smartphone-Displays vollständig ohne Abschneiden sichtbar sind."
+      ]
+    },
+    {
+      app: "arcade",
+      author: "Joe",
+      model: "Neon",
       version: "0.14.0",
       date: "2026-12-25",
       type: "feature",
