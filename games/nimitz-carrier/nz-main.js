@@ -17,6 +17,12 @@ import { createNimitzAudio } from './nz-audio.js';
 import { createNimitzCIWS } from './nz-ciws.js?v=0.7.4';
 import { createNimitzDeckLife } from './nz-decklife.js';
 import { attachWebGLRecovery } from '../../shared/webgl-recovery.js';
+import {
+  attachHotspotDragHandoff,
+  clampOrbitTarget,
+  computeSafeMaxPolarAngle,
+  hardenOrbitControls
+} from './nz-orbit-touch.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -66,9 +72,11 @@ function initNimitzApp() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.target.set(...defaultPreset.target);
-  controls.minDistance = 16;
+  controls.minDistance = 5.5;
   controls.maxDistance = 850;
-  controls.maxPolarAngle = Math.PI * 0.485; // Keep orbit camera cleanly above ocean waves
+  controls.minPolarAngle = 0.04;
+  controls.maxPolarAngle = Math.PI * 0.60; // Dynamically clamped above ocean waves each frame
+  const orbitTouch = hardenOrbitControls(controls, canvas);
 
   const hemiLight = new THREE.HemisphereLight(0xb8dcff, 0x2a4968, 1.32);
   scene.add(hemiLight);
@@ -140,7 +148,7 @@ function initNimitzApp() {
     xray: 0.0,
     weatherId: 'day',
     showHotspots: true,
-    showInfoCard: true,
+    showInfoCard: (window.innerWidth || 1280) > 960,
     activeCameraId: 'overview'
   };
 
@@ -315,20 +323,19 @@ function initNimitzApp() {
     if (kind === 'ciws_auto') {
       controls.minDistance = 3.2;
       controls.maxDistance = 850;
+      controls.minPolarAngle = 0.04;
       controls.maxPolarAngle = Math.PI * 0.62;
     } else {
-      controls.minDistance = 16;
+      controls.minDistance = 5.5;
       controls.maxDistance = 850;
-      controls.maxPolarAngle = Math.PI * 0.485;
+      controls.minPolarAngle = 0.04;
+      controls.maxPolarAngle = Math.PI * 0.60;
     }
   }
 
-  function updateCiwsAutoOceanFloor() {
+  function updateOrbitOceanFloor(minCamY = 3.2, maxAllowedPolar = Math.PI * 0.60) {
     const dist = Math.max(0.5, camera.position.distanceTo(controls.target));
-    const minCamY = 3.0;
-    const cosLimit = Math.max(-0.98, Math.min(0.98, (minCamY - controls.target.y) / dist));
-    const safeMaxPolar = Math.acos(cosLimit);
-    controls.maxPolarAngle = Math.max(Math.PI * 0.485, Math.min(Math.PI * 0.62, safeMaxPolar));
+    controls.maxPolarAngle = computeSafeMaxPolarAngle(controls.target.y, dist, minCamY, maxAllowedPolar);
   }
 
   function resetCiwsAutoCamera(animate = true) {
@@ -339,7 +346,7 @@ function initNimitzApp() {
       flight = null;
       camera.position.set(...pose.position);
       controls.target.set(...pose.target);
-      updateCiwsAutoOceanFloor();
+      updateOrbitOceanFloor(3.0, Math.PI * 0.62);
       controls.update();
     }
   }
@@ -389,6 +396,7 @@ function initNimitzApp() {
     const sub = targetSub === 'manual' ? 'manual' : 'auto';
     if (state.mode !== 'ciws') return;
     resetCiwsInputState();
+    orbitTouch.resetPointers();
     flight = null;
 
     if (sub === 'manual') {
@@ -415,6 +423,7 @@ function initNimitzApp() {
     const isPlay = newMode === 'play';
     const isCiws = newMode === 'ciws';
 
+    orbitTouch.resetPointers();
     flight = null;
     viewport.classList.toggle('mode-ciws', isCiws);
     viewport.classList.toggle('mode-play', isPlay);
@@ -486,6 +495,7 @@ function initNimitzApp() {
       btn.type = 'button';
       btn.className = 'nz-label-pin';
       btn.innerHTML = `<span class="nz-pin-num">${hs.num}</span><span>${hs.label}</span>`;
+      attachHotspotDragHandoff(btn, canvas, controls);
       btn.addEventListener('click', () => {
         state.showInfoCard = true;
         selectCameraPreset(hs.cameraPreset, true);
@@ -965,12 +975,14 @@ function initNimitzApp() {
     const bannerEl = $('nz-ciws-banner');
     if (bannerEl) {
       const showBanner = Boolean(hud.bannerText);
+      const isGameOver = showBanner && hud.waveState === 'gameover';
       bannerEl.classList.toggle('is-visible', showBanner);
+      bannerEl.classList.toggle('is-interactive', isGameOver);
       if (showBanner) {
         if ($('nz-ciws-banner-title')) $('nz-ciws-banner-title').textContent = hud.bannerText;
         if ($('nz-ciws-banner-sub')) $('nz-ciws-banner-sub').textContent = hud.bannerSub;
         const restartBtn = $('nz-ciws-restart');
-        if (restartBtn) restartBtn.hidden = hud.waveState !== 'gameover';
+        if (restartBtn) restartBtn.hidden = !isGameOver;
       }
     }
 
@@ -1124,6 +1136,7 @@ function initNimitzApp() {
     getSize: () => ({ width: Math.max(1, viewport.clientWidth), height: Math.max(1, viewport.clientHeight), updateStyle: false }),
     getPixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
     onPause: () => {
+      orbitTouch.resetPointers();
       clock.stop();
     },
     onResume: () => {
@@ -1175,6 +1188,7 @@ function initNimitzApp() {
     scene,
     camera,
     controls,
+    orbitTouch,
     state,
     setMode,
     switchCiwsSubMode,
@@ -1216,8 +1230,14 @@ function initNimitzApp() {
         camera.position.lerpVectors(flight.startPos, flight.endPos, ease);
         controls.target.lerpVectors(flight.startTarget, flight.endTarget, ease);
         if (u >= 1) flight = null;
+      } else {
+        clampOrbitTarget(controls.target);
       }
+      updateOrbitOceanFloor(3.2, Math.PI * 0.60);
       controls.update();
+      if (!flight && camera.position.y < 3.2) {
+        camera.position.y = 3.2;
+      }
       updateHotspotPositions();
     } else if (state.mode === 'ciws') {
       // Mk 15 Phalanx CIWS Air-Defense Mode (Autonomous Radar Demo or Manual)
@@ -1235,7 +1255,7 @@ function initNimitzApp() {
           controls.target.lerpVectors(flight.startTarget, flight.endTarget, ease);
           if (u >= 1) flight = null;
         }
-        updateCiwsAutoOceanFloor();
+        updateOrbitOceanFloor(3.0, Math.PI * 0.62);
         controls.update();
         if (camera.position.y < 3.0) {
           camera.position.y = 3.0;

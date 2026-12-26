@@ -7,6 +7,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-deep);
   color: var(--text-main);
 }
@@ -61,8 +62,12 @@ body {
   height: 100%;
   min-height: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #0b1b2d;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #nz-canvas {
@@ -84,12 +89,18 @@ body {
   pointer-events: none;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
   z-index: 12;
 }
 
 .nz-label-layer.is-visible {
   opacity: 1;
+  visibility: visible;
+}
+
+.nz-label-layer:not(.is-visible) .nz-label-pin {
+  pointer-events: none;
 }
 
 .nz-label-pin {
@@ -111,6 +122,10 @@ body {
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
   backdrop-filter: blur(8px);
   pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   cursor: pointer;
 }
 
@@ -953,7 +968,13 @@ html[data-theme="dark"] .nz-status-pill {
     display: flex;
   }
   .nz-info-card {
-    bottom: 62px;
+    bottom: 56px;
+    max-height: 36dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    user-select: text;
+    -webkit-user-select: text;
   }
   .nz-hud-strip {
     top: 56px;
@@ -969,17 +990,20 @@ html[data-theme="dark"] .nz-status-pill {
   .nz-hud-actions {
     bottom: 138px;
   }
-  .nz-mode-tabs {
+  .nz-mode-tabs,
+  .nz-explainer-tools {
     flex-wrap: nowrap;
     overflow-x: auto;
     max-width: 100%;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
-  .nz-mode-tabs::-webkit-scrollbar {
+  .nz-mode-tabs::-webkit-scrollbar,
+  .nz-explainer-tools::-webkit-scrollbar {
     display: none;
   }
-  .nz-mode-tabs .nz-mode-btn {
+  .nz-mode-tabs .nz-mode-btn,
+  .nz-explainer-tools .nz-chip-btn {
     flex: 0 0 auto;
     white-space: nowrap;
     font-size: 11px;
@@ -1262,6 +1286,10 @@ html[data-theme="dark"] .nz-status-pill {
   max-width: calc(100% - 24px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.nz-ciws-banner.is-interactive {
   pointer-events: auto;
 }
 
