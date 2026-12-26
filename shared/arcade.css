@@ -579,6 +579,48 @@ html[data-theme="dark"] .arcade-modal-backdrop {
   font-size: 12.5px;
   color: var(--text-muted);
 }
+.explainer-legal-footer {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-sand);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.explainer-legal-footer .explainer-legal-note {
+  margin: 0;
+}
+.explainer-legal-footer .explainer-legal-links,
+.pod-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.pod-legal-links {
+  justify-content: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+.explainer-legal-footer a,
+.pod-legal-links a {
+  color: var(--accent-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+.explainer-legal-footer a:hover,
+.pod-legal-links a:hover {
+  text-decoration: underline;
+  color: var(--accent-primary-hover);
+}
 
 /* ============================================================================
    QUIZ CHROME, CARDS & CONTROLS (DEFAULT BOUTIQUE + DARK FINE-DINING)

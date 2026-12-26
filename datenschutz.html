@@ -135,7 +135,7 @@
   <main class="legal-shell">
     <article class="glass-card legal-card">
       <h1>Datenschutzerklärung</h1>
-      <p class="legal-sub">Informationen zur Verarbeitung personenbezogener Daten gemäß DSGVO und TDDDG (Stand: November 2026)</p>
+      <p class="legal-sub">Informationen zur Verarbeitung personenbezogener Daten gemäß DSGVO und TDDDG (Stand: Dezember 2026)</p>
 
       <h2>1. Verantwortlicher</h2>
       <div class="legal-box">
@@ -146,62 +146,70 @@
 
       <h2>2. Hosting über GitHub Pages</h2>
       <p>
-        Diese Website wird als statische Web-Anwendung über <strong>GitHub Pages</strong> (GitHub, Inc. / GitHub B.V.) bereitgestellt. Beim Aufruf der Seiten erfasst der Hosting-Anbieter technisch automatisiert Server-Logdaten (insbesondere IP-Adresse, Datum und Uhrzeit des Abrufs, aufgerufene URL, Browsertyp/-version, Betriebssystem und Referrer-URL), um die Website sicher und stabil auszuliefern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der technischen Bereitstellung und Sicherheit).
+        Diese Website wird als statische Web-Anwendung über <strong>GitHub Pages</strong> (GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA / GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Niederlande) bereitgestellt. Beim Aufruf der Seiten erfasst der Hosting-Anbieter technisch automatisiert Server-Logdaten (insbesondere IP-Adresse, Datum und Uhrzeit des Abrufs, aufgerufene URL, Browsertyp/-version, Betriebssystem und Referrer-URL), um die Website sicher und stabil auszuliefern.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der technischen Bereitstellung und Betriebssicherheit). <strong>Drittlandübermittlung:</strong> Eine Übermittlung in die USA ist möglich; GitHub, Inc. ist nach dem EU-US Data Privacy Framework (DPF) zertifiziert (ergänzt durch EU-Standardvertragsklauseln). Weitere Informationen: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Datenschutzerklärung</a>.
       </p>
 
-      <h2>3. Weltweite Bestenlisten (Cloudflare Workers &amp; D1)</h2>
+      <h2>3. Bestenlisten, Benutzerkonten &amp; Community-Board (Cloudflare Workers &amp; D1)</h2>
       <p>
-        Für die spieleübergreifenden Highscores kommuniziert dein Browser mit einer Programmierschnittstelle auf Basis von Cloudflare Workers und Cloudflare D1 (<code>hunterjoe-scores.hunterjoeing.workers.dev</code>). Dabei werden verarbeitet:
+        Für weltweite Highscores, optionale Benutzerkonten und das Kommentar-/Wunsch-Board kommuniziert dein Browser mit einer eigenen API-Schnittstelle auf Basis von <strong>Cloudflare Workers</strong> und <strong>Cloudflare D1</strong> (<code>hunterjoe-scores.hunterjoeing.workers.dev</code>; Anbieter: Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA). Dabei werden verarbeitet:
       </p>
       <ul>
-        <li>beim Laden der Bestenlisten sowie beim Speichern eines Spielstands technisch erforderliche Verbindungsdaten (z. B. IP-Adresse im Rahmen der Netzwerkanfrage über Cloudflare),</li>
-        <li>der von dir freiwillig eingestellte Spielername (Standardwert ohne Eingabe: <code>Spieler</code>), das gespielte Modul, Punktzahl/Zeitwert sowie der Zeitstempel des Eintrags.</li>
+        <li><strong>Technisch erforderliche Verbindungsdaten:</strong> IP-Adresse (u. a. über den Header <code>CF-Connecting-IP</code> zur Auslieferung, Missbrauchsabwehr und Bot-Prüfung) sowie übliche HTTP-Browserdaten.</li>
+        <li><strong>Bestenlisten &amp; Spielstatistik:</strong> der freiwillig gewählte Spielername (Standard ohne Eingabe: <code>Spieler</code>), die Spiel- oder Quiz-ID, Punktzahl bzw. Zeitwert, Anzeigelabel, optionale Lauf-ID/Metadaten sowie der Zeitstempel des Eintrags.</li>
+        <li><strong>Optionale Benutzerkonten:</strong> dein frei gewählter Benutzername, Anzeigename, ein kryptografisch gesalzener Passwort-Hash (<code>PBKDF2-SHA256</code> bzw. <code>SHA-256</code> – niemals im Klartext), die Kontorolle sowie Erstellungs- und letzter Anmeldezeitpunkt.</li>
+        <li><strong>Community-Beiträge &amp; Bewertungen:</strong> eingereichte Wünsche, Kommentare, Antworten, Upvotes, Ziel-Modul, Kategorie, gewählter Benutzername und Zeitstempel.</li>
       </ul>
       <p>
-        Bitte gib als Spielernamen keinen Klarnamen oder sonstige sensible Daten ein, wenn du nicht möchtest, dass dieser Name in der öffentlichen Bestenliste erscheint. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO bzw. bei bewusster Namensangabe Art. 6 Abs. 1 lit. a DSGVO.
+        Bitte gib als Spielernamen, Benutzernamen oder in öffentlichen Beiträgen keine Klarnamen oder sonstige sensible personenbezogene Daten ein, wenn diese nicht öffentlich sichtbar sein sollen. <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an Betrieb, Sicherheit und interaktiven Community-Funktionen) bzw. Art. 6 Abs. 1 lit. a/b DSGVO bei bewusster Kontoanlage, Namensangabe oder Beitragseinreichung. <strong>Drittlandübermittlung:</strong> Eine Verarbeitung in den USA kann stattfinden; Cloudflare, Inc. ist nach dem EU-US Data Privacy Framework (DPF) zertifiziert (ergänzt durch EU-Standardvertragsklauseln). Weitere Informationen: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Datenschutzerklärung</a>.
       </p>
 
-      <h2>4. Externe Schriftarten &amp; Medien</h2>
+      <h2>4. Anti-Bot-Schutz beim Login &amp; Feedback (Cloudflare Turnstile)</h2>
       <p>
-        Die 3D- und Spielbibliotheken (u. a. <code>Three.js</code> und <code>Phaser</code>) werden direkt lokal von unserem eigenen Webserver ausgeliefert (kein externer JavaScript-CDN-Abruf). Für Schriftarten und Lizenzbilder bindet diese Website folgende externe Dienste ein; durch den Abruf erfährt der Anbieter technisch deine IP-Adresse sowie übliche Browser-Header (Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO – performante und einheitliche Darstellung):
+        Zum Schutz vor automatisierten Bots, Spam und Missbrauch kann beim Öffnen des Anmelde- oder Registrierungsdialogs sowie beim Absenden von Community-Beiträgen das Widget <strong>Cloudflare Turnstile</strong> (<code>challenges.cloudflare.com</code>, Cloudflare, Inc., USA) nachgeladen werden; die Token-Prüfung erfolgt serverseitig durch den Cloudflare Worker (mit serverseitigem Rechen-/Challenge-Fallback).
       </p>
+      <p>
+        Beim Laden und Prüfen werden IP-Adresse sowie technische Browser-, Geräte- und Interaktionssignale an Cloudflare übermittelt. <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am Schutz der Website vor Bots und Spam). <strong>Drittlandübermittlung:</strong> USA (EU-US Data Privacy Framework / EU-Standardvertragsklauseln). Weitere Informationen: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Datenschutzerklärung</a>.
+      </p>
+
+      <h2>5. Skript-Bibliotheken, Externe Schriftarten &amp; Bildnachweise</h2>
       <ul>
-        <li><strong>Google Fonts</strong> (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>, Google Ireland Limited / Google LLC): Bereitstellung der Webfonts (<em>Outfit</em>, <em>Plus Jakarta Sans</em> sowie spielspezifischer Schriftarten).</li>
-        <li><strong>Wikimedia Commons</strong> (<code>upload.wikimedia.org</code> / <code>commons.wikimedia.org</code>): Quellen- und Lizenzverlinkung sowie ggf. Abruf von unter freier Lizenz stehenden Medien in den Foto-Quizzes (mit direkter Urheber- und Lizenzangabe pro Bild).</li>
+        <li><strong>Lokal ausgelieferte JavaScript- &amp; 3D-Bibliotheken (kein externes JS-CDN):</strong> Sämtliche 3D-, Grafik- und Spielbibliotheken (u. a. <code>Three.js</code> inkl. Addons/Loader und <code>Phaser</code>) liegen direkt auf unserem eigenen Webserver. Es findet <strong>kein</strong> Abruf über externe JavaScript-CDNs wie <code>cdn.jsdelivr.net</code>, <code>cdnjs.cloudflare.com</code> oder <code>unpkg.com</code> statt.</li>
+        <li><strong>Google Fonts (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>):</strong> Zur einheitlichen und gut lesbaren typografischen Darstellung binden die Start-, Übersichts-, Spiel-, Quiz- und Explainer-Seiten Webfonts (u. a. <em>Outfit</em> und <em>Plus Jakarta Sans</em> sowie vereinzelt <em>Montserrat</em>, <em>Barlow Condensed</em> und <em>Kaushan Script</em>) über Server von Google Ireland Limited (Gordon House, Barrow Street, Dublin 4, Irland) bzw. Google LLC (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA) ein (einzelne offline-optimierte Spiele wie <em>Canyon Podracer 3D</em> nutzen Systemschriften). Beim Abruf der Schriftdateien erfährt Google technisch deine IP-Adresse sowie Browser- und Referrer-Daten. <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (einheitliche und performante Darstellung). <strong>Drittlandübermittlung:</strong> Eine Übermittlung an Google LLC in die USA ist möglich; Google LLC ist nach dem EU-US Data Privacy Framework (DPF) zertifiziert. Weitere Informationen: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Datenschutzerklärung</a>.</li>
+        <li><strong>Wikimedia Commons &amp; Creative Commons (Foto-Quizzes):</strong> Sämtliche Fotografien in den Foto-Quizzes (Prozessoren, Grafikkarten, Handys/Smartphones, Pilze Region Aachen, Schweizer Eisenbahnloks) werden <strong>lokal von unserem eigenen Webserver</strong> ausgeliefert – beim Spielen erfolgt kein automatischer Bildabruf von <code>upload.wikimedia.org</code>. Die unter den Bildern angezeigten Quellen- und Lizenzverweise sind reguläre externe Hyperlinks zu <code>commons.wikimedia.org</code> (Wikimedia Foundation, Inc., USA) bzw. <code>creativecommons.org</code>; erst bei einem aktiven Klick darauf werden IP-Adresse und Browserdaten an den jeweiligen Anbieter übermittelt. Weitere Informationen: <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" target="_blank" rel="noopener noreferrer">Wikimedia Datenschutzerklärung</a>.</li>
       </ul>
 
-      <h2>5. Lokaler Browser-Speicher (localStorage / sessionStorage) &amp; Cookies</h2>
+      <h2>6. Benachrichtigungen an den Betreiber (Telegram Bot API)</h2>
       <p>
-        Diese Website setzt <strong>keine Tracking-, Analyse- oder Werbe-Cookies</strong> und nutzt keine Dienste wie Google Analytics. Zur Verbesserung der Bedienbarkeit speichert dein Browser jedoch ausschließlich lokal auf deinem Gerät (per Web Storage / <code>localStorage</code> bzw. <code>sessionStorage</code>):
+        Wenn du im Community-Board einen neuen Beitrag oder eine Antwort absendest, sendet der Cloudflare Worker serverseitig eine Benachrichtigung (Titel, Textauszug, Ziel-Modul und gewählter Benutzername – ohne deine IP-Adresse) über die <strong>Telegram Bot API</strong> (<code>api.telegram.org</code>, Telegram FZ-LLC / Telegram Messenger Inc.) an den Betreiber, damit Rückmeldungen zeitnah bearbeitet und beantwortet werden können.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (effiziente Bearbeitung von Community-Rückmeldungen und Fehlerberichten). <strong>Drittlandübermittlung:</strong> Telegram verarbeitet Daten auch außerhalb der EU/des EWR. Bitte übermittle in öffentlichen Beiträgen keine sensiblen personenbezogenen Daten. Weitere Informationen: <a href="https://telegram.org/privacy" target="_blank" rel="noopener noreferrer">Telegram Datenschutzerklärung</a>.
+      </p>
+
+      <h2>7. Lokaler Browser-Speicher (localStorage / sessionStorage) &amp; Cookies</h2>
+      <p>
+        Diese Website setzt <strong>keine Tracking-, Analyse- oder Werbe-Cookies</strong> und nutzt keine Analyse- oder Werbedienste wie Google Analytics. Zur Bereitstellung der Spiel-, Quiz- und Komfortfunktionen speichert dein Browser jedoch ausschließlich lokal auf deinem Gerät (per Web Storage / <code>localStorage</code> sowie vereinzelt kurzzeitig im <code>sessionStorage</code>, der beim Schließen des Tabs gelöscht wird):
       </p>
       <ul>
-        <li>deine lokalen Bestleistungen, gespielten Runden, 3D-Minesweeper-Spielstände, 3D-Spider-Solitär-Tischfarben, e-Roadtrip-Fortschritte sowie Foto-Quiz-Bestenlisten (<code>arcade_quiz_board_*</code>),</li>
+        <li>deine lokalen Bestleistungen, Spielstände, Grafik-/Anzeigeoptionen und Fortschritte (z. B. <code>arcade_scores_v1</code>, <code>arcade_global_summary_v1</code>, 3D-Minesweeper-Speicherstände <code>ms3d_*</code>, 3D-Spider-Solitär-, e-Roadtrip-, Podracer- und 3D-Explainer-Einstellungen sowie lokale Quiz-Bestenlisten <code>arcade_quiz_board_*</code>),</li>
         <li>deinen optional gewählten Spielernamen für die Bestenliste (<code>arcade_player_name</code>),</li>
-        <li>Komfort- und Darstellungseinstellungen (z. B. Hell-/Dunkelmodus unter <code>arcade_theme</code>, Ton an/aus unter <code>arcade_muted</code>, gelesene Update-Hinweise unter <code>arcade_seen_release_*</code>),</li>
-        <li>Quiz-Einstellungen sowie deinen lokalen Anti-Wiederholungs-Verlauf bereits gezeigter Fragen-IDs (<code>arcade_quiz_seen_v1:*</code>, Rundenlänge <code>arcade_quiz_len</code>, Zeitmodus „Ohne Zeitlimit“ unter <code>arcade_quiz_relaxed</code>), damit dir bei großen Fragenpools möglichst selten doppelte Fragen direkt nacheinander begegnen,</li>
-        <li>deine optionale Anmeldung für das Kommentar- &amp; Wunsch-Board (<code>arcade_auth_user_v1</code>, <code>arcade_auth_token_v1</code>, lokaler Passwort-Hash-Tresor <code>arcade_local_users_v1</code>) sowie zwischengespeicherte Verbesserungswünsche und Upvotes (<code>arcade_feedback_items_v1</code>, <code>arcade_feedback_votes_v1</code>).</li>
+        <li>Komfort- und Darstellungseinstellungen (Hell-/Dunkelmodus unter <code>arcade_theme</code>, Ton an/aus unter <code>arcade_muted</code>, gelesene Update-Hinweise unter <code>arcade_seen_release_*</code>),</li>
+        <li>Quiz-Einstellungen sowie deinen lokalen Anti-Wiederholungs-Verlauf bereits gezeigter Fragen-IDs (<code>arcade_quiz_seen_v1:*</code>, Rundenlänge <code>arcade_quiz_len</code>, Zeitmodus „Ohne Zeitlimit“ unter <code>arcade_quiz_relaxed</code>),</li>
+        <li>deine optionale Anmeldung für das Kommentar- &amp; Wunsch-Board (<code>arcade_auth_user_v1</code>, <code>arcade_auth_token_v1</code>, lokaler Passwort-Hash-Speicher <code>arcade_local_users_v1</code>) sowie zwischengespeicherte Beiträge und Upvotes (<code>arcade_feedback_items_v1</code>, <code>arcade_feedback_votes_v1</code>).</li>
       </ul>
       <p>
-        Diese Speicherung erfolgt auf Grundlage von § 25 Abs. 2 Nr. 2 TDDDG, da sie für die gewünschte Funktion des Spiel-, Quiz- und Feedback-Dashboards erforderlich ist. Du kannst den lokalen Speicher jederzeit vollständig über deine Browser-Einstellungen oder in den Quiz-Modulen über „Verlauf zurücksetzen“ löschen.
+        <strong>Rechtsgrundlage:</strong> § 25 Abs. 2 Nr. 2 TDDDG, da diese lokale Speicherung für die ausdrücklich gewünschte Funktion des Spiel-, Quiz-, Explainer- und Feedback-Angebots erforderlich ist. Du kannst den lokalen Speicher jederzeit vollständig über deine Browser-Einstellungen oder in den Quiz-Modulen über „Verlauf zurücksetzen“ löschen.
       </p>
 
-      <h2>6. Kommentar- &amp; Wunsch-Board, Benutzer-Login, Anti-Bot-Schutz &amp; Benachrichtigungen</h2>
-      <p>
-        Auf dem zentralen Dashboard sowie in allen Spielen und Quizzen kannst du Verbesserungswünsche, Feature-Ideen, Bug-Meldungen oder Kommentare einreichen, auf die der Betreiber oder der integrierte KI-Assistent (<code>🤖 KI-Assistent</code>) direkt antworten kann. Um das System vor automatisierten Spam-Angriffen zu schützen, ist vor dem Absenden eine Anmeldung mit frei wählbarem Benutzernamen und Passwort sowie eine Anti-Bot-Prüfung erforderlich:
-      </p>
-      <ul>
-        <li><strong>Passwortsicherheit:</strong> Dein gewähltes Passwort wird niemals im Klartext gespeichert, sondern ausschließlich kryptografisch gehasht (WebCrypto <code>PBKDF2-SHA256</code> bzw. <code>SHA-256</code> mit Salt) verarbeitet.</li>
-        <li><strong>Anti-Bot-Schutz (Cloudflare Turnstile &amp; lokale Rechenprüfung):</strong> Sobald du den Anmelde- oder Registrierungsdialog öffnest, kann zur Abwehr automatisierter Zugriffe das datenschutzfreundliche CAPTCHA-Widget <strong>Cloudflare Turnstile</strong> (<code>challenges.cloudflare.com</code>, Cloudflare, Inc.) geladen werden, ergänzt durch eine lokale Mensch-Prüfung (Rechenaufgabe). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am Schutz der Website vor Bots, Spam und Missbrauch).</li>
-        <li><strong>Veröffentlichte Beiträge:</strong> Eingereichte Wünsche, Kommentare, das gewählte Ziel-Modul (Allgemein oder Spiel/Quiz), der gewählte Benutzername sowie der Zeitpunkt werden über die Cloudflare-Worker-/D1-Schnittstelle bzw. lokal gespeichert und im Wunsch-Board angezeigt.</li>
-        <li><strong>Benachrichtigung an den Betreiber (Telegram Bot API):</strong> Wenn du im Community-Board einen neuen Beitrag oder eine Antwort absendest, leitet der Cloudflare Worker eine Benachrichtigung (mit Titel, Auszug, Ziel-Modul und gewähltem Benutzernamen) über die <strong>Telegram Bot API</strong> (<code>api.telegram.org</code>, Telegram FZ-LLC / Telegram Messenger Inc.) an den Betreiber weiter, damit Rückmeldungen zeitnah bearbeitet werden können (Art. 6 Abs. 1 lit. f DSGVO). Bitte übermittle in öffentlichen Beiträgen keine sensiblen personenbezogenen Daten.</li>
-      </ul>
-
-      <h2>7. Kontaktaufnahme per E-Mail oder Telefon</h2>
+      <h2>8. Kontaktaufnahme per E-Mail oder Telefon</h2>
       <p>
         Wenn du per E-Mail oder Telefon Kontakt aufnimmst, werden deine angegebenen Daten ausschließlich zur Bearbeitung deines Anliegens gespeichert und nicht an unbeteiligte Dritte weitergegeben (Art. 6 Abs. 1 lit. b bzw. lit. f DSGVO).
       </p>
 
-      <h2>8. Deine Rechte</h2>
+      <h2>9. Deine Rechte</h2>
       <p>
         Dir stehen nach der DSGVO grundsätzlich die Rechte auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) sowie Widerspruch (Art. 21 DSGVO) zu. Zudem hast du das Recht, dich bei einer Datenschutz-Aufsichtsbehörde (z. B. der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen) zu beschweren (Art. 77 DSGVO). Zur Löschung eines Bestenlisten-Eintrags, Benutzerkontos oder Kommentars genügt eine kurze E-Mail an <a href="mailto:j.rudolph@yahoo.de">j.rudolph@yahoo.de</a>.
       </p>
