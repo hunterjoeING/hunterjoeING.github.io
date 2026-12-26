@@ -1,0 +1,11 @@
+Self-hosted Webfonts in HunterJoe Arcade
+========================================
+
+All `.woff2` webfont files in this directory are distributed under the
+SIL Open Font License, Version 1.1 (https://openfontlicense.org/open-font-license-official-text/):
+
+- Outfit (variable 400–800, latin & latin-ext) — Copyright 2021 The Outfit Project Authors
+- Plus Jakarta Sans (variable 400–700, latin & latin-ext) — Copyright 2020 The Plus Jakarta Sans Project Authors
+- Barlow Condensed (500, 600, 700, latin & latin-ext) — Copyright 2017 The Barlow Project Authors
+- Kaushan Script (400, latin & latin-ext) — Copyright 2011 Impallari Type
+- Montserrat (variable 300–700 normal & 300–400 italic, latin & latin-ext) — Copyright 2011 The Montserrat Project Authors
