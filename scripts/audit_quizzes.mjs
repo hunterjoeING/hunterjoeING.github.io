@@ -129,7 +129,12 @@ const REQUIRED_NEW_QUIZZES = [
   { label: 'Pferde: Reitsport, Disziplinen & Turniere', bankFile: 'bank-pferde-reitsport.js', gameFolder: 'quiz-pferde' },
   { label: 'Pferde: Anatomie, Haltung & Gesundheit', bankFile: 'bank-pferde-anatomie.js', gameFolder: 'quiz-pferde' },
   { label: 'Pferde: Verhalten, Sinne & Ausbildung', bankFile: 'bank-pferde-verhalten.js', gameFolder: 'quiz-pferde' },
-  { label: 'Pferde: Legenden, Geschichte & Popkultur', bankFile: 'bank-pferde-legenden.js', gameFolder: 'quiz-pferde' }
+  { label: 'Pferde: Legenden, Geschichte & Popkultur', bankFile: 'bank-pferde-legenden.js', gameFolder: 'quiz-pferde' },
+  { label: 'Kaffee: Botanik, Anbau & Herkunft', bankFile: 'bank-kaffee-herkunft.js', gameFolder: 'quiz-kaffee' },
+  { label: 'Kaffee: Röstung, Chemie & Sensorik', bankFile: 'bank-kaffee-sensorik.js', gameFolder: 'quiz-kaffee' },
+  { label: 'Kaffee: Espresso, Siebträger & Barista-Technik', bankFile: 'bank-kaffee-espresso.js', gameFolder: 'quiz-kaffee' },
+  { label: 'Kaffee: Filterkaffee, Brühmethoden & Wasser', bankFile: 'bank-kaffee-bruehen.js', gameFolder: 'quiz-kaffee' },
+  { label: 'Kaffee: Kaffeekultur, Geschichte & Spezialitäten', bankFile: 'bank-kaffee-kultur.js', gameFolder: 'quiz-kaffee' }
 ];
 
 const PHOTO_QUIZZES = new Set(['cpus', 'gpus', 'phones', 'pilze-aachen', 'swiss-trains']);
@@ -548,7 +553,18 @@ export async function runAudit() {
     ]
   };
 
-  const crossIssues = auditCrossPools(poolsMap, [crossGroupFootball, crossGroupAf, crossGroupPferde]);
+  const crossGroupKaffee = {
+    name: 'Kaffee XXL (5 Pools)',
+    poolKeys: [
+      'kaffee_herkunft',
+      'kaffee_sensorik',
+      'kaffee_espresso',
+      'kaffee_bruehen',
+      'kaffee_kultur'
+    ]
+  };
+
+  const crossIssues = auditCrossPools(poolsMap, [crossGroupFootball, crossGroupAf, crossGroupPferde, crossGroupKaffee]);
 
   // Runden- und Integrations-Check
   const integrationRes = auditEngineAndIntegration(Object.keys(poolsMap));
@@ -690,7 +706,7 @@ export async function runAudit() {
     integrationRes.issues.forEach(iss => console.log(`❌ ${iss}`));
   }
 
-  const subcatGames = ['quiz-fussball', 'quiz-american-football', 'quiz-golf', 'quiz-f1', 'quiz-apple', 'quiz-pferde'];
+  const subcatGames = ['quiz-fussball', 'quiz-american-football', 'quiz-golf', 'quiz-f1', 'quiz-apple', 'quiz-pferde', 'quiz-kaffee'];
   console.log('\nSubkategorie-Quizzes mit Admin-Modal & Bestenlisten-Anbindung:');
   for (const rep of integrationRes.gameReports.filter(g => subcatGames.includes(g.dir))) {
     console.log(`   - ${rep.dir.padEnd(25)}: Bestenliste: ${rep.loadsBoard ? '✅ Direkt geladen' : 'ℹ️ Via Engine'} | Admin: ${rep.hasAdmin ? '✅ Vorhanden' : '❌ Fehlt'}`);

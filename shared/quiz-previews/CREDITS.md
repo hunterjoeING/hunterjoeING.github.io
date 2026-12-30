@@ -16,6 +16,7 @@ All quiz preview covers in `shared/quiz-previews/*.webp` are stored and served l
 - `quiz_apple.webp` — Self-generated cover artwork (unbranded aluminum laptop, smartphone & silicon wafer)
 - `quiz_emob.webp` — Self-generated cover artwork (glowing EV charging connector in twilight rain)
 - `quiz_pferde.webp` — Self-generated cover artwork (dark bay warmblood horse in misty golden-hour meadow)
+- `quiz_kaffee.webp` — Self-generated cover artwork (golden crema espresso cup, glass V60 pour-over carafe, and roasted coffee beans on walnut bar)
 
 ## CC0 1.0 / Public Domain Photographs (Wikimedia Commons, Locally Converted to WebP)
 - `quiz_md11.webp` — NASA Public Domain (`File:MD-11 shortly after touchdown.jpg`, Wikimedia Commons)
