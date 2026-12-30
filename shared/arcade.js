@@ -350,7 +350,20 @@
   let _summaryLoaded = false;
   let _summaryPromise = null;
   let _lastSubmission = null;
+  let _recentSubmissions = [];
+  const RECENT_WINDOW_MS = 30 * 60 * 1000;
   let _toastTimer = null;
+
+  (function loadGuestEntry() {
+    try {
+      const cs = document.currentScript;
+      if (!cs || !cs.src || window.ArcadeGuestEntry) return;
+      const s = document.createElement('script');
+      s.src = cs.src.replace(/arcade\.js(\?.*)?$/, 'guest-score-entry.js');
+      s.defer = true;
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) {}
+  })();
 
   function cleanName(val) {
     return String(val || '')
@@ -458,7 +471,7 @@
     try { localStorage.setItem(GLOBAL_CACHE_KEY, JSON.stringify(_summary)); } catch (e) {}
   }
 
-  function showToast(html) {
+  function showToast(html, durationMs = 6500) {
     if (!document.body) return;
     let el = document.getElementById('arcade-global-toast');
     if (el) el.remove();
@@ -470,7 +483,7 @@
     clearTimeout(_toastTimer);
     _toastTimer = setTimeout(() => {
       if (el && el.parentNode) el.remove();
-    }, 6500);
+    }, durationMs);
   }
 
   function removeModal() {
@@ -544,7 +557,11 @@
     },
     getPlayerName: () => cleanName(safeGet(NAME_KEY)) || 'Spieler',
     hasCustomPlayerName: () => !!cleanName(safeGet(NAME_KEY)),
-    setPlayerName: (name, { dryRun = false, onSave } = {}) => {
+    hasRecentSubmission: (gameId) => {
+      const now = Date.now();
+      return _recentSubmissions.some(s => (!gameId || s.gameId === gameId) && (now - s.ts) < RECENT_WINDOW_MS);
+    },
+    setPlayerName: (name, { dryRun = false, onSave, gameId } = {}) => {
       const cleaned = cleanName(name);
       try {
         if (cleaned) localStorage.setItem(NAME_KEY, cleaned);
@@ -555,34 +572,56 @@
       const nextName = cleaned || 'Spieler';
       const notifySaved = () => { if (typeof onSave === 'function') onSave(nextName); };
 
-      // Retrospective update if user just finished a round right before setting name
-      if (!dryRun && cleaned && _lastSubmission && (Date.now() - _lastSubmission.ts) < 120000) {
-        const sub = _lastSubmission;
-        fetch(`${API_BASE}/api/scores`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          keepalive: true,
-          body: JSON.stringify({
-            gameId: sub.gameId,
-            playerName: cleaned,
-            score: sub.score,
-            label: sub.label,
-            runId: sub.runId,
-            updateToken: sub.updateToken || undefined,
-            meta: sub.meta
+      const now = Date.now();
+      _recentSubmissions = _recentSubmissions.filter(s => (now - s.ts) < RECENT_WINDOW_MS);
+      const latestTs = _recentSubmissions.length ? _recentSubmissions[_recentSubmissions.length - 1].ts : 0;
+      const targets = _recentSubmissions.filter(s => {
+        if (gameId && s.gameId === gameId) return true;
+        // Also update paired subcategory + overall submissions from the same finished round (within 10s)
+        return latestTs && Math.abs(latestTs - s.ts) <= 10000;
+      });
+      // Keep local quiz board entries in sync with chosen guest name
+      if (cleaned && window.ArcadeQuizBoard && typeof window.ArcadeQuizBoard.updateLastEntryName === 'function') {
+        const boardIds = new Set(targets.map(s => s.gameId));
+        if (gameId) boardIds.add(gameId);
+        boardIds.forEach(bid => {
+          try { window.ArcadeQuizBoard.updateLastEntryName(bid, cleaned); } catch (e) {}
+        });
+      }
+
+      // Retrospective update for recent submissions within 30 min (no login required)
+      if (!dryRun && cleaned && targets.length > 0) {
+        Promise.all(targets.map(sub => {
+          return fetch(`${API_BASE}/api/scores`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+              gameId: sub.gameId,
+              playerName: cleaned,
+              score: sub.score,
+              label: sub.label,
+              runId: sub.runId,
+              updateToken: sub.updateToken || undefined,
+              meta: sub.meta
+            })
           })
-        })
-          .then(r => r.ok ? r.json() : null)
-          .then(res => {
-            if (res && res.ok) {
-              if (res.updateToken && _lastSubmission && _lastSubmission.runId === sub.runId) {
-                _lastSubmission.updateToken = res.updateToken;
+            .then(r => r.ok ? r.json() : null)
+            .then(res => {
+              if (res && res.ok) {
+                sub.playerName = cleaned;
+                if (res.updateToken) {
+                  sub.updateToken = res.updateToken;
+                  if (_lastSubmission && _lastSubmission.runId === sub.runId) {
+                    _lastSubmission.updateToken = res.updateToken;
+                  }
+                }
+                updateSummaryEntry(sub.gameId, res.best, res.plays, res.entries);
               }
-              updateSummaryEntry(sub.gameId, res.best, res.plays, res.entries);
-              emitScoresUpdated();
-            }
-          })
-          .catch(() => {})
+            })
+            .catch(() => {});
+        }))
+          .then(() => { emitScoresUpdated(); })
           .finally(notifySaved)
           .catch(() => {});
       } else {
@@ -672,6 +711,7 @@
           </div>
           ${tabsHtml}
           <div class="arcade-modal-sub" id="arcade-board-sub"></div>
+          <div class="arcade-guest-modal-bar" id="arcade-board-guest-bar" style="display:none;"></div>
           <div class="arcade-modal-body" id="arcade-board-body"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 24px;border-top:1px solid var(--border-hairline);background:var(--bg-surface);">
             ${retryFn ? '<button type="button" class="secondary-btn" id="arcade-modal-retry-btn">🔄 Nochmal spielen</button>' : ''}
@@ -687,6 +727,15 @@
       document.body.appendChild(root);
       const bodyEl = document.getElementById('arcade-board-body');
       const subEl = document.getElementById('arcade-board-sub');
+      const guestBarEl = document.getElementById('arcade-board-guest-bar');
+      const syncGuestBar = () => {
+        if (window.ArcadeGuestEntry && typeof window.ArcadeGuestEntry.renderModalGuestBar === 'function') {
+          window.ArcadeGuestEntry.renderModalGuestBar(guestBarEl, activeId, () => {
+            renderBoardContent(bodyEl, subEl, activeId, 25);
+            syncGuestBar();
+          });
+        }
+      };
       const onEsc = (e) => { if (e.key === 'Escape') close(); };
       const close = () => {
         window.removeEventListener('keydown', onEsc);
@@ -719,9 +768,11 @@
           activeId = nextId;
           tabsEl.querySelectorAll('.arcade-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
           renderBoardContent(bodyEl, subEl, activeId, 25);
+          syncGuestBar();
         });
       }
       renderBoardContent(bodyEl, subEl, activeId, 25);
+      syncGuestBar();
     },
     getSummaryCache: () => _summary,
     isSummaryLoaded: () => _summaryLoaded,
@@ -861,7 +912,12 @@
         emitScoreSubmitted({ ok: false, dryRun: true, payload }, opts.onResult);
         return isPersonalBetter;
       }
-      _lastSubmission = { ...payload, ts: Date.now() };
+      const subEntry = { ...payload, ts: Date.now() };
+      _lastSubmission = subEntry;
+      const nowSub = subEntry.ts;
+      _recentSubmissions = _recentSubmissions.filter(s => s.runId !== runId && (nowSub - s.ts) < RECENT_WINDOW_MS);
+      _recentSubmissions.push(subEntry);
+      if (_recentSubmissions.length > 8) _recentSubmissions = _recentSubmissions.slice(-8);
 
       // E-Roadtrip results enter the global summary after server validation.
       const curBest = window.ArcadeScores.getBest(gameId);
@@ -887,25 +943,28 @@
             if (_lastSubmission && _lastSubmission.runId === runId) {
               _lastSubmission.updateToken = res.updateToken;
             }
+            const recMatch = _recentSubmissions.find(s => s.runId === runId);
+            if (recMatch) recMatch.updateToken = res.updateToken;
           }
           updateSummaryEntry(gameId, res.best, res.plays, res.entries);
           emitScoresUpdated();
           const { rank, entries, plays, isGlobalRecord } = res;
           emitScoreSubmitted({ gameId, runId, score: payload.score, rank, entries, plays, isGlobalRecord, ok: true }, opts.onResult);
 
-          if (!opts.silent && (res.isGlobalRecord || isPersonalBetter)) {
+          const isUnnamedGuest = !window.ArcadeScores.hasCustomPlayerName();
+          if (!opts.silent && (res.isGlobalRecord || isPersonalBetter || isUnnamedGuest)) {
             const rankText = res.isGlobalRecord
               ? '🏆 GLOBALER WELTREKORD #1!'
               : `🌍 Platz #${res.rank} weltweit`;
-            const nameCta = !window.ArcadeScores.hasCustomPlayerName()
-              ? `<button type="button" class="arcade-toast-btn" id="toast-set-name">Name wählen</button>`
+            const nameCta = isUnnamedGuest
+              ? `<button type="button" class="arcade-toast-btn" id="toast-set-name">Name eintragen</button>`
               : '';
             showToast(`
-              <span>${rankText} als <strong>${escapeHtml(playerName)}</strong></span>
+              <span>${rankText} als <strong>${escapeHtml(playerName)}</strong>${isUnnamedGuest ? ' · ohne Login' : ''}</span>
               ${nameCta}
               <button type="button" class="arcade-toast-btn" id="toast-open-board">Bestenliste</button>
               <button type="button" class="arcade-toast-btn" id="toast-close" title="Schließen">✕</button>
-            `);
+            `, isUnnamedGuest ? 14000 : 6500);
             const btnName = document.getElementById('toast-set-name');
             if (btnName) {
               btnName.addEventListener('click', () => window.ArcadeScores.openPlayerNameModal());

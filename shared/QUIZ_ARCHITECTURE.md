@@ -16,8 +16,9 @@
 
 ```text
 shared/
+├── guest-score-entry.js    # window.ArcadeGuestEntry: inline login-free guest name entry on #screen-result & leaderboard modal
 ├── quiz-engine.js          # window.ArcadeQuizEngine: bank registry, seen-question tracking, round length, timer/relaxed mode
-├── quiz-board.js           # window.ArcadeQuizBoard: unified localStorage leaderboard ('arcade_quiz_board_<id>') + name prompt
+├── quiz-board.js           # window.ArcadeQuizBoard: unified localStorage leaderboard ('arcade_quiz_board_<id>') + name sync
 ├── quiz-subcategories.js   # window.ArcadeQuizSubcategories: multi-topic hub UI (e.g. Fußball, Pferde, Kaffee, Golf, American Football)
 ├── hidden-admin.js         # PIN-protected ('2408') client-side drawer for hidden/partner quizzes (Waldgarten, Napoli72H, Herr Tutto)
 └── quiz-data/
@@ -72,3 +73,4 @@ shared/
 
 - **2026-12-18 (`main`):** Added public multi-category **XXL-Pferde-Quiz** (`games/quiz-pferde/index.html`, `quiz_pferde` v0.1.0, `arcade` v0.13.0) with 5 banks (`bank-pferde-{rassen,reitsport,anatomie,verhalten,legenden}.js`, 375 questions, balanced `correctIndex` 0–3, 0 audit outliers/duplicates), cover preview `shared/quiz-previews/quiz_pferde.webp`, and full Worker/D1/portal integration.
 - **2026-12-30 (`feat/quiz-kaffee-xxl`):** Added public bilingual multi-category **XXL-Kaffee-Quiz** (`games/quiz-kaffee/index.html`, `quiz_kaffee` v0.1.0, `arcade` v0.17.0) with 5 DE banks + 5 EN mirror banks (`bank-kaffee-{herkunft,sensorik,espresso,bruehen,kultur}.js`, 375 DE + 375 EN questions, balanced `correctIndex` 0–3), cover preview `shared/quiz-previews/quiz_kaffee.webp`, and full i18n/Worker/D1/portal integration.
+- **2026-12-30 (`feat/guest-leaderboard-entry`):** Added site-wide login-free guest leaderboard name entry (`shared/guest-score-entry.js`, `ArcadeQuizBoard.updateLastEntryName`, 30-min `_recentSubmissions` retrospective updates in `shared/arcade.js`, inline bar in global leaderboard modal, 14s guest toast CTA; `arcade` v0.18.0).
