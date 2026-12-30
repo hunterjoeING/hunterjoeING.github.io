@@ -130,11 +130,17 @@
     } catch (e) {}
   }
 
-  const EN_FIELDS = ['q', 'a', 'options', 'exp', 'explanation', 'cat', 'nameQ', 'nameOpts', 'toxOpts', 'fact', 'caption', 'hint', 'title', 'era', 'spec', 'info', 'what', 'desc', 'region', 'habitat', 'edibility', 'lookalikes', 'season', 'notes', 'role', 'builder', 'service', 'power', 'speed', 'summary'];
+  const EN_FIELDS = ['q', 'a', 'options', 'exp', 'explanation', 'eraLabel', 'wasDasIst', 'habitat', 'season', 'nameQ', 'nameOpts', 'toxBadge', 'toxOpts', 'details', 'fact', 'caption', 'hint'];
   const bankEnUrls = {};
   const bankEnLoaded = new Set();
   const bankEnPromises = {};
   const HIDDEN_BANK_IDS = new Set(['waldgarten', 'napoli72h', 'herr_tutto']);
+
+  function cloneField(v) {
+    if (Array.isArray(v)) return v.slice();
+    if (v && typeof v === 'object') return Object.assign({}, v);
+    return v;
+  }
 
   function isQuizEn() {
     try {
@@ -152,7 +158,7 @@
     for (let i = 0; i < EN_FIELDS.length; i++) {
       const f = EN_FIELDS[i];
       if (Object.prototype.hasOwnProperty.call(src, f) && src[f] !== undefined) {
-        item[f] = Array.isArray(src[f]) ? src[f].slice() : src[f];
+        item[f] = cloneField(src[f]);
       }
     }
     if (item.exp != null && item.explanation == null) item.explanation = item.exp;
@@ -218,7 +224,7 @@
         for (let i = 0; i < EN_FIELDS.length; i++) {
           const f = EN_FIELDS[i];
           if (Object.prototype.hasOwnProperty.call(clone, f) && clone[f] !== undefined) {
-            deSnap[f] = Array.isArray(clone[f]) ? clone[f].slice() : clone[f];
+            deSnap[f] = cloneField(clone[f]);
           }
         }
         try {

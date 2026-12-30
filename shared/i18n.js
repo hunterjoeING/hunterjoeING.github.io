@@ -6,7 +6,7 @@
 
   const LANG_KEY = 'arcade_lang';
   const HIDDEN_SLUGS = new Set(['quiz-waldgarten', 'quiz-napoli72h', 'quiz-herr-tutto']);
-  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'SVG']);
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA']);
   const SKIP_SELECTOR = '[data-no-i18n], .arcade-lang-btn, .fb-body, .fb-reply-body, .fb-title, .fb-author, .lb-name, #abm-user-name';
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
 
@@ -377,7 +377,13 @@
     const tasks = [loadScriptOnce('i18n/en-core.js?v=1')];
     if (PAGE.type === 'portal') tasks.push(loadScriptOnce('i18n/en-portal.js?v=1'));
     else if (PAGE.type === 'legal') tasks.push(loadScriptOnce('i18n/en-legal.js?v=1'));
-    else if (PAGE.type === 'app' && PAGE.slug) tasks.push(loadScriptOnce(`i18n/apps/${PAGE.slug}.js?v=1`));
+    else if (PAGE.type === 'app' && PAGE.slug) {
+      if (PAGE.slug === 'quiz' || PAGE.slug.startsWith('quiz-')) {
+        tasks.push(loadScriptOnce('i18n/en-quiz-ui.js?v=1'));
+      } else {
+        tasks.push(loadScriptOnce(`i18n/apps/${PAGE.slug}.js?v=1`));
+      }
+    }
     await Promise.all(tasks);
   }
 
