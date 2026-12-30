@@ -58,5 +58,17 @@ jobs:
           else
             git commit -m "chore(e-roadtrip): rebuild dist/e-roadtrip.js"
             AUTH_HEADER=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w 0)
-            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" push
+            GIT_AUTH=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}")
+            for attempt in 1 2 3; do
+              if git "${GIT_AUTH[@]}" push origin HEAD:main; then
+                exit 0
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Push failed after ${attempt} attempts."
+                exit 1
+              fi
+              echo "Push rejected (attempt ${attempt}/3); rebasing on origin/main and retrying..."
+              git "${GIT_AUTH[@]}" pull --rebase origin main
+              sleep 2
+            done
           fi
