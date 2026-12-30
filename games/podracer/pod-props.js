@@ -222,7 +222,8 @@ export function buildProps(track, rock) {
     ctx.font = 'bold 43px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, 384, 48);
+    const _trLbl = window.ArcadeI18n ? window.ArcadeI18n.tr(label) : label;
+    ctx.fillText(_trLbl, 384, 48);
     const map = canvasToSafeDataTexture(THREE, canvas, { colorSpace: THREE.SRGBColorSpace });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), new THREE.MeshBasicMaterial({ map, color: 0xf9e6c7 }));
     track.trackToWorld(s - .45, 0, 8.2, plate.position, plate.quaternion);

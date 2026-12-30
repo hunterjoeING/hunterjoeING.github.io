@@ -540,9 +540,10 @@ export class TDEffectsPool {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(7, 13, 27, 0.92)';
-    ctx.strokeText(ft.text, canvas.width * 0.5, canvas.height * 0.5);
+    const _trTxt = window.ArcadeI18n ? window.ArcadeI18n.tr(ft.text) : ft.text;
+    ctx.strokeText(_trTxt, canvas.width * 0.5, canvas.height * 0.5);
     ctx.fillStyle = ft.color || '#ffffff';
-    ctx.fillText(ft.text, canvas.width * 0.5, canvas.height * 0.5);
+    ctx.fillText(_trTxt, canvas.width * 0.5, canvas.height * 0.5);
     tex.needsUpdate = true;
   }
 
