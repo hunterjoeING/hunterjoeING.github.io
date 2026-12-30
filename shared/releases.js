@@ -54,6 +54,19 @@ const arcadeReleases = {
     {
       app: "arcade",
       author: "Joe",
+      version: "0.16.0",
+      date: "2026-12-30",
+      type: "feature",
+      title: "Englische Sprachunterstützung (DE/EN) für die gesamte Arcade",
+      highlights: [
+        "Neuer DE/EN-Sprachumschalter in Kopfzeile und Menü mit Deutsch als Standard; Englisch wird erst bei Auswahl nachgeladen.",
+        "Startseite, Übersichten, Rechtliches (mit Hinweis auf die verbindliche deutsche Fassung) sowie alle 7 3D-Technik-Explainer sind jetzt auch auf Englisch nutzbar.",
+        "Alle 10 eigenständigen Spiele sowie alle 29 öffentlichen Quizzes mit 3.021 Fragen stehen vollständig auf Englisch bereit."
+      ]
+    },
+    {
+      app: "arcade",
+      author: "Joe",
       model: "Neon",
       version: "0.15.2",
       date: "2026-12-26",
@@ -1277,6 +1290,17 @@ const arcadeReleases = {
     {
       app: "eroadtrip",
       author: "Joe",
+      version: "0.9.3",
+      date: "2026-12-30",
+      type: "patch",
+      title: "Englische Sprachunterstützung ergänzt",
+      highlights: [
+        "Oberfläche, Planer, Autohaus und Beschriftungen im Spiel werden beim Wechsel auf Englisch vollständig übersetzt."
+      ]
+    },
+    {
+      app: "eroadtrip",
+      author: "Joe",
       model: "Neon",
       version: "0.9.2",
       date: "2026-12-26",
@@ -1422,6 +1446,17 @@ const arcadeReleases = {
       ],
     },
 
+    {
+      app: "podracer",
+      author: "Joe",
+      version: "0.2.5",
+      date: "2026-12-30",
+      type: "patch",
+      title: "Englische Sprachunterstützung ergänzt",
+      highlights: [
+        "Spieloberfläche und 3D-Torbeschriftung unterstützen jetzt den Wechsel zwischen Deutsch und Englisch."
+      ]
+    },
     {
       app: "podracer",
       author: "Joe",
@@ -1607,6 +1642,17 @@ const arcadeReleases = {
     {
       app: "minesweeper",
       author: "Joe",
+      version: "0.1.6",
+      date: "2026-12-30",
+      type: "patch",
+      title: "Englische Sprachunterstützung ergänzt",
+      highlights: [
+        "Oberfläche und Telemetrie-Anzeige unterstützen jetzt den Wechsel zwischen Deutsch und Englisch."
+      ]
+    },
+    {
+      app: "minesweeper",
+      author: "Joe",
       model: "Neon",
       version: "0.1.5",
       date: "2026-12-26",
@@ -1659,6 +1705,17 @@ const arcadeReleases = {
     {
       app: "roadster",
       author: "Joe",
+      version: "0.1.5",
+      date: "2026-12-30",
+      type: "patch",
+      title: "Englische Sprachunterstützung ergänzt",
+      highlights: [
+        "Oberfläche, Landeplattform-Beschriftung und Visier-Anzeige unterstützen jetzt Deutsch und Englisch."
+      ]
+    },
+    {
+      app: "roadster",
+      author: "Joe",
       model: "Neon",
       version: "0.1.4",
       date: "2026-12-26",
@@ -1695,6 +1752,17 @@ const arcadeReleases = {
       app: "roadster", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Landespiel mit Rampe, Stickstoffdüsen und Gyro-Hilfe"],
+    },
+    {
+      app: "zombie",
+      author: "Joe",
+      version: "0.1.6",
+      date: "2026-12-30",
+      type: "patch",
+      title: "Englische Sprachunterstützung ergänzt",
+      highlights: [
+        "Spieloberfläche, Torbeschriftungen und Kampftexte unterstützen jetzt Deutsch und Englisch."
+      ]
     },
     {
       app: "zombie",
@@ -1748,6 +1816,17 @@ const arcadeReleases = {
       app: "zombie", version: "0.1.0", date: "2026-11-14", type: "feature", title: "Erste Version",
       author: "Joe", model: "Hydrogen",
       banner: false, highlights: ["Brückenspiel mit Zombie-Wellen, Energietoren und Verstärkungen"],
+    },
+    {
+      app: "tower",
+      author: "Joe",
+      version: "0.4.4",
+      date: "2026-12-30",
+      type: "patch",
+      title: "Englische Sprachunterstützung ergänzt",
+      highlights: [
+        "Oberfläche und schwebende Kampftexte unterstützen jetzt Deutsch und Englisch."
+      ]
     },
     {
       app: "tower",
