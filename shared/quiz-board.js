@@ -82,6 +82,24 @@
       const list = read(id);
       list.push(entry);
       write(id, sortList(list).slice(0, MAX_ENTRIES));
+    },
+
+    // Aktualisiert den Namen des zuletzt gespeicherten lokalen Eintrags (z. B. nach Gast-Namenseingabe)
+    updateLastEntryName: (id, name) => {
+      if (!id || !name) return;
+      const cleaned = String(name).trim().slice(0, 24);
+      if (!cleaned) return;
+      try { localStorage.setItem(NAME_KEY, cleaned); } catch (e) {}
+      const list = read(id);
+      if (!list.length) return;
+      let latestIdx = 0;
+      for (let i = 1; i < list.length; i++) {
+        if ((list[i].ts || 0) >= (list[latestIdx].ts || 0)) latestIdx = i;
+      }
+      if ((Date.now() - (list[latestIdx].ts || 0)) < 30 * 60 * 1000) {
+        list[latestIdx].name = cleaned;
+        write(id, sortList(list).slice(0, MAX_ENTRIES));
+      }
     }
   };
   window.ArcadeQuizBoard = api;

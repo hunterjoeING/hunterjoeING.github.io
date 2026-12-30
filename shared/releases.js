@@ -55,6 +55,19 @@ const arcadeReleases = {
     {
       app: "arcade",
       author: "Joe",
+      version: "0.18.0",
+      date: "2026-12-30",
+      type: "feature",
+      title: "Bestenlisten-Eintrag direkt nach Rundenende auch ohne Login",
+      highlights: [
+        "Alle 33 Quizze zeigen auf dem Ergebnisbildschirm jetzt direkt ein Eingabefeld, um ohne Login und ohne Account-Verknüpfung einen Namen für die Bestenliste einzutragen.",
+        "Im globalen Bestenlisten-Fenster aller Spiele und Quizze gibt es nun ebenfalls eine direkte Namenseingabe für Gäste mit sofortiger Aktualisierung der Rangliste.",
+        "Nach einer Runde bleibt die Namensänderung jetzt 30 Minuten lang möglich und aktualisiert bei Themen-Quizzen sowohl die Kategorie- als auch die Gesamt-Bestenliste."
+      ]
+    },
+    {
+      app: "arcade",
+      author: "Joe",
       model: "Neon",
       version: "0.17.0",
       date: "2026-12-30",
