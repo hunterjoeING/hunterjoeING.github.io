@@ -22,6 +22,7 @@ const arcadeReleases = {
     hexaprism: { title: "HexaPrism", href: "./games/hexaprism/index.html", kind: "game" },
     quiz_fussball: { title: "Fußball – Das große Quiz", href: "./games/quiz-fussball/index.html", kind: "quiz" },
     quiz_pferde: { title: "Pferde – Das große XXL-Quiz", href: "./games/quiz-pferde/index.html", kind: "quiz" },
+    quiz_kaffee: { title: "Kaffee – Das große XXL-Quiz", href: "./games/quiz-kaffee/index.html", kind: "quiz" },
     quiz_american_football: { title: "American Football – Das große NFL-Quiz", href: "./games/quiz-american-football/index.html", kind: "quiz" },
     quiz_golf: { title: "Golf – Das große Quiz", href: "./games/quiz-golf/index.html", kind: "quiz" },
     quiz_mil_air: { title: "Militärflugzeuge Quiz: Kampfjets bis Pionierzeit", href: "./games/quiz-military-aircraft/index.html", kind: "quiz" },
@@ -51,6 +52,34 @@ const arcadeReleases = {
     quiz: { title: "Quiz Arena: Klassik", href: "./games/quiz/index.html", kind: "quiz" },
   },
   releases: [
+    {
+      app: "arcade",
+      author: "Joe",
+      model: "Neon",
+      version: "0.17.0",
+      date: "2026-12-30",
+      type: "feature",
+      title: "Neues XXL-Kaffee-Quiz mit 375 Fragen auf Deutsch & Englisch",
+      highlights: [
+        "Neues großes Kaffee-Quiz mit fünf Themenwelten (Herkunft, Röstung & Sensorik, Espresso, Filterkaffee & Wasser, Kaffeekultur) sowie XXL-Mix in der Quiz-Übersicht und im Seitenmenü integriert.",
+        "Vollständig zweisprachig (DE/EN) inklusive englischer Oberfläche und aller 375 Fragen direkt zum Start verfügbar.",
+        "Eigenes Vorschaubild, sechs getrennte Bestenlisten sowie aktualisierte Sitemap und Quiz-Zähler (30 öffentliche Quizze, 3.396 Fragen)."
+      ]
+    },
+    {
+      app: "quiz_kaffee",
+      author: "Joe",
+      model: "Neon",
+      version: "0.1.0",
+      date: "2026-12-30",
+      type: "feature",
+      title: "Erste Version",
+      highlights: [
+        "Fünf eigenständige Themenwelten plus XXL-Mix mit insgesamt 375 handverlesenen Fachfragen zu Herkunft, Röstung, Espresso, Filterkaffee & Kaffeekultur.",
+        "Direkt komplett zweisprachig auf Deutsch und Englisch spielbar — 12 zufällige Fragen pro Runde ohne Wiederholung, direkte Erklärungen und umschaltbarer Zeitbonus.",
+        "Eigene Bestenliste je Themenwelt sowie vollständige Unterstützung für helles und dunkles Design."
+      ]
+    },
     {
       app: "arcade",
       author: "Joe",

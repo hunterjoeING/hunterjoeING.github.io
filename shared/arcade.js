@@ -245,6 +245,13 @@
     { id: 'quiz_pferde_anatomie', title: 'Pferde: Anatomie, Haltung & Gesundheit', icon: '🩺', lowerIsBetter: false, unlisted: true },
     { id: 'quiz_pferde_verhalten', title: 'Pferde: Verhalten, Sinne & Ausbildung', icon: '👁️', lowerIsBetter: false, unlisted: true },
     { id: 'quiz_pferde_legenden', title: 'Pferde: Legenden, Geschichte & Popkultur', icon: '📜', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_kaffee', title: 'Kaffee – Das große XXL-Quiz', icon: '☕', lowerIsBetter: false },
+    { id: 'quiz_kaffee_mix', title: 'Kaffee: XXL-Mix', icon: '☕', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_kaffee_herkunft', title: 'Kaffee: Botanik, Anbau & Herkunft', icon: '🌱', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_kaffee_sensorik', title: 'Kaffee: Röstung, Chemie & Sensorik', icon: '🔥', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_kaffee_espresso', title: 'Kaffee: Espresso, Siebträger & Barista-Technik', icon: '⚙️', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_kaffee_bruehen', title: 'Kaffee: Filterkaffee, Brühmethoden & Wasser', icon: '💧', lowerIsBetter: false, unlisted: true },
+    { id: 'quiz_kaffee_kultur', title: 'Kaffee: Kaffeekultur, Geschichte & Spezialitäten', icon: '🌍', lowerIsBetter: false, unlisted: true },
     { id: 'quiz', title: 'Quiz Arena: Klassik', icon: '❓', lowerIsBetter: false }
   ];
 
@@ -314,6 +321,7 @@
       if (p.includes('/games/quiz-f1')) return 'quiz_f1';
       if (p.includes('/games/quiz-apple')) return 'quiz_apple';
       if (p.includes('/games/quiz-pferde')) return 'quiz_pferde';
+      if (p.includes('/games/quiz-kaffee')) return 'quiz_kaffee';
       if (p.includes('/games/quiz')) return 'quiz';
       if (p.includes('/games/minesweeper-3d-prompt-test')) return 'minesweeper_3d_prompt_test';
       if (p.includes('/games/minesweeper')) return 'minesweeper';
@@ -1040,6 +1048,7 @@
     { id: 'quiz_geburt', title: 'Bewusste Schwangerschaft & sanfte Geburt', icon: '🌸' },
     { id: 'quiz_fussball', title: 'Fußball – Das große Quiz', icon: '⚽' },
     { id: 'quiz_pferde', title: 'Pferde – Das große XXL-Quiz', icon: '🐎' },
+    { id: 'quiz_kaffee', title: 'Kaffee – Das große XXL-Quiz', icon: '☕' },
     { id: 'quiz_american_football', title: 'American Football – Das große NFL-Quiz', icon: '🏈' },
     { id: 'quiz_golf', title: 'Golf – Das große Quiz', icon: '⛳' },
     { id: 'quiz_f1', title: 'Formel 1 – Legenden, Technik & Königsklasse', icon: '🏎️' },

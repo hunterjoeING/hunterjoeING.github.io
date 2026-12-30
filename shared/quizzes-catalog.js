@@ -42,6 +42,20 @@
       glow: 'rgba(180, 83, 9, 0.32)'
     },
     {
+      id: 'quiz_kaffee',
+      href: './games/quiz-kaffee/index.html',
+      preview: './shared/quiz-previews/quiz_kaffee.webp?v=1',
+      shortLabel: 'Kaffee XXL',
+      cat: 'lifestyle',
+      catLabel: 'Genuss &amp; Barista-Wissen · 5 Kategorien',
+      featured: true,
+      cta: 'Quiz starten',
+      title: 'Kaffee – Das große XXL-Quiz',
+      desc: '375 handverlesene Fachfragen in 5 Kategorien plus XXL-Mix: Botanik, Anbau &amp; Herkunft, Röstung, Chemie &amp; Sensorik, Espresso &amp; Barista-Technik, Filterkaffee &amp; Wasser sowie Kaffeekultur &amp; Geschichte.',
+      accent: '#9a4d22',
+      glow: 'rgba(154, 77, 34, 0.32)'
+    },
+    {
       id: 'quiz_f1',
       href: './games/quiz-f1/index.html',
       preview: './shared/quiz-previews/quiz_f1.webp?v=2',
