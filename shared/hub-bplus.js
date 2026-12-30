@@ -342,11 +342,14 @@
     const matches = SEARCH_INDEX.filter(entry => {
       if (state.searchChip && !entry.tags.includes(state.searchChip)) return false;
       if (!q) return true;
-      return entry.haystack.includes(q);
+      return (entry.haystackEn || entry.haystack).includes(q);
     });
 
     if (elSearchNote) {
-      elSearchNote.textContent = `${matches.length} ${matches.length === 1 ? 'Treffer' : 'Treffer'} von ${SEARCH_INDEX.length}`;
+      const en = !!(window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn());
+      elSearchNote.textContent = en
+        ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'} of ${SEARCH_INDEX.length}`
+        : `${matches.length} ${matches.length === 1 ? 'Treffer' : 'Treffer'} von ${SEARCH_INDEX.length}`;
     }
 
     elSearchResults.classList.remove('hidden');
@@ -495,6 +498,16 @@
 
   const refreshEvents = ['arcade:scores-updated', 'arcade:feedback-synced', 'arcade:auth-changed', 'arcade:releases-seen'];
   refreshEvents.forEach(evt => window.addEventListener(evt, renderAll));
+  window.addEventListener('arcade:langchange', () => {
+    SEARCH_INDEX.forEach(entry => {
+      const tr = window.ArcadeI18n && window.ArcadeI18n.tr ? window.ArcadeI18n.tr : (s => s);
+      entry.haystackEn = `${tr(entry.title)} ${tr(entry.sub)} ${entry.haystack}`.toLowerCase();
+    });
+    renderAll();
+    if (window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn()) {
+      window.ArcadeI18n.translateDom();
+    }
+  });
 
   window.addEventListener('arcade:feedback-updated', () => {
     renderAll();

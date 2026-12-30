@@ -130,6 +130,83 @@
     } catch (e) {}
   }
 
+  const EN_FIELDS = ['q', 'a', 'options', 'exp', 'explanation', 'cat', 'nameQ', 'nameOpts', 'toxOpts', 'fact', 'caption', 'hint', 'title', 'era', 'spec', 'info', 'what', 'desc', 'region', 'habitat', 'edibility', 'lookalikes', 'season', 'notes', 'role', 'builder', 'service', 'power', 'speed', 'summary'];
+  const bankEnUrls = {};
+  const bankEnLoaded = new Set();
+  const bankEnPromises = {};
+  const HIDDEN_BANK_IDS = new Set(['waldgarten', 'napoli72h', 'herr_tutto']);
+
+  function isQuizEn() {
+    try {
+      if (window.ArcadeI18n && typeof window.ArcadeI18n.isEn === 'function') return window.ArcadeI18n.isEn();
+      const qp = new URLSearchParams(window.location.search).get('lang');
+      if (qp === 'en') return true;
+      if (qp === 'de') return false;
+      return localStorage.getItem('arcade_lang') === 'en';
+    } catch (e) { return false; }
+  }
+
+  function applyLangToItem(item, lang) {
+    if (!item || !item._de) return;
+    const src = (lang === 'en' && item._en) ? item._en : item._de;
+    for (let i = 0; i < EN_FIELDS.length; i++) {
+      const f = EN_FIELDS[i];
+      if (Object.prototype.hasOwnProperty.call(src, f) && src[f] !== undefined) {
+        item[f] = Array.isArray(src[f]) ? src[f].slice() : src[f];
+      }
+    }
+    if (item.exp != null && item.explanation == null) item.explanation = item.exp;
+    if (item.explanation != null && item.exp == null) item.exp = item.explanation;
+  }
+
+  function applyLangToAllBanks(lang) {
+    const banks = window.ARCADE_QUIZ_BANKS || {};
+    Object.keys(banks).forEach(topicId => {
+      if (HIDDEN_BANK_IDS.has(topicId)) return;
+      const arr = banks[topicId];
+      if (!Array.isArray(arr)) return;
+      for (let i = 0; i < arr.length; i++) applyLangToItem(arr[i], lang);
+    });
+  }
+
+  function loadEnBank(topicId) {
+    if (!topicId || HIDDEN_BANK_IDS.has(topicId)) return Promise.resolve(false);
+    if (bankEnLoaded.has(topicId)) return Promise.resolve(true);
+    if (bankEnPromises[topicId]) return bankEnPromises[topicId];
+    const url = bankEnUrls[topicId];
+    if (!url || typeof document === 'undefined') return Promise.resolve(false);
+    bankEnPromises[topicId] = new Promise((resolve) => {
+      try {
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = false;
+        s.onload = () => resolve(true);
+        s.onerror = () => resolve(false);
+        (document.head || document.documentElement).appendChild(s);
+      } catch (e) { resolve(false); }
+    });
+    return bankEnPromises[topicId];
+  }
+
+  function ensureAllEnBanks() {
+    return Promise.all(Object.keys(bankEnUrls).map(loadEnBank));
+  }
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('arcade:langchange', (e) => {
+      const lang = (e && e.detail && e.detail.lang) || (isQuizEn() ? 'en' : 'de');
+      if (lang === 'en') {
+        ensureAllEnBanks().then(() => {
+          applyLangToAllBanks('en');
+          try { window.dispatchEvent(new CustomEvent('arcade:quizbank-updated', { detail: { lang: 'en' } })); } catch (_) {}
+        });
+      } else {
+        applyLangToAllBanks('de');
+        try { window.dispatchEvent(new CustomEvent('arcade:quizbank-updated', { detail: { lang: 'de' } })); } catch (_) {}
+      }
+    });
+  }
+
   window.ArcadeQuizEngine = {
     registerBank: (topicId, questions) => {
       const clean = (Array.isArray(questions) ? questions : []).map(q => {
@@ -137,17 +214,62 @@
         // `explanation` und `exp` sind austauschbar (Anzeige nach jeder Antwort)
         if (clone.explanation == null && clone.exp != null) clone.explanation = clone.exp;
         else if (clone.exp == null && clone.explanation != null) clone.exp = clone.explanation;
+        const deSnap = {};
+        for (let i = 0; i < EN_FIELDS.length; i++) {
+          const f = EN_FIELDS[i];
+          if (Object.prototype.hasOwnProperty.call(clone, f) && clone[f] !== undefined) {
+            deSnap[f] = Array.isArray(clone[f]) ? clone[f].slice() : clone[f];
+          }
+        }
         try {
           Object.defineProperty(clone, '_topic', { value: topicId, configurable: true, enumerable: false });
+          Object.defineProperty(clone, '_de', { value: deSnap, configurable: true, enumerable: false });
         } catch (e) {
           clone._topic = topicId;
+          clone._de = deSnap;
         }
         getItemId(clone, topicId);
         return clone;
       });
       window.ARCADE_QUIZ_BANKS[topicId] = clean;
+
+      // Capture script path to resolve shared/quiz-data/en/bank-*.js on demand
+      try {
+        const src = document.currentScript && document.currentScript.src;
+        if (src && !HIDDEN_BANK_IDS.has(topicId) && /\/quiz-data\/([^/?#]+)$/.test(src)) {
+          bankEnUrls[topicId] = src.replace(/\/quiz-data\/([^/?#]+)(\?.*)?$/, '/quiz-data/en/$1');
+          if (isQuizEn()) loadEnBank(topicId);
+        }
+      } catch (e) {}
       return clean;
     },
+
+    registerBankEn: (topicId, enQuestions) => {
+      bankEnLoaded.add(topicId);
+      const target = window.ARCADE_QUIZ_BANKS[topicId];
+      if (!Array.isArray(target) || !Array.isArray(enQuestions)) return target || [];
+      const n = Math.min(target.length, enQuestions.length);
+      for (let i = 0; i < n; i++) {
+        const item = target[i];
+        const eq = enQuestions[i];
+        if (!item || !eq) continue;
+        const enSnap = Object.assign({}, item._de || {}, eq);
+        if (eq.exp != null && eq.explanation == null) enSnap.explanation = eq.exp;
+        if (eq.explanation != null && eq.exp == null) enSnap.exp = eq.explanation;
+        try {
+          Object.defineProperty(item, '_en', { value: enSnap, configurable: true, enumerable: false });
+        } catch (e) {
+          item._en = enSnap;
+        }
+        if (isQuizEn()) applyLangToItem(item, 'en');
+      }
+      if (isQuizEn()) {
+        try { window.dispatchEvent(new CustomEvent('arcade:quizbank-updated', { detail: { lang: 'en', topicId } })); } catch (_) {}
+      }
+      return target;
+    },
+
+    ensureEnglishBanks: ensureAllEnBanks,
 
     getBank: (topicId) => {
       return (window.ARCADE_QUIZ_BANKS[topicId] || []).slice(0, TEMP_POOL_CAP);

@@ -515,6 +515,7 @@
   </main>
 
   <script src="./shared/icons.js?v=0.10.0"></script>
+  <script src="./shared/i18n.js?v=0.16.0"></script>
   <script src="./shared/arcade.js?v=0.13.0"></script>
   <script src="./shared/hidden-admin.js"></script>
   <script src="./shared/releases.js?v=0.13.0"></script>
@@ -587,9 +588,10 @@
 
       function renderGrid() {
         const qNorm = query.trim().toLowerCase();
+        const tr = (window.ArcadeI18n && window.ArcadeI18n.tr) ? window.ArcadeI18n.tr : (s => s);
         const byCat = activeCat === 'all' ? publicItems : publicItems.filter(q => q.cat === activeCat);
         const list = qNorm
-          ? byCat.filter(item => `${item.title} ${item.catLabel} ${item.desc}`.toLowerCase().includes(qNorm))
+          ? byCat.filter(item => `${item.title} ${item.catLabel} ${item.desc} ${tr(item.title)} ${tr(item.catLabel)} ${tr(item.desc)}`.toLowerCase().includes(qNorm))
           : byCat;
         if (elGridCount) elGridCount.textContent = `${list.length} ${list.length === 1 ? 'Quiz' : 'Quizze'}`;
         elGrid.innerHTML = '';
@@ -621,6 +623,7 @@
       window.addEventListener('arcade:feedback-updated', renderGrid);
       window.addEventListener('arcade:releases-seen', renderGrid);
       window.addEventListener('arcade:auth-changed', renderHidden);
+      window.addEventListener('arcade:langchange', () => { renderFilters(); renderGrid(); });
     })();
   </script>
 </body>

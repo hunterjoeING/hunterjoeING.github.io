@@ -118,6 +118,7 @@
     </article>
   </template>
 
+  <script src="./shared/i18n.js?v=0.16.0"></script>
   <script src="./shared/arcade.js?v=0.10.0"></script>
   <script src="./shared/releases.js?v=0.10.1"></script>
   <script src="./shared/update-banner.js?v=0.4.0"></script>
@@ -139,15 +140,20 @@
         appSelect.add(new Option(app.kind === 'arcade' ? 'Arcade' : app.title, id));
       }
 
+      function tr(s) {
+        return window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn() ? window.ArcadeI18n.tr(s) : s;
+      }
+
       function render() {
         const appId = appSelect.value;
+        const isEn = !!(window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn());
         if (appId) markSeen(appId);
         const entries = sorted.filter(entry =>
           (!appId || entry.app === appId) && (fixes.checked || entry.type !== 'patch'));
         list.replaceChildren(...entries.map(entry => {
           const fragment = template.content.cloneNode(true);
           const link = fragment.querySelector('a');
-          link.textContent = apps[entry.app].title;
+          link.textContent = tr(apps[entry.app].title);
           link.href = appHref(entry.app);
           fragment.querySelector('.release-version').textContent = 'v' + entry.version;
           fragment.querySelector('.release-type').textContent = entry.type === 'feature' ? 'Feature' : 'Fix';
@@ -157,7 +163,7 @@
           const author = fragment.querySelector('.release-author');
           author.textContent = authorLabel(entry);
           author.hidden = !author.textContent;
-          fragment.querySelector('h3').textContent = entry.title;
+          fragment.querySelector('h3').textContent = (isEn && entry.title_en) ? entry.title_en : tr(entry.title);
           fragment.querySelector('.release-highlights').innerHTML = highlightsHtml(entry);
           return fragment;
         }));
@@ -178,6 +184,7 @@
       });
       fixes.addEventListener('change', render);
       window.addEventListener('hashchange', readHash);
+      window.addEventListener('arcade:langchange', render);
       readHash();
     })();
   </script>
