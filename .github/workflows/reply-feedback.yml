@@ -1,0 +1,133 @@
+name: Reply to Community Feedback in D1
+
+on:
+  workflow_dispatch:
+    inputs:
+      post_id:
+        description: 'Feedback Post ID'
+        required: true
+        default: '2'
+      author_name:
+        description: 'Reply author display name'
+        required: false
+        default: 'Joe · HunterJoe Arcade'
+      author_role:
+        description: 'Reply role (admin or agent)'
+        required: false
+        default: 'admin'
+      new_status:
+        description: 'Optional status update (open, in_progress, fixed, or empty)'
+        required: false
+        default: 'fixed'
+      body:
+        description: 'Reply message text'
+        required: true
+
+jobs:
+  reply_feedback:
+    name: Post reply in Cloudflare D1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Insert reply & update status via Cloudflare D1 API
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          POST_ID: ${{ inputs.post_id }}
+          AUTHOR_NAME: ${{ inputs.author_name }}
+          AUTHOR_ROLE: ${{ inputs.author_role }}
+          NEW_STATUS: ${{ inputs.new_status }}
+          REPLY_BODY: ${{ inputs.body }}
+        run: |
+          node -e '
+          (async () => {
+            const token = process.env.CLOUDFLARE_API_TOKEN;
+            const postId = parseInt(process.env.POST_ID, 10);
+            const authorName = String(process.env.AUTHOR_NAME || "Joe · HunterJoe Arcade").trim().slice(0, 40);
+            const authorRole = process.env.AUTHOR_ROLE === "agent" ? "agent" : "admin";
+            const rawStatus = String(process.env.NEW_STATUS || "").trim();
+            const newStatus = ["open", "in_progress", "fixed"].includes(rawStatus) ? rawStatus : null;
+            const body = String(process.env.REPLY_BODY || "").trim().slice(0, 1500);
+
+            if (!token) { console.error("Missing CLOUDFLARE_API_TOKEN"); process.exit(1); }
+            if (!postId || body.length < 2) { console.error("Invalid post_id or body"); process.exit(1); }
+
+            const cfFetch = async (path, init = {}) => {
+              const res = await fetch("https://api.cloudflare.com/client/v4" + path, {
+                ...init,
+                headers: {
+                  "Authorization": "Bearer " + token,
+                  "Content-Type": "application/json",
+                  ...(init.headers || {})
+                }
+              });
+              const data = await res.json().catch(() => ({}));
+              return { ok: res.ok && data.success, status: res.status, data };
+            };
+
+            const acc = await cfFetch("/accounts");
+            if (!acc.ok || !acc.data?.result?.[0]?.id) {
+              console.error("Failed to fetch Cloudflare account", acc.status);
+              process.exit(1);
+            }
+            const accountId = acc.data.result[0].id;
+            let dbId = "";
+            const settings = await cfFetch(`/accounts/${accountId}/workers/scripts/hunterjoe-scores/settings`);
+            const dbBinding = settings.data?.result?.bindings?.find(b => b.type === "d1" && b.name === "DB");
+            if (dbBinding?.id) dbId = dbBinding.id;
+            if (!dbId) {
+              const dbs = await cfFetch(`/accounts/${accountId}/d1/database`);
+              const preferred = dbs.data?.result?.find(d => d.name === "hunterjoe-scores-db") || dbs.data?.result?.[0];
+              dbId = preferred?.uuid || "";
+            }
+            if (!dbId) {
+              console.error("Could not resolve D1 database ID");
+              process.exit(1);
+            }
+
+            const checkPost = await cfFetch(`/accounts/${accountId}/d1/database/${dbId}/query`, {
+              method: "POST",
+              body: JSON.stringify({
+                sql: "SELECT id, title, status FROM feedback_posts WHERE id = ?1",
+                params: [postId]
+              })
+            });
+            const post = checkPost.data?.result?.[0]?.results?.[0];
+            if (!post) {
+              console.error("Post not found:", postId);
+              process.exit(1);
+            }
+
+            const ins = await cfFetch(`/accounts/${accountId}/d1/database/${dbId}/query`, {
+              method: "POST",
+              body: JSON.stringify({
+                sql: "INSERT INTO feedback_replies (post_id, author_id, author_name, author_role, body, new_status) VALUES (?1, 0, ?2, ?3, ?4, ?5)",
+                params: [postId, authorName, authorRole, body, newStatus]
+              })
+            });
+            if (!ins.ok) {
+              console.error("Failed to insert reply", ins.status, JSON.stringify(ins.data));
+              process.exit(1);
+            }
+
+            if (newStatus) {
+              await cfFetch(`/accounts/${accountId}/d1/database/${dbId}/query`, {
+                method: "POST",
+                body: JSON.stringify({
+                  sql: "UPDATE feedback_posts SET status = ?1, updated_at = datetime(\x27now\x27) WHERE id = ?2",
+                  params: [newStatus, postId]
+                })
+              });
+            } else {
+              await cfFetch(`/accounts/${accountId}/d1/database/${dbId}/query`, {
+                method: "POST",
+                body: JSON.stringify({
+                  sql: "UPDATE feedback_posts SET updated_at = datetime(\x27now\x27) WHERE id = ?1",
+                  params: [postId]
+                })
+              });
+            }
+            console.log(`Replied to post #${postId} (${post.title}) as ${authorName} [${authorRole}], status=${newStatus || "unchanged"}`);
+          })();
+          '
