@@ -15,6 +15,8 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
+🔒 in Arbeit: Neues XXL-Kaffee-Quiz (`games/quiz-kaffee/`, `shared/quiz-data/bank-kaffee-*.js`, `en/`, Portal/i18n/Worker) · Joe / Antigravity · `feat/quiz-kaffee-xxl` · 2026-12-30
+
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
