@@ -1,5 +1,6 @@
 import { NETWORK_LABELS } from '../ui/TripDisplay';
 import * as Phaser from 'phaser';
+import { tr } from '../i18n';
 import {
   CHARGERS,
   CITIES,
@@ -958,11 +959,11 @@ export class EuropeMapScene extends Phaser.Scene {
       node.priceText.setColor(priceIsRoaming ? '#f87171' : tariff.hasSubscriptionDiscount ? '#4ade80' : '#facc15');
 
       if (tariff.hasSubscriptionDiscount && isSub) {
-        node.noSubText.setText(`ohne Abo: ${tariff.pricePerKwhWithoutSub.toFixed(2)} €/kWh`);
+        node.noSubText.setText(tr(`ohne Abo: ${tariff.pricePerKwhWithoutSub.toFixed(2)} €/kWh`));
       } else if (priceIsRoaming) {
         node.noSubText.setText(networkHasSubscription(station.network) ? 'Roaming / Ad-hoc' : 'Ad-hoc');
       } else {
-        node.noSubText.setText(station.fairStay ? 'Messe-AC' : NETWORK_LABELS[station.network]);
+        node.noSubText.setText(tr(station.fairStay ? 'Messe-AC' : NETWORK_LABELS[station.network]));
       }
 
       const amenities = [station.hasMcDonalds ? '🍔' : '', station.trailerFriendly ? '🚐' : ''].filter(Boolean);

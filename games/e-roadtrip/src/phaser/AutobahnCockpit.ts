@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { HighwayDisplay } from '../ui/HighwayDisplay';
+import { tr } from '../i18n';
 
 export const COCKPIT_HEIGHT_PX = 116;
 export const COCKPIT_PADDING_PX = 12;
@@ -82,7 +83,7 @@ export class AutobahnCockpit {
   }
 
   private text(label: string, px: number, color: string): Phaser.GameObjects.Text {
-    const text = this.scene.add.text(0, 0, label, {
+    const text = this.scene.add.text(0, 0, tr(label), {
       fontFamily: 'monospace', fontSize: `${px}px`, color, resolution: 2
     });
     this.frame.add(text);
@@ -118,7 +119,7 @@ export class AutobahnCockpit {
     this.caption.setPosition(left, top);
     this.battery.setPosition(left, top + 13).setText(state.socText);
     this.battery.setScale(Math.min(1, batteryWidth / Math.max(1, this.battery.width)), 1);
-    this.needs.setText(state.needs).setVisible(!!state.needs);
+    this.needs.setText(tr(state.needs)).setVisible(!!state.needs);
     if (state.needs) {
       this.needs.setPosition(stopX, bottom - this.needs.height);
       this.needs.setScale(Math.min(1, (right - stopX) / Math.max(1, this.needs.width)), 1);

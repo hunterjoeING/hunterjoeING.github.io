@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { tr } from '../i18n';
 import { ChargerStation, CityDrivePreset, CityPoliceOffense } from '../types';
 import { drivingGrip, passTravelHeading } from '../sim/AlpineDriving';
 import { PASS_FOLLOW_MIN_PER_SECOND, PASS_NEAR_MISS_STRESS, passOnIce } from '../sim/AlpineHazards';
@@ -1591,11 +1592,11 @@ export class CityDriveScene extends Phaser.Scene {
       : !chargingBay && inZone && Math.abs(this.carSpeed) < 30;
 
     if (nearest && distToTarget < 190 && !parked) {
-      this.reverseHintText.setText(nearest.driveThrough ? 'Längs in der grünen Bucht neben der Säule halten' :
-        'In einer grünen Bucht mit dem Heck zur Säule halten');
+      this.reverseHintText.setText(tr(nearest.driveThrough ? 'Längs in der grünen Bucht neben der Säule halten' :
+        'In einer grünen Bucht mit dem Heck zur Säule halten'));
       this.reverseHintText.setVisible(true);
     } else if (arrivalBay && distToTarget < 190 && !parkingReady) {
-      this.reverseHintText.setText('In der grünen Bucht mit dem Heck zur Säule halten');
+      this.reverseHintText.setText(tr('In der grünen Bucht mit dem Heck zur Säule halten'));
       this.reverseHintText.setVisible(true);
     } else {
       this.reverseHintText.setVisible(false);
@@ -1614,7 +1615,7 @@ export class CityDriveScene extends Phaser.Scene {
         const remaining = passNav?.distance ?? cityNav?.distance ?? distToTarget;
         this.bridge.onCityGuidanceChanged?.(`${rampLabel} · ${Math.max(0, Math.round(remaining / 6))} m`);
         const hint = this.passTraffic?.situation(this.player).hint;
-        if (onIce || hint) this.reverseHintText.setText([onIce ? 'Glatteis · sanft lenken und bremsen' : '', hint].filter(Boolean).join(' · '))
+        if (onIce || hint) this.reverseHintText.setText([onIce ? tr('Glatteis · sanft lenken und bremsen') : '', hint ? tr(hint) : ''].filter(Boolean).join(' · '))
           .setVisible(true);
       }
     } else if (parked) {
@@ -1645,9 +1646,9 @@ export class CityDriveScene extends Phaser.Scene {
     }
 
     if (!this.completed && cityGuide?.wrongExits.some(exit => pointInCityRect(this.player, exit.zone))) {
-      this.reverseHintText.setText(cityGuide.wrongExitHint ?? 'Falsche Auffahrt · bitte wenden').setVisible(true);
+      this.reverseHintText.setText(tr(cityGuide.wrongExitHint ?? 'Falsche Auffahrt · bitte wenden')).setVisible(true);
     }
-    if (this.departureImpact) this.reverseHintText.setText('Zurück auf die Fahrspur').setVisible(true);
+    if (this.departureImpact) this.reverseHintText.setText(tr('Zurück auf die Fahrspur')).setVisible(true);
   }
 
   private playDriverPlugInSequence({ x: pillarX, y: pillarY }: PaintedChargingBay['pillar']): void {
@@ -1661,7 +1662,7 @@ export class CityDriveScene extends Phaser.Scene {
     const driver = this.add.image(carX - 18, carY, 'ped_driver').setDepth(18);
 
     const statusTag = this.add
-      .text(carX, carY + 38, '🔌 Kabel wird angeschlossen…', {
+      .text(carX, carY + 38, tr('🔌 Kabel wird angeschlossen…'), {
         fontFamily: 'Plus Jakarta Sans, sans-serif',
         fontSize: '10.5px',
         fontStyle: 'bold',
@@ -1700,7 +1701,7 @@ export class CityDriveScene extends Phaser.Scene {
             this.cableGfx.lineStyle(4, 0x22c55e, 1);
             this.cableGfx.lineBetween(pillarX, pillarY, portX, portY);
             SoundFX.plugIn();
-            statusTag.setText('⚡ Verbunden! Ladekurve startet…');
+            statusTag.setText(tr('⚡ Verbunden! Ladekurve startet…'));
             statusTag.setBackgroundColor('rgba(21, 128, 61, 0.95)');
 
             const t = this.time.delayedCall(550, () => {
