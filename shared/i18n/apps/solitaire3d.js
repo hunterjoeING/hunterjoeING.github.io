@@ -15,6 +15,7 @@
     description: 'Classic 4-suit 3D Spider Solitaire (104 cards) in Three.js: crisp high-DPI cards, calm dark felt table, dynamic tableau layout, Undo, Hints & 8-slot victory cascade.',
     exact: {
       // Topbar & HUD
+      '3D Spider Solitär (4 Farben) · HunterJoe Arcade': '3D Spider Solitaire (4 Suits) · HunterJoe Arcade',
       '🕷️ 3D Spider Solitär · 4 Farben': '🕷️ 3D Spider Solitaire · 4 Suits',
       'Ton AN/AUS': 'Sound ON/OFF',
       'Abgeräumte Sequenzen (K–A)': 'Completed sequences (K–A)',
