@@ -976,14 +976,17 @@
     },
     syncButtons: () => {
       const isLight = currentTheme === 'light';
+      const isEn = !!(window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn());
       document.querySelectorAll('#btn-arcade-theme, [data-arcade-theme-btn]').forEach(btn => {
         const showLabel = btn.classList.contains('hub-action-btn') || btn.dataset.withLabel === '1';
         btn.innerHTML = showLabel
-          ? (isLight ? `${uiSvg('moon', 15)}<span>Dunkel</span>` : `${uiSvg('sun', 15)}<span>Hell</span>`)
+          ? (isLight
+            ? `${uiSvg('moon', 15)}<span>${isEn ? 'Dark' : 'Dunkel'}</span>`
+            : `${uiSvg('sun', 15)}<span>${isEn ? 'Light' : 'Hell'}</span>`)
           : uiSvg(isLight ? 'moon' : 'sun', 16);
         btn.title = isLight
-          ? 'In den Dunkelmodus wechseln'
-          : 'In den Hellmodus wechseln';
+          ? (isEn ? 'Switch to dark mode' : 'In den Dunkelmodus wechseln')
+          : (isEn ? 'Switch to light mode' : 'In den Hellmodus wechseln');
         btn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
         btn.classList.toggle('is-light-mode', isLight);
       });
@@ -2324,6 +2327,20 @@
       }
     }
 
+    if (!window.ArcadeI18n && !document.getElementById('arcade-i18n-script')) {
+      try {
+        const si = document.createElement('script');
+        si.id = 'arcade-i18n-script';
+        si.async = false;
+        si.src = ARCADE_SCRIPT_SRC
+          ? new URL('./i18n.js?v=0.16.0', ARCADE_SCRIPT_SRC).href
+          : ((window.location.pathname || '').toLowerCase().includes('/games/') ? '../../shared/i18n.js?v=0.16.0' : './shared/i18n.js?v=0.16.0');
+        document.head.appendChild(si);
+      } catch (e) {}
+    } else if (window.ArcadeI18n && typeof window.ArcadeI18n.injectLangButton === 'function') {
+      window.ArcadeI18n.injectLangButton();
+    }
+
     if (!window.ArcadeBurger && !document.getElementById('arcade-burger-script')) {
       try {
         const s = document.createElement('script');
@@ -2336,6 +2353,17 @@
       } catch (e) {}
     } else if (window.ArcadeBurger && typeof window.ArcadeBurger.init === 'function') {
       window.ArcadeBurger.init();
+    }
+
+    if (!window.__arcadeI18nHooked) {
+      window.__arcadeI18nHooked = true;
+      window.addEventListener('arcade:langchange', () => {
+        window.ArcadeTheme.syncButtons();
+        syncPlayerButtons();
+        if (window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn()) {
+          window.ArcadeI18n.translateDom();
+        }
+      });
     }
 
     function ensureLegalFooter() {

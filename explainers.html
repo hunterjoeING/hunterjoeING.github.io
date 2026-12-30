@@ -473,6 +473,7 @@
   </main>
 
   <script src="./shared/icons.js?v=0.10.0"></script>
+  <script src="./shared/i18n.js?v=0.16.0"></script>
   <script src="./shared/arcade.js?v=0.13.0"></script>
   <script src="./shared/releases.js?v=0.15.0"></script>
   <script src="./shared/update-banner.js?v=0.4.0"></script>
@@ -630,6 +631,7 @@
       window.addEventListener('arcade:feedback-synced', renderGrid);
       window.addEventListener('arcade:feedback-updated', renderGrid);
       window.addEventListener('arcade:releases-seen', renderGrid);
+      window.addEventListener('arcade:langchange', () => { buildFilters(); renderGrid(); });
 
       buildFilters();
       renderGrid();

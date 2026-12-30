@@ -5,10 +5,15 @@
   const { apps, releases } = window.ARCADE_RELEASES;
   // Resolve catalog links from the site root, including GitHub Pages project sites.
   const siteRoot = new URL('../', document.currentScript.src);
-  const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' });
+  const dateFormatDe = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' });
+  const dateFormatEn = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
   const seenInPage = new Map();
   const dayMs = 86400000;
   const dialogId = 'arcade-updates-dialog';
+
+  function isEn() {
+    return !!(window.ArcadeI18n && typeof window.ArcadeI18n.isEn === 'function' && window.ArcadeI18n.isEn());
+  }
 
   function escapeHtml(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -24,7 +29,7 @@
   }
 
   function formatDate(date) {
-    return dateFormat.format(new Date(date));
+    return (isEn() ? dateFormatEn : dateFormatDe).format(new Date(date));
   }
 
   // Person and model only (AGENTS.md rule 10); the agent tool is never shown.
@@ -46,8 +51,15 @@
     }
   }
 
+  function trText(text) {
+    return isEn() && window.ArcadeI18n && typeof window.ArcadeI18n.tr === 'function'
+      ? window.ArcadeI18n.tr(text)
+      : text;
+  }
+
   function highlightsHtml(release) {
-    return '<ul>' + release.highlights.map(bullet => `<li>${escapeHtml(bullet)}</li>`).join('') + '</ul>';
+    const items = (isEn() && Array.isArray(release.highlights_en)) ? release.highlights_en : release.highlights;
+    return '<ul>' + items.map(bullet => `<li>${escapeHtml(trText(bullet))}</li>`).join('') + '</ul>';
   }
 
   function seenKey(appId) {
@@ -91,16 +103,18 @@
     if (age < 0 || age > 14) return '';
 
     const version = 'v' + feature.version.split('.').slice(0, 2).join('.');
-    const label = escapeHtml('Neues Update ' + version);
+    const en = isEn();
+    const label = escapeHtml((en ? 'New Update ' : 'Neues Update ') + version);
     const unread = !hasSeen(appId, feature.version);
     return `<button type="button" class="arcade-update-badge" data-arcade-update="${escapeHtml(appId)}"
-      aria-haspopup="dialog"${unread ? ` aria-label="${label}, ungelesen"` : ''}>
+      aria-haspopup="dialog"${unread ? ` aria-label="${label}, ${en ? 'unread' : 'ungelesen'}"` : ''}>
       ${unread ? '<span class="arcade-update-dot" aria-hidden="true"></span>' : ''}${label}
     </button>`;
   }
 
   function releaseHeading(release) {
-    return `<strong>v${escapeHtml(release.version)} · ${escapeHtml(release.title)}</strong>
+    const title = (isEn() && release.title_en) ? release.title_en : trText(release.title);
+    return `<strong>v${escapeHtml(release.version)} · ${escapeHtml(title)}</strong>
       <span class="arcade-update-meta"><time datetime="${escapeHtml(release.date)}">${escapeHtml(formatDate(release.date))}</time>${
         authorLabel(release) ? ` · <span class="arcade-update-author">${escapeHtml(authorLabel(release))}</span>` : ''}</span>`;
   }
@@ -110,6 +124,7 @@
     if (!history.length || document.getElementById(dialogId)) return;
 
     const app = apps[appId];
+    const en = isEn();
     const features = history.filter(release => release.type === 'feature');
     const patches = history.filter(release => release.type === 'patch');
     const dialog = document.createElement('dialog');
@@ -122,8 +137,8 @@
     dialog.innerHTML = `
       <div class="arcade-modal-card">
         <div class="arcade-modal-head">
-          <h2 class="arcade-modal-title" id="arcade-updates-title">${escapeHtml(app.title)} – Was ist neu</h2>
-          <button type="button" class="icon-btn" data-close aria-label="Schließen" autofocus>✕</button>
+          <h2 class="arcade-modal-title" id="arcade-updates-title">${escapeHtml(trText(app.title))} – ${en ? "What's New" : 'Was ist neu'}</h2>
+          <button type="button" class="icon-btn" data-close aria-label="${en ? 'Close' : 'Schließen'}" autofocus>✕</button>
         </div>
         <div class="arcade-modal-body">
           ${features.map((release, index) => `
@@ -133,14 +148,14 @@
             </details>`).join('')}
           ${patches.length ? `
             <details>
-              <summary><strong>Kleinere Fixes</strong></summary>
+              <summary><strong>${en ? 'Minor Fixes' : 'Kleinere Fixes'}</strong></summary>
               ${patches.map(release => `<div class="arcade-update-patch">${releaseHeading(release)}${highlightsHtml(release)}</div>`).join('')}
             </details>` : ''}
         </div>
         <div class="arcade-modal-foot">
-          <a href="${escapeHtml(overview.href)}">Alle Changelogs</a>
-          ${showPlayBtn ? `<a href="${escapeHtml(appHref(appId))}" class="primary-btn">Jetzt spielen</a>` : ''}
-          <button type="button" class="secondary-btn" data-close>Schließen</button>
+          <a href="${escapeHtml(overview.href)}">${en ? 'All Changelogs' : 'Alle Changelogs'}</a>
+          ${showPlayBtn ? `<a href="${escapeHtml(appHref(appId))}" class="primary-btn">${en ? 'Play Now' : 'Jetzt spielen'}</a>` : ''}
+          <button type="button" class="secondary-btn" data-close>${en ? 'Close' : 'Schließen'}</button>
         </div>
       </div>`;
 

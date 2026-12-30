@@ -483,6 +483,7 @@
         </div>
         <div style="display:flex;gap:7px;align-items:center;">
           <input type="search" class="abm-search" id="abm-search-input" placeholder="Spiel oder Quiz suchen..." aria-label="Module filtern" />
+          <button type="button" class="abm-quick-btn" id="abm-quick-lang" data-arcade-lang-btn="1" data-lang-mode="drawer" data-no-i18n="1" style="flex-shrink:0;padding:8px 10px;" title="Sprache wechseln">🌐 <span>English</span></button>
           <button type="button" class="abm-quick-btn" id="abm-quick-mute" style="flex-shrink:0;padding:8px 10px;">${ico('volume-2', 15)}</button>
         </div>
         <div id="abm-nav-groups"></div>
@@ -522,6 +523,19 @@
       if (window.ArcadeTheme && window.ArcadeTheme.toggle) window.ArcadeTheme.toggle();
       refreshDrawerDynamicParts();
     });
+    const langDrawerBtn = drawer.querySelector('#abm-quick-lang');
+    if (langDrawerBtn) {
+      if (window.ArcadeI18n && window.ArcadeI18n.isHiddenPage && window.ArcadeI18n.isHiddenPage()) {
+        langDrawerBtn.style.display = 'none';
+      } else {
+        langDrawerBtn.dataset.langBound = '1';
+        langDrawerBtn.addEventListener('click', () => {
+          if (window.ArcadeAudio) window.ArcadeAudio.click();
+          if (window.ArcadeI18n && window.ArcadeI18n.toggle) window.ArcadeI18n.toggle();
+        });
+        if (window.ArcadeI18n && window.ArcadeI18n.syncButtons) window.ArcadeI18n.syncButtons();
+      }
+    }
     drawer.querySelector('#abm-quick-mute').addEventListener('click', () => {
       const pageMute = document.getElementById('btn-mute');
       if (window.ArcadeAudio && window.ArcadeAudio.toggleMute) window.ArcadeAudio.toggleMute(pageMute);
@@ -540,6 +554,13 @@
       if (drawerState.elDrawer) {
         const navBox = drawerState.elDrawer.querySelector('#abm-nav-groups');
         if (navBox) navBox.innerHTML = renderSections();
+      }
+    });
+    window.addEventListener('arcade:langchange', () => {
+      refreshDrawerDynamicParts();
+      if (window.ArcadeI18n && window.ArcadeI18n.syncButtons) window.ArcadeI18n.syncButtons();
+      if (drawerState.elDrawer && window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn()) {
+        window.ArcadeI18n.translateDom(drawerState.elDrawer);
       }
     });
   }

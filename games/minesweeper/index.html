@@ -3622,15 +3622,16 @@ function drawSubtleAgentArchitectureHUD(ctx, w, h, bg, c2, c4) {
   ctx.fillRect(boxX, boxY, boxW, boxH);
   ctx.strokeRect(boxX, boxY, boxW, boxH);
 
+  const _tr = (s) => (window.ArcadeI18n ? window.ArcadeI18n.tr(s) : s);
   ctx.fillStyle = hexToRgba(c2, light ? 0.90 : 0.65);
   ctx.font = 'bold 10px "Courier New", monospace';
-  ctx.fillText('TELEMETRY // PARADIGM SHIFT', boxX + 10, boxY + 18);
+  ctx.fillText(_tr('TELEMETRY // PARADIGM SHIFT'), boxX + 10, boxY + 18);
 
   // 1. Chatbot row (dimmed, passive)
   ctx.fillStyle = light ? 'rgba(71, 85, 105, 0.85)' : 'rgba(180, 195, 215, 0.45)';
   ctx.font = '10px "Courier New", monospace';
-  ctx.fillText('Reiner Chatbot (1D Text):', boxX + 10, boxY + 38);
-  ctx.fillText('[Prompt] ──► "Bla bla..." ✗', boxX + 10, boxY + 52);
+  ctx.fillText(_tr('Reiner Chatbot (1D Text):'), boxX + 10, boxY + 38);
+  ctx.fillText(_tr('[Prompt] ──► "Bla bla..." ✗'), boxX + 10, boxY + 52);
 
   // Divider
   ctx.strokeStyle = hexToRgba(c2, light ? 0.25 : 0.15);
@@ -3642,12 +3643,12 @@ function drawSubtleAgentArchitectureHUD(ctx, w, h, bg, c2, c4) {
   // 2. AI Agent row (glowing, active)
   ctx.fillStyle = hexToRgba(c4, light ? 0.95 : 0.82);
   ctx.font = 'bold 10px "Courier New", monospace';
-  ctx.fillText('KI-Agent (Autonom & Tools):', boxX + 10, boxY + 82);
+  ctx.fillText(_tr('KI-Agent (Autonom & Tools):'), boxX + 10, boxY + 82);
   ctx.fillStyle = light ? 'rgba(15, 23, 42, 0.90)' : 'rgba(210, 245, 255, 0.75)';
   ctx.font = '10px "Courier New", monospace';
-  ctx.fillText('Browser ──► 3D-Bau ──► Solver ✓', boxX + 10, boxY + 98);
+  ctx.fillText(_tr('Browser ──► 3D-Bau ──► Solver ✓'), boxX + 10, boxY + 98);
   ctx.fillStyle = hexToRgba(c2, light ? 0.88 : 0.68);
-  ctx.fillText('Status: 26 Nachbarn im Blick', boxX + 10, boxY + 114);
+  ctx.fillText(_tr('Status: 26 Nachbarn im Blick'), boxX + 10, boxY + 114);
 
   ctx.restore();
 }

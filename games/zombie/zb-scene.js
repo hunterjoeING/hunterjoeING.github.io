@@ -668,9 +668,10 @@ export class ZBScene {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 8;
     ctx.strokeStyle = '#020617';
-    ctx.strokeText(text, c.width * 0.5, c.height * 0.52);
+    const _trTxt = window.ArcadeI18n ? window.ArcadeI18n.tr(text) : text;
+    ctx.strokeText(_trTxt, c.width * 0.5, c.height * 0.52);
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText(text, c.width * 0.5, c.height * 0.52);
+    ctx.fillText(_trTxt, c.width * 0.5, c.height * 0.52);
 
     labelTex.needsUpdate = true;
   }

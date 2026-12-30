@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { tr } from '../i18n';
 
 export const FINALE_DURATION_MS = 6500;
 export const FINALE_WIDTH = 192;
@@ -13,11 +14,11 @@ export function mountFinale(
   scene: Phaser.Scene, titleText: string, art: Phaser.GameObjects.GameObject[], onComplete: () => void,
   durationMs = FINALE_DURATION_MS
 ): void {
-  const title = scene.add.text(FINALE_WIDTH / 2, 9, titleText, {
+  const title = scene.add.text(FINALE_WIDTH / 2, 9, tr(titleText), {
     fontFamily: 'monospace', fontSize: '10px', fontStyle: 'bold', color: '#fff9e8',
     stroke: '#263756', strokeThickness: 2
   }).setOrigin(0.5);
-  const skip = scene.add.text(FINALE_WIDTH / 2, 101, 'Tippen oder Taste drücken · Überspringen', {
+  const skip = scene.add.text(FINALE_WIDTH / 2, 101, tr('Tippen oder Taste drücken · Überspringen'), {
     fontFamily: 'monospace', fontSize: '7px', color: '#fff9e8', backgroundColor: '#263756',
     padding: { x: 3, y: 1 }
   }).setOrigin(0.5);

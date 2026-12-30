@@ -1184,8 +1184,10 @@
       ctx.lineWidth = 2.5;
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
-      ctx.strokeText(cfg.moving ? 'ASDS // LANDUNG' : 'ZIELZONE', 0, 0);
-      ctx.fillText(cfg.moving ? 'ASDS // LANDUNG' : 'ZIELZONE', 0, 0);
+      const _trPad = (s) => (window.ArcadeI18n ? window.ArcadeI18n.tr(s) : s);
+      const padLbl = _trPad(cfg.moving ? 'ASDS // LANDUNG' : 'ZIELZONE');
+      ctx.strokeText(padLbl, 0, 0);
+      ctx.fillText(padLbl, 0, 0);
       ctx.restore();
 
       // 3. Cold-Gas & Spark Particles
@@ -1347,13 +1349,16 @@
         ctx.fill();
         ctx.stroke();
 
+        const _en = !!(window.ArcadeI18n && window.ArcadeI18n.isEn && window.ArcadeI18n.isEn());
         ctx.fillStyle = isLight ? '#0369a1' : '#7dd3fc';
         ctx.font = 'bold 12px monospace';
         ctx.textAlign = 'left';
-        ctx.fillText(`ZIEL: ${dxMeters >= 0 ? dxMeters + 'm voraus ->' : Math.abs(dxMeters) + 'm zurueck <-'}`, 22, 30);
+        ctx.fillText(_en
+          ? `TARGET: ${dxMeters >= 0 ? dxMeters + 'm ahead ->' : Math.abs(dxMeters) + 'm back <-'}`
+          : `ZIEL: ${dxMeters >= 0 ? dxMeters + 'm voraus ->' : Math.abs(dxMeters) + 'm zurueck <-'}`, 22, 30);
         ctx.fillStyle = isLight ? (safeRate ? '#15803d' : '#c2410c') : (safeRate ? '#4ade80' : '#fb923c');
         ctx.font = '11px monospace';
-        ctx.fillText(`SPEED: ${vSpd} m/s · ${safeRate ? 'LAGE OK' : 'ABBREMSEN / NEIGEN'}`, 22, 47);
+        ctx.fillText(`SPEED: ${vSpd} m/s · ${safeRate ? (_en ? 'ATTITUDE OK' : 'LAGE OK') : (_en ? 'BRAKE / LEVEL OUT' : 'ABBREMSEN / NEIGEN')}`, 22, 47);
       }
     }
     let lastFrame = performance.now();

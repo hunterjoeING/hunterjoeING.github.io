@@ -298,9 +298,10 @@ export class ZBEffectsPool {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 7;
     ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
-    ctx.strokeText(text, canvas.width * 0.5, canvas.height * 0.5);
+    const _trTxt = window.ArcadeI18n ? window.ArcadeI18n.tr(text) : text;
+    ctx.strokeText(_trTxt, canvas.width * 0.5, canvas.height * 0.5);
     ctx.fillStyle = color || '#ffffff';
-    ctx.fillText(text, canvas.width * 0.5, canvas.height * 0.5);
+    ctx.fillText(_trTxt, canvas.width * 0.5, canvas.height * 0.5);
     tex.needsUpdate = true;
   }
 }

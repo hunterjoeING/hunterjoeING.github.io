@@ -15,14 +15,13 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-🔒 in Arbeit: Gesamte Arcade-Website (EN-Übersetzung, shared/i18n*, Portal, 3D-Explainer, Games, e-Roadtrip, öffentliche Quizze) · Joe / Antigravity · feat/i18n-english · 2026-12-30
-
 ---
 
 ## 1. Aktuelle Übersicht (Wer arbeitet woran?)
 
 | Bereich | Verantwortlich / Agent | Branch / PR / Issue | Status |
 | :--- | :--- | :--- | :--- |
+| Vollständige englische Sprachunterstützung (DE/EN) · Arcade v0.16.0 (`shared/i18n.js`, `shared/i18n/en-{core,portal,legal,quiz-ui}.js`, `shared/i18n/apps/*.js`, `shared/quiz-data/en/*.js`, `games/e-roadtrip/src/i18n.ts` & Canvas-Hooks) · Deutsch als Standard, Lazy-Loading für Englisch, alle 7/7 3D-Explainer, 10/10 Spiele, e-Roadtrip v0.9.3, 29/29 öffentliche Quizzes (44/44 Datenbanken, 3.021/3.021 Fragen, 0 Dubletten) & Rechtliches (mit Hinweis auf verbindliche DE-Fassung). Versteckte Quizzes (`waldgarten`, `napoli72h`, `herr-tutto`) & Nicht-Arcade-Ordner bleiben DE. | Joe / Antigravity | `feat/i18n-english` (Push auf `origin`, bereit für PR) | ✅ Bereit für PR/Merge |
 | Lokales Webfont-Self-Hosting & CSP-Härtung (`shared/fonts/`, `shared/arcade.css`, `datenschutz.html`, alle 57 Arcade-HTMLs inkl. `games/podracer/index.html` & `games/e-roadtrip/`) · Arcade v0.15.2 + alle 47 öffentlichen Spiele/Quizze gepatcht (`e-Roadtrip` v0.9.2) · Alle 5 OFL-Schriftfamilien (`Outfit`, `Plus Jakarta Sans`, `Montserrat`, `Barlow Condensed`, `Kaushan Script`) als lokale `.woff2`-Dateien gehostet, 0 externe Google-Fonts-Abrufe, `style-src`/`font-src` in allen CSPs auf `'self'` verschärft & `datenschutz.html` aktualisiert | Joe / Antigravity · Neon | `feat/self-host-fonts` (PR in `main`) | ✅ Gemerged und live |
 | Rechtliches & Audit ARC-21 (`impressum.html`, `datenschutz.html`, `shared/arcade.css`, `shared/arcade.js`, alle 7 3D-Explainer & `games/podracer/index.html`) · Arcade v0.15.1, F-14D v0.6.6, Nimitz v0.7.5, PistenBully v0.2.2, Big Boy v0.3.3, Funitel v0.4.3, Windkraftanlage v0.3.2, Verbrennungsmotor v0.7.2, Podracer v0.2.3 · Marken-Disclaimer im Impressum, Datenschutzerklärung exakt auf realen Code-Stand abgeglichen, dezente Rechtliches-/Marken-Footer auf allen 3D-Explainern, Foto-Quizzes & Podracer | Joe / Antigravity · Neon | `feat/legal-disclaimer-datenschutz-arc21` ([PR #53](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/53)) | ✅ Gemerged und live |
 | Startseite Option A & 3D-Explainer-Übersicht ohne Doppelungen · Arcade v0.15.0 (`index.html`, `explainers.html`, `shared/hub-bplus.css`, `shared/hub-bplus.js`, `shared/releases.js`) · 3 Portal-Säulen direkt oben (auf Mobil kompakt horizontal komplett im 1. Screen), 4 nicht-abgeschnittene Nav-Tabs ohne doppeltes `Wünsche`, 1 gemischter 6er-Direktstart (2 pro Welt, 0 Bild-Doppelungen, 100 % vollflächig klickbar), eingeklappte globale Schnellsuche über alle 47 Inhalte & Bereinigung von `explainers.html` (Spotlight-/Thumbnail-Doppelung & `Vorschau`-Sprungbutton entfernt, alle 7 Modelle 1× im klickbaren Grid) | Joe / Antigravity · Neon | `feat/hub-option-a-clarity` ([PR #52](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/52)) | ✅ Gemerged und live |
@@ -93,11 +92,34 @@ Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrag
 | Arcade v0.7.3 (mobiler Topbar-/Header-Button-Rand) & Revert Windkraftanlage 3D auf v0.2.0 | Joe / Antigravity · Hydrogen | `fix/topbar-and-wind-direction` ([PR #28](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/28)) & `revert/wind-turbine-direction` | ✅ Gemerged (`97d8039`) / Revert bereit |
 | e-Roadtrip v0.8.0 · Ladeparks, Autohöfe und Dorfstopps aus Runden 1–5 mit Anbietersäulen, regionalen Gebäuden, Autogrill-Brücken, getrennten Rampen und Kreisverkehren, vier Buchtzufahrten, Durchfahrtsbuchten und Tag-/Nachtvorschau. Große Höfe mit Freizeitangeboten, Lkw-Parkfeldern, Tankbetrieb, laufendem Autobahnverkehr, Hundegängern, spielenden Kindern bei trockenem Wetter und Fahrern auf dem Weg zwischen Fahrzeug und Gebäude. Model Y Juniper mit Foto-Hülle. Frühes Einfädeln an Baustellen, bei 20 % der geeigneten Zonen Bautrupps und Baugeräte. Touch-Tasten und Wischlenkung ohne Joysticks und Handbremse. Stadtkamera mit Norden oben, Minimap-UI entfernt. Drehbares eigenes Auto in Auto & Abo, Händler-Slide und Zoom 0,86–1,14 in beiden Ansichten | Michi / Codex CLI · gpt-6.2-sol xhigh (Runde 1 und Release), gpt-6.2-astra xhigh (Runden 2 und 4), gpt-6.2-astra high (Runden 3 und 5, Baustellen und Joysticks) · 3D-Ansichten und Stadt-Kamera/Touch: Codex CLI · gpt-6.2-sol xhigh · Nordausrichtung: Codex CLI · gpt-6.2-sol high · Juniper-Hülle: Cursor · Grok 4.7 xhigh · Merge: Grok Bot (Orchestrator) | `codex/eroadtrip-v0.8.0` ab `upstream/main` (`1c89528`) · Feat `49c5e3d` · Doku `7fb2b12` · Juniper `cursor/eroadtrip-juniper-photo-b722` (Hülle `50e0c20`, Doku `3c34789`, `97c9a11`) · Merge `bba8f2c` · Baustellen und Joysticks Feat `38807cd` · Doku `1f0f661` · 3D-Ansichten Feat `767b3fa` · Doku `b59264e` · Stadt-Kamera und Touch Feat `d1ac062` · Doku `a72e524` · Norden oben Feat `72aab27` · Doku `07e26de` · Paketstand `ff6b9b3` · Release `27509a0` · Doku `e503821` · [Upstream-PR #30](https://github.com/hunterjoeING/hunterjoeING.github.io/pull/30) | ✅ Gemerged (`6fa4bbc`) und live |
 
-**Aktuelle Versionen** · `arcade` v0.15.2 · `quiz_pferde` v0.1.1 · `gondola_station` v0.4.4 · `pistenbully_800w` v0.2.3 · `f14_tomcat` v0.6.7 · `nimitz_carrier` v0.7.7 · `p2048` v0.2.1 · `p2048_expert` v0.2.1 · `hexaprism` v0.1.1 · `eroadtrip` v0.9.2 · `combustion_engine` v0.7.3 · `big_boy` v0.3.4 · `wind_turbine` v0.3.3 · `podracer` v0.2.4 · `tower` v0.4.3 · `zombie` v0.1.5 · `solitaire3d` v0.1.5 · `minesweeper` v0.1.5 · `minesweeper_3d_prompt_test` v0.1.5
+**Aktuelle Versionen** · `arcade` v0.16.0 · `quiz_pferde` v0.1.1 · `gondola_station` v0.4.4 · `pistenbully_800w` v0.2.3 · `f14_tomcat` v0.6.7 · `nimitz_carrier` v0.7.7 · `p2048` v0.2.1 · `p2048_expert` v0.2.1 · `hexaprism` v0.1.1 · `eroadtrip` v0.9.3 · `combustion_engine` v0.7.3 · `big_boy` v0.3.4 · `wind_turbine` v0.3.3 · `podracer` v0.2.5 · `tower` v0.4.4 · `zombie` v0.1.6 · `solitaire3d` v0.1.5 · `minesweeper` v0.1.6 · `minesweeper_3d_prompt_test` v0.1.5 · `roadster` v0.1.5
 
 ---
 
 ## 2. Session-Log (Neueste Einträge oben)
+
+### 2026-12-30 · Joe / Antigravity · `feat/i18n-english` (Push auf `origin`, kein PR)
+- **Umfang:** Vollständige englische Sprachunterstützung (DE/EN) mit Deutsch als Standard und Lazy-Loading für Englisch (`shared/i18n.js`, `localStorage.arcade_lang`, `?lang=en|de`).
+- **Übersetzte Bereiche:**
+  - Portal, Navigation, Burger-Menü, Update-Dialog, Rechtliches (`impressum.html`, `datenschutz.html` inkl. Hinweis auf verbindliche DE-Fassung)
+  - Alle **7/7** 3D-Technik-Explainer (`shared/i18n/apps/*.js`, inkl. SVG-Diagramm-Unterstützung)
+  - Alle **10/10** Standalone-Spiele inkl. Canvas-2D-Hooks (`minesweeper`, `podracer`, `roadster`, `tower`, `zombie`) und `solitaire3d`-Seitentitel-Fix
+  - **e-Roadtrip: Pixel Europe** (`shared/i18n/apps/e-roadtrip.js`, `games/e-roadtrip/src/i18n.ts`, Phaser-Szenen-Hooks, `dist/e-roadtrip.js` neu gebaut)
+  - Alle **29/29** öffentlichen Quizzes (`shared/i18n/en-quiz-ui.js`) und **44/44** englische Mirror-Fragendatenbanken (`shared/quiz-data/en/*.js`, 3.021 Fragen, 0 identisch)
+- **Bewusst ausgenommen:** Versteckte Quizzes (`quiz-waldgarten`, `quiz-napoli72h`, `quiz-herr-tutto`) sowie Nicht-Arcade-Ordner (`elmo/`, `lightshow-upload/`, `molino-vorschau/`).
+- **Commits:** `0a7d059`, `66e6421`, `20eee66`, `004917a`, `e77757f`, `74bf389`, `f267e93`, `0d19dcc`, `bc97780`, `62d475d`, `6ece383` + Release-/Handoff-Commit.
+- **Checks:**
+  - `node --check` auf allen `shared/i18n/**/*.js`, `shared/quiz-data/en/*.js`, `shared/releases.js` & `games/e-roadtrip/dist/e-roadtrip.js` → OK
+  - Quiz-Paritätsprüfung: `44/44` Datenbanken, `3.021` Fragen, `0` Fehler / `0` unübersetzt → OK
+  - `node scripts/audit_quizzes.mjs` → OK
+  - `npm --prefix games/e-roadtrip run typecheck` → OK
+  - `node --test games/e-roadtrip/tests/releases.test.mjs` → PASS
+  - `node scripts/check-release-bump.mjs origin/main` → bestanden (`arcade` 0.16.0, `eroadtrip` 0.9.3, `minesweeper` 0.1.6, `podracer` 0.2.5, `roadster` 0.1.5, `tower` 0.4.4, `zombie` 0.1.6)
+  - Hinweis: `games/e-roadtrip/tests/run.mjs` lief im Sandbox-Check ins Timeout; Release-Einzeltest und `typecheck` liefen fehlerfrei.
+  - Hinweis: Headless Chromium/Playwright ist in dieser Umgebung nicht installiert, daher keine automatisierte Browser-QA möglich.
+  - Bekannte kleine Restpunkte: Eingebrannte 3D-Canvas-Texturen (z. B. Big Boy Instrumente `KESSEL`/`BREMSE`/`VORRAT`, PistenBully-Monitor, Galzigbahn-Schilder) sind keine DOM-Texte und bleiben vorerst DE.
+  - Issue-/PR-Prüfung übersprungen (direkter Weiterlauf nach Compaction auf aktivem Lock-Branch).
+  - Lock-Zeile in `HANDOFF.md` entfernt. Version/Release-Eintrag geprüft (`shared/releases.js`, Regel 10).
 
 ### 2026-12-26 – Joe / Antigravity · Neon – USS Nimitz v0.7.7: Ein-Finger-Orbit auf Android/Touch zuverlässig
 
