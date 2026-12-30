@@ -15,7 +15,7 @@ Format: `🔒 in Arbeit: <Bereich/Dateien> · <Agent/Person> · <Branch> · <JJJ
 
 Hinweise älter als 2 Tage gelten als verwaist und dürfen nach kurzer Rückfrage beim Verantwortlichen übernommen oder entfernt werden.
 
-*(aktuell keine aktiven Arbeits-Hinweise)*
+🔒 in Arbeit: Gesamte Arcade-Website (EN-Übersetzung, shared/i18n*, Portal, 3D-Explainer, Games, e-Roadtrip, öffentliche Quizze) · Joe / Antigravity · feat/i18n-english · 2026-12-30
 
 ---
 
