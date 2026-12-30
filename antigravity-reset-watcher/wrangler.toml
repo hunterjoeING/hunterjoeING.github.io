@@ -1,0 +1,21 @@
+name = "antigravity-reset-watcher"
+main = "worker.js"
+compatibility_date = "2026-12-30"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[kv_namespaces]]
+binding = "STATE_KV"
+id = "1c4776b92dcd4751aa0ab121e5c7d156"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+# Secrets werden automatisch per GitHub Actions (deploy-antigravity-reset-watcher.yml)
+# oder manuell via `npx wrangler secret put <NAME>` gesetzt:
+#   - TELEGRAM_BOT_TOKEN
+#   - TELEGRAM_CHAT_ID
